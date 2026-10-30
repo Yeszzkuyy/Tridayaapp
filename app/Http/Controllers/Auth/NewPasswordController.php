@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SessionRevoker;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,10 @@ class NewPasswordController extends Controller
                     'password_changed_at' => now(),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // A recovery must evict every session created with the old
+                // credential, including a stolen/leaked cookie.
+                SessionRevoker::allFor($user);
 
                 event(new PasswordReset($user));
             }

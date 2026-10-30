@@ -2,19 +2,36 @@
 
 namespace Database\Seeders;
 
+use App\Models\AccountManager;
 use App\Models\Customer;
 use App\Models\Project;
-
 use App\Models\ProjectStatus;
 use App\Models\User;
+use App\Models\WorkType;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class SampleDataSeeder extends Seeder
 {
     public function run(): void
     {
-        $password = Hash::make('password');
+        // Demo accounts must never exist in production, and their password must
+        // never be a literal from the repository.
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('SampleDataSeeder dilewati: hanya untuk local/testing.');
+
+            return;
+        }
+
+        $demoPassword = trim((string) env('SEED_DEMO_PASSWORD', ''));
+        $plainPassword = $demoPassword !== '' ? $demoPassword : Str::password(24);
+        $password = Hash::make($plainPassword);
+
+        if ($demoPassword === '') {
+            $this->command?->warn('Password akun demo di-generate acak: '.$plainPassword);
+        }
 
         $users = [
             ['name' => 'Budi Marketing', 'email' => 'marketing@dbteknisi.com', 'role' => 'marketing'],
@@ -60,8 +77,8 @@ class SampleDataSeeder extends Seeder
         }
 
         $statuses = ProjectStatus::pluck('id', 'name');
-        $workTypes = \App\Models\WorkType::pluck('id')->values();
-        $ams = \App\Models\AccountManager::pluck('id')->values();
+        $workTypes = WorkType::pluck('id')->values();
+        $ams = AccountManager::pluck('id')->values();
 
         $projects = [
             ['name' => 'Instalasi Fiber Optic Kantor Pusat', 'code' => 'PRJ-2026-001', 'quo' => 'QUO-2026-001', 'customer' => 0, 'status' => 'On Progress', 'progress' => 60],
@@ -74,7 +91,7 @@ class SampleDataSeeder extends Seeder
         ];
 
         // Observer Project mencatat aktivitas dengan Auth::id()
-        \Illuminate\Support\Facades\Auth::loginUsingId($userIds['admin'][0]);
+        Auth::loginUsingId($userIds['admin'][0]);
 
         foreach ($projects as $i => $p) {
             $project = Project::firstOrCreate(

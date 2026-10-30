@@ -4527,5 +4527,10 @@
     "Create quotation": "Buat quotation",
     "Choose a payment that belongs to the same customer.": "Pilih pembayaran milik customer yang sama.",
     "This file is the primary payment proof. Manage it from the Payment page.": "File ini adalah bukti pembayaran utama. Kelola dari halaman Payment.",
-    "Enter to send, Shift+Enter for a new line": "Enter untuk kirim, Shift+Enter untuk baris baru"
+    "Enter to send, Shift+Enter for a new line": "Enter untuk kirim, Shift+Enter untuk baris baru",
+    "Only Admin/Purchasing may link a document to a financial transaction.": "Hanya Admin/Purchasing yang boleh menautkan dokumen ke transaksi keuangan.",
+    "Duplicate quotation item.": "Baris quotation duplikat.",
+    "Invalid quotation item.": "Baris quotation tidak valid.",
+    "You are not allowed to change the linked product of an existing item.": "Anda tidak boleh mengganti produk pada baris yang sudah ada.",
+    "You cannot write to this PT.": "Anda tidak boleh menulis untuk PT ini."
 }

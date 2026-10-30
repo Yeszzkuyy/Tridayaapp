@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Console\DestructiveCommandGuard;
 use App\Models\Customer;
 use App\Models\Project;
 use App\Observers\CustomerObserver;
@@ -22,10 +23,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Bangun URL mengikuti skema & host permintaan saat ini (http/https keduanya
-        // berfungsi). Bila dibiarkan, asset/route memakai APP_URL yang bisa berbeda
-        // skema/host dari request sehingga muncul masalah mixed-content.
-        $this->bindRequestScheme();
+        // URL absolut (termasuk link reset password di email) harus memakai origin
+        // kanonik dari konfigurasi, bukan Host/X-Forwarded-Host dari request.
+        // Kalau APP_URL kosong, biarkan framework memakai request root.
+        $this->bindCanonicalOrigin();
 
         // Super admin melewati semua cek permission/role.
         Gate::before(fn ($user, $ability) => $user->hasRole('super-admin') ? true : null);
@@ -58,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(CommandStarting::class, function (CommandStarting $event) {
             $connection = (string) ($event->input->getParameterOption('--database', config('database.default')));
             $cfg = config("database.connections.{$connection}", []);
-            $guard = app(\App\Console\DestructiveCommandGuard::class);
+            $guard = app(DestructiveCommandGuard::class);
             if ($guard->shouldGuard($event->command, (string) ($cfg['driver'] ?? ''), $cfg['database'] ?? null, $this->app->runningUnitTests())) {
                 $guard->handle($event->command, $event->input, $event->output, $connection, (string) ($cfg['driver'] ?? ''), $cfg['database'] ?? null);
             }
@@ -66,23 +67,24 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Set root URL ke skema + host dari request aktual (http atau https),
-     * sehingga seluruh asset/route ikut skema tersebut. Mengikuti header
-     * Forwarded/X-Forwarded-Proto agar benar di belakang proxy/ngrok.
+     * Pin absolute URL generation (including the password-reset link mailed to
+     * users) to the configured canonical origin. A request header must never be
+     * able to choose the host that appears in a security e-mail.
      */
-    private function bindRequestScheme(): void
+    private function bindCanonicalOrigin(): void
     {
-        $this->app->afterResolving(\Illuminate\Contracts\Http\Kernel::class, function () {
-            $request = request();
-            $secure = $request->isSecure();
-            $scheme = $secure ? 'https' : 'http';
-            $host = $request->getHost();
+        $root = rtrim((string) config('app.url'), '/');
 
-            URL::forceRootUrl($scheme.'://'.$host);
+        if ($root === '') {
+            return;
+        }
 
-            // Cookie session: hanya tandai secure saat koneksi https, supaya login
-            // tetap jalan baik via http maupun https.
-            config(['session.secure' => $secure]);
-        });
+        URL::forceRootUrl($root);
+
+        // Keep the session cookie policy deployment-driven as well; do not let
+        // X-Forwarded-Proto decide whether the cookie carries Secure.
+        if (config('session.secure') === null) {
+            config(['session.secure' => str_starts_with($root, 'https://')]);
+        }
     }
 }

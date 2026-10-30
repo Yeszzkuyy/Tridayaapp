@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use App\Support\SessionRevoker;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class AdminPanelController extends Controller
 {
@@ -19,15 +21,16 @@ class AdminPanelController extends Controller
     public function index()
     {
         $users = User::with('roles')->paginate(15);
-        
+
         return view('admin-panel.index', compact('users'));
     }
 
     // ========== USER MANAGEMENT ==========
-    
+
     public function createUser()
     {
         $roles = Role::where('name', '!=', 'super-admin')->orderBy('name')->get();
+
         return view('admin-panel.users.create', compact('roles'));
     }
 
@@ -62,6 +65,7 @@ class AdminPanelController extends Controller
     public function editUser(User $user)
     {
         $roles = Role::where('name', '!=', 'super-admin')->orderBy('name')->get();
+
         return view('admin-panel.users.edit', compact('user', 'roles'));
     }
 
@@ -69,7 +73,7 @@ class AdminPanelController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id,
+            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
             'roles' => 'array',
             'roles.*' => 'exists:roles,name',
@@ -87,6 +91,9 @@ class AdminPanelController extends Controller
             // Sengaja TIDAK menyentuh password_changed_at: reset oleh admin
             // bukan penggantian oleh pemilik akun, indikator tetap merah.
             $user->update(['password' => Hash::make($request->password)]);
+
+            // An administrative reset must also end the user's existing sessions.
+            SessionRevoker::allFor($user);
         }
 
         if ($request->has('roles')) {
@@ -113,6 +120,7 @@ class AdminPanelController extends Controller
         }
 
         $user->delete();
+
         return redirect()->route('admin-panel.index')
             ->with('success', __('User deleted successfully.'));
     }
@@ -157,7 +165,7 @@ class AdminPanelController extends Controller
     }
 
     // ========== ROLE MANAGEMENT ==========
-    
+
     public function createRole()
     {
         return view('admin-panel.roles.create', [
@@ -175,7 +183,7 @@ class AdminPanelController extends Controller
         ]);
 
         $role = Role::create(['name' => $request->name, 'guard_name' => 'web']);
-        
+
         if ($request->filled('permissions')) {
             $role->givePermissionTo($request->permissions);
         }
@@ -189,7 +197,7 @@ class AdminPanelController extends Controller
         if ($role->name === 'super-admin') {
             abort(403, __('The super-admin role cannot be edited.'));
         }
-        
+
         return view('admin-panel.roles.edit', compact('role') + ['permissions' => $this->groupedPermissions()]);
     }
 
@@ -200,13 +208,13 @@ class AdminPanelController extends Controller
         }
 
         $request->validate([
-            'name' => 'required|string|max:255|lowercase|unique:roles,name,' . $role->id,
+            'name' => 'required|string|max:255|lowercase|unique:roles,name,'.$role->id,
             'permissions' => 'array',
             'permissions.*' => 'exists:permissions,name',
         ]);
 
         $role->update(['name' => $request->name]);
-        
+
         if ($request->has('permissions')) {
             $role->syncPermissions($request->permissions);
         } else {
@@ -222,17 +230,19 @@ class AdminPanelController extends Controller
         if ($role->name === 'super-admin') {
             abort(403, __('The super-admin role cannot be deleted.'));
         }
-        
+
         $role->delete();
+
         return redirect()->route('admin-panel.index')
             ->with('success', __('Role deleted successfully.'));
     }
 
     // ========== AUDIT LOG ==========
-    
+
     public function auditLog()
     {
-        $logs = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 15);
+        $logs = new LengthAwarePaginator([], 0, 15);
+
         return view('admin-panel.audit-log', compact('logs'));
     }
 
@@ -240,6 +250,7 @@ class AdminPanelController extends Controller
     {
         return Permission::all()->groupBy(function ($p) {
             $parts = explode('-', $p->name);
+
             return $parts[1] ?? $parts[0] ?? 'other';
         });
     }

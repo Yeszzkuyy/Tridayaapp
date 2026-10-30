@@ -4527,5 +4527,10 @@
     "Create quotation": "Create quotation",
     "Choose a payment that belongs to the same customer.": "Choose a payment that belongs to the same customer.",
     "This file is the primary payment proof. Manage it from the Payment page.": "This file is the primary payment proof. Manage it from the Payment page.",
-    "Enter to send, Shift+Enter for a new line": "Enter to send, Shift+Enter for a new line"
+    "Enter to send, Shift+Enter for a new line": "Enter to send, Shift+Enter for a new line",
+    "Only Admin/Purchasing may link a document to a financial transaction.": "Only Admin/Purchasing may link a document to a financial transaction.",
+    "Duplicate quotation item.": "Duplicate quotation item.",
+    "Invalid quotation item.": "Invalid quotation item.",
+    "You are not allowed to change the linked product of an existing item.": "You are not allowed to change the linked product of an existing item.",
+    "You cannot write to this PT.": "You cannot write to this PT."
 }

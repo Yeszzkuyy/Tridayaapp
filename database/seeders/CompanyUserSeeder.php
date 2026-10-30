@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Akun karyawan riil (sumber kebenaran versi-git).
@@ -53,16 +54,27 @@ class CompanyUserSeeder extends Seeder
             ['Ryan', 'ryan@tridayaapp.com', ['technician']],
         ];
 
+        // Jangan pernah menyimpan password literal di source. Operator boleh
+        // memberi SEED_EMPLOYEE_PASSWORD sekali pakai; kalau kosong, tiap akun
+        // baru mendapat secret acak yang ditampilkan sekali di console.
+        $configuredPassword = trim((string) env('SEED_EMPLOYEE_PASSWORD', ''));
+        $generatedPassword = $configuredPassword === '' ? Str::password(32) : null;
+        $created = 0;
+
         foreach ($users as [$name, $email, $roles]) {
             $user = User::withTrashed()->firstOrCreate(
                 ['email' => $email],
                 [
                     'name' => $name,
-                    'password' => Hash::make('3dy@11830'),
+                    'password' => Hash::make($configuredPassword !== '' ? $configuredPassword : $generatedPassword),
                     'role' => $roles[0],
                     'email_verified_at' => now(),
                 ]
             );
+
+            if ($user->wasRecentlyCreated) {
+                $created++;
+            }
 
             if ($user->trashed()) {
                 $user->restore();
@@ -73,6 +85,14 @@ class CompanyUserSeeder extends Seeder
             if ($user->role !== $roles[0]) {
                 $user->forceFill(['role' => $roles[0]])->save();
             }
+        }
+
+        if ($generatedPassword !== null && $created > 0) {
+            $this->command?->warn(
+                "{$created} akun karyawan dibuat dengan password acak sementara: {$generatedPassword}\n".
+                'Bagikan lewat kanal aman dan minta setiap karyawan menggantinya. '.
+                'Set SEED_EMPLOYEE_PASSWORD untuk memakai satu password awal yang Anda pilih.'
+            );
         }
     }
 }

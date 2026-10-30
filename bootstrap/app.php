@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\SetSecurityHeaders;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -25,14 +31,41 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Preferensi bahasa per-user (Profil > Setting > Bahasa).
         $middleware->web(append: [
-            \App\Http\Middleware\SetLocale::class,
-            \App\Http\Middleware\SetSecurityHeaders::class,
-            \App\Http\Middleware\EnsureUserHasRole::class,
+            SetLocale::class,
+            SetSecurityHeaders::class,
+            EnsureUserHasRole::class,
         ]);
 
-        // Percayai proxy (nginx/ngrok) agar Laravel melihat skema https asli
-        // dari header X-Forwarded-Proto, bukan hanya http dari request internal.
-        $middleware->trustProxies(at: '*');
+        // Hanya proxy yang benar-benar milik deployment yang boleh menentukan
+        // skema/IP klien. Jangan percaya semua peer: X-Forwarded-For dari klien
+        // dipakai untuk rate limit login. Isi TRUSTED_PROXIES dengan CIDR ingress
+        // (mis. IP Cloudflare/nginx) di production.
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,::1'))
+        )));
+
+        if ($trustedProxies !== []) {
+            // X-Forwarded-Host sengaja TIDAK dipercaya: host request divalidasi
+            // oleh TrustHosts di bawah, bukan dipilih klien lewat header.
+            $middleware->trustProxies(
+                at: $trustedProxies,
+                headers: Request::HEADER_X_FORWARDED_FOR
+                    | Request::HEADER_X_FORWARDED_PROTO
+                    | Request::HEADER_X_FORWARDED_PORT
+            );
+        }
+
+        // Tolak request dengan Host di luar daftar ini (anti host-header
+        // poisoning pada link reset/absolut). Kosong = perilaku lama.
+        $trustedHosts = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_HOSTS', ''))
+        )));
+
+        if ($trustedHosts !== []) {
+            $middleware->trustHosts(at: $trustedHosts, subdomains: false);
+        }
 
         // Webhook gateway WhatsApp (Green API & Meta) dipanggil dari luar tanpa
         // sesi/CSRF — kecualikan dari validasi token CSRF.
@@ -44,7 +77,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Token CSRF basi (sesi kedaluwarsa/hilang) pada request logout
         // atau dari user yang sudah guest: antar ke login, bukan 419.
         // Mismatch lain saat masih login tetap 419 (proteksi CSRF utuh).
-        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
             if ($request->routeIs('logout') || $request->user() === null) {
                 if ($request->expectsJson()) {
                     return response()->json(['message' => __('Sesi berakhir. Silakan login kembali.')], 419);
@@ -56,7 +89,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return null;
         });
     })
-    ->withSchedule(function (\Illuminate\Console\Scheduling\Schedule $schedule) {
+    ->withSchedule(function (Schedule $schedule) {
         // Polling pesan masuk & status WhatsApp (Green API) — untuk localhost tanpa webhook publik
         $schedule->command('whatsapp:receive')->everyThirtySeconds()
             ->withoutOverlapping();
