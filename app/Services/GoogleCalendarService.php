@@ -14,10 +14,13 @@ use Google\Service\Calendar\Event;
 use Google\Service\Calendar\EventDateTime;
 use Google\Service\Calendar\EventReminder;
 use Google\Service\Calendar\EventReminders;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class GoogleCalendarService
 {
@@ -31,9 +34,10 @@ class GoogleCalendarService
 
     /** Timeout transport Google (detik): koneksi & baca/tulis. */
     public const HTTP_CONNECT_TIMEOUT = 5;
+
     public const HTTP_TIMEOUT = 30;
 
-/**
+    /**
      * Cek apakah Google Calendar API dapat diakses (berdasarkan hasil request, bukan DB).
      */
     public function isApiReachable(): bool
@@ -99,7 +103,7 @@ class GoogleCalendarService
         // Tanpa cache statis: nilai harus selalu segar (perubahan kredensial
         // langsung terbaca, termasuk calendar_id kanonis untuk read/write).
         try {
-            $cred = \App\Models\GoogleAppCredential::current();
+            $cred = GoogleAppCredential::current();
 
             return [
                 'client_id' => $cred->client_id ?: config('services.google-calendar.client_id'),
@@ -129,7 +133,7 @@ class GoogleCalendarService
     {
         // Read via OAuth (bukan API key). Jika belum terhubung, hentikan dengan
         // status jelas — jangan diam-diam kembali memakai API key.
-        if (! $this->hasOAuthConnection()) {
+        if (! $this->hasOAuthConnection(auth()->user())) {
             throw new \RuntimeException('Google Calendar belum terhubung (OAuth).');
         }
 
@@ -304,12 +308,12 @@ class GoogleCalendarService
                         // Savepoint: bila restore ditolak unique constraint,
                         // rollback hanya savepoint ini — transaksi luar tetap
                         // valid (tidak diracuni) sehingga query berikutnya jalan.
-                        \Illuminate\Support\Facades\DB::transaction(function () use ($schedule) {
+                        DB::transaction(function () use ($schedule) {
                             $schedule->restore();
                         });
                         $stats['restored']++;
                         Log::debug('Google sync: jadwal trash direstore', ['id' => $schedule->id, 'google_event_id' => $id]);
-                    } catch (\Illuminate\Database\QueryException $e) {
+                    } catch (QueryException $e) {
                         if (! $this->isRestoreUniqueConflict($e)) {
                             throw $e; // QueryException lain → jangan ditelan
                         }
@@ -372,7 +376,7 @@ class GoogleCalendarService
     {
         $out = ['pushed' => 0, 'errors' => 0, 'skipped_no_oauth' => false, 'auth_error' => false];
 
-        if (! $this->hasOAuthConnection()) {
+        if (! $this->hasOAuthConnection(auth()->user())) {
             $out['skipped_no_oauth'] = true;
 
             return $out;
@@ -483,7 +487,7 @@ class GoogleCalendarService
             'connected' => $state === 'connected',
             'oauth_connected' => $oauth,
             'last_sync_at' => $cred->last_sync_at
-                ? \Illuminate\Support\Carbon::parse($cred->last_sync_at)->toIso8601String()
+                ? Carbon::parse($cred->last_sync_at)->toIso8601String()
                 : null,
             'last_sync_summary' => $cred->last_sync_summary,
             'last_sync_error' => $cred->last_sync_error,
@@ -534,7 +538,7 @@ class GoogleCalendarService
         $msg = preg_replace('/\b(key|token|access_token|refresh_token|client_secret|api_key|secret|authorization|bearer)\b[=:\s]*[^\s&"\']*/i', '$1=[REDACTED]', (string) $msg);
         $msg = preg_replace('/\b[A-Za-z0-9_\-\.]{25,}\b/', '[REDACTED]', (string) $msg);
 
-        return \Illuminate\Support\Str::limit(trim((string) $msg), 160);
+        return Str::limit(trim((string) $msg), 160);
     }
 
     /**
@@ -545,7 +549,7 @@ class GoogleCalendarService
         try {
             GoogleAppCredential::current()->forceFill([
                 'last_sync_at' => now(),
-                'last_sync_summary' => \Illuminate\Support\Str::limit($summary, 255),
+                'last_sync_summary' => Str::limit($summary, 255),
                 'last_sync_error' => null,
                 'last_sync_error_kind' => null,
             ])->save();
@@ -584,7 +588,7 @@ class GoogleCalendarService
      * Deteksi spesifik pelanggaran unique pada index google_event_id aktif
      * (PostgreSQL SQLSTATE 23505 + nama index). TIDAK menelan QueryException lain.
      */
-    private function isRestoreUniqueConflict(\Illuminate\Database\QueryException $e): bool
+    private function isRestoreUniqueConflict(QueryException $e): bool
     {
         $sqlState = (string) ($e->errorInfo[0] ?? '');
         $msg = (string) $e->getMessage();
@@ -650,13 +654,16 @@ class GoogleCalendarService
     }
 
     /**
-     * Apakah ada koneksi OAuth (tulis/sync 2-arah) — token tersimpan untuk
-     * user ini, atau user lain mana pun (token global dipakai sync).
+     * Apakah ada koneksi OAuth untuk principal ini.
+     *
+     * Untuk request ber-user, hanya kredensial milik user itu yang dihitung:
+     * token karyawan lain tidak boleh membuat caller terlihat "connected".
+     * Tanpa user (job/command sistem) keberadaan kredensial apa pun cukup.
      */
     public function hasOAuthConnection(?User $user = null): bool
     {
-        if ($user && GoogleCredential::where('user_id', $user->id)->exists()) {
-            return true;
+        if ($user !== null) {
+            return GoogleCredential::where('user_id', $user->id)->exists();
         }
 
         return GoogleCredential::query()->exists();
@@ -680,12 +687,12 @@ class GoogleCalendarService
             ->connectTimeout(self::HTTP_CONNECT_TIMEOUT)
             ->timeout(self::HTTP_TIMEOUT)
             ->post('https://oauth2.googleapis.com/token', [
-            'client_id' => $this->appCredentials()['client_id'],
-            'client_secret' => $this->appCredentials()['client_secret'],
-            'code' => $code,
-            'grant_type' => 'authorization_code',
-            'redirect_uri' => route('teknisi.kalender.callback'),
-        ]);
+                'client_id' => $this->appCredentials()['client_id'],
+                'client_secret' => $this->appCredentials()['client_secret'],
+                'code' => $code,
+                'grant_type' => 'authorization_code',
+                'redirect_uri' => route('teknisi.kalender.callback'),
+            ]);
 
         $token = $response->json() ?? [];
 
@@ -979,10 +986,12 @@ class GoogleCalendarService
 
     private function restoreTokens(Client $client, ?User $user): void
     {
-        // Fallback: bila user ini belum Connect (atau dipanggil dari job/command
-        // tanpa auth), pakai token global yang ada (satu akun Google bersama).
-        $credential = ($user ? GoogleCredential::where('user_id', $user->id)->first() : null)
-            ?? GoogleCredential::query()->latest('id')->first();
+        // Fail closed per principal: user yang belum Connect TIDAK boleh memakai
+        // token karyawan lain. Hanya konteks sistem (job/command tanpa user) yang
+        // boleh memakai kredensial bersama yang tersedia.
+        $credential = $user
+            ? GoogleCredential::where('user_id', $user->id)->first()
+            : GoogleCredential::query()->latest('id')->first();
 
         if (! $credential) {
             return;

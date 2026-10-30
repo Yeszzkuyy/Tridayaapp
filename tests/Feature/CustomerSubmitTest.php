@@ -15,7 +15,8 @@ class CustomerSubmitTest extends TestCase
     {
         Artisan::call('db:seed', ['--class' => 'RoleAndPermissionSeeder']);
         $u = \App\Models\User::factory()->create();
-        $u->givePermissionTo('manage-sales');
+        // Finance fields are visible/writable only with this permission.
+        $u->givePermissionTo(['manage-sales', 'view-customer-finance']);
         return $u;
     }
 

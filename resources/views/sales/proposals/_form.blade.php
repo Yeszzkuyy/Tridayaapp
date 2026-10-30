@@ -74,9 +74,10 @@
             <div id="proposal-catalog-results" class="absolute z-10 w-full mt-1 hidden max-h-56 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:bg-slate-800 dark:border-slate-600"></div>
         </div>
         <div id="proposal-items" class="space-y-2">
-            @php $rows = old('items', isset($proposal) ? $proposal->items->map(fn ($i) => ['product_id' => $i->product_id, 'description' => $i->description, 'quantity' => $i->quantity, 'unit' => $i->unit, 'unit_price' => $i->unit_price, 'unit_cost' => $i->unit_cost, 'discount' => $i->discount])->all() : [['product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null, 'discount' => 0]]); @endphp
+            @php $rows = old('items', isset($proposal) ? $proposal->items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'description' => $i->description, 'quantity' => $i->quantity, 'unit' => $i->unit, 'unit_price' => $i->unit_price, 'unit_cost' => $i->unit_cost, 'discount' => $i->discount])->all() : [['product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null, 'discount' => 0]]); @endphp
             @foreach($rows as $i => $row)
                 <div class="proposal-row grid grid-cols-12 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
+                    <input type="hidden" name="items[{{ $i }}][id]" value="{{ $row['id'] ?? '' }}">
                     <input type="hidden" name="items[{{ $i }}][product_id]" value="{{ $row['product_id'] }}">
                     <input type="text" name="items[{{ $i }}][description]" required value="{{ $row['description'] }}" placeholder="{{ __('Description') }}"
                             class="col-span-12 md:col-span-4 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
@@ -147,7 +148,8 @@ const proposalFmt = new Intl.NumberFormat('id-ID');
 function proposalRowHtml(i, prefill) {
     prefill = prefill || {};
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-    return '<input type="hidden" name="items[' + i + '][product_id]" value="' + (prefill.product_id || '') + '">' +
+    return '<input type="hidden" name="items[' + i + '][id]" value="' + (prefill.id || '') + '">' +
+        '<input type="hidden" name="items[' + i + '][product_id]" value="' + (prefill.product_id || '') + '">' +
         '<input type="text" name="items[' + i + '][description]" required value="' + esc(prefill.description) + '" placeholder="{{ __('Description') }}" class="col-span-12 md:col-span-4 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         '<input type="number" name="items[' + i + '][quantity]" required min="0.01" step="0.01" value="' + (prefill.quantity || 1) + '" class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         '<input type="text" name="items[' + i + '][unit]" value="' + esc(prefill.unit || 'pcs') + '" class="col-span-4 md:col-span-1 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
@@ -208,11 +210,26 @@ document.getElementById('proposal-tax').addEventListener('input', proposalRecalc
                     if (!items.length) {
                         box.innerHTML = '<p class="p-3 text-sm text-slate-400">{{ __('Not in catalog, type manually.') }}</p>';
                     } else {
-                        box.innerHTML = items.map(function (p) {
-                            return '<button type="button" data-p=\'' + JSON.stringify(p).replace(/'/g, '&#39;') + '\' class="proposal-pick block w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 border-b border-slate-100 dark:border-slate-700 last:border-0">' +
-                                '<span class="block text-sm font-medium text-slate-800 dark:text-slate-100">' + p.name + '</span>' +
-                                '<span class="block text-xs text-slate-500">' + (p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(p.default_price)) + ' /' + p.unit + '</span></button>';
-                        }).join('');
+                        // Build nodes and fill them with textContent: product name/SKU/unit
+                        // are user-writable master data and must never be parsed as HTML.
+                        box.innerHTML = '';
+                        items.forEach(function (p) {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'proposal-pick block w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 border-b border-slate-100 dark:border-slate-700 last:border-0';
+                            btn.dataset.p = JSON.stringify(p);
+
+                            const name = document.createElement('span');
+                            name.className = 'block text-sm font-medium text-slate-800 dark:text-slate-100';
+                            name.textContent = p.name || '';
+
+                            const meta = document.createElement('span');
+                            meta.className = 'block text-xs text-slate-500';
+                            meta.textContent = (p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(p.default_price)) + ' /' + (p.unit || '');
+
+                            btn.append(name, meta);
+                            box.appendChild(btn);
+                        });
                     }
                     box.classList.remove('hidden');
                 });

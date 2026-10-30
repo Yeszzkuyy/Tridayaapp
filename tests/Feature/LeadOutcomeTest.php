@@ -43,8 +43,9 @@ class LeadOutcomeTest extends TestCase
     public function test_convert_stores_closing_note_and_time(): void
     {
         $user = $this->marketingUser();
+        // Project creation is gated by ProjectPolicy::create (technician/sales-lead).
         $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $admin->assignRole('technician');
         $lead = $this->makeLead();
         $status = ProjectStatus::create(['name' => 'Open', 'sort_order' => 1]);
         $workType = \App\Models\WorkType::create(['name' => 'Instalasi']);

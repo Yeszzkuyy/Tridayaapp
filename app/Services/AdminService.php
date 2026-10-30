@@ -16,6 +16,7 @@ use App\Models\SupplierPurchaseOrder;
 use App\Models\SupplierPurchaseOrderItem;
 use App\Rules\SecureFile;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -31,7 +32,8 @@ class AdminService
         $last = Invoice::withTrashed()->whereYear('created_at', $year)
             ->orderBy('id', 'desc')->value('invoice_number');
         $seq = $last ? (int) Str::afterLast($last, '-') + 1 : 1;
-        return "INV-{$year}-" . str_pad($seq, 4, '0', STR_PAD_LEFT);
+
+        return "INV-{$year}-".str_pad($seq, 4, '0', STR_PAD_LEFT);
     }
 
     public function generatePoNumber(): string
@@ -40,7 +42,8 @@ class AdminService
         $last = PurchaseOrder::withTrashed()->whereYear('created_at', $year)
             ->orderBy('id', 'desc')->value('po_number');
         $seq = $last ? (int) Str::afterLast($last, '-') + 1 : 1;
-        return "PO-{$year}-" . str_pad($seq, 4, '0', STR_PAD_LEFT);
+
+        return "PO-{$year}-".str_pad($seq, 4, '0', STR_PAD_LEFT);
     }
 
     public function getInvoices(array $filters = [])
@@ -48,13 +51,13 @@ class AdminService
         $query = Invoice::with(['customer', 'project', 'payments'])
             ->withSum('payments', 'amount');
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
                 $q->whereLike('invoice_number', $filters['search'])
-                  ->orWhereHas('customer', fn($c) => $c->whereLike('name', $filters['search']));
+                    ->orWhereHas('customer', fn ($c) => $c->whereLike('name', $filters['search']));
             });
         }
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
@@ -93,7 +96,7 @@ class AdminService
 
                 return $invoice;
             });
-        } catch (\Illuminate\Database\QueryException $e) {
+        } catch (QueryException $e) {
             if ($key && ($existing = Invoice::where('idempotency_key', $key)->first())) {
                 return $existing;
             }
@@ -178,13 +181,13 @@ class AdminService
     {
         $query = PurchaseOrder::with(['customer', 'project']);
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $query->where(function ($q) use ($filters) {
                 $q->whereLike('po_number', $filters['search'])
-                  ->orWhereHas('customer', fn($c) => $c->whereLike('name', $filters['search']));
+                    ->orWhereHas('customer', fn ($c) => $c->whereLike('name', $filters['search']));
             });
         }
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }
 
@@ -258,10 +261,10 @@ class AdminService
     {
         $query = Payment::with(['invoice.customer', 'creator']);
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $query->whereHas('invoice', function ($q) use ($filters) {
                 $q->whereLike('invoice_number', $filters['search'])
-                  ->orWhereHas('customer', fn($c) => $c->whereLike('name', $filters['search']));
+                    ->orWhereHas('customer', fn ($c) => $c->whereLike('name', $filters['search']));
             });
         }
 
@@ -276,6 +279,28 @@ class AdminService
         }
 
         return DB::transaction(function () use ($data, $proof) {
+            // Lock the invoice and re-check the balance inside the same
+            // transaction that inserts the payment: the controller's earlier
+            // read is only advisory and two concurrent submits could both pass it.
+            $invoice = Invoice::whereKey($data['invoice_id'])->lockForUpdate()->firstOrFail();
+
+            if ($invoice->status === 'cancelled') {
+                throw ValidationException::withMessages([
+                    'invoice_id' => __('Cancelled invoices cannot receive payments.'),
+                ]);
+            }
+
+            $paid = round((float) $invoice->payments()->sum('amount'), 2);
+            $remaining = max(0, (float) $invoice->amount - $paid);
+
+            if (round((float) $data['amount'], 2) > $remaining + 0.0001) {
+                throw ValidationException::withMessages([
+                    'amount' => __('Payment exceeds the remaining invoice amount (:remaining).', [
+                        'remaining' => number_format($remaining, 2),
+                    ]),
+                ]);
+            }
+
             $data['created_by'] = auth()->id();
             $payment = Payment::create($data);
 
@@ -355,8 +380,8 @@ class AdminService
 
         $originalName = SecureFile::sanitizeName($file->getClientOriginalName());
         $path = $file->storeAs(
-            'documents/customer-' . $customer->id,
-            Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+            'documents/customer-'.$customer->id,
+            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
             'private'
         );
 
@@ -455,7 +480,7 @@ class AdminService
 
     public function getHubData(array $filters = []): array
     {
-        $ptGroup = !empty($filters['pt_group']) ? $filters['pt_group'] : null;
+        $ptGroup = ! empty($filters['pt_group']) ? $filters['pt_group'] : null;
 
         // 1. Ready to invoice projects (projects having proposal/proposal accepted but no invoices yet)
         $readyToInvoiceQuery = Project::with(['customer', 'proposal'])

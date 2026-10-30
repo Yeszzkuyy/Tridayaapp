@@ -588,8 +588,9 @@ class SurveyReportTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
         $sales = User::factory()->create();
         $sales->assignRole('sales');
+        // Project creation is gated by ProjectPolicy::create, not manage-admin.
         $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $admin->assignRole('technician');
         $customer = Customer::create(['name' => 'PT Convert']);
         $lead = Lead::create([
             'customer_id' => $customer->id,

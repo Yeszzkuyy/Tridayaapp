@@ -5,19 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\GoodsReceipt;
 use App\Models\Lead;
 use App\Models\LeadActivity;
-use App\Models\ProposalAttachment;
-use App\Models\Project;
-use App\Models\Product;
 use App\Models\PriceRequest;
+use App\Models\Product;
+use App\Models\Project;
 use App\Models\ProjectStatus;
 use App\Models\Proposal;
+use App\Models\ProposalAttachment;
 use App\Models\ProposalItem;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPurchaseOrder;
+use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\ProjectConvertedNotification;
 use App\Notifications\ProposalStatusNotification;
-use App\Models\User;
+use App\Rules\SecureFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class ProposalController extends Controller
         $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
         $path = $file->storeAs(
             'quotations/'.$proposal->id,
-            \Illuminate\Support\Str::uuid().'_'.$safeName,
+            Str::uuid().'_'.$safeName,
             'private'
         );
 
@@ -84,9 +85,9 @@ class ProposalController extends Controller
         $this->authorizeView($proposal);
 
         abort_unless((int) $attachment->proposal_id === (int) $proposal->id, 404);
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('private')->exists($attachment->file_path), 404, __('File not found.'));
+        abort_unless(Storage::disk('private')->exists($attachment->file_path), 404, __('File not found.'));
 
-        return \Illuminate\Support\Facades\Storage::disk('private')
+        return Storage::disk('private')
             ->download($attachment->file_path, $attachment->original_name);
     }
 
@@ -122,6 +123,7 @@ class ProposalController extends Controller
         // Selama pending_technical, BOQ dikunci dari sales; hanya tim teknis/admin yang boleh ubah.
         if ($proposal->status === 'pending_technical') {
             abort_unless(auth()->user()->can('manage-technician') || auth()->user()->can('manage-admin'), 422);
+
             return;
         }
 
@@ -138,6 +140,7 @@ class ProposalController extends Controller
         // pegang view-sales, jadi authorize penuh tidak dipakai di sini.)
         if ($user->can('manage-technician') || $user->can('manage-admin')) {
             $this->authorize('viewAny', Lead::class);
+
             return;
         }
 
@@ -146,24 +149,25 @@ class ProposalController extends Controller
 
     private function generateNumber(): string
     {
-        $prefix = 'Q/' . now()->format('Y/m') . '/';
+        $prefix = 'Q/'.now()->format('Y/m').'/';
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $seq = Proposal::where('proposal_number', 'like', $prefix . '%')->count() + 1 + $attempt;
-            $number = $prefix . str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+            $seq = Proposal::where('proposal_number', 'like', $prefix.'%')->count() + 1 + $attempt;
+            $number = $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
 
             if (! Proposal::where('proposal_number', $number)->exists()) {
                 return $number;
             }
         }
 
-        return $prefix . str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT);
     }
 
     private function itemRules(): array
     {
         return [
             'items' => 'nullable|array|max:50',
+            'items.*.id' => 'nullable|integer',
             'items.*.product_id' => 'nullable|exists:products,id',
             'items.*.description' => 'required|string|max:255',
             'items.*.quantity' => 'required|numeric|min:0.01|max:999999',
@@ -195,7 +199,7 @@ class ProposalController extends Controller
             return;
         }
 
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             if (array_key_exists('unit_cost', $item)
                 && $item['unit_cost'] !== null && $item['unit_cost'] !== '') {
                 abort(403, __('You are not allowed to modify cost prices.'));
@@ -214,30 +218,63 @@ class ProposalController extends Controller
      */
     private function persistItems(Proposal $proposal, array $items, bool $canManageCost): void
     {
-        $existing = [];
-        foreach ($proposal->items()->get() as $old) {
-            $key = $old->product_id ? 'p' . $old->product_id : 'd' . $old->description;
-            $existing[$key] = $old->unit_cost;
-        }
+        // Snapshot modal harus mengikuti identitas baris (items[].id), bukan
+        // product_id/description yang bisa dipilih ulang oleh pengirim. Tanpa
+        // ini, user tanpa updateCost bisa "mengganti" modal dengan menunjuk
+        // produk lain sambil mempertahankan deskripsi/harga jual.
+        $existingItems = $proposal->items()->get();
+        $existing = $existingItems->keyBy('id');
+        $existingInOrder = $existingItems->values();
+        $canMatchByPosition = $existingItems->count() === count($items);
+        $seenIds = [];
 
         $proposal->items()->delete();
 
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             $qty = (float) $item['quantity'];
             $price = (float) $item['unit_price'];
             $disc = (float) ($item['discount'] ?? 0);
-            $key = ! empty($item['product_id']) ? 'p' . $item['product_id'] : 'd' . $item['description'];
+            // Baris lama dikenali dari id. Payload lama tanpa id hanya cocok
+            // secara posisi bila jumlah barisnya sama; kalau tidak, dianggap
+            // baris baru (snapshot produk saat ini).
+            $previous = ! empty($item['id'])
+                ? $existing->get((int) $item['id'])
+                : ($canMatchByPosition ? $existingInOrder->get($index) : null);
 
-            if ($canManageCost
-                && array_key_exists('unit_cost', $item)
-                && $item['unit_cost'] !== null && $item['unit_cost'] !== '') {
-                // Pembaruan eksplisit oleh yang berwenang.
-                $cost = round((float) $item['unit_cost'], 2);
-            } elseif (array_key_exists($key, $existing)) {
-                // Item lama: pertahankan snapshot apa adanya (termasuk null).
-                $cost = $existing[$key] === null ? null : round((float) $existing[$key], 2);
+            if (! empty($item['id'])) {
+                $itemId = (int) $item['id'];
+
+                if (isset($seenIds[$itemId])) {
+                    abort(403, __('Duplicate quotation item.'));
+                }
+
+                $seenIds[$itemId] = true;
+            }
+
+            if (! empty($item['id']) && ! $previous) {
+                abort(403, __('Invalid quotation item.'));
+            }
+
+            if ($canManageCost) {
+                $cost = array_key_exists('unit_cost', $item)
+                    && $item['unit_cost'] !== null && $item['unit_cost'] !== ''
+                        ? round((float) $item['unit_cost'], 2)
+                        : ($previous?->unit_cost !== null
+                            ? round((float) $previous->unit_cost, 2)
+                            : (! empty($item['product_id'])
+                                ? (Product::find($item['product_id'])?->cost_price === null
+                                    ? null
+                                    : round((float) Product::find($item['product_id'])->cost_price, 2))
+                                : null));
+            } elseif ($previous) {
+                if ((int) ($previous->product_id ?? 0) !== (int) ($item['product_id'] ?? 0)) {
+                    abort(403, __('You are not allowed to change the linked product of an existing item.'));
+                }
+
+                // Item lama: snapshot historis tidak boleh bergeser.
+                $cost = $previous->unit_cost === null ? null : round((float) $previous->unit_cost, 2);
             } else {
-                // Item baru: snapshot harga modal produk saat ini.
+                // Baris baru: snapshot harga modal produk saat ini.
                 $cost = ! empty($item['product_id'])
                     ? (Product::find($item['product_id'])?->cost_price === null
                         ? null
@@ -375,7 +412,7 @@ class ProposalController extends Controller
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
             'price_request_id' => 'nullable|exists:price_requests,id',
-            'quotation_file' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'quotation_file' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
         ], $this->paymentRules(), $this->itemRules()));
 
         $items = $validated['items'] ?? [];
@@ -483,7 +520,7 @@ class ProposalController extends Controller
             'tax' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
-            'quotation_file' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'quotation_file' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
         ], $this->paymentRules(), $this->itemRules()));
 
         $canManageCost = Gate::allows('updateCost', Proposal::class);
@@ -534,7 +571,7 @@ class ProposalController extends Controller
         $proposal->update(['status' => 'pending_technical']);
         $this->log($proposal->lead, 'proposal_pending_technical', ['number' => $proposal->proposal_number]);
 
-        \App\Models\User::role(['admin', 'lead-technician'])->get()
+        User::role(['admin', 'lead-technician'])->get()
             ->each(fn ($u) => $u->notify(new ProposalStatusNotification($proposal, 'pending_technical')));
 
         return back()->with('success', __('Proposal submitted to the technical team.'));
@@ -625,7 +662,7 @@ class ProposalController extends Controller
 
         DB::transaction(function () use ($proposal, $validated) {
             $proposal->update(['status' => $validated['decision']]);
-            $this->log($proposal->lead, 'proposal_' . $validated['decision'], ['number' => $proposal->proposal_number]);
+            $this->log($proposal->lead, 'proposal_'.$validated['decision'], ['number' => $proposal->proposal_number]);
 
             // Proposal diterima = lead WON (ikuti konvensi pipeline: closed_at + acknowledged).
             if ($validated['decision'] === 'accepted' && $proposal->lead->status !== 'won') {
@@ -669,7 +706,7 @@ class ProposalController extends Controller
                 $proposal->po_document_path ? 'nullable' : 'required',
                 'file',
                 'max:10240',
-                \App\Rules\SecureFile::documents(),
+                SecureFile::documents(),
             ],
             'po_number' => 'nullable|string|max:100',
             'po_date' => 'nullable|date',
@@ -693,7 +730,7 @@ class ProposalController extends Controller
             $file = $validated['po_file'];
             $path = $file->storeAs(
                 "proposals/{$proposal->id}/po",
-                Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+                Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
                 'private'
             );
 
@@ -713,10 +750,10 @@ class ProposalController extends Controller
         $this->authorizeView($proposal);
         abort_if(! $proposal->po_document_path, 404);
 
-        return \App\Rules\SecureFile::fileResponse(
+        return SecureFile::fileResponse(
             'private',
             $proposal->po_document_path,
-            'PO-' . $proposal->proposal_number . '.' . pathinfo($proposal->po_document_path, PATHINFO_EXTENSION)
+            'PO-'.$proposal->proposal_number.'.'.pathinfo($proposal->po_document_path, PATHINFO_EXTENSION)
         );
     }
 
@@ -743,8 +780,8 @@ class ProposalController extends Controller
 
         $description = trim(
             ($lead->kebutuhan ? "Kebutuhan: {$lead->kebutuhan}\n" : '')
-            . ($proposal->notes ?? '')
-            . (! empty($validated['notes']) ? "\nCatatan untuk Teknisi: ".$validated['notes'] : '')
+            .($proposal->notes ?? '')
+            .(! empty($validated['notes']) ? "\nCatatan untuk Teknisi: ".$validated['notes'] : '')
         );
 
         $project = DB::transaction(function () use ($proposal, $lead, $customerName, $validated, $description) {
@@ -753,7 +790,7 @@ class ProposalController extends Controller
                 'sales_user_id' => $lead->assigned_to ?? $proposal->created_by,
                 'work_type_id' => $validated['work_type_id'],
                 'project_status_id' => ProjectStatus::default()->value('id'),
-                'project_name' => $customerName . ' — ' . $proposal->proposal_number,
+                'project_name' => $customerName.' — '.$proposal->proposal_number,
                 'quotation_number' => $proposal->proposal_number,
                 'proposal_id' => $proposal->id,
                 'start_date' => $validated['start_date'] ?? null,

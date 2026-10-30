@@ -3,18 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
-use App\Models\Project;
-use App\Support\PtAccess;
-use App\Support\DocumentAccess;
-use App\Services\DocumentActivityLogger;
-use App\Models\ProjectDocument;
 use App\Models\DocumentCategory;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\Project;
+use App\Models\ProjectDocument;
+use App\Models\PurchaseOrder;
+use App\Rules\SecureFile;
+use App\Services\DocumentActivityLogger;
 use App\Services\ProjectDocumentCleanup;
+use App\Support\DocumentAccess;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProjectDocumentController extends Controller
 {
@@ -76,16 +81,16 @@ class ProjectDocumentController extends Controller
         }
 
         $request->validate([
-            'file' => ['required', 'file', 'max:20480', \App\Rules\SecureFile::documents()],
+            'file' => ['required', 'file', 'max:20480', SecureFile::documents()],
             'document_category_id' => 'nullable|exists:document_categories,id',
             'notes' => 'nullable|string|max:500',
         ]);
 
         $file = $request->file('file');
-        $originalName = \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName());
+        $originalName = SecureFile::sanitizeName($file->getClientOriginalName());
         $path = $file->storeAs(
-            'documents/' . $project->id,
-            Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+            'documents/'.$project->id,
+            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
             'private'
         );
 
@@ -115,20 +120,33 @@ class ProjectDocumentController extends Controller
             ->with('doc_uploaded', true);
     }
 
-    public function storeForCustomer(Request $request, \App\Models\Customer $customer)
+    public function storeForCustomer(Request $request, Customer $customer)
     {
         $canUpload = auth()->user()->can('manage-technician')
             || auth()->user()->can('manage-admin')
             || auth()->user()->can('update', $customer);
         abort_unless($canUpload, 403);
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:20480', \App\Rules\SecureFile::documents()],
+            'file' => ['required', 'file', 'max:20480', SecureFile::documents()],
             'project_id' => 'nullable|exists:projects,id',
             'document_category_id' => 'nullable|exists:document_categories,id',
             'notes' => 'nullable|string|max:500',
-            'doc_type' => 'nullable|in:' . implode(',', \App\Models\ProjectDocument::DOC_TYPES),
+            'doc_type' => 'nullable|in:'.implode(',', ProjectDocument::DOC_TYPES),
             'transaction_id' => 'nullable|integer',
         ]);
+
+        // Menautkan dokumen ke Invoice/PO/Payment ikut menentukan batas akses
+        // (sama seperti documents.update-type), jadi hanya manage-admin yang
+        // boleh melakukannya. Unggahan biasa tetap boleh bertipe tanpa transaksi.
+        $linksTransaction = ! empty($validated['doc_type']) && (int) ($validated['transaction_id'] ?? 0) > 0;
+
+        if ($linksTransaction) {
+            abort_unless(
+                auth()->user()->can('manage-admin'),
+                403,
+                __('Only Admin/Purchasing may link a document to a financial transaction.')
+            );
+        }
 
         if ($validated['doc_type'] ?? null) {
             $validated['project_id'] = null;
@@ -163,10 +181,10 @@ class ProjectDocumentController extends Controller
         );
 
         $file = $request->file('file');
-        $originalName = \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName());
+        $originalName = SecureFile::sanitizeName($file->getClientOriginalName());
         $path = $file->storeAs(
-            'documents/customer-' . $customer->id,
-            Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+            'documents/customer-'.$customer->id,
+            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
             'private'
         );
 
@@ -204,28 +222,28 @@ class ProjectDocumentController extends Controller
      * Validasi record transaksi opsional saat upload dokumen berjenis.
      * Harus milik customer yang sama; null bila tidak memilih transaksi.
      */
-    private function resolveUploadDocumentable(\App\Models\Customer $customer, ?string $docType, int $transactionId): ?object
+    private function resolveUploadDocumentable(Customer $customer, ?string $docType, int $transactionId): ?object
     {
         if ($transactionId <= 0) {
             return null;
         }
 
         if (! $docType) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'transaction_id' => __('Choose a document type before linking a transaction.'),
             ]);
         }
 
         $documentable = match ($docType) {
-            'invoice' => \App\Models\Invoice::query()
+            'invoice' => Invoice::query()
                 ->whereKey($transactionId)
                 ->where('customer_id', $customer->id)
                 ->first(),
-            'po' => \App\Models\PurchaseOrder::query()
+            'po' => PurchaseOrder::query()
                 ->whereKey($transactionId)
                 ->where('customer_id', $customer->id)
                 ->first(),
-            'payment' => \App\Models\Payment::query()
+            'payment' => Payment::query()
                 ->whereKey($transactionId)
                 ->whereHas('invoice', fn ($query) => $query->where('customer_id', $customer->id))
                 ->first(),
@@ -233,7 +251,7 @@ class ProjectDocumentController extends Controller
         };
 
         if (! $documentable) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'transaction_id' => __('The selected transaction does not belong to this customer.'),
             ]);
         }
@@ -266,18 +284,18 @@ class ProjectDocumentController extends Controller
         }
 
         $request->validate([
-            'file' => ['required', 'file', 'max:20480', \App\Rules\SecureFile::documents()],
+            'file' => ['required', 'file', 'max:20480', SecureFile::documents()],
             'notes' => 'nullable|string|max:500',
         ]);
 
         $file = $request->file('file');
-        $originalName = \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName());
+        $originalName = SecureFile::sanitizeName($file->getClientOriginalName());
         $baseDir = $document->project_id
-            ? 'documents/' . $document->project_id
-            : 'documents/customer-' . $document->customer_id;
+            ? 'documents/'.$document->project_id
+            : 'documents/customer-'.$document->customer_id;
         $path = $file->storeAs(
             $baseDir,
-            Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
             'private'
         );
 
@@ -310,14 +328,14 @@ class ProjectDocumentController extends Controller
     {
         abort_unless(Gate::allows('view', $document), 403);
 
-        return \App\Rules\SecureFile::fileResponse('private', $document->file_path, $document->file_name);
+        return SecureFile::fileResponse('private', $document->file_path, $document->file_name);
     }
 
     public function download(ProjectDocument $document)
     {
         abort_unless(Gate::allows('view', $document), 403);
 
-        if (!Storage::disk('private')->exists($document->file_path)) {
+        if (! Storage::disk('private')->exists($document->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -337,10 +355,10 @@ class ProjectDocumentController extends Controller
 
         $updates = [];
         if ($request->has('name')) {
-            $base = trim(pathinfo(\App\Rules\SecureFile::sanitizeName($validated['name']), PATHINFO_FILENAME));
+            $base = trim(pathinfo(SecureFile::sanitizeName($validated['name']), PATHINFO_FILENAME));
             if ($base !== '') {
                 $ext = strtolower(pathinfo($document->file_name, PATHINFO_EXTENSION));
-                $updates['file_name'] = $base . ($ext ? '.' . $ext : '');
+                $updates['file_name'] = $base.($ext ? '.'.$ext : '');
             }
         }
         if ($request->has('document_category_id')) {
@@ -362,6 +380,7 @@ class ProjectDocumentController extends Controller
     public function rename(Request $request, ProjectDocument $document)
     {
         $request->merge(['name' => $request->input('name')]);
+
         return $this->update($request, $document);
     }
 

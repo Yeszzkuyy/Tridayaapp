@@ -339,9 +339,20 @@ class ProposalModuleTest extends TestCase
         Storage::fake('private');
         $sales = $this->userWithRole('sales');
         $admin = $this->userWithRole('admin');
+        $superAdmin = $this->userWithRole('super-admin');
         $customer = Customer::create(['name' => 'PT NPWP']);
 
+        // NPWP is finance-only: sales may not write it, admin may.
         $this->actingAs($sales)->put(route('customers.update', $customer), [
+            'name' => 'PT NPWP',
+            'pt_group' => 'NTI',
+            'npwp' => '99.999.999.9-999.999',
+        ])->assertRedirect();
+        $this->assertNull($customer->fresh()->npwp);
+
+        // Customer update route is manage-sales; super-admin bypasses it and
+        // also holds view-customer-finance.
+        $this->actingAs($superAdmin)->put(route('customers.update', $customer), [
             'name' => 'PT NPWP',
             'pt_group' => 'NTI',
             'npwp' => '01.234.567.8-901.234',

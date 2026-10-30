@@ -117,10 +117,11 @@ class LeadLifecycleTest extends TestCase
         $this->actingAs($marketing)->patch(route('leads.attachments.category', [$lead, $doc]), ['category' => 'proposal'])
             ->assertRedirect();
 
-        // 7. Won + closing (convert legacy dijalankan Admin; Sales wajib lewat quotation)
+        // 7. Won + closing (legacy convert = technician; Sales wajib lewat quotation,
+        //    manage-admin tidak lagi boleh membuat project)
         $status = ProjectStatus::create(['name' => 'Open', 'sort_order' => 1]);
         $wt = WorkType::create(['name' => 'Instalasi']);
-        $admin = $this->userWithRole('admin');
+        $admin = $this->userWithRole('technician');
         $this->actingAs($admin)->patch(route('leads.convert', $lead), [
             'project_name' => 'Project Lifecycle',
             'project_status_id' => $status->id,
