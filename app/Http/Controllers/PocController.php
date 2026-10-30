@@ -8,11 +8,12 @@ use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\Poc;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
 
 class PocController extends Controller
 {
-    use RespondsAjax, LocksLeadLink;
+    use LocksLeadLink, RespondsAjax;
 
     public function index(Request $request)
     {
@@ -60,7 +61,7 @@ class PocController extends Controller
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'lead_id' => 'nullable|exists:leads,id',
-            'type' => 'required|in:' . implode(',', Poc::TYPES),
+            'type' => 'required|in:'.implode(',', Poc::TYPES),
             'scheduled_date' => 'nullable|date',
             'location' => 'nullable|string|max:500',
             'result_notes' => 'nullable|string',
@@ -68,7 +69,7 @@ class PocController extends Controller
 
         $this->lockLeadLink($validated);
 
-        if (!empty($validated['lead_id'])) {
+        if (! empty($validated['lead_id'])) {
             $validated['customer_id'] = Lead::find($validated['lead_id'])->customer_id;
         }
 
@@ -90,6 +91,7 @@ class PocController extends Controller
 
     public function show(Poc $poc)
     {
+        $this->authorizeView($poc);
         $poc->load(['customer', 'creator', 'lead.customer']);
 
         return view('sales.pocs.show', compact('poc'));
@@ -97,32 +99,56 @@ class PocController extends Controller
 
     public function edit(Poc $poc)
     {
+        $this->authorizeView($poc);
         $customers = Customer::orderBy('name')->get(['id', 'name']);
         $leads = $this->leadOptions($poc->customer_id);
 
         return view('sales.pocs.edit', compact('poc', 'customers', 'leads'));
     }
 
+    /**
+     * Read-side object authorization: creator, owner of the related lead, or
+     * management. Mirrors update()/destroy() and SalesMeetingController.
+     */
+    private function authorizeView(Poc $poc): void
+    {
+        $user = auth()->user();
+
+        if ($user->hasRole('super-admin') || $user->can('manage-sales-leads')) {
+            return;
+        }
+
+        // Data lama bisa tanpa created_by dan tanpa lead; jangan kunci.
+        if ($poc->created_by === null && $poc->lead_id === null) {
+            return;
+        }
+
+        $owner = ($poc->created_by !== null && (int) $poc->created_by === (int) $user->id)
+            || ($poc->lead?->assigned_to !== null && (int) $poc->lead->assigned_to === (int) $user->id);
+
+        abort_unless($owner, 403);
+    }
+
     public function update(Request $request, Poc $poc)
     {
         // Ownership check: hanya pembuat record yang boleh mengubah. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($poc->created_by !== null && (int) $poc->created_by === (int) auth()->id(), 403);
         }
 
         $validated = $request->validate([
             'customer_id' => 'required|exists:customers,id',
             'lead_id' => 'nullable|exists:leads,id',
-            'type' => 'required|in:' . implode(',', Poc::TYPES),
+            'type' => 'required|in:'.implode(',', Poc::TYPES),
             'scheduled_date' => 'nullable|date',
             'location' => 'nullable|string|max:500',
-            'status' => 'required|in:' . implode(',', Poc::STATUSES),
+            'status' => 'required|in:'.implode(',', Poc::STATUSES),
             'result_notes' => 'nullable|string',
         ]);
 
         $this->lockLeadLink($validated);
 
-        if (!empty($validated['lead_id'])) {
+        if (! empty($validated['lead_id'])) {
             $validated['customer_id'] = Lead::find($validated['lead_id'])->customer_id;
         }
 
@@ -135,7 +161,7 @@ class PocController extends Controller
     public function destroy(Request $request, Poc $poc)
     {
         // Ownership check: hanya pembuat record yang boleh menghapus. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($poc->created_by !== null && (int) $poc->created_by === (int) auth()->id(), 403);
         }
 
@@ -147,7 +173,7 @@ class PocController extends Controller
     private function leadOptions(?int $customerId = null)
     {
         $query = Lead::with('customer')->latest()->limit(100);
-        if (auth()->user()?->hasRole('sales') && !auth()->user()?->can('manage-marketing')) {
+        if (auth()->user()?->hasRole('sales') && ! auth()->user()?->can('manage-marketing')) {
             $query->where('assigned_to', auth()->id());
         }
         if ($customerId) {
@@ -164,7 +190,8 @@ class PocController extends Controller
     private function scopeToOwnLeads($query): void
     {
         $user = auth()->user();
-        if (!$user || !$user->hasRole('sales')) {
+        // Sales-<PT> holders must be scoped like plain sales.
+        if (! $user || ! PtAccess::isSalesLike($user)) {
             return;
         }
         if ($user->can('manage-marketing') || $user->can('manage-sales-leads')) {

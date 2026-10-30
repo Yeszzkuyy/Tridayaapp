@@ -2,33 +2,42 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
+use App\Models\CustomerContact;
 use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadDocument;
-use App\Models\Customer;
-use App\Models\CustomerContact;
 use App\Models\Partner;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\ProjectStatus;
 use App\Models\User;
-use App\Models\WorkType;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappMessage;
+use App\Models\WorkType;
 use App\Notifications\LeadAssignedNotification;
 use App\Notifications\NewLeadNotification;
+use App\Rules\SecureFile;
 use App\Services\CustomerContactService;
+use App\Services\WhatsappBot;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class LeadController extends Controller
 {
     public const SEGMENTS = ['end_user', 'vendor', 'system_integrator', 'kontraktor', 'gov', 'principle', 'distributor', 'other'];
+
     public const SOURCES = ['whatsapp', 'email', 'telpon', 'canvasing', 'event', 'website', 'referral', 'social_media', 'other'];
+
     public const STATUSES = ['cool', 'warm', 'hot', 'won', 'lost'];
 
     public function __construct(private CustomerContactService $contacts) {}
@@ -278,7 +287,7 @@ class LeadController extends Controller
 
         // Agregat per bulan di SQL; ekspresi bulan beda per driver
         // (substr(date) jalan di SQLite tapi tidak di Postgres).
-        $monthExpr = match (\Illuminate\Support\Facades\DB::getDriverName()) {
+        $monthExpr = match (DB::getDriverName()) {
             'pgsql' => "to_char(incoming_date, 'YYYY-MM')",
             'mysql' => "DATE_FORMAT(incoming_date, '%Y-%m')",
             default => 'substr(incoming_date, 1, 7)',
@@ -307,7 +316,7 @@ class LeadController extends Controller
         $funnel = collect(self::STATUSES)->map(fn ($status) => [
             'label' => ucfirst($status),
             'value' => (int) ($statusCounts[$status] ?? 0),
-            'key'   => $status,
+            'key' => $status,
         ]);
 
         // Warna segmen donut — SAMAKAN dengan warna badge status di view lain.
@@ -386,7 +395,7 @@ class LeadController extends Controller
         $kebutuhan = $request->input('kebutuhan');
 
         if (blank($kebutuhan) && $account && $sender !== '') {
-            $kebutuhan = app(\App\Services\WhatsappBot::class)->summarizeNeeds($account, $sender);
+            $kebutuhan = app(WhatsappBot::class)->summarizeNeeds($account, $sender);
 
             if (blank($kebutuhan)) {
                 $kebutuhan = WhatsappMessage::where('whatsapp_account_id', $account->id)
@@ -450,13 +459,19 @@ class LeadController extends Controller
             'notes' => 'nullable|string|max:5000',
             'incoming_date' => 'required|date',
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => ['file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'attachments.*' => ['file', 'max:10240', SecureFile::documents()],
         ], [
             'segment.required' => 'Kategori (Segment) wajib dipilih.',
             'kebutuhan.required' => 'Kebutuhan klien wajib diisi.',
         ]);
 
         $this->guardSalesAssignee($validated['assigned_to'] ?? null);
+
+        if (! PtAccess::canWritePt(auth()->user(), $validated['pt_group'])) {
+            throw ValidationException::withMessages([
+                'pt_group' => __('You cannot write to this PT.'),
+            ]);
+        }
 
         if ($validated['customer_mode'] === 'new') {
             $customer = Customer::create([
@@ -480,15 +495,22 @@ class LeadController extends Controller
 
             $validated['customer_id'] = $customer->id;
         } else {
-            $customer = Customer::withTrashed()->findOrFail($validated['customer_id']);
-            $customerSync = ['pt_group' => $validated['pt_group']];
+            // withTrashed() sengaja tidak dipakai: customer terhapus harus
+            // direstore lebih dulu, bukan ditimpa lewat pembuatan lead.
+            $customer = Customer::findOrFail($validated['customer_id']);
 
-            // Jangan timpa PIC customer yang sudah punya data kontak.
-            if (!empty($validated['customer_contact_person']) && ! $this->contacts->hasContacts($customer)) {
-                $customerSync['contact_person'] = $validated['customer_contact_person'];
+            // Menempelkan lead ke customer lama boleh (alur marketing), tetapi
+            // mengubah master customer (pt_group/PIC) tetap butuh hak tulis.
+            if (auth()->user()->can('update', $customer)) {
+                $customerSync = ['pt_group' => $validated['pt_group']];
+
+                // Jangan timpa PIC customer yang sudah punya data kontak.
+                if (! empty($validated['customer_contact_person']) && ! $this->contacts->hasContacts($customer)) {
+                    $customerSync['contact_person'] = $validated['customer_contact_person'];
+                }
+
+                $customer->update($customerSync);
             }
-
-            $customer->update($customerSync);
         }
 
         unset(
@@ -509,7 +531,7 @@ class LeadController extends Controller
         $this->saveAttachments($request, $lead);
         $this->logActivity($lead, 'created');
 
-        if (!empty($lead->assigned_to)) {
+        if (! empty($lead->assigned_to)) {
             // Langsung di-assign saat dibuat: hanya sales itu yang diberi tahu.
             $lead->forceFill([
                 'assigned_by' => auth()->id(),
@@ -575,7 +597,7 @@ class LeadController extends Controller
      * Riwayat follow-up lead (terbaru dulu) — dipakai halaman detail dan
      * endpoint poll-nya.
      */
-    private function buildFollowUpTimeline(Lead $lead): \Illuminate\Support\Collection
+    private function buildFollowUpTimeline(Lead $lead): Collection
     {
         // Link detail hanya untuk yang boleh manage-sales (role sales memilikinya).
         $canOpenDetail = auth()->user()?->can('manage-sales');
@@ -630,13 +652,19 @@ class LeadController extends Controller
             'notes' => 'nullable|string|max:5000',
             'incoming_date' => 'required|date',
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => ['file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'attachments.*' => ['file', 'max:10240', SecureFile::documents()],
         ], [
             'segment.required' => 'Kategori (Segment) wajib dipilih.',
             'kebutuhan.required' => 'Kebutuhan klien wajib diisi.',
         ]);
 
         $this->guardSalesAssignee($validated['assigned_to'] ?? null);
+
+        if (! PtAccess::canWritePt(auth()->user(), $validated['pt_group'])) {
+            throw ValidationException::withMessages([
+                'pt_group' => __('You cannot write to this PT.'),
+            ]);
+        }
 
         if ($validated['customer_mode'] === 'new') {
             $customer = Customer::create([
@@ -713,7 +741,7 @@ class LeadController extends Controller
         $this->syncAttachments($request, $lead);
 
         // Ganti assignee saat edit: hanya sales baru yang diberi tahu.
-        if (!empty($lead->assigned_to) && (int) $lead->assigned_to !== (int) $previousAssignee) {
+        if (! empty($lead->assigned_to) && (int) $lead->assigned_to !== (int) $previousAssignee) {
             $this->notifyAssignee($lead, $previousAssignee);
         }
 
@@ -781,9 +809,9 @@ class LeadController extends Controller
         $user = request()->user();
         $isOwner = $user && (int) $lead->assigned_to === (int) $user->id;
         $allowed = $user && ($user->can('manage-marketing')
+            || $user->can('manage-sales-leads')
             || ($isOwner && $user->can('manage-sales'))
-            || $user->can('manage-technician')
-            || $user->can('manage-admin'));
+            || $user->can('manage-technician'));
 
         abort_unless($allowed, 403);
 
@@ -803,8 +831,9 @@ class LeadController extends Controller
                 ->with('error', __('This lead has an accepted quotation. Convert to a project from the quotation page.'));
         }
 
-        // Admin/teknisi tetap boleh membuat project non-quotation.
-        if (! $user->can('manage-admin') && ! $user->can('manage-technician')) {
+        // Teknisi tetap boleh membuat project non-quotation; sales/marketing
+        // harus lewat quotation accepted.
+        if (! $user->can('create', Project::class)) {
             return redirect()
                 ->route('leads.show', $lead)
                 ->with('error', __('Create and accept a quotation, then upload the customer PO before converting to a project.'));
@@ -883,7 +912,7 @@ class LeadController extends Controller
             ->whereIn('user_id', $ids)
             ->groupBy('user_id')
             ->pluck('last_at', 'user_id')
-            ->map(fn ($v) => \Illuminate\Support\Carbon::parse($v));
+            ->map(fn ($v) => Carbon::parse($v));
 
         $buildRow = fn ($u) => (object) [
             'user' => $u,
@@ -909,7 +938,7 @@ class LeadController extends Controller
             abort(404);
         }
 
-        return \App\Rules\SecureFile::fileResponse('private', $document->file_path, $document->file_name);
+        return SecureFile::fileResponse('private', $document->file_path, $document->file_name);
     }
 
     public function downloadAttachment(Lead $lead, LeadDocument $document)
@@ -946,11 +975,11 @@ class LeadController extends Controller
         foreach ($request->file('attachments', []) as $file) {
             $path = $file->storeAs(
                 "leads/{$lead->id}",
-                \Illuminate\Support\Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+                Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
                 'private'
             );
             $lead->documents()->create([
-                'file_name' => \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName()),
+                'file_name' => SecureFile::sanitizeName($file->getClientOriginalName()),
                 'file_path' => $path,
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             ]);
@@ -962,11 +991,11 @@ class LeadController extends Controller
         foreach ($request->file('attachments', []) as $file) {
             $path = $file->storeAs(
                 "leads/{$lead->id}",
-                \Illuminate\Support\Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+                Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
                 'private'
             );
             $lead->documents()->create([
-                'file_name' => \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName()),
+                'file_name' => SecureFile::sanitizeName($file->getClientOriginalName()),
                 'file_path' => $path,
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             ]);
@@ -1010,7 +1039,7 @@ class LeadController extends Controller
         }
 
         // MIME dari isi file + hanya tipe aman yang inline (svg ikut download).
-        return \App\Rules\SecureFile::fileResponse('private', $document->file_path, $document->file_name);
+        return SecureFile::fileResponse('private', $document->file_path, $document->file_name);
     }
 
     public function downloadDocument(Lead $lead, ProjectDocument $document)
@@ -1021,7 +1050,7 @@ class LeadController extends Controller
             abort(404);
         }
 
-        if (!Storage::disk('private')->exists($document->file_path)) {
+        if (! Storage::disk('private')->exists($document->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -1063,7 +1092,7 @@ class LeadController extends Controller
 
         $incomingDate = $data['tanggal'] ?? $data['date'] ?? $data['incoming_date'] ?? now()->toDateString();
         try {
-            $incomingDate = \Illuminate\Support\Carbon::parse($incomingDate)->toDateString();
+            $incomingDate = Carbon::parse($incomingDate)->toDateString();
         } catch (\Throwable) {
             $incomingDate = now()->toDateString();
         }
@@ -1115,7 +1144,7 @@ class LeadController extends Controller
     public function import(Request $request)
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:10240', \App\Rules\SecureFile::spreadsheets()],
+            'file' => ['required', 'file', 'max:10240', SecureFile::spreadsheets()],
         ]);
 
         $file = $request->file('file');
@@ -1146,7 +1175,9 @@ class LeadController extends Controller
             $parsed = [];
             for ($i = 1; $i < count($rows); $i++) {
                 $row = $rows[$i];
-                if (empty(array_filter($row)) || count($row) < count($headers)) continue;
+                if (empty(array_filter($row)) || count($row) < count($headers)) {
+                    continue;
+                }
 
                 $data = array_combine($headers, $row);
                 $rowNum = $i + 1;
@@ -1167,12 +1198,36 @@ class LeadController extends Controller
                 $usersByNameLower[mb_strtolower($name)] = $id;
             }
             $wantedNames = collect($parsed)->pluck('company')->unique()->values()->all();
-            $customerIds = Customer::whereIn('name', $wantedNames)->pluck('id', 'name')->all();
+            $existingCustomers = Customer::whereIn('name', $wantedNames)->get(['id', 'name', 'pt_group'])->keyBy('name');
+            $customerIds = $existingCustomers->map(fn ($c) => $c->id)->all();
+
+            // Baris yang menempel ke customer lama harus lolos hak tulis customer,
+            // dan assignee harus sales/marketing — sama seperti store()/update().
+            $parsed = array_values(array_filter($parsed, function (array $item) use ($existingCustomers, $usersById, $usersByNameLower, &$results) {
+                $customer = $existingCustomers->get($item['company']);
+
+                if ($customer && ! auth()->user()->can('update', $customer)) {
+                    $results['failed']++;
+                    $results['errors'][] = "Baris {$item['row']}: customer tidak boleh diubah pengguna ini";
+
+                    return false;
+                }
+
+                $assigneeId = $this->resolveImportAssignee($item['sales'], $usersById, $usersByNameLower);
+                if ($assigneeId !== null && ! User::find($assigneeId)?->hasAnyRole(['sales', 'marketing'])) {
+                    $results['failed']++;
+                    $results['errors'][] = "Baris {$item['row']}: penerima lead harus Sales atau Marketing";
+
+                    return false;
+                }
+
+                return true;
+            }));
 
             $now = now();
             $leadsBatch = [];
 
-            \Illuminate\Support\Facades\DB::transaction(function () use ($parsed, &$customerIds, &$leadsBatch, &$results, $usersById, $usersByNameLower, $now) {
+            DB::transaction(function () use ($parsed, &$customerIds, &$leadsBatch, &$results, $usersById, $usersByNameLower, $now) {
                 // Customer baru: bulk insert sekaligus, bukan firstOrCreate per baris.
                 $newNames = collect($parsed)->pluck('company')->unique()->reject(fn ($n) => isset($customerIds[$n]))->values();
                 if ($newNames->isNotEmpty()) {
@@ -1213,6 +1268,7 @@ class LeadController extends Controller
                     if (! $customerId) {
                         $results['failed']++;
                         $results['errors'][] = "Baris {$item['row']}: customer gagal disimpan";
+
                         continue;
                     }
 
@@ -1233,7 +1289,7 @@ class LeadController extends Controller
 
             return back()->with('import_results', $results);
         } catch (\Exception $e) {
-            return back()->withErrors(['file' => 'Gagal memproses file: ' . $e->getMessage()]);
+            return back()->withErrors(['file' => 'Gagal memproses file: '.$e->getMessage()]);
         }
     }
 }

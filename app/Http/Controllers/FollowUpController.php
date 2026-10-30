@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\RespondsAjax;
 use App\Http\Controllers\Concerns\LocksLeadLink;
+use App\Http\Controllers\Concerns\RespondsAjax;
 use App\Models\Customer;
 use App\Models\FollowUp;
 use App\Models\Lead;
@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 class FollowUpController extends Controller
 {
-    use RespondsAjax, LocksLeadLink;
+    use LocksLeadLink, RespondsAjax;
 
     public function __construct(private SalesService $salesService) {}
 
@@ -85,15 +85,18 @@ class FollowUpController extends Controller
 
     public function show(FollowUp $followUp)
     {
+        $this->authorizeView($followUp);
         $followUp->load(['customer', 'creator', 'lead.customer']);
+
         return view('sales.follow-ups.show', compact('followUp'));
     }
 
     public function edit(FollowUp $followUp)
     {
+        $this->authorizeView($followUp);
         $followUp->load('customer');
         $options = $this->customerOptions(auth()->user());
-        if ($followUp->customer && !isset($options[$followUp->customer_id])) {
+        if ($followUp->customer && ! isset($options[$followUp->customer_id])) {
             $options[$followUp->customer_id] = $this->customerLabel($followUp->customer);
         }
 
@@ -109,7 +112,7 @@ class FollowUpController extends Controller
     public function update(Request $request, FollowUp $followUp)
     {
         // Ownership check: hanya pembuat record yang boleh mengubah. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($followUp->created_by !== null && (int) $followUp->created_by === (int) auth()->id(), 403);
         }
 
@@ -136,7 +139,7 @@ class FollowUpController extends Controller
     public function destroy(Request $request, FollowUp $followUp)
     {
         // Ownership check: hanya pembuat record yang boleh menghapus. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($followUp->created_by !== null && (int) $followUp->created_by === (int) auth()->id(), 403);
         }
 
@@ -152,12 +155,12 @@ class FollowUpController extends Controller
     public function complete(Request $request, FollowUp $followUp)
     {
         // Ownership check: hanya pembuat record yang boleh menyelesaikan. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($followUp->created_by !== null && (int) $followUp->created_by === (int) auth()->id(), 403);
         }
 
         // Meeting type: redirect to meeting report form (wajib isi foto + MOM)
-        if ($followUp->type === 'meeting' && !$followUp->hasMeetingReport()) {
+        if ($followUp->type === 'meeting' && ! $followUp->hasMeetingReport()) {
             $params = [];
             if ($request->input('return') === 'schedule' && $request->filled('date')) {
                 $params['return'] = 'schedule';
@@ -182,7 +185,7 @@ class FollowUpController extends Controller
     public function reopen(Request $request, FollowUp $followUp)
     {
         // Ownership check: hanya pembuat record yang boleh reopen. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($followUp->created_by !== null && (int) $followUp->created_by === (int) auth()->id(), 403);
         }
 
@@ -195,7 +198,7 @@ class FollowUpController extends Controller
     public function snooze(Request $request, FollowUp $followUp)
     {
         // Ownership check: hanya pembuat record yang boleh menunda. Super Admin bypass.
-        if (!auth()->user()->hasRole('super-admin')) {
+        if (! auth()->user()->hasRole('super-admin')) {
             abort_unless($followUp->created_by !== null && (int) $followUp->created_by === (int) auth()->id(), 403);
         }
 
@@ -217,10 +220,34 @@ class FollowUpController extends Controller
     /**
      * Opsi lead untuk form follow-up.
      */
+    /**
+     * Read-side object authorization: creator, owner of the related lead, or
+     * management. Mirrors update()/destroy() and the meeting routes, which read
+     * the same follow_ups table.
+     */
+    private function authorizeView(FollowUp $followUp): void
+    {
+        $user = auth()->user();
+
+        if ($user->hasRole('super-admin') || $user->can('manage-sales-leads')) {
+            return;
+        }
+
+        // Data lama bisa tanpa created_by dan tanpa lead; jangan kunci.
+        if ($followUp->created_by === null && $followUp->lead_id === null) {
+            return;
+        }
+
+        $owner = ($followUp->created_by !== null && (int) $followUp->created_by === (int) $user->id)
+            || ($followUp->lead?->assigned_to !== null && (int) $followUp->lead->assigned_to === (int) $user->id);
+
+        abort_unless($owner, 403);
+    }
+
     private function leadOptions()
     {
         $query = Lead::with('customer')->latest()->limit(100);
-        if (PtAccess::isSalesLike(auth()->user()) && !auth()->user()->can('manage-marketing')) {
+        if (PtAccess::isSalesLike(auth()->user()) && ! auth()->user()->can('manage-marketing')) {
             $query->where('assigned_to', auth()->id());
         }
 
@@ -257,7 +284,7 @@ class FollowUpController extends Controller
     private function leadItems($user): array
     {
         $query = Lead::with('customer')->latest()->limit(200);
-        if (PtAccess::isSalesLike($user) && !$user->can('manage-marketing')) {
+        if (PtAccess::isSalesLike($user) && ! $user->can('manage-marketing')) {
             $query->where('assigned_to', $user->id);
         }
 
@@ -278,9 +305,9 @@ class FollowUpController extends Controller
         $customer = Customer::findOrFail($validated['customer_id']);
         abort_unless(PtAccess::canWritePt(auth()->user(), $customer->pt_group), 403);
 
-        if (!empty($validated['lead_id'])) {
+        if (! empty($validated['lead_id'])) {
             $lead = Lead::find($validated['lead_id']);
-            abort_if(!$lead || (int) $lead->customer_id !== (int) $validated['customer_id'],
+            abort_if(! $lead || (int) $lead->customer_id !== (int) $validated['customer_id'],
                 422, __('The selected lead does not belong to this customer.'));
         }
     }

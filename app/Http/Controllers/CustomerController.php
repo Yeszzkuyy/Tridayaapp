@@ -3,11 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
+use App\Models\DocumentCategory;
+use App\Models\FollowUp;
 use App\Models\Lead;
+use App\Models\Payment;
+use App\Models\ProjectActivity;
+use App\Models\ProjectDocument;
+use App\Models\SalesSchedule;
+use App\Rules\SecureFile;
 use App\Services\CustomerContactService;
+use App\Services\DocumentCenterService;
 use App\Support\PtAccess;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -84,10 +94,19 @@ class CustomerController extends Controller
             'whatsapp' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'npwp' => 'nullable|string|max:32',
-            'npwp_document' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'npwp_document' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
             'notes' => 'nullable|string|max:5000',
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
         ]);
+
+        // NPWP + finance PIC adalah data finance-only di sisi baca; jangan
+        // biarkan ditulis oleh role yang tidak boleh membacanya.
+        $canFinance = $request->user()->can('view-customer-finance');
+        if (! $canFinance) {
+            foreach (['finance_pic_name', 'finance_pic_phone', 'finance_pic_email', 'npwp'] as $key) {
+                unset($validated[$key]);
+            }
+        }
 
         // Form customer hanya punya satu kolom nama; company = name supaya tampilan Lead/Monitoring konsisten
         $validated['company'] ??= $validated['name'];
@@ -106,7 +125,7 @@ class CustomerController extends Controller
             ]);
         }
 
-        if ($request->hasFile('npwp_document')) {
+        if ($canFinance && $request->hasFile('npwp_document')) {
             $file = $request->file('npwp_document');
             $customer->update([
                 'npwp_document_path' => $this->storeNpwp($file, $customer),
@@ -123,7 +142,7 @@ class CustomerController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Customer $customer, Request $request, \App\Services\DocumentCenterService $documentCenter)
+    public function show(Customer $customer, Request $request, DocumentCenterService $documentCenter)
     {
         $this->authorize('view', $customer);
 
@@ -143,25 +162,25 @@ class CustomerController extends Controller
             },
             'contacts' => function ($query) {
                 $query->orderBy('is_primary', 'desc')->latest();
-            }
+            },
         ]);
 
         // Tab Dokumen: satu daftar terpadu khusus customer ini. Sumbernya
         // sama dengan menu Dokumen global, jadi file tidak disalin/diduplikasi.
         $documentFilters = [
             'q' => filled($request->query('documents_q')) ? trim((string) $request->query('documents_q')) : null,
-            'category' => in_array($request->query('documents_category'), \App\Services\DocumentCenterService::CATEGORIES, true)
+            'category' => in_array($request->query('documents_category'), DocumentCenterService::CATEGORIES, true)
                 ? $request->query('documents_category') : null,
-            'subcategory' => in_array($request->query('documents_subcategory'), \App\Services\DocumentCenterService::SUBCATEGORIES, true)
+            'subcategory' => in_array($request->query('documents_subcategory'), DocumentCenterService::SUBCATEGORIES, true)
                 ? $request->query('documents_subcategory') : null,
             'customer_id' => $customer->id,
-            'sort' => in_array($request->query('documents_sort'), \App\Services\DocumentCenterService::SORTS, true)
+            'sort' => in_array($request->query('documents_sort'), DocumentCenterService::SORTS, true)
                 ? $request->query('documents_sort') : 'newest',
         ];
 
         $custInvoices = $customer->invoices()->latest('issue_date')->get();
         $custPos = $customer->purchaseOrders()->latest('issue_date')->get();
-        $custPayments = \App\Models\Payment::whereHas('invoice', fn ($q) => $q->where('customer_id', $customer->id))
+        $custPayments = Payment::whereHas('invoice', fn ($q) => $q->where('customer_id', $customer->id))
             ->with('invoice')
             ->latest('payment_date')
             ->get();
@@ -208,7 +227,7 @@ class CustomerController extends Controller
             'custPayments' => $custPayments,
             'customerDocuments' => $documentCenter->paginate($request->user(), $documentFilters, 'documents_page'),
             'customerDocumentFilters' => $documentFilters,
-            'documentCategories' => \App\Models\DocumentCategory::orderBy('name')->pluck('name', 'id')->all(),
+            'documentCategories' => DocumentCategory::orderBy('name')->pluck('name', 'id')->all(),
             'documentLinkOptions' => $documentLinkOptions,
             'canReclassifyDocs' => $canReclassifyDocs,
         ]);
@@ -232,20 +251,20 @@ class CustomerController extends Controller
      * umum (tanpa project). File invoice/PO/payment (doc_type) tidak ikut
      * di sini — mereka punya section sendiri.
      */
-    private function generalDocuments(Customer $customer): \Illuminate\Support\Collection
+    private function generalDocuments(Customer $customer): Collection
     {
         $projectIds = $customer->projects->pluck('id')->toArray();
 
-        return \App\Models\ProjectDocument::where(function ($query) use ($projectIds, $customer) {
-                $query->whereIn('project_id', $projectIds)
-                    ->orWhere('customer_id', $customer->id);
-            })
+        return ProjectDocument::where(function ($query) use ($projectIds, $customer) {
+            $query->whereIn('project_id', $projectIds)
+                ->orWhere('customer_id', $customer->id);
+        })
             // Dokumen transaksi (invoice/po/payment) punya section sendiri di
             // bawah; dokumen hasil modul (survey/sizing/instalasi) ikut di sini
             // supaya semua menu dokumen menampilkan isi yang sama.
             ->where(function ($query) {
                 $query->whereNull('doc_type')
-                    ->orWhereNotIn('doc_type', \App\Models\ProjectDocument::DOC_TYPES);
+                    ->orWhereNotIn('doc_type', ProjectDocument::DOC_TYPES);
             })
             ->with(['project', 'category', 'uploader'])
             ->whereNull('deleted_at')
@@ -258,11 +277,11 @@ class CustomerController extends Controller
      * doc_type (menggantikan 3 query terpisah yang dulu dijalankan dari
      * dalam view tiap kali halaman dirender).
      *
-     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, \App\Models\ProjectDocument>>
+     * @return Collection<string, Collection<int, ProjectDocument>>
      */
-    private function typedDocuments(Customer $customer): \Illuminate\Support\Collection
+    private function typedDocuments(Customer $customer): Collection
     {
-        return \App\Models\ProjectDocument::where('customer_id', $customer->id)
+        return ProjectDocument::where('customer_id', $customer->id)
             ->whereIn('doc_type', ['invoice', 'po', 'payment'])
             ->whereNull('deleted_at')
             ->with(['uploader', 'project'])
@@ -276,14 +295,14 @@ class CustomerController extends Controller
      * support) + follow-up/catatan + meeting. Dibatasi 50 terbaru.
      * Sengaja TIDAK memuat PIC/dokumen/invoice — bukan bagian dari "activity".
      */
-    private function buildTimeline(Customer $customer): \Illuminate\Support\Collection
+    private function buildTimeline(Customer $customer): Collection
     {
         $projectIds = $customer->projects->pluck('id');
         $leadIds = $customer->leads()->pluck('id');
 
         $items = collect();
 
-        $projectActivities = \App\Models\ProjectActivity::whereIn('project_id', $projectIds)
+        $projectActivities = ProjectActivity::whereIn('project_id', $projectIds)
             ->with(['project', 'user'])
             ->latest('activity_date')
             ->take(50)
@@ -311,12 +330,12 @@ class CustomerController extends Controller
                 'date' => $this->followUpEventAt($fu),
                 'type' => 'followup',
                 'user' => $fu->creator,
-                'title' => \App\Models\FollowUp::typeLabel($fu->type),
+                'title' => FollowUp::typeLabel($fu->type),
                 'detail' => $fu->description,
                 'context' => $fu->follow_up_date?->format('d M Y'),
             ]);
 
-        $meetings = \App\Models\SalesSchedule::whereIn('lead_id', $leadIds)
+        $meetings = SalesSchedule::whereIn('lead_id', $leadIds)
             ->with('creator')
             ->latest('start_at')
             ->take(50)
@@ -348,7 +367,7 @@ class CustomerController extends Controller
      * hanya menyimpan tanggal (jam 00:00), jadi jamnya ditempel dari
      * activity_time agar label waktu tidak salah hitung beberapa jam.
      */
-    private function followUpEventAt(\App\Models\FollowUp $followUp): ?\Carbon\CarbonInterface
+    private function followUpEventAt(FollowUp $followUp): ?CarbonInterface
     {
         $date = $followUp->follow_up_date?->copy();
 
@@ -382,7 +401,7 @@ class CustomerController extends Controller
     {
         return $file->storeAs(
             "customers/{$customer->id}/npwp",
-            Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+            Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
             'private'
         );
     }
@@ -393,7 +412,7 @@ class CustomerController extends Controller
         abort_unless(auth()->user()?->can('view-customer-finance'), 403);
         abort_if(! $customer->npwp_document_path, 404);
 
-        return \App\Rules\SecureFile::fileResponse(
+        return SecureFile::fileResponse(
             'private',
             $customer->npwp_document_path,
             $customer->npwpDisplayName() ?? basename($customer->npwp_document_path)
@@ -422,10 +441,17 @@ class CustomerController extends Controller
             'whatsapp' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
             'npwp' => 'nullable|string|max:32',
-            'npwp_document' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'npwp_document' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
             'notes' => 'nullable|string|max:5000',
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
         ]);
+
+        $canFinance = $request->user()->can('view-customer-finance');
+        if (! $canFinance) {
+            foreach (['finance_pic_name', 'finance_pic_phone', 'finance_pic_email', 'npwp'] as $key) {
+                unset($validated[$key]);
+            }
+        }
 
         $validated['company'] ??= $validated['name'];
 
@@ -434,7 +460,7 @@ class CustomerController extends Controller
         $contactPerson = $validated['contact_person'] ?? null;
         unset($validated['contact_person']);
 
-        if ($request->hasFile('npwp_document')) {
+        if ($canFinance && $request->hasFile('npwp_document')) {
             if ($customer->npwp_document_path) {
                 Storage::disk('private')->delete($customer->npwp_document_path);
             }

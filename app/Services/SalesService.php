@@ -2,9 +2,10 @@
 
 namespace App\Services;
 
-use App\Models\FollowUp;
 use App\Models\Customer;
+use App\Models\FollowUp;
 use App\Models\LeadActivity;
+use App\Support\PtAccess;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -16,24 +17,24 @@ class SalesService
         $query = FollowUp::with(['customer.contacts', 'creator', 'lead'])
             ->nonMeetings();
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $query->whereHas('customer', function ($q) use ($filters) {
                 $q->whereLike('name', $filters['search']);
             });
         }
 
-        if (!empty($filters['customer_id'])) {
+        if (! empty($filters['customer_id'])) {
             $query->where('customer_id', $filters['customer_id']);
         }
 
-        if (!empty($filters['lead_id'])) {
+        if (! empty($filters['lead_id'])) {
             $query->where('lead_id', $filters['lead_id']);
         }
 
         // overdue: 1 = jatuh tempo (< hari ini, kompatibel link lama),
         // today = hari ini, upcoming = setelah hari ini.
         // Selesai tidak ikut hitungan jatuh tempo / hari ini / mendatang.
-        if (!empty($filters['overdue'])) {
+        if (! empty($filters['overdue'])) {
             $query->whereNull('completed_at')
                 ->whereNotNull('follow_up_date');
             if ($filters['overdue'] === 'today') {
@@ -59,7 +60,7 @@ class SalesService
         return DB::transaction(function () use ($data) {
             $data['created_by'] = auth()->id();
             $followUp = FollowUp::create($data);
-            if (!empty($followUp->lead_id)) {
+            if (! empty($followUp->lead_id)) {
                 LeadActivity::create([
                     'lead_id' => $followUp->lead_id,
                     'user_id' => auth()->id(),
@@ -97,6 +98,7 @@ class SalesService
     {
         $this->assertFollowUpOwnership($followUp);
         $followUp->update($data);
+
         return $followUp;
     }
 
@@ -121,9 +123,9 @@ class SalesService
         // Foto bukti bisa sudah diunggah saat meeting dibuat; gabungkan dengan
         // foto baru (dibatasi FollowUp::MAX_MEETING_PHOTOS).
         $photoPaths = $followUp->meeting_photos ?? [];
-        if (!empty($data['meeting_photos'])) {
+        if (! empty($data['meeting_photos'])) {
             foreach ($data['meeting_photos'] as $file) {
-                if ($file instanceof \Illuminate\Http\UploadedFile) {
+                if ($file instanceof UploadedFile) {
                     $photoPaths[] = $file->store('meeting-reports', 'public');
                 }
             }
@@ -135,7 +137,7 @@ class SalesService
             'meeting_photos' => $photoPaths,
             'meeting_notes' => $data['meeting_notes'] ?? null,
             'meeting_outcome' => $data['meeting_outcome'] ?? null,
-            'meeting_next_action_date' => !empty($data['meeting_next_action_date']) ? \Carbon\Carbon::parse($data['meeting_next_action_date']) : null,
+            'meeting_next_action_date' => ! empty($data['meeting_next_action_date']) ? Carbon::parse($data['meeting_next_action_date']) : null,
         ])->save();
 
         $this->logFollowUpActivity($followUp, 'meeting_report_submitted', [
@@ -146,8 +148,6 @@ class SalesService
 
         return $followUp;
     }
-
-    
 
     public function reopenFollowUp(FollowUp $followUp): FollowUp
     {
@@ -211,7 +211,9 @@ class SalesService
     private function scopeToOwnLeads($query): void
     {
         $user = auth()->user();
-        if (!$user || !$user->hasRole('sales')) {
+        // Sales-<PT> holders are sales-like too; hasRole('sales') alone skipped
+        // their own-lead scope (audit finding: own-lead-scope-hasrole-sales).
+        if (! $user || ! PtAccess::isSalesLike($user)) {
             return;
         }
         if ($user->can('manage-marketing') || $user->can('manage-sales-leads')) {

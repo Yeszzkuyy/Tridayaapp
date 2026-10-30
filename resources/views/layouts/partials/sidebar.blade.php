@@ -463,12 +463,14 @@
                                         <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
                                         <span>{{ __('BAST') }}</span>
                                     </a>
+                                    @canany(['view-supplier-pos', 'view-supplier-invoices', 'view-goods-receipts', 'manage-admin'])
                                     <a wire:navigate.hover href="{{ route('admin.purchasing.reports') }}"
                                        aria-current="{{ request()->routeIs('admin.purchasing.reports') ? 'page' : 'false' }}"
                                        class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('admin.purchasing.reports') ? $navActive : $navInactive }}">
                                         <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" aria-hidden="true"></span>
                                         <span>{{ __('Procurement Reports') }}</span>
                                     </a>
+                                    @endcanany
                                     </div>
 </div>
 </div>

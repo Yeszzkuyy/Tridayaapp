@@ -4,17 +4,19 @@ use App\Http\Controllers\AccountManagerController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminPanelController;
 use App\Http\Controllers\BastController;
-use App\Http\Controllers\GoodsDeliveryController;
-use App\Http\Controllers\GoodsReceiptController;
-use App\Http\Controllers\PurchasingReportController;
-use App\Http\Controllers\SupplierInvoiceController;
-use App\Http\Controllers\SupplierPaymentController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CustomerContactController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevWorkLogController;
 use App\Http\Controllers\DocumentCategoryController;
+use App\Http\Controllers\DocumentCenterController;
+use App\Http\Controllers\DocumentRepositoryController;
+use App\Http\Controllers\FieldWorkController;
 use App\Http\Controllers\FollowUpController;
+use App\Http\Controllers\GoodsDeliveryController;
+use App\Http\Controllers\GoodsReceiptController;
+use App\Http\Controllers\InstalasiController;
 use App\Http\Controllers\KnowledgeBaseController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadTaskController;
@@ -22,11 +24,11 @@ use App\Http\Controllers\ManageSalesController;
 use App\Http\Controllers\MonitoringController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfficeAssistantController;
-use App\Http\Controllers\ProductKnowledgeController;
 use App\Http\Controllers\PartnerController;
 use App\Http\Controllers\PocController;
 use App\Http\Controllers\PriceRequestController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductKnowledgeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectDocumentController;
@@ -34,22 +36,28 @@ use App\Http\Controllers\ProjectStatusController;
 use App\Http\Controllers\ProjectSupportController;
 use App\Http\Controllers\ProjectTaskController;
 use App\Http\Controllers\ProposalController;
+use App\Http\Controllers\PurchasingHandoffController;
+use App\Http\Controllers\PurchasingReportController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\RequestHargaController;
 use App\Http\Controllers\SalesMeetingController;
 use App\Http\Controllers\SalesRequestHubController;
 use App\Http\Controllers\SalesScheduleController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SizingProjectController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SupplierInvoiceController;
+use App\Http\Controllers\SupplierPaymentController;
 use App\Http\Controllers\SupplierPurchaseOrderController;
+use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TechnicalRequestController;
-use App\Http\Controllers\TechnicianTaskController;
-use App\Http\Controllers\TeknisiRequestController;
 use App\Http\Controllers\TechnicianDashboardController;
 use App\Http\Controllers\TechnicianScheduleController;
+use App\Http\Controllers\TechnicianTaskController;
+use App\Http\Controllers\TeknisiRequestController;
 use App\Http\Controllers\TrashController;
-use App\Http\Controllers\WorkTypeController;
 use App\Http\Controllers\WhatsAppCenterController;
-use App\Http\Controllers\DevWorkLogController;
+use App\Http\Controllers\WorkTypeController;
 use App\Livewire\ProjectStatusList;
 use Illuminate\Support\Facades\Route;
 
@@ -167,15 +175,15 @@ Route::middleware('auth')->group(function () {
     // Document Center lintas modul. Semua role punya view-customer, tetapi
     // isi hasil dibatasi per sumber sesuai izin endpoint aslinya.
     Route::middleware('permission:view-customer')->group(function () {
-        Route::get('/documents', [\App\Http\Controllers\DocumentCenterController::class, 'index'])->name('documents.index');
+        Route::get('/documents', [DocumentCenterController::class, 'index'])->name('documents.index');
 
         // Ubah label kategori (metadata) — tetap dijaga policy update dokumen.
-        Route::patch('/documents/{document}/category', [\App\Http\Controllers\DocumentCenterController::class, 'updateCategory'])
+        Route::patch('/documents/{document}/category', [DocumentCenterController::class, 'updateCategory'])
             ->name('documents.update-category');
 
         // Ubah jenis dokumen (general/invoice/PO) — menentukan batas akses,
         // jadi hanya manage-admin.
-        Route::patch('/documents/{document}/type', [\App\Http\Controllers\DocumentCenterController::class, 'updateType'])
+        Route::patch('/documents/{document}/type', [DocumentCenterController::class, 'updateType'])
             ->middleware('permission:manage-admin')
             ->name('documents.update-type');
     });
@@ -404,54 +412,54 @@ Route::middleware('auth')->group(function () {
         Route::get('/tugas-saya', [TechnicianTaskController::class, 'index'])->name('tasks.index');
         Route::get('/tugas-saya/{technicalRequest}', [TechnicianTaskController::class, 'show'])->name('tasks.show');
         // Field Work: satu daftar untuk Instalasi + Survey, terlihat semua role teknisi.
-        Route::get('/field-work', [\App\Http\Controllers\FieldWorkController::class, 'index'])->name('field-work.index');
+        Route::get('/field-work', [FieldWorkController::class, 'index'])->name('field-work.index');
         // Detail request dalam konteks Teknisi: notifikasi sales→teknisi mendarat
         // di menu Teknisi (sidebar Teknisi aktif), bukan di menu Sales.
         Route::get('/price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
         Route::get('/technical-requests/{technicalRequest}', [TechnicalRequestController::class, 'show'])->name('technical-requests.show');
         Route::get('/technical-requests/{technicalRequest}/attachment', [TechnicalRequestController::class, 'downloadAttachment'])->name('technical-requests.attachment');
-        Route::get('/surveys/create', [\App\Http\Controllers\SurveyController::class, 'create'])->name('surveys.create');
-        Route::get('/sizing-projects', [\App\Http\Controllers\SizingProjectController::class, 'index'])->name('sizing-projects.index');
-        Route::get('/sizing-projects/create', [\App\Http\Controllers\SizingProjectController::class, 'create'])->name('sizing-projects.create');
-        Route::get('/sizing-projects/{sizingProject}', [\App\Http\Controllers\SizingProjectController::class, 'show'])->name('sizing-projects.show');
-        Route::get('/request-hargas', [\App\Http\Controllers\RequestHargaController::class, 'index'])->name('request-hargas.index');
-        Route::get('/request-hargas/create', [\App\Http\Controllers\RequestHargaController::class, 'create'])->name('request-hargas.create');
-        Route::get('/request-hargas/{requestHarga}', [\App\Http\Controllers\RequestHargaController::class, 'show'])->name('request-hargas.show');
-        Route::get('/instalasis', [\App\Http\Controllers\InstalasiController::class, 'index'])->name('instalasis.index');
-        Route::get('/instalasis/create', [\App\Http\Controllers\InstalasiController::class, 'create'])->name('instalasis.create');
-        Route::get('/instalasis/{instalasi}', [\App\Http\Controllers\InstalasiController::class, 'show'])->name('instalasis.show');
-        Route::get('/instalasis/{instalasi}/report', [\App\Http\Controllers\InstalasiController::class, 'viewReport'])->name('instalasis.report.view');
-        Route::get('/instalasis/{instalasi}/report/download', [\App\Http\Controllers\InstalasiController::class, 'downloadReport'])->name('instalasis.report.download');
-        Route::get('/documents', [\App\Http\Controllers\DocumentRepositoryController::class, 'index'])->name('documents.index');
+        Route::get('/surveys/create', [SurveyController::class, 'create'])->name('surveys.create');
+        Route::get('/sizing-projects', [SizingProjectController::class, 'index'])->name('sizing-projects.index');
+        Route::get('/sizing-projects/create', [SizingProjectController::class, 'create'])->name('sizing-projects.create');
+        Route::get('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'show'])->name('sizing-projects.show');
+        Route::get('/request-hargas', [RequestHargaController::class, 'index'])->name('request-hargas.index');
+        Route::get('/request-hargas/create', [RequestHargaController::class, 'create'])->name('request-hargas.create');
+        Route::get('/request-hargas/{requestHarga}', [RequestHargaController::class, 'show'])->name('request-hargas.show');
+        Route::get('/instalasis', [InstalasiController::class, 'index'])->name('instalasis.index');
+        Route::get('/instalasis/create', [InstalasiController::class, 'create'])->name('instalasis.create');
+        Route::get('/instalasis/{instalasi}', [InstalasiController::class, 'show'])->name('instalasis.show');
+        Route::get('/instalasis/{instalasi}/report', [InstalasiController::class, 'viewReport'])->name('instalasis.report.view');
+        Route::get('/instalasis/{instalasi}/report/download', [InstalasiController::class, 'downloadReport'])->name('instalasis.report.download');
+        Route::get('/documents', [DocumentRepositoryController::class, 'index'])->name('documents.index');
     });
 
     // Baca Survey dibuka untuk Sales (dan sales-pt) yang memegang project tsb
     // (read-only; kepemilikan dijaga di controller). Tulis tetap manage-technician.
     Route::middleware('permission:view-technician|manage-technician|view-sales')->prefix('teknisi')->name('teknisi.')->group(function () {
-        Route::get('/surveys', [\App\Http\Controllers\SurveyController::class, 'index'])->name('surveys.index');
-        Route::get('/surveys/{survey}', [\App\Http\Controllers\SurveyController::class, 'show'])->name('surveys.show');
-        Route::get('/surveys/{survey}/report', [\App\Http\Controllers\SurveyController::class, 'viewReport'])->name('surveys.report.view');
-        Route::get('/surveys/{survey}/report/download', [\App\Http\Controllers\SurveyController::class, 'downloadReport'])->name('surveys.report.download');
+        Route::get('/surveys', [SurveyController::class, 'index'])->name('surveys.index');
+        Route::get('/surveys/{survey}', [SurveyController::class, 'show'])->name('surveys.show');
+        Route::get('/surveys/{survey}/report', [SurveyController::class, 'viewReport'])->name('surveys.report.view');
+        Route::get('/surveys/{survey}/report/download', [SurveyController::class, 'downloadReport'])->name('surveys.report.download');
     });
 
     Route::middleware('permission:manage-technician')->prefix('teknisi')->name('teknisi.')->group(function () {
-        Route::post('/surveys', [\App\Http\Controllers\SurveyController::class, 'store'])->name('surveys.store');
-        Route::post('/surveys/{survey}/report', [\App\Http\Controllers\SurveyController::class, 'uploadReport'])->name('surveys.report.upload');
-        Route::put('/surveys/{survey}', [\App\Http\Controllers\SurveyController::class, 'update'])->name('surveys.update');
-        Route::delete('/surveys/{survey}', [\App\Http\Controllers\SurveyController::class, 'destroy'])->name('surveys.destroy');
-        Route::get('/surveys/{survey}/edit', [\App\Http\Controllers\SurveyController::class, 'edit'])->name('surveys.edit');
-        Route::post('/sizing-projects', [\App\Http\Controllers\SizingProjectController::class, 'store'])->name('sizing-projects.store');
-        Route::put('/sizing-projects/{sizingProject}', [\App\Http\Controllers\SizingProjectController::class, 'update'])->name('sizing-projects.update');
-        Route::delete('/sizing-projects/{sizingProject}', [\App\Http\Controllers\SizingProjectController::class, 'destroy'])->name('sizing-projects.destroy');
-        Route::get('/sizing-projects/{sizingProject}/edit', [\App\Http\Controllers\SizingProjectController::class, 'edit'])->name('sizing-projects.edit');
-        Route::post('/request-hargas', [\App\Http\Controllers\RequestHargaController::class, 'store'])->name('request-hargas.store');
-        Route::put('/request-hargas/{requestHarga}', [\App\Http\Controllers\RequestHargaController::class, 'update'])->name('request-hargas.update');
-        Route::delete('/request-hargas/{requestHarga}', [\App\Http\Controllers\RequestHargaController::class, 'destroy'])->name('request-hargas.destroy');
-        Route::get('/request-hargas/{requestHarga}/edit', [\App\Http\Controllers\RequestHargaController::class, 'edit'])->name('request-hargas.edit');
-        Route::post('/instalasis', [\App\Http\Controllers\InstalasiController::class, 'store'])->name('instalasis.store');
-        Route::put('/instalasis/{instalasi}', [\App\Http\Controllers\InstalasiController::class, 'update'])->name('instalasis.update');
-        Route::delete('/instalasis/{instalasi}', [\App\Http\Controllers\InstalasiController::class, 'destroy'])->name('instalasis.destroy');
-        Route::get('/instalasis/{instalasi}/edit', [\App\Http\Controllers\InstalasiController::class, 'edit'])->name('instalasis.edit');
+        Route::post('/surveys', [SurveyController::class, 'store'])->name('surveys.store');
+        Route::post('/surveys/{survey}/report', [SurveyController::class, 'uploadReport'])->name('surveys.report.upload');
+        Route::put('/surveys/{survey}', [SurveyController::class, 'update'])->name('surveys.update');
+        Route::delete('/surveys/{survey}', [SurveyController::class, 'destroy'])->name('surveys.destroy');
+        Route::get('/surveys/{survey}/edit', [SurveyController::class, 'edit'])->name('surveys.edit');
+        Route::post('/sizing-projects', [SizingProjectController::class, 'store'])->name('sizing-projects.store');
+        Route::put('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'update'])->name('sizing-projects.update');
+        Route::delete('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'destroy'])->name('sizing-projects.destroy');
+        Route::get('/sizing-projects/{sizingProject}/edit', [SizingProjectController::class, 'edit'])->name('sizing-projects.edit');
+        Route::post('/request-hargas', [RequestHargaController::class, 'store'])->name('request-hargas.store');
+        Route::put('/request-hargas/{requestHarga}', [RequestHargaController::class, 'update'])->name('request-hargas.update');
+        Route::delete('/request-hargas/{requestHarga}', [RequestHargaController::class, 'destroy'])->name('request-hargas.destroy');
+        Route::get('/request-hargas/{requestHarga}/edit', [RequestHargaController::class, 'edit'])->name('request-hargas.edit');
+        Route::post('/instalasis', [InstalasiController::class, 'store'])->name('instalasis.store');
+        Route::put('/instalasis/{instalasi}', [InstalasiController::class, 'update'])->name('instalasis.update');
+        Route::delete('/instalasis/{instalasi}', [InstalasiController::class, 'destroy'])->name('instalasis.destroy');
+        Route::get('/instalasis/{instalasi}/edit', [InstalasiController::class, 'edit'])->name('instalasis.edit');
     });
 
     // ============================================
@@ -542,12 +550,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/payments/{payment}', [AdminController::class, 'paymentsShow'])->name('payments.show');
 
         // Tahap 4 — laporan pengadaan (unbilled receipt, PO pending, AP).
-        Route::get('/purchasing/reports', [PurchasingReportController::class, 'index'])->name('purchasing.reports');
+        // Data supplier/AP memakai izin granular yang sama dengan halaman
+        // sumbernya; view-admin saja tidak cukup (lihat AdminReadPermissionTest).
+        Route::get('/purchasing/reports', [PurchasingReportController::class, 'index'])
+            ->middleware('permission:view-supplier-pos|view-supplier-invoices|view-goods-receipts|manage-admin')
+            ->name('purchasing.reports');
 
         // Handoff Sales → Purchasing (read-only). Syarat antrean: quotation
         // accepted + customer PO terunggah. Tidak ada tulis/duplikasi data.
-        Route::get('/purchasing', [\App\Http\Controllers\PurchasingHandoffController::class, 'index'])->name('purchasing.index');
-        Route::get('/purchasing/{proposal}', [\App\Http\Controllers\PurchasingHandoffController::class, 'show'])->name('purchasing.show');
+        Route::get('/purchasing', [PurchasingHandoffController::class, 'index'])->name('purchasing.index');
+        Route::get('/purchasing/{proposal}', [PurchasingHandoffController::class, 'show'])->name('purchasing.show');
 
         // Master pemasok + Supplier PO — baca saja untuk view-only.
         // Master pemasok berisi kontak/termin pemasok, jadi ikut izin
