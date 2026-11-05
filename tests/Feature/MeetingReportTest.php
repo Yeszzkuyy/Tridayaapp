@@ -38,7 +38,7 @@ class MeetingReportTest extends TestCase
             'customer_id' => $customer->id,
             'description' => 'Meeting presentasi solusi',
             'type' => 'meeting',
-            'follow_up_date' => now()->toDateString(),
+            'follow_up_date' => '2026-10-25',
             'activity_time' => '14:00',
             'location' => 'Kantor klien',
             'created_by' => $creator->id,
@@ -104,8 +104,10 @@ class MeetingReportTest extends TestCase
         $photo1 = UploadedFile::fake()->image('meeting_1.jpg', 600, 400);
         $photo2 = UploadedFile::fake()->image('meeting_2.png', 800, 600);
 
-        $meetingDate = now()->toDateString();
+        // Tanggal dinamis: validasi meeting_next_action_date mensyaratkan
+        // >= hari ini, jadi hardcode tanggal akan gagal seiring waktu.
         $nextActionDate = now()->addDays(5)->toDateString();
+        $returnDate = now()->toDateString();
 
         $res = $this->actingAs($sales)->post(route('sales.meetings.report.store', $fu), [
             'meeting_photos' => [$photo1, $photo2],
@@ -113,10 +115,10 @@ class MeetingReportTest extends TestCase
             'meeting_outcome' => 'need_quotation',
             'meeting_next_action_date' => $nextActionDate,
             'return' => 'schedule',
-            'date' => $meetingDate,
+            'date' => $returnDate,
         ]);
 
-        $res->assertRedirect(route('sales.schedules.index', ['date' => $meetingDate]));
+        $res->assertRedirect(route('sales.schedules.index', ['date' => $returnDate]));
         $res->assertSessionHas('success');
 
         $fu->refresh();
