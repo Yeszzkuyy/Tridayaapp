@@ -254,6 +254,30 @@ class SupplierPurchasingTest extends TestCase
         $this->assertSame('PO-CUST', substr($proposal->fresh()->po_number, 0, 7));
     }
 
+    public function test_supplier_po_can_be_printed_with_items_and_supplier(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $proposal = $this->makeEligibleProposal();
+        $supplier = $this->makeSupplier();
+
+        $this->actingAs($admin)->post(route('admin.supplier-pos.store'), $this->poPayload(
+            $proposal,
+            $supplier,
+            [$this->itemRow()]
+        ))->assertRedirect();
+
+        $order = SupplierPurchaseOrder::firstOrFail();
+
+        $this->actingAs($admin)
+            ->get(route('admin.supplier-pos.print', $order))
+            ->assertOk()
+            ->assertSee($order->po_number)
+            ->assertSee($supplier->name)
+            ->assertSee('Cisco Router C1111')
+            ->assertSee('C1111-8P')
+            ->assertSee(__('Print / Save as PDF'));
+    }
+
     // ============================================================
     // 5–7. QUOTATION → SUPPLIER PO, SPLIT, MULTI-SUPPLIER
     // ============================================================

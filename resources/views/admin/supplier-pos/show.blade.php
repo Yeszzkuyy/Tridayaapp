@@ -14,6 +14,7 @@
             </p>
         </div>
         <div class="flex items-center gap-2">
+            <x-icon-button as="a" icon="print" href="{{ route('admin.supplier-pos.print', $supplierPurchaseOrder) }}" target="_blank" title="{{ __('Print Supplier PO') }}" />
             <x-icon-button as="a" icon="back" href="{{ route('admin.supplier-pos.index') }}" title="{{ __('Back') }}" />
             @can('manage-admin')
                 @if($supplierPurchaseOrder->status === 'draft')

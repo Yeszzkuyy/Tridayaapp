@@ -199,6 +199,13 @@ class SupplierPurchaseOrderController extends Controller
         return view('admin.supplier-pos.show', compact('supplierPurchaseOrder'));
     }
 
+    public function print(SupplierPurchaseOrder $supplierPurchaseOrder)
+    {
+        $supplierPurchaseOrder->load(['supplier', 'proposal', 'project', 'items.product', 'creator']);
+
+        return view('admin.supplier-pos.print', compact('supplierPurchaseOrder'));
+    }
+
     /** Tandai PO sudah dikirim ke pemasok. */
     public function issue(SupplierPurchaseOrder $supplierPurchaseOrder)
     {

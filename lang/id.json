@@ -4690,5 +4690,9 @@
     "Invoice Items": "Item Invoice",
     "Optional. If items are filled, the invoice total is calculated automatically.": "Opsional. Jika item diisi, total invoice dihitung otomatis.",
     "Bill To": "Ditagihkan Kepada",
-    "Invoice amount": "Nilai invoice"
+    "Invoice amount": "Nilai invoice",
+    "Print Supplier PO": "Cetak Supplier PO",
+    "Supplier Purchase Order": "Purchase Order Supplier",
+    "Approved By": "Disetujui Oleh",
+    "Supplier Acknowledgement": "Konfirmasi Supplier"
 }

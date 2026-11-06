@@ -4690,5 +4690,9 @@
     "Invoice Items": "Invoice Items",
     "Optional. If items are filled, the invoice total is calculated automatically.": "Optional. If items are filled, the invoice total is calculated automatically.",
     "Bill To": "Bill To",
-    "Invoice amount": "Invoice amount"
+    "Invoice amount": "Invoice amount",
+    "Print Supplier PO": "Print Supplier PO",
+    "Supplier Purchase Order": "Supplier Purchase Order",
+    "Approved By": "Approved By",
+    "Supplier Acknowledgement": "Supplier Acknowledgement"
 }

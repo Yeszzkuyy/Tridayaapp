@@ -79,6 +79,7 @@
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
                                     <x-icon-button as="a" icon="view" href="{{ route('admin.supplier-pos.show', $order) }}" title="{{ __('Purchase order detail') }}" />
+                                    <x-icon-button as="a" icon="print" href="{{ route('admin.supplier-pos.print', $order) }}" target="_blank" title="{{ __('Print Supplier PO') }}" />
                                 </div>
                             </td>
                         </tr>

@@ -573,6 +573,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/supplier-pos', [SupplierPurchaseOrderController::class, 'index'])
             ->middleware('permission:view-supplier-pos|manage-admin')
             ->name('supplier-pos.index');
+        Route::get('/supplier-pos/{supplierPurchaseOrder}/print', [SupplierPurchaseOrderController::class, 'print'])
+            ->middleware('permission:view-supplier-pos|manage-admin')
+            ->name('supplier-pos.print');
         Route::get('/supplier-pos/{supplierPurchaseOrder}', [SupplierPurchaseOrderController::class, 'show'])
             ->middleware('permission:view-supplier-pos|manage-admin')
             ->name('supplier-pos.show');
