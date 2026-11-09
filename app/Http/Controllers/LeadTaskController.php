@@ -5,8 +5,17 @@ namespace App\Http\Controllers;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadTask;
+use App\Models\LeadTaskAttachment;
+use App\Models\Proposal;
+use App\Models\ProposalAttachment;
 use App\Models\User;
+use App\Notifications\LeadTaskNotification;
+use App\Rules\SecureFile;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class LeadTaskController extends Controller
 {
@@ -83,12 +92,18 @@ class LeadTaskController extends Controller
         $insideSales = User::role('inside-sales')->orderBy('name')->get(['id', 'name']);
 
         $leads = null;
-        if (!$lead) {
+        if (! $lead) {
             $leadsQuery = Lead::with('customer')->latest()->limit(100);
             $user = $request->user();
-            if ($user && $user->hasRole('sales') && !$user->can('manage-marketing') && !$user->can('manage-sales-leads')) {
-                $leadsQuery->where('assigned_to', $user->id);
+
+            if ($user && ! $user->can('manage-marketing') && ! $user->can('manage-sales-leads')
+                && ! $user->can('manage-technician') && ! $user->can('manage-admin')) {
+                $leadsQuery->where(function ($q) use ($user) {
+                    $q->where('assigned_to', $user->id)
+                        ->orWhereHas('tasks', fn ($t) => $t->where('assigned_to', $user->id));
+                });
             }
+
             $leads = $leadsQuery->get();
         }
 
@@ -109,9 +124,9 @@ class LeadTaskController extends Controller
         $lead = Lead::findOrFail($validated['lead_id']);
         $this->authorizeTaskRequest($lead);
 
-        if (!empty($validated['assigned_to'])) {
+        if (! empty($validated['assigned_to'])) {
             $assignee = User::find($validated['assigned_to']);
-            if (!$assignee?->hasRole('inside-sales')) {
+            if (! $assignee?->hasRole('inside-sales')) {
                 abort(422, __('The task target must be a user with the Inside Sales role.'));
             }
         }
@@ -128,7 +143,7 @@ class LeadTaskController extends Controller
 
         // Beri tahu inside sales yang di-assign (kecuali pembuatnya sendiri).
         if ($task->assigned_to && (int) $task->assigned_to !== (int) auth()->id()) {
-            $task->assignee?->notify(new \App\Notifications\LeadTaskNotification($task, 'created'));
+            $task->assignee?->notify(new LeadTaskNotification($task, 'created'));
         }
 
         return redirect()
@@ -166,9 +181,9 @@ class LeadTaskController extends Controller
             'status' => 'required|in:'.implode(',', LeadTask::STATUSES),
         ]);
 
-        if (!empty($validated['assigned_to'])) {
+        if (! empty($validated['assigned_to'])) {
             $assignee = User::find($validated['assigned_to']);
-            if (!$assignee?->hasRole('inside-sales')) {
+            if (! $assignee?->hasRole('inside-sales')) {
                 abort(422, __('The task target must be a user with the Inside Sales role.'));
             }
         }
@@ -187,7 +202,7 @@ class LeadTaskController extends Controller
             // Beri tahu creator + assignee (kecuali aktor sendiri).
             foreach ([$leadTask->creator, $leadTask->assignee] as $recipient) {
                 if ($recipient && (int) $recipient->id !== (int) auth()->id()) {
-                    $recipient->notify(new \App\Notifications\LeadTaskNotification($leadTask, 'status'));
+                    $recipient->notify(new LeadTaskNotification($leadTask, 'status'));
                 }
             }
         }
@@ -199,7 +214,7 @@ class LeadTaskController extends Controller
 
     public function destroy(LeadTask $leadTask)
     {
-        if (!request()->user()?->can('manage-sales-leads')) {
+        if (! request()->user()?->can('manage-sales-leads')) {
             abort(403);
         }
         $leadTask->delete();
@@ -236,7 +251,7 @@ class LeadTaskController extends Controller
         $this->authorizeTaskManage($leadTask);
 
         $request->validate([
-            'attachment' => ['required', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'attachment' => ['required', 'file', 'max:10240', SecureFile::documents()],
         ], [
             'attachment.required' => __('Please choose a file to upload.'),
             'attachment.max' => __('The file must be under 10 MB.'),
@@ -246,7 +261,7 @@ class LeadTaskController extends Controller
         $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
         $path = $file->storeAs(
             'lead-tasks/'.$leadTask->id,
-            \Illuminate\Support\Str::uuid().'_'.$safeName,
+            Str::uuid().'_'.$safeName,
             'private'
         );
 
@@ -261,7 +276,7 @@ class LeadTaskController extends Controller
         // Beri tahu peminta (pembuat task) kalau yang upload bukan dia sendiri.
         $requester = $leadTask->creator;
         if ($requester && (int) $requester->id !== (int) auth()->id()) {
-            $requester->notify(new \App\Notifications\LeadTaskNotification($leadTask, 'quotation'));
+            $requester->notify(new LeadTaskNotification($leadTask, 'quotation'));
         }
 
         return redirect()
@@ -275,7 +290,7 @@ class LeadTaskController extends Controller
      * lampiran quotation tersebut. Akses menu Quotation mengikuti lead
      * (pemilik lead + management), sama seperti quotation lain.
      */
-    public function acceptAttachment(Request $request, LeadTask $leadTask, \App\Models\LeadTaskAttachment $attachment)
+    public function acceptAttachment(Request $request, LeadTask $leadTask, LeadTaskAttachment $attachment)
     {
         abort_unless((int) $attachment->lead_task_id === (int) $leadTask->id, 404);
 
@@ -294,14 +309,14 @@ class LeadTaskController extends Controller
 
         // Sales per PT hanya boleh menerima quotation pada PT-nya sendiri.
         abort_unless(
-            \App\Support\PtAccess::canWritePt($user, $lead?->customer?->pt_group),
+            PtAccess::canWritePt($user, $lead?->customer?->pt_group),
             403
         );
 
         abort_if($attachment->accepted_at !== null, 422, __('This quotation file has already been accepted.'));
 
-        $proposal = \Illuminate\Support\Facades\DB::transaction(function () use ($attachment, $leadTask, $lead) {
-            $proposal = \App\Models\Proposal::create([
+        $proposal = DB::transaction(function () use ($attachment, $leadTask, $lead) {
+            $proposal = Proposal::create([
                 'lead_id' => $leadTask->lead_id,
                 'proposal_number' => $this->generateProposalNumber(),
                 'created_by' => auth()->id(),
@@ -316,7 +331,7 @@ class LeadTaskController extends Controller
 
             // File ikut dipasang sebagai lampiran quotation (tanpa mengisi
             // form item — quotation berbasis file).
-            \App\Models\ProposalAttachment::create([
+            ProposalAttachment::create([
                 'proposal_id' => $proposal->id,
                 'file_path' => $attachment->file_path,
                 'original_name' => $attachment->original_name,
@@ -337,7 +352,7 @@ class LeadTaskController extends Controller
         // Kabari Inside Sales bahwa file-nya sudah diterima.
         $assignee = $leadTask->assignee;
         if ($assignee && (int) $assignee->id !== (int) auth()->id()) {
-            $assignee->notify(new \App\Notifications\LeadTaskNotification($leadTask, 'accepted'));
+            $assignee->notify(new LeadTaskNotification($leadTask, 'accepted'));
         }
 
         return redirect()
@@ -351,10 +366,10 @@ class LeadTaskController extends Controller
         $prefix = 'Q/'.now()->format('Y/m').'/';
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
-            $sequence = \App\Models\Proposal::where('proposal_number', 'like', $prefix.'%')->count() + 1 + $attempt;
+            $sequence = Proposal::where('proposal_number', 'like', $prefix.'%')->count() + 1 + $attempt;
             $number = $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
 
-            if (! \App\Models\Proposal::where('proposal_number', $number)->exists()) {
+            if (! Proposal::where('proposal_number', $number)->exists()) {
                 return $number;
             }
         }
@@ -362,24 +377,24 @@ class LeadTaskController extends Controller
         return $prefix.str_pad((string) random_int(1, 9999), 4, '0', STR_PAD_LEFT);
     }
 
-    public function downloadAttachment(LeadTask $leadTask, \App\Models\LeadTaskAttachment $attachment)
+    public function downloadAttachment(LeadTask $leadTask, LeadTaskAttachment $attachment)
     {
         $this->authorizeTaskView($leadTask);
 
         abort_unless((int) $attachment->lead_task_id === (int) $leadTask->id, 404);
-        abort_unless(\Illuminate\Support\Facades\Storage::disk('private')->exists($attachment->file_path), 404, __('File not found.'));
+        abort_unless(Storage::disk('private')->exists($attachment->file_path), 404, __('File not found.'));
 
-        return \Illuminate\Support\Facades\Storage::disk('private')
+        return Storage::disk('private')
             ->download($attachment->file_path, $attachment->original_name);
     }
 
-    public function destroyAttachment(LeadTask $leadTask, \App\Models\LeadTaskAttachment $attachment)
+    public function destroyAttachment(LeadTask $leadTask, LeadTaskAttachment $attachment)
     {
         $this->authorizeTaskManage($leadTask);
 
         abort_unless((int) $attachment->lead_task_id === (int) $leadTask->id, 404);
 
-        \Illuminate\Support\Facades\Storage::disk('private')->delete($attachment->file_path);
+        Storage::disk('private')->delete($attachment->file_path);
         $attachment->delete();
 
         return redirect()

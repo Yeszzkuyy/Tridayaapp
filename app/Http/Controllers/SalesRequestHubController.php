@@ -88,11 +88,20 @@ class SalesRequestHubController extends Controller
         }
 
         $query->where(function ($q) use ($user) {
+            $matched = false;
+
             if ($user->can('manage-inside-sales')) {
                 $q->orWhere('assigned_to', $user->id);
+                $matched = true;
             }
+
             if ($user->can('view-sales') || $user->can('manage-sales')) {
                 $q->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id));
+                $matched = true;
+            }
+
+            if (! $matched) {
+                $q->whereRaw('1 = 0');
             }
         });
 
@@ -107,7 +116,7 @@ class SalesRequestHubController extends Controller
     {
         $query = TechnicalRequest::with(['lead.customer', 'requester', 'technician'])->latest();
 
-        if (!($user && $user->can('manage-sales-leads'))) {
+        if (! ($user && $user->can('manage-sales-leads'))) {
             $query->where('requested_by', $user->id);
         }
 
@@ -128,7 +137,7 @@ class SalesRequestHubController extends Controller
             return $query;
         }
 
-        if (!($user && $user->can('manage-sales-leads'))) {
+        if (! ($user && $user->can('manage-sales-leads'))) {
             $query->where('requested_by', $user->id);
         }
 

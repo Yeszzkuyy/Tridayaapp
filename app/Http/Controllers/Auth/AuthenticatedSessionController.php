@@ -4,10 +4,15 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Notifications\NewUserPendingApprovalNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Laravel\Socialite\Facades\Socialite;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -40,6 +45,9 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // Notifikasi perangkat berhenti bersama sesi yang mendaftarkannya.
+        $request->user()?->pushSubscriptions()->delete();
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
@@ -54,7 +62,7 @@ class AuthenticatedSessionController extends Controller
      */
     public function pendingApproval(): View|RedirectResponse
     {
-        /** @var \App\Models\User $user */
+        /** @var User $user */
         $user = Auth::user();
 
         if ($user && ($user->roles->isNotEmpty() || $user->permissions->isNotEmpty())) {
@@ -69,11 +77,11 @@ class AuthenticatedSessionController extends Controller
      */
     public function redirectToGoogle(): RedirectResponse
     {
-        if (!config('services.google.client_id')) {
+        if (! config('services.google.client_id')) {
             return redirect()->route('login')->with('status', __('Google Workspace OAuth is being prepared. Please sign in with your email and password.'));
         }
 
-        return \Laravel\Socialite\Facades\Socialite::driver('google')->redirect();
+        return Socialite::driver('google')->redirect();
     }
 
     /**
@@ -81,16 +89,16 @@ class AuthenticatedSessionController extends Controller
      */
     public function handleGoogleCallback(): RedirectResponse
     {
-        if (!config('services.google.client_id')) {
+        if (! config('services.google.client_id')) {
             return redirect()->route('login');
         }
 
         try {
-            $googleUser = \Laravel\Socialite\Facades\Socialite::driver('google')->user();
+            $googleUser = Socialite::driver('google')->user();
 
             // Skenario 1: Karyawan sedang login dan menautkan akun Google dari profil
             if (Auth::check()) {
-                /** @var \App\Models\User $currentUser */
+                /** @var User $currentUser */
                 $currentUser = Auth::user();
                 $currentUser->update([
                     'google_id' => $googleUser->getId(),
@@ -102,28 +110,28 @@ class AuthenticatedSessionController extends Controller
 
             // Skenario 2: Login / Auto-provision via Google
             // Cari akun berdasarkan google_id yang sudah ditautkan ATAU email yang cocok
-            $user = \App\Models\User::where('google_id', $googleUser->getId())
+            $user = User::where('google_id', $googleUser->getId())
                 ->orWhere('email', $googleUser->getEmail())
                 ->first();
 
             if (! $user) {
                 // Auto-create user baru (tanpa role Spatie)
                 $name = $googleUser->getName() ?: ($googleUser->getNickname() ?: explode('@', $googleUser->getEmail())[0]);
-                $user = \App\Models\User::create([
+                $user = User::create([
                     'name' => $name,
                     'email' => $googleUser->getEmail(),
                     'google_id' => $googleUser->getId(),
                     'google_avatar' => $googleUser->getAvatar(),
-                    'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
+                    'password' => Hash::make(Str::random(32)),
                     'email_verified_at' => now(),
                     'role' => 'guest',
                 ]);
 
                 // Beritahu seluruh Super Admin secara realtime bahwa ada akun baru yang butuh role
                 try {
-                    $superAdmins = \App\Models\User::role('super-admin')->get();
+                    $superAdmins = User::role('super-admin')->get();
                     foreach ($superAdmins as $admin) {
-                        $admin->notify(new \App\Notifications\NewUserPendingApprovalNotification($user));
+                        $admin->notify(new NewUserPendingApprovalNotification($user));
                     }
                 } catch (\Throwable $notifEx) {
                     report($notifEx);
@@ -152,6 +160,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('dashboard', absolute: false));
         } catch (\Throwable $e) {
             report($e);
+
             return redirect()->route('login')->withErrors([
                 'email' => __('Failed to sign in with Google. Please try again.'),
             ]);

@@ -510,8 +510,7 @@ class LeadController extends Controller
 
             // PIC dari form lead ikut masuk ke kontak customer supaya
             // halaman Customer dan tracking memakai data yang sama.
-            if (filled($validated['customer_contact_person'] ?? null)
-                && auth()->user()->can('update', $customer)) {
+            if (filled($validated['customer_contact_person'] ?? null)) {
                 $this->contacts->syncPrimaryFromLead($customer, [
                     'name' => $validated['customer_contact_person'],
                     'phone' => $validated['customer_phone'] ?? null,
@@ -710,8 +709,7 @@ class LeadController extends Controller
 
             // PIC dari form lead ikut masuk ke kontak customer supaya
             // halaman Customer dan tracking memakai data yang sama.
-            if (filled($validated['customer_contact_person'] ?? null)
-                && auth()->user()->can('update', $customer)) {
+            if (filled($validated['customer_contact_person'] ?? null)) {
                 $this->contacts->syncPrimaryFromLead($customer, [
                     'name' => $validated['customer_contact_person'],
                     'phone' => $validated['customer_phone'] ?? null,

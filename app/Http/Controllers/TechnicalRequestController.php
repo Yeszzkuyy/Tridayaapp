@@ -12,9 +12,14 @@ use App\Notifications\TechnicalRequestCreatedNotification;
 use App\Notifications\TechnicalRequestReviewedNotification;
 use App\Notifications\TechnicalWorkCompletedNotification;
 use App\Notifications\TechnicianAssignedNotification;
+use App\Services\GoogleCalendarService;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class TechnicalRequestController extends Controller
 {
@@ -116,12 +121,24 @@ class TechnicalRequestController extends Controller
 
         // Tanpa lead bawaan: tampilkan pemilih lead (sales biasa hanya miliknya).
         $leads = null;
-        if (!$lead) {
+        if (! $lead) {
             $leadsQuery = Lead::with('customer')->latest()->limit(100);
             $user = $request->user();
-            if ($user && $user->hasRole('sales') && !$user->can('manage-marketing') && !$user->can('manage-sales-leads')) {
+
+            if ($user && PtAccess::isSalesLike($user)
+                && ! $user->can('manage-marketing') && ! $user->can('manage-sales-leads')) {
                 $leadsQuery->where('assigned_to', $user->id);
+            } elseif ($user && $user->can('manage-inside-sales')
+                && ! $user->can('manage-marketing') && ! $user->can('manage-sales-leads')
+                && ! $user->can('manage-sales') && ! $user->can('view-sales')) {
+                $leadsQuery->whereHas('tasks', fn ($q) => $q->where('assigned_to', $user->id));
             }
+
+            $pts = $user ? PtAccess::userPts($user) : [];
+            if ($pts !== []) {
+                $leadsQuery->whereIn('pt_group', $pts);
+            }
+
             $leads = $leadsQuery->get();
         }
 
@@ -136,7 +153,7 @@ class TechnicalRequestController extends Controller
     {
         $validated = $request->validate([
             'lead_id' => 'required|exists:leads,id',
-            'request_type' => 'required|in:' . implode(',', TechnicalRequest::TYPES),
+            'request_type' => 'required|in:'.implode(',', TechnicalRequest::TYPES),
             'title' => 'required|string|max:255',
             'purpose' => 'nullable|string|max:2000',
             'location' => 'nullable|string|max:255',
@@ -165,8 +182,8 @@ class TechnicalRequestController extends Controller
 
         if ($request->hasFile('attachment')) {
             $path = $request->file('attachment')->storeAs(
-                'tech-requests/' . $technicalRequest->id,
-                time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $request->file('attachment')->getClientOriginalName()),
+                'tech-requests/'.$technicalRequest->id,
+                time().'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $request->file('attachment')->getClientOriginalName()),
                 'private'
             );
             $technicalRequest->update(['attachment_path' => $path]);
@@ -203,7 +220,7 @@ class TechnicalRequestController extends Controller
         }
 
         $start = $technicalRequest->target_time
-            ? \Illuminate\Support\Carbon::parse($technicalRequest->target_date->format('Y-m-d').' '.$technicalRequest->target_time)
+            ? Carbon::parse($technicalRequest->target_date->format('Y-m-d').' '.$technicalRequest->target_time)
             : $technicalRequest->target_date->copy()->setTime(9, 0);
         $end = $start->copy()->addHours(2);
 
@@ -216,7 +233,7 @@ class TechnicalRequestController extends Controller
             ->first();
 
         if ($conflict) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'technician_id' => __(':name already has :title at :time. Choose another technician or date.', [
                     'name' => $technician->name,
                     'title' => $conflict->title,
@@ -225,7 +242,7 @@ class TechnicalRequestController extends Controller
             ]);
         }
 
-        return app(\App\Services\GoogleCalendarService::class)->createSchedule(\Illuminate\Support\Facades\Auth::user(), [
+        return app(GoogleCalendarService::class)->createSchedule(Auth::user(), [
             'technical_request_id' => $technicalRequest->id,
             'title' => $technicalRequest->title,
             'description' => $technicalRequest->purpose ?: $technicalRequest->problem_description,
@@ -258,10 +275,10 @@ class TechnicalRequestController extends Controller
         $validated = $request->validate(['decision' => 'required|in:accepted,rejected']);
 
         $technicalRequest->update(['status' => $validated['decision']]);
-        $this->log($technicalRequest->lead, 'tech_request_' . $validated['decision'], ['title' => $technicalRequest->title]);
+        $this->log($technicalRequest->lead, 'tech_request_'.$validated['decision'], ['title' => $technicalRequest->title]);
         $this->notifyRequester($technicalRequest, new TechnicalRequestReviewedNotification($technicalRequest, $validated['decision']));
 
-        return back()->with('success', __('Request telah di-' . $validated['decision'] . '.'))->with('success_card', true);
+        return back()->with('success', __('Request telah di-'.$validated['decision'].'.'))->with('success_card', true);
     }
 
     public function assign(Request $request, TechnicalRequest $technicalRequest)

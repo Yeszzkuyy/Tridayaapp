@@ -18,6 +18,7 @@ use App\Services\WhatsappBot;
 use App\Services\WhatsappGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
@@ -170,7 +171,7 @@ class WhatsAppCenterController extends Controller
      * Hitungan unread eksak per pengirim dalam 1 query: inbound yang
      * belum dibaca dan datang setelah balasan outbound terakhir.
      */
-    private function senderUnreads(WhatsappAccount $account): \Illuminate\Support\Collection
+    private function senderUnreads(WhatsappAccount $account): Collection
     {
         $perSender = WhatsappMessage::where('whatsapp_account_id', $account->id)
             ->selectRaw("sender_number, max(case when direction = 'outbound' then id else 0 end) as last_out")
@@ -271,6 +272,18 @@ class WhatsAppCenterController extends Controller
 
         if ($customer && $customer->whatsapp_account_id && (int) $customer->whatsapp_account_id !== (int) $account->id) {
             abort(403, 'Kontak ini milik company lain.');
+        }
+
+        // Nomor yang riwayat percakapannya hanya ada di akun lain tidak boleh
+        // diklaim lewat formulir kontak (lihat ensureSenderAccessible).
+        $numberForCheck = $this->normalizeNumber($validated['whatsapp']);
+        if ($customer && $numberForCheck !== '' && (
+            WhatsappConversation::where('sender_number', $numberForCheck)
+                ->where('whatsapp_account_id', '!=', $account->id)->exists()
+            || WhatsappMessage::where('sender_number', $numberForCheck)
+                ->where('whatsapp_account_id', '!=', $account->id)->exists()
+        )) {
+            abort(403, 'Kontak ini sedang dipakai company lain.');
         }
 
         $contactName = trim($validated['name']);

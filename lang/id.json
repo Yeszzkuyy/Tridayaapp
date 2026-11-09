@@ -4780,5 +4780,7 @@
     "Duplicate quotation item.": "Baris quotation duplikat.",
     "Invalid quotation item.": "Baris quotation tidak valid.",
     "You are not allowed to change the linked product of an existing item.": "Anda tidak boleh mengganti produk pada baris yang sudah ada.",
-    "You cannot write to this PT.": "Anda tidak boleh menulis untuk PT ini."
+    "You cannot write to this PT.": "Anda tidak boleh menulis untuk PT ini.",
+    "Internal push endpoints are not allowed.": "Alamat push internal tidak diizinkan.",
+    "Private push endpoints are not allowed.": "Alamat push privat tidak diizinkan."
 }

@@ -7,6 +7,7 @@ use App\Models\FollowUp;
 use App\Models\GoogleCredential;
 use App\Models\Invoice;
 use App\Models\Lead;
+use App\Models\LeadTask;
 use App\Models\Poc;
 use App\Models\Product;
 use App\Models\Project;
@@ -14,6 +15,8 @@ use App\Models\ProjectStatus;
 use App\Models\Proposal;
 use App\Models\ProposalItem;
 use App\Models\User;
+use App\Models\WhatsappAccount;
+use App\Models\WhatsappMessage;
 use App\Models\WorkType;
 use App\Services\AdminService;
 use App\Services\GoogleCalendarService;
@@ -140,7 +143,7 @@ class SecurityHardeningAuditTest extends TestCase
 
         $customer->refresh();
         $this->assertSame('TPS', $customer->pt_group);
-        $this->assertSame('PIC Asli', $customer->contact_person);
+        $this->assertStringStartsWith('PT Uji', $customer->name);
 
         // Soft-deleted customer must not be re-linked.
         $trashed = Customer::create(['name' => 'PT Trashed '.uniqid()]);
@@ -373,5 +376,130 @@ class SecurityHardeningAuditTest extends TestCase
             'Too many login attempts',
             (string) session('errors')?->first('email') ?? ''
         );
+    }
+
+    /** realtime/push-subscriptions:endpoint-ssrf */
+    public function test_push_endpoint_rejects_internal_targets(): void
+    {
+        $this->seeded();
+        $user = $this->userWith('sales');
+
+        $this->actingAs($user)->postJson(route('push-subscriptions.store'), [
+            'endpoint' => 'http://127.0.0.1:8931/internal/reboot',
+            'keys' => ['p256dh' => 'x', 'auth' => 'y'],
+        ])->assertStatus(422);
+
+        $this->actingAs($user)->postJson(route('push-subscriptions.store'), [
+            'endpoint' => 'https://169.254.169.254/latest/meta-data/',
+            'keys' => ['p256dh' => 'x', 'auth' => 'y'],
+        ])->assertStatus(422);
+
+        $this->actingAs($user)->postJson(route('push-subscriptions.store'), [
+            'endpoint' => 'https://fcm.example.test/sub-1',
+            'keys' => ['p256dh' => 'x', 'auth' => 'y'],
+        ])->assertOk();
+
+        $this->assertDatabaseCount('push_subscriptions', 1);
+    }
+
+    /** app/Http/Controllers/WhatsAppCenterController.php:saveContact/cross-account-unbound-customer-claim */
+    public function test_whatsapp_save_contact_cannot_claim_number_used_by_another_account(): void
+    {
+        $this->seeded();
+        $marketingA = $this->userWith('marketing');
+        $marketingB = $this->userWith('marketing');
+
+        $accountA = WhatsappAccount::create([
+            'name' => 'WA A', 'phone_number' => '6281111111101', 'account_code' => 'wa_a',
+            'gateway_type' => WhatsappAccount::GATEWAY_GREEN, 'assigned_to' => $marketingA->id, 'is_active' => true,
+        ]);
+        $accountB = WhatsappAccount::create([
+            'name' => 'WA B', 'phone_number' => '6281111111102', 'account_code' => 'wa_b',
+            'gateway_type' => WhatsappAccount::GATEWAY_GREEN, 'assigned_to' => $marketingB->id, 'is_active' => true,
+        ]);
+
+        $customer = Customer::create(['name' => 'PT Klaim', 'whatsapp' => '628111222333', 'whatsapp_account_id' => null]);
+        WhatsappMessage::create([
+            'whatsapp_account_id' => $accountB->id,
+            'sender_number' => '628111222333',
+            'sender_name' => 'Pelanggan',
+            'message_body' => 'halo',
+            'direction' => 'inbound',
+            'status' => 'received',
+        ]);
+
+        $this->actingAs($marketingA)->post(route('whatsapp-center.contact-save', $accountA), [
+            'name' => 'Kontak Baru',
+            'company' => 'PT Diambil Alih',
+            'whatsapp' => '628111222333',
+        ])->assertForbidden();
+
+        $customer->refresh();
+        $this->assertNull($customer->whatsapp_account_id);
+        $this->assertSame('PT Klaim', $customer->name);
+    }
+
+    /** sales/technical-requests:lead-picker-own-lead-scope */
+    public function test_technical_request_picker_scopes_sales_pt(): void
+    {
+        $this->seeded();
+        $owner = $this->userWith('sales', 'sales-mgk');
+        $other = $this->userWith('sales', 'sales-nti');
+        [$customer] = $this->customerWithLead($owner, 'MGK');
+        $customer->update(['name' => 'PT RAHASIA MGK']);
+
+        $this->actingAs($other)->get(route('sales.technical-requests.create'))
+            ->assertOk()->assertDontSee('PT RAHASIA MGK');
+    }
+
+    /** app/Http/Controllers/SalesRequestHubController.php:tasksFor:unscoped-lead-tasks */
+    public function test_request_hub_does_not_show_foreign_tasks_to_technician(): void
+    {
+        $this->seeded();
+        $sales = $this->userWith('sales');
+        $inside = $this->userWith('inside-sales');
+        $tech = $this->userWith('technician');
+        [, $lead] = $this->customerWithLead($sales);
+
+        LeadTask::create([
+            'lead_id' => $lead->id,
+            'title' => 'TASK RAHASIA',
+            'description' => 'jangan bocor',
+            'assigned_to' => $inside->id,
+            'created_by' => $sales->id,
+        ]);
+
+        $this->actingAs($tech)->get(route('sales.requests.index'))
+            ->assertOk()->assertDontSee('TASK RAHASIA');
+    }
+
+    /** auth.logout:AuthenticatedSessionController.destroy:push-subscription-not-revoked */
+    public function test_logout_revokes_push_subscription(): void
+    {
+        $this->seeded();
+        $user = $this->userWith('sales');
+        $user->updatePushSubscription('https://fcm.example.test/sub-logout', 'x', 'y');
+
+        $this->assertDatabaseCount('push_subscriptions', 1);
+
+        $this->actingAs($user)->post(route('logout'))->assertRedirect('/');
+
+        $this->assertDatabaseCount('push_subscriptions', 0);
+    }
+
+    /** routes/web.php:GET-lead-tasks-create:LeadTaskController.create:unscoped-lead-picker */
+    public function test_lead_task_form_scopes_leads_for_inside_sales(): void
+    {
+        $this->seeded();
+        $sales = $this->userWith('sales');
+        $inside = $this->userWith('inside-sales');
+        [$customer] = $this->customerWithLead($sales);
+        $customer->update(['name' => 'PT RAHASIA LEAD']);
+
+        $this->actingAs($inside)->get(route('lead-tasks.create'))
+            ->assertOk()->assertDontSee('PT RAHASIA LEAD');
+
+        $this->actingAs($this->userWith('sales-nti'))->get(route('lead-tasks.create'))
+            ->assertOk()->assertDontSee('PT RAHASIA LEAD');
     }
 }

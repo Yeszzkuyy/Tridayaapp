@@ -4780,5 +4780,7 @@
     "Duplicate quotation item.": "Duplicate quotation item.",
     "Invalid quotation item.": "Invalid quotation item.",
     "You are not allowed to change the linked product of an existing item.": "You are not allowed to change the linked product of an existing item.",
-    "You cannot write to this PT.": "You cannot write to this PT."
+    "You cannot write to this PT.": "You cannot write to this PT.",
+    "Internal push endpoints are not allowed.": "Internal push endpoints are not allowed.",
+    "Private push endpoints are not allowed.": "Private push endpoints are not allowed."
 }

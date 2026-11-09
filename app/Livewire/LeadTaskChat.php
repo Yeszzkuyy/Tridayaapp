@@ -13,6 +13,7 @@ class LeadTaskChat extends Component
     use AuthorizesRequests;
 
     public LeadTask $task;
+
     public string $body = '';
 
     public function mount(LeadTask $task): void
@@ -45,6 +46,8 @@ class LeadTaskChat extends Component
 
     public function render()
     {
+        $this->authorizeTaskView($this->task);
+
         $comments = $this->task->comments()->reorder()->orderBy('id', 'asc')->with('user')->get();
 
         return view('livewire.lead-task-chat', compact('comments'));
