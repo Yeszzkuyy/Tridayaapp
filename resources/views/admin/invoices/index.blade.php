@@ -4,7 +4,7 @@
             <h1 class="text-3xl font-bold text-slate-800">{{ __('Invoice Management') }}</h1>
             <p class="text-slate-500 mt-1">{{ __('Manage invoices for customers.') }}</p>
         </div>
-        <x-icon-button as="a" icon="add" href="{{ route('admin.invoices.create') }}" label="{{ __('Create Invoice') }}" title="{{ __('Create Invoice') }}" />
+        <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('admin.invoices.create') }}" label="{{ __('Create Invoice') }}" title="{{ __('Create Invoice') }}" />
     </div>
 
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 overflow-hidden">
@@ -38,6 +38,7 @@
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
                                     <x-icon-button as="a" icon="view" href="{{ route('admin.invoices.show', $inv) }}" title="{{ __('Invoice detail') }}" />
+                                    <x-icon-button as="a" icon="print" href="{{ route('admin.invoices.print', $inv) }}" target="_blank" title="{{ __('Print Invoice') }}" />
                                     @can('manage-admin')
                                         @if($inv->status !== 'cancelled' && ! $inv->isFullyPaid())
                                             <x-icon-button as="a" icon="add" href="{{ route('admin.payments.create', ['invoice_id' => $inv->id]) }}" title="{{ __('Record Payment') }}" />

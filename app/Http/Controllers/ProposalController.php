@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\ProjectConvertedNotification;
 use App\Notifications\ProposalStatusNotification;
+use App\Notifications\PurchasingHandoffNotification;
 use App\Rules\SecureFile;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProposalController extends Controller
 {
@@ -37,6 +39,40 @@ class ProposalController extends Controller
             'action' => $action,
             'changes' => $changes,
         ]);
+    }
+
+    /**
+     * Quotation tanpa item/nilai tidak boleh masuk tahap siap kirim atau
+     * diterima customer. Ini menjaga agar Admin tidak menerima deal Rp 0.
+     */
+    private function assertQuotationHasBillableContent(Proposal $proposal): void
+    {
+        $proposal->loadMissing('items');
+
+        if ($proposal->items->isEmpty() || (float) $proposal->grand_total <= 0) {
+            throw ValidationException::withMessages([
+                'quotation' => __('Quotation must have at least one item and a total greater than 0 before it can be sent or accepted.'),
+            ]);
+        }
+    }
+
+    /**
+     * Buang baris item kosong dari form. Baris kosong tetap dikirim browser
+     * saat Sales hanya melampirkan file, jadi jangan sampai dianggap item.
+     */
+    private function normalizedItems(mixed $items): array
+    {
+        return collect(is_array($items) ? $items : [])
+            ->filter(function ($item) {
+                if (! is_array($item)) {
+                    return false;
+                }
+
+                return filled($item['description'] ?? null)
+                    || (float) ($item['unit_price'] ?? 0) > 0;
+            })
+            ->values()
+            ->all();
     }
 
     private function isOwner(Proposal $proposal): bool
@@ -99,9 +135,24 @@ class ProposalController extends Controller
             $this->isOwner($proposal)
             || $user->can('manage-sales-leads')
             || $user->can('manage-admin')
+            || $user->can('manage-technician')
             || $user->hasRole('ceo'),
             403
         );
+    }
+
+    /**
+     * Lead/customer dianggap sudah "hidup" bila minimal ada satu catatan
+     * follow-up (DAR). Dipakai sebagai gerbang anti-ghosting.
+     */
+    private function hasFollowUpNotes(?Lead $lead): bool
+    {
+        if (! $lead) {
+            return false;
+        }
+
+        return $lead->followUps()->exists()
+            || ($lead->customer?->followUps()->exists() ?? false);
     }
 
     /**
@@ -127,7 +178,9 @@ class ProposalController extends Controller
             return;
         }
 
-        abort_unless(in_array($proposal->status, ['draft', 'revision']), 422);
+        $canFixZeroReady = $proposal->status === 'ready' && (float) $proposal->grand_total <= 0;
+
+        abort_unless(in_array($proposal->status, ['draft', 'revision'], true) || $canFixZeroReady, 422);
     }
 
     /** Aksi tim teknis/admin: owner tidak wajib, cukup permission teknis. */
@@ -340,7 +393,7 @@ class ProposalController extends Controller
 
         $query = Proposal::query();
 
-        if (! $user->can('manage-sales-leads')) {
+        if (! $user->can('manage-sales-leads') && ! $user->can('manage-admin')) {
             $query->where(function ($q) use ($user) {
                 $q->where('created_by', $user->id)
                     ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id));
@@ -403,6 +456,8 @@ class ProposalController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
+
         $validated = $request->validate(array_merge([
             'lead_id' => 'required|exists:leads,id',
             'proposal_date' => 'required|date',
@@ -425,6 +480,14 @@ class ProposalController extends Controller
 
         $lead = Lead::with('customer')->findOrFail($validated['lead_id']);
         $this->authorize('view', $lead);
+
+        // Anti-ghosting: jangan buat penawaran untuk lead yang belum pernah
+        // dicatat update/follow-up-nya.
+        if (! $this->hasFollowUpNotes($lead)) {
+            return back()->withInput()->withErrors([
+                'lead_id' => __('Record at least one follow-up update before creating a quotation.'),
+            ]);
+        }
 
         $priceRequest = null;
         if (! empty($validated['price_request_id'])) {
@@ -512,6 +575,7 @@ class ProposalController extends Controller
     public function update(Request $request, Proposal $proposal)
     {
         $this->authorizeEdit($proposal);
+        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
 
         $validated = $request->validate(array_merge([
             'proposal_date' => 'required|date',
@@ -556,6 +620,7 @@ class ProposalController extends Controller
     {
         $this->authorizeEdit($proposal);
         abort_unless($proposal->status === 'draft', 422);
+        $this->assertQuotationHasBillableContent($proposal);
 
         $proposal->update(['status' => 'ready']);
 
@@ -599,6 +664,7 @@ class ProposalController extends Controller
     {
         $this->authorizeTechnical($proposal);
         abort_unless($proposal->status === 'pending_technical', 422);
+        $this->assertQuotationHasBillableContent($proposal);
 
         $proposal->update(['status' => 'ready']);
         $this->log($proposal->lead, 'proposal_ready', ['number' => $proposal->proposal_number]);
@@ -615,11 +681,13 @@ class ProposalController extends Controller
     {
         $this->authorizeManage($proposal);
         abort_unless($proposal->status === 'ready', 422);
+        $this->assertQuotationHasBillableContent($proposal);
 
         $proposal->update([
             'status' => 'sent',
             'sent_at' => now(),
             'sent_by' => auth()->id(),
+            'sent_channel' => 'manual',
         ]);
 
         $this->log($proposal->lead, 'proposal_sent', ['number' => $proposal->proposal_number]);
@@ -630,6 +698,48 @@ class ProposalController extends Controller
         }
 
         return back()->with('success', __('Proposal marked as sent.'));
+    }
+
+
+    /**
+     * Tandai quotation terkirim lewat kanal tertentu (WhatsApp/email).
+     * Dipanggil lewat fetch dari tombol kanal, jadi pemilik quotation tidak
+     * perlu klik "Mark as Sent" lagi setelah benar-benar mengirim.
+     */
+    public function markSentVia(Request $request, Proposal $proposal, string $channel)
+    {
+        $this->authorizeManage($proposal);
+
+        abort_unless(in_array($channel, ['whatsapp', 'email'], true), 404);
+
+        if ($proposal->status === 'ready') {
+            $proposal->update([
+                'status' => 'sent',
+                'sent_at' => now(),
+                'sent_by' => auth()->id(),
+                'sent_channel' => $channel,
+            ]);
+
+            $this->log($proposal->lead, 'proposal_sent', [
+                'number' => $proposal->proposal_number,
+                'channel' => $channel,
+            ]);
+
+            $assignee = $proposal->lead?->assignee;
+            if ($assignee && (int) $assignee->id !== (int) auth()->id()) {
+                $assignee->notify(new ProposalStatusNotification($proposal->fresh(), 'sent'));
+            }
+        } elseif ($proposal->status === 'sent' && $proposal->sent_channel === null) {
+            // Sudah ditandai manual sebelumnya: lengkapi kanalnya saja.
+            $proposal->update(['sent_channel' => $channel]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'status' => $proposal->status,
+            'channel' => $proposal->fresh()->sent_channel,
+            'sent_at' => $proposal->fresh()->sent_at?->toIso8601String(),
+        ]);
     }
 
     public function markViewed(Proposal $proposal)
@@ -659,6 +769,10 @@ class ProposalController extends Controller
         abort_unless(in_array($proposal->status, ['sent', 'viewed', 'revision', 'ready']), 422);
 
         $validated = $request->validate(['decision' => 'required|in:accepted,rejected']);
+
+        if ($validated['decision'] === 'accepted') {
+            $this->assertQuotationHasBillableContent($proposal);
+        }
 
         DB::transaction(function () use ($proposal, $validated) {
             $proposal->update(['status' => $validated['decision']]);
@@ -698,6 +812,14 @@ class ProposalController extends Controller
     {
         $this->authorizeManage($proposal);
         abort_unless($proposal->status === 'accepted', 422);
+
+        // Anti-ghosting: PO hanya boleh diunggah bila lead sudah punya
+        // catatan follow-up/DAR.
+        if (! $this->hasFollowUpNotes($proposal->lead)) {
+            return back()->withErrors([
+                'po_file' => __('Record at least one follow-up update before uploading the customer PO.'),
+            ]);
+        }
 
         $validated = $request->validate(array_merge([
             // File wajib bila belum ada PO tersimpan; bila sudah ada, boleh
@@ -740,9 +862,31 @@ class ProposalController extends Controller
             $payload['po_document_path'] = $path;
         }
 
+        if ($proposal->po_returned_at !== null) {
+            $payload['po_returned_at'] = null;
+            $payload['po_returned_by'] = null;
+            $payload['po_return_reason'] = null;
+        }
+
         $proposal->update($payload);
 
+        $this->notifyAdminHandoff($proposal->fresh(), PurchasingHandoffNotification::STAGE_PO_RECEIVED);
+
         return back()->with('success', __('PO document uploaded successfully.'));
+    }
+
+    /** Beri tahu Admin/Purchasing bahwa quotation sudah masuk alur handoff. */
+    private function notifyAdminHandoff(Proposal $proposal, string $stage): void
+    {
+        $recipients = User::permission('view-admin-hub')
+            ->where('id', '!=', auth()->id())
+            ->get();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new PurchasingHandoffNotification($proposal, $stage));
     }
 
     public function downloadPo(Proposal $proposal)
@@ -760,18 +904,30 @@ class ProposalController extends Controller
     /** Convert proposal WON menjadi Project untuk divisi Teknisi (sekali saja). */
     public function convertToProject(Request $request, Proposal $proposal)
     {
-        $this->authorizeManage($proposal);
+        $user = auth()->user();
+        abort_unless(
+            $this->isOwner($proposal)
+            || $user->can('manage-admin')
+            || $user->can('manage-sales-leads')
+            || $user->hasRole('ceo'),
+            403
+        );
         abort_unless($proposal->status === 'accepted', 422);
         abort_if($proposal->project()->exists(), 422, __('This proposal has already been converted.'));
+        $this->assertQuotationHasBillableContent($proposal);
 
         // Handoff wajib lengkap: tanpa PO & cara bayar, Admin akan mengetik ulang.
         abort_unless(filled($proposal->po_document_path), 422, __('Upload the customer PO before converting to a project.'));
         abort_unless(filled($proposal->po_number), 422, __('Fill in the customer PO number before converting to a project.'));
         abort_unless(filled($proposal->payment_scheme), 422, __('Fill in the payment terms before converting to a project.'));
+        abort_if($proposal->isPoReturned(), 422, __('This customer PO was returned to Sales. Wait for the revised PO before converting to a project.'));
+        abort_unless($proposal->isPoVerified(), 422, __('Verify the customer PO before converting to a project.'));
 
         $validated = $request->validate([
             'work_type_id' => 'required|exists:work_types,id',
             'start_date' => 'nullable|date',
+            'requires_delivery' => 'nullable|boolean',
+            'requires_installation' => 'nullable|boolean',
             'notes' => 'nullable|string|max:2000',
         ]);
 
@@ -780,11 +936,11 @@ class ProposalController extends Controller
 
         $description = trim(
             ($lead->kebutuhan ? "Kebutuhan: {$lead->kebutuhan}\n" : '')
-            .($proposal->notes ?? '')
-            .(! empty($validated['notes']) ? "\nCatatan untuk Teknisi: ".$validated['notes'] : '')
+            . ($proposal->notes ?? '')
+            . (! empty($validated['notes']) ? "\nCatatan untuk Engineer: ".$validated['notes'] : '')
         );
 
-        $project = DB::transaction(function () use ($proposal, $lead, $customerName, $validated, $description) {
+        $project = DB::transaction(function () use ($proposal, $lead, $customerName, $validated, $description, $request) {
             $project = Project::create([
                 'customer_id' => $lead->customer_id,
                 'sales_user_id' => $lead->assigned_to ?? $proposal->created_by,
@@ -795,6 +951,8 @@ class ProposalController extends Controller
                 'proposal_id' => $proposal->id,
                 'start_date' => $validated['start_date'] ?? null,
                 'delivery_deadline' => $proposal->delivery_deadline,
+                'requires_delivery' => $request->boolean('requires_delivery', true),
+                'requires_installation' => $request->boolean('requires_installation', true),
                 'description' => $description,
                 'progress' => 0,
             ]);
@@ -827,6 +985,11 @@ class ProposalController extends Controller
         Notification::send(
             User::role('lead-technician')->where('id', '!=', auth()->id())->get(),
             new ProjectConvertedNotification($project)
+        );
+
+        $this->notifyAdminHandoff(
+            $proposal->fresh(),
+            PurchasingHandoffNotification::STAGE_PROJECT_CREATED
         );
 
         $redirect = redirect()->route('projects.show', $project)

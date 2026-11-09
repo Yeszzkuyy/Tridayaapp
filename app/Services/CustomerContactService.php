@@ -51,6 +51,46 @@ class CustomerContactService
     }
 
     /**
+     * Simpan PIC dari form lead sebagai kontak customer.
+     *
+     * - Customer belum punya kontak: PIC lead menjadi primary.
+     * - Sudah ada kontak dengan nama sama: nomornya dilengkapi.
+     * - Nama berbeda: PIC lead tetap disimpan sebagai kontak tambahan,
+     *   TIDAK menimpa primary yang sudah dipilih user.
+     */
+    public function syncPrimaryFromLead(Customer $customer, array $data): ?CustomerContact
+    {
+        $name = trim((string) ($data['name'] ?? ''));
+
+        if ($name === '') {
+            return $this->primary($customer);
+        }
+
+        $payload = [
+            'name' => $name,
+            'phone' => $data['phone'] ?? null,
+            'whatsapp' => $data['whatsapp'] ?? null,
+            'email' => $data['email'] ?? null,
+        ];
+
+        $existing = $customer->contacts()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->orderByDesc('is_primary')
+            ->first();
+
+        if ($existing) {
+            return $this->update($existing, array_filter(
+                $payload,
+                fn ($value) => $value !== null
+            ));
+        }
+
+        return $this->create($customer, $payload + [
+            'is_primary' => $this->primary($customer) === null,
+        ]);
+    }
+
+    /**
      * @param  array<string,mixed>  $data
      */
     public function update(CustomerContact $contact, array $data): CustomerContact
@@ -107,6 +147,35 @@ class CustomerContactService
                 $this->syncPicCache($customer);
             }
         });
+    }
+
+    /**
+     * Backfill PIC legacy → kontak primary.
+     *
+     * Customer lama (dibuat sebelum tabel customer_contacts ada) hanya punya
+     * kolom `contact_person`. Saat halaman detail dibuka dan customer belum
+     * punya kontak sama sekali, PIC legacy dijadikan kontak primary supaya
+     * tampil di tab Contacts dan tidak kosong di Overview.
+     */
+    public function backfillLegacyPrimary(Customer $customer): ?CustomerContact
+    {
+        if ($this->hasContacts($customer)) {
+            return $this->primary($customer);
+        }
+
+        $name = trim((string) $customer->contact_person);
+
+        if ($name === '') {
+            return null;
+        }
+
+        return $this->create($customer, [
+            'name' => $name,
+            'phone' => $customer->phone,
+            'whatsapp' => $customer->whatsapp,
+            'email' => $customer->email,
+            'is_primary' => true,
+        ]);
     }
 
     /**

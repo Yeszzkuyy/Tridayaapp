@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\ProjectActivity;
 use App\Models\ProjectStatus;
 use App\Models\User;
+use App\Support\SparklineBuilder;
 use Illuminate\Support\Carbon;
 
 class TechnicianDashboardController extends Controller
@@ -39,19 +40,26 @@ class TechnicianDashboardController extends Controller
 
         // Hitungan per status berubah pelan: cache 5 menit.
         // Simpan angka/teks biasa (aturan keamanan cache melarang simpan bentuk lain).
-        $statusCounts = collect(\Illuminate\Support\Facades\Cache::remember(
-            'tek:status-counts',
-            300,
-            fn () => ProjectStatus::withCount('projects')
-                ->orderBy('sort_order')
-                ->get()
-                ->map(fn ($status) => [
-                    'name' => $status->name,
-                    'count' => $status->projects_count,
-                    'color' => ProjectStatus::BADGE_COLORS[$status->name] ?? 'slate',
-                ])
-                ->all()
-        ));
+        // Cache bisa tidak tersedia (permission storage) — fallback query langsung
+        // supaya dashboard tetap tampil, bukan 500.
+        $countStatuses = fn () => ProjectStatus::withCount('projects')
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn ($status) => [
+                'name' => $status->name,
+                'count' => $status->projects_count,
+                'color' => ProjectStatus::BADGE_COLORS[$status->name] ?? 'slate',
+            ])
+            ->all();
+
+        try {
+            $statusCounts = collect(\Illuminate\Support\Facades\Cache::remember('tek:status-counts', 300, $countStatuses));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Cache status teknisi tidak tersedia, memakai query langsung.', [
+                'exception' => $e->getMessage(),
+            ]);
+            $statusCounts = collect($countStatuses());
+        }
 
         $totalProjects = $statusCounts->sum('count');
         $statusBadgeColors = ProjectStatus::BADGE_COLORS;
@@ -64,8 +72,46 @@ class TechnicianDashboardController extends Controller
 
         $activities = ProjectActivity::with(['project', 'user'])
             ->latest('activity_date')
+            ->latest('id')
+            ->take(25)
+            ->get()
+            ->unique(fn (ProjectActivity $activity) => $activity->dedupKey())
             ->take(5)
-            ->get();
+            ->values();
+
+        $kpiSparklines = [
+            'technicians' => SparklineBuilder::fromSeries(
+                SparklineBuilder::monthlyCounts(User::role('technician'), 'created_at', 6, $now),
+                $technicians->count()
+            ),
+            'active_technicians' => SparklineBuilder::fromSeries(
+                SparklineBuilder::monthlyCounts(
+                    Project::whereHas('status', fn ($q) => $q->whereIn('name', self::ACTIVE_STATUSES)),
+                    'updated_at',
+                    6,
+                    $now
+                ),
+                count($activeTechnicians)
+            ),
+            'completed_projects' => SparklineBuilder::fromSeries(
+                SparklineBuilder::monthlyCounts(
+                    Project::whereHas('status', fn ($q) => $q->where('name', 'Done')),
+                    'updated_at',
+                    6,
+                    $now
+                ),
+                $doneProjects
+            ),
+            'ongoing_projects' => SparklineBuilder::fromSeries(
+                SparklineBuilder::monthlyCounts(
+                    Project::whereHas('status', fn ($q) => $q->whereIn('name', self::ACTIVE_STATUSES)),
+                    'created_at',
+                    6,
+                    $now
+                ),
+                $runningProjects->count()
+            ),
+        ];
 
         return view('teknisi.dashboard', compact(
             'technicians',
@@ -80,6 +126,7 @@ class TechnicianDashboardController extends Controller
             'statusBarColors',
             'recentProjects',
             'activities',
+            'kpiSparklines',
             'now',
         ));
     }

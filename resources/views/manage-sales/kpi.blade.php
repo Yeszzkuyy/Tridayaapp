@@ -1,4 +1,6 @@
 <x-app-layout>
+    @include('partials.lynk-dashboard-motion')
+
     @if(session('success'))
         <div class="mb-6 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4 text-emerald-800 dark:text-emerald-200 flex items-center justify-between">
             <div class="flex items-center gap-3">
@@ -32,10 +34,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">
                     {{ __('Management Evaluation') }}
                 </p>
-                <h1 class="mt-1 text-3xl font-bold text-slate-800 dark:text-white">{{ __('Sales KPI & Target Performance') }}</h1>
-                <p class="text-slate-500 dark:text-slate-400 mt-1">
-                    {{ __('Evaluasi pencapaian target bulanan, omset, dan closing project per anggota tim sales.') }}
-                </p>
+                <h1 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-800 dark:text-white">{{ __('Sales KPI & Target Performance') }}</h1>
             </div>
 
             <div class="flex items-center gap-3">
@@ -118,7 +117,7 @@
                 </p>
                 @if($teamSummary['top_performer'])
                     <p class="mt-2 text-lg font-bold text-slate-800 dark:text-slate-100 truncate">
-                        {{ $teamSummary['top_performer']['user']->name }}
+                        <a href="{{ route('manage-sales.sales-rep', $teamSummary['top_performer']['user']) }}" class="transition-colors hover:text-accent-600 dark:hover:text-accent-400">{{ $teamSummary['top_performer']['user']->name }}</a>
                     </p>
                     <p class="mt-1 text-xs text-slate-600 dark:text-slate-300 font-semibold tabular-nums">
                         Rp {{ number_format($teamSummary['top_performer']['actual_revenue'], 0, ',', '.') }} · {{ $teamSummary['top_performer']['actual_deals'] }} Deals
@@ -175,7 +174,7 @@
                                             {{ strtoupper(substr($row['user']->name, 0, 2)) }}
                                         </div>
                                         <div class="min-w-0">
-                                            <p class="font-bold text-slate-800 dark:text-slate-100 truncate">{{ $row['user']->name }}</p>
+                                            <a href="{{ route('manage-sales.sales-rep', $row['user']) }}" class="block truncate font-bold text-slate-800 transition-colors hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">{{ $row['user']->name }}</a>
                                             <p class="text-xs text-slate-400 truncate">{{ $row['user']->email }}</p>
                                         </div>
                                     </div>

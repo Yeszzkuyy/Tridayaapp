@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\GoodsReceipt;
 use App\Models\Invoice;
+use App\Models\InvoiceItem;
 use App\Models\Payment;
 use App\Models\Project;
 use App\Models\ProjectDocument;
@@ -70,6 +71,13 @@ class AdminService
         $this->assertProposalBelongsToCustomer($data);
         $data = $this->withInvoiceSnapshot($data);
 
+        $items = $this->normalizedInvoiceItems($data['items'] ?? []);
+        unset($data['items']);
+
+        if ($items !== []) {
+            [$data['subtotal'], $data['discount'], $data['tax'], $data['amount']] = $this->invoiceTotals($items, $data);
+        }
+
         $key = $data['idempotency_key'] ?? null;
         if ($key && ($existing = Invoice::where('idempotency_key', $key)->first())) {
             return $existing;
@@ -85,10 +93,14 @@ class AdminService
         $data['paid_amount'] = 0;
 
         try {
-            return DB::transaction(function () use ($data, $file) {
+            return DB::transaction(function () use ($data, $file, $items) {
                 $data['invoice_number'] = $this->generateInvoiceNumber();
                 $data['created_by'] = auth()->id();
                 $invoice = Invoice::create($data);
+
+                foreach ($items as $item) {
+                    $invoice->items()->create($item);
+                }
 
                 if ($file) {
                     $this->attachDocument($invoice, 'invoice', $file, $data['notes'] ?? null);
@@ -103,6 +115,38 @@ class AdminService
 
             throw $e;
         }
+    }
+
+    private function normalizedInvoiceItems(mixed $items): array
+    {
+        return collect(is_array($items) ? $items : [])
+            ->filter(fn ($item) => is_array($item)
+                && (filled($item['description'] ?? null) || (float) ($item['unit_price'] ?? 0) > 0))
+            ->map(function ($item) {
+                $quantity = round((float) ($item['quantity'] ?? 1), 2);
+                $unitPrice = round((float) ($item['unit_price'] ?? 0), 2);
+                $discount = round((float) ($item['discount'] ?? 0), 2);
+
+                return [
+                    'description' => trim((string) $item['description']),
+                    'quantity' => $quantity,
+                    'unit' => filled($item['unit'] ?? null) ? $item['unit'] : 'pcs',
+                    'unit_price' => $unitPrice,
+                    'discount' => $discount,
+                    'subtotal' => InvoiceItem::subtotalFor($quantity, $unitPrice, $discount),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function invoiceTotals(array $items, array $data): array
+    {
+        $subtotal = round((float) collect($items)->sum('subtotal'), 2);
+        $discount = round(min((float) ($data['discount'] ?? 0), $subtotal), 2);
+        $tax = round(max(0, (float) ($data['tax'] ?? 0)), 2);
+
+        return [$subtotal, $discount, $tax, round($subtotal - $discount + $tax, 2)];
     }
 
     /**
@@ -134,6 +178,18 @@ class AdminService
         $this->assertProjectBelongsToCustomer($data);
         $this->assertProposalBelongsToCustomer($data);
 
+        $hasItemsInput = array_key_exists('items', $data);
+        $items = $this->normalizedInvoiceItems($data['items'] ?? []);
+        unset($data['items']);
+
+        if ($hasItemsInput && $items !== []) {
+            [$data['subtotal'], $data['discount'], $data['tax'], $data['amount']] = $this->invoiceTotals($items, $data);
+        } elseif ($hasItemsInput) {
+            $data['subtotal'] = null;
+            $data['discount'] = 0;
+            $data['tax'] = 0;
+        }
+
         $paid = round((float) $invoice->payments()->sum('amount'), 2);
         $amount = round((float) ($data['amount'] ?? $invoice->amount), 2);
 
@@ -147,8 +203,15 @@ class AdminService
             $this->assertInvoiceStatusMatchesPayments((string) $data['status'], $paid, $amount);
         }
 
-        return DB::transaction(function () use ($invoice, $data, $file) {
+        return DB::transaction(function () use ($invoice, $data, $file, $hasItemsInput, $items) {
             $invoice->update($data);
+
+            if ($hasItemsInput) {
+                $invoice->items()->delete();
+                foreach ($items as $item) {
+                    $invoice->items()->create($item);
+                }
+            }
 
             if ($file) {
                 $this->attachDocument($invoice, 'invoice', $file, $data['notes'] ?? null);
@@ -278,7 +341,10 @@ class AdminService
             return $existing;
         }
 
-        return DB::transaction(function () use ($data, $proof) {
+        $invoice = Invoice::find($data['invoice_id']);
+        $wasPaid = $invoice?->status === 'paid';
+
+        $payment = DB::transaction(function () use ($data, $proof) {
             // Lock the invoice and re-check the balance inside the same
             // transaction that inserts the payment: the controller's earlier
             // read is only advisory and two concurrent submits could both pass it.
@@ -322,6 +388,75 @@ class AdminService
 
             return $payment;
         });
+
+        // Notifikasi hanya saat invoice berubah menjadi lunas, bukan setiap cicilan.
+        if (! $wasPaid && $payment->invoice->fresh()?->status === 'paid') {
+            $this->notifyInvoicePaid($payment->invoice->fresh());
+        }
+
+        return $payment;
+    }
+
+    /**
+     * Kabari Sales pemilik proyek dan Management saat invoice lunas.
+     * Persentase target dihitung dari uang masuk (payments), bukan nilai PO.
+     */
+    private function notifyInvoicePaid(Invoice $invoice): void
+    {
+        if (! Schema::hasTable('notifications')) {
+            return;
+        }
+
+        $owner = $this->resolveSalesOwner($invoice);
+
+        $recipients = collect([$owner])
+            ->filter()
+            ->merge(\App\Models\User::role('management')->get())
+            ->unique('id')
+            ->values();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        $targetPct = null;
+
+        if ($owner) {
+            $targetPct = app(SalesKpiService::class)
+                ->getUserKpi($owner, now()->month, now()->year)['revenue_pct'];
+        }
+
+        \Illuminate\Support\Facades\Notification::send(
+            $recipients,
+            new \App\Notifications\InvoicePaidSalesNotification($invoice, $targetPct)
+        );
+    }
+
+    /** Sales pemilik proyek/proposal/customer pada invoice ini. */
+    private function resolveSalesOwner(Invoice $invoice): ?\App\Models\User
+    {
+        $invoice->loadMissing(['proposal.lead', 'project', 'customer']);
+
+        $proposal = $invoice->proposal;
+
+        if ($proposal?->created_by) {
+            return \App\Models\User::find($proposal->created_by);
+        }
+
+        if ($proposal?->lead?->assigned_to) {
+            return \App\Models\User::find($proposal->lead->assigned_to);
+        }
+
+        if ($invoice->project?->sales_user_id) {
+            return \App\Models\User::find($invoice->project->sales_user_id);
+        }
+
+        $lead = $invoice->customer?->leads()
+            ->whereNotNull('assigned_to')
+            ->orderByDesc('updated_at')
+            ->first();
+
+        return $lead?->assigned_to ? \App\Models\User::find($lead->assigned_to) : null;
     }
 
     public function deletePayment(Payment $payment): void
@@ -566,13 +701,12 @@ class AdminService
             ->whereIn('status', ['ordered', 'partially_received']);
         $outstandingSupplierPoCount = (clone $outstandingSupplierPoQuery)->count();
         $recentSupplierPos = (clone $outstandingSupplierPoQuery)->latest('issue_date')->limit(10)->get();
+        $allRecentSupplierPos = (clone $supplierPoQuery)->latest('issue_date')->latest('id')->limit(10)->get();
 
         // Quotation deal accepted + Customer PO sudah diunggah, tetapi belum
-        // ditarik menjadi Supplier PO. Ini antrean "Siap Belanja" Purchasing.
-        $quotationDealQuery = Proposal::with(['lead.customer', 'project'])
-            ->where('status', 'accepted')
-            ->whereNotNull('po_document_path')
-            ->whereDoesntHave('supplierPurchaseOrders', fn ($q) => $q->where('status', '!=', 'cancelled'));
+        // semua item selesai dipesan ke supplier (mendukung parsial sourcing).
+        $quotationDealQuery = Proposal::with(['lead.customer', 'project', 'items'])
+            ->pendingSupplierPo();
         if ($ptGroup) {
             $quotationDealQuery->whereHas('lead', fn ($q) => $q->where('pt_group', $ptGroup));
         }
@@ -712,6 +846,7 @@ class AdminService
             ],
             'purchasing' => [
                 'request_hargas' => $recentRequestHargas,
+                'supplier_pos' => $allRecentSupplierPos,
                 'purchase_orders' => $recentPos,
             ],
             'finance' => [

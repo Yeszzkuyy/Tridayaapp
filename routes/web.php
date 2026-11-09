@@ -242,14 +242,18 @@ Route::middleware('auth')->group(function () {
         Route::put('proposals/{proposal}', [ProposalController::class, 'update'])->name('proposals.update');
         Route::post('proposals/{proposal}/ready', [ProposalController::class, 'markReady'])->name('proposals.ready');
         Route::post('proposals/{proposal}/send', [ProposalController::class, 'send'])->name('proposals.send');
+        Route::post('proposals/{proposal}/sent-via/{channel}', [ProposalController::class, 'markSentVia'])->name('proposals.sent-via');
         Route::post('proposals/{proposal}/viewed', [ProposalController::class, 'markViewed'])->name('proposals.viewed');
         Route::post('proposals/{proposal}/revise', [ProposalController::class, 'revise'])->name('proposals.revise');
         Route::post('proposals/{proposal}/respond', [ProposalController::class, 'respond'])->name('proposals.respond');
         Route::post('proposals/{proposal}/cancel', [ProposalController::class, 'cancel'])->name('proposals.cancel');
         Route::post('proposals/{proposal}/submit-technical', [ProposalController::class, 'submitTechnical'])->name('proposals.submit-technical');
         Route::post('proposals/{proposal}/po', [ProposalController::class, 'uploadPo'])->name('proposals.upload-po');
-        Route::post('proposals/{proposal}/convert', [ProposalController::class, 'convertToProject'])->name('proposals.convert');
     });
+
+    // Konversi quotation accepted menjadi Project: bisa dilakukan oleh pemilik (sales/inside-sales)
+    // atau fallback oleh Admin (manage-admin), Management (manage-sales-leads), dan CEO.
+    Route::post('sales/proposals/{proposal}/convert', [ProposalController::class, 'convertToProject'])->name('sales.proposals.convert');
 
     Route::middleware('permission:manage-technician|manage-admin')->prefix('sales')->name('sales.')->group(function () {
         Route::post('proposals/{proposal}/return-technical', [ProposalController::class, 'returnTechnical'])->name('proposals.return-technical');
@@ -272,7 +276,7 @@ Route::middleware('auth')->group(function () {
     // ============================================
     // MASTER PRODUK (katalog BOQ proposal)
     // ============================================
-    Route::middleware('permission:manage-sales|manage-admin')->group(function () {
+    Route::middleware('permission:manage-sales|manage-admin|manage-products')->group(function () {
         Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
         Route::post('products', [ProductController::class, 'store'])->name('products.store');
         Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
@@ -280,18 +284,19 @@ Route::middleware('auth')->group(function () {
         Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
     });
 
-    Route::middleware('permission:view-sales|manage-sales|view-admin|manage-admin')->group(function () {
+    Route::middleware('permission:view-sales|manage-sales|view-admin|manage-admin|view-products')->group(function () {
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
         Route::get('products/picker', [ProductController::class, 'picker'])->name('products.picker');
     });
 
-    Route::middleware('permission:view-sales|manage-sales|manage-inside-sales|manage-technician')->prefix('sales')->name('sales.')->group(function () {
+    Route::middleware('permission:view-sales|manage-sales|manage-inside-sales|manage-technician|manage-price-requests')->prefix('sales')->name('sales.')->group(function () {
         Route::get('requests', [SalesRequestHubController::class, 'index'])->name('requests.index');
         Route::get('schedules', [SalesScheduleController::class, 'index'])->name('schedules.index');
         Route::get('schedules/api', [SalesScheduleController::class, 'getSchedulesApi'])->name('schedules.api');
         Route::get('schedules/{schedule}', [SalesScheduleController::class, 'show'])->name('schedules.show');
         Route::get('technical-requests/{technicalRequest}', [TechnicalRequestController::class, 'show'])->name('technical-requests.show');
         Route::get('technical-requests/{technicalRequest}/attachment', [TechnicalRequestController::class, 'downloadAttachment'])->name('technical-requests.attachment');
+        Route::get('price-requests/export-excel', [PriceRequestController::class, 'exportExcel'])->name('price-requests.export-excel');
         Route::get('price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
         Route::get('price-requests/{priceRequest}/quotation', [PriceRequestController::class, 'downloadQuotation'])->name('price-requests.quotation');
         Route::get('price-requests/{priceRequest}/reply', [PriceRequestController::class, 'downloadReply'])->name('price-requests.reply');
@@ -303,7 +308,7 @@ Route::middleware('auth')->group(function () {
         Route::get('proposals/{proposal}/po', [ProposalController::class, 'downloadPo'])->name('proposals.download-po');
     });
 
-    Route::middleware('permission:manage-technician')->prefix('sales')->name('sales.')->group(function () {
+    Route::middleware('permission:manage-technician|manage-price-requests')->prefix('sales')->name('sales.')->group(function () {
         Route::post('technical-requests/{technicalRequest}/review', [TechnicalRequestController::class, 'review'])->name('technical-requests.review');
         Route::post('technical-requests/{technicalRequest}/assign', [TechnicalRequestController::class, 'assign'])->name('technical-requests.assign');
         Route::post('technical-requests/{technicalRequest}/progress', [TechnicalRequestController::class, 'progress'])->name('technical-requests.progress');
@@ -442,6 +447,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/surveys/{survey}/report/download', [SurveyController::class, 'downloadReport'])->name('surveys.report.download');
     });
 
+    // Hasil pekerjaan lintas role (read-only): survey + instalasi.
+    Route::middleware('permission:view-technician|manage-technician|view-sales|view-admin|manage-admin')
+        ->prefix('teknisi')->name('teknisi.')
+        ->group(function () {
+            Route::get('/work-results', [\App\Http\Controllers\WorkResultController::class, 'index'])->name('work-results.index');
+        });
+
     Route::middleware('permission:manage-technician')->prefix('teknisi')->name('teknisi.')->group(function () {
         Route::post('/surveys', [SurveyController::class, 'store'])->name('surveys.store');
         Route::post('/surveys/{survey}/report', [SurveyController::class, 'uploadReport'])->name('surveys.report.upload');
@@ -533,6 +545,10 @@ Route::middleware('auth')->group(function () {
         // Tahap 5 — BAST & closing komersial.
         Route::get('/bast/{project}/edit', [BastController::class, 'edit'])->name('bast.edit');
         Route::put('/bast/{project}', [BastController::class, 'update'])->name('bast.update');
+
+        // Verifikasi & Return Customer PO pada Handoff
+        Route::post('/purchasing/{proposal}/verify-po', [\App\Http\Controllers\PurchasingHandoffController::class, 'verifyPo'])->name('purchasing.verify-po');
+        Route::post('/purchasing/{proposal}/return-po', [\App\Http\Controllers\PurchasingHandoffController::class, 'returnPo'])->name('purchasing.return-po');
     });
 
     Route::middleware('permission:view-admin|manage-admin')->prefix('admin')->name('admin.')->group(function () {
@@ -540,6 +556,7 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:view-admin-hub|manage-admin')
             ->name('hub');
         Route::get('/invoices', [AdminController::class, 'invoicesIndex'])->name('invoices.index');
+        Route::get('/invoices/{invoice}/print', [AdminController::class, 'invoicesPrint'])->name('invoices.print');
         Route::get('/invoices/{invoice}', [AdminController::class, 'invoicesShow'])->name('invoices.show');
         Route::get('/pos', [AdminController::class, 'posIndex'])->name('pos.index');
         Route::get('/pos/{purchaseOrder}', [AdminController::class, 'posShow'])->name('pos.show');
@@ -713,6 +730,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/targets', [ManageSalesController::class, 'updateTarget'])->name('targets.update');
         Route::get('/activity-log', [ManageSalesController::class, 'activityLog'])->name('activity-log');
         Route::get('/activity-log/feed', [ManageSalesController::class, 'activityLogFeed'])->name('activity-log.feed');
+        Route::get('/team-activity', [ManageSalesController::class, 'teamActivity'])->name('team-activity');
+        // Drill-down supervisi: snapshot dashboard + customer milik satu sales.
+        Route::get('/sales-rep/{user}', [ManageSalesController::class, 'showSalesRep'])->name('sales-rep');
         Route::get('/{lead}/edit', [ManageSalesController::class, 'edit'])->name('edit');
         Route::put('/{lead}', [ManageSalesController::class, 'update'])->name('update');
         Route::post('/{lead}/assign', [ManageSalesController::class, 'assign'])->name('assign');

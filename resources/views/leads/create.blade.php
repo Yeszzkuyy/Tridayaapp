@@ -93,9 +93,15 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div class="md:col-span-2">
                         <label for="customer_address" class="block text-sm font-medium text-slate-700 mb-1">{{ __('Address') }}</label>
-                        <textarea name="customer_address" id="customer_address" rows="2"
-                                  placeholder="{{ __('e.g. Plaza Kebon Jeruk Block D7-8, Jl. Raya Perjuangan, West Jakarta 11530') }}"
-                                  class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('customer_address') }}</textarea>
+                        <div class="flex items-start gap-2">
+                            <textarea name="customer_address" id="customer_address" rows="2"
+                                      placeholder="{{ __('e.g. Plaza Kebon Jeruk Block D7-8, Jl. Raya Perjuangan, West Jakarta 11530') }}"
+                                      data-location-autocomplete
+                                      class="w-full flex-1 rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('customer_address') }}</textarea>
+                            <x-maps-open-button input="customer_address" />
+                            <x-location-autocomplete />
+                        </div>
+                        <p class="mt-1 text-xs text-slate-400">{{ __('Address opens in Google Maps.') }}</p>
                     </div>
                     <div>
                         <label for="customer_contact_person" class="flex items-center gap-1.5 text-sm font-medium text-slate-700 mb-1">
@@ -162,12 +168,12 @@
         {{-- Detail --}}
         <section class="border-t border-slate-200">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
-                <div>
+                <div class="md:col-span-2">
                     <label for="kebutuhan" class="flex items-center gap-1.5 text-sm font-medium text-slate-700 mb-1">
                         {{ __('Requirement') }} <span class="text-red-500">*</span>
                         <x-info-tip tip="{{ __('Summary of what the user needs: product, quantity, and whether installation is included.') }}" />
                     </label>
-                    <textarea name="kebutuhan" id="kebutuhan" rows="2" required
+                    <textarea name="kebutuhan" id="kebutuhan" rows="4" required data-auto-grow
                               placeholder="{{ __('e.g. Cisco IP Phone 780 Series requirement with installation') }}"
                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('kebutuhan', $prefill['kebutuhan'] ?? '') }}</textarea>
                     @error('kebutuhan') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
@@ -218,4 +224,5 @@
             </button>
         </div>
     </form>
+    @include('partials.auto-grow')
 </x-app-layout>

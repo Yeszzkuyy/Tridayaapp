@@ -1,4 +1,7 @@
 <x-app-layout>
+    @if(session('success') && session('success_card'))
+        <x-status-card :message="session('success')" />
+    @endif
     @php
         $user = auth()->user();
         $canCreateInsideSales = $user && ($user->can('manage-sales') || $user->can('manage-sales-leads') || $user->can('manage-marketing'));
@@ -52,17 +55,11 @@
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('One place for all your requests — Inside Sales, Price, and Engineer.') }}</p>
             </div>
             @if($tabs[$tab]['can_create'])
-                <a href="{{ $tabs[$tab]['create'] }}"
-                   title="{{ __('New Request') }}"
-                   class="group relative inline-flex h-10 items-center overflow-hidden rounded-xl bg-accent-600 px-2.5 text-white shadow-sm shadow-accent-500/20 transition-all duration-500 ease-in-out hover:bg-accent-700 hover:px-4 hover:shadow-md hover:shadow-accent-500/30 hover:brightness-105 active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500">
-                    <svg class="h-5 w-5 shrink-0 transition-transform duration-500 ease-in-out group-hover:rotate-90" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    <span class="max-w-0 opacity-0 whitespace-nowrap overflow-hidden text-sm font-semibold transition-all duration-500 ease-in-out group-hover:max-w-36 group-hover:opacity-100 group-hover:ml-2">
-                        {{ __('New Request') }}
-                    </span>
-                    <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/40 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                </a>
+                <x-icon-button as="a" variant="solid" reveal icon="add"
+                               href="{{ $tabs[$tab]['create'] }}"
+                               label="{{ __('New Request') }}"
+                               title="{{ __('New Request') }}"
+                               class="shrink-0" />
             @endif
         </div>
 
@@ -78,9 +75,14 @@
              dibuka di halaman Request, bukan pindah ke halaman detail task. --}}
         @if(!empty($openTask))
             <div class="mb-6">
-                <div class="mb-3 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-600 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between">
+                <div class="mb-3 flex flex-col gap-3 rounded-2xl border border-accent-300 bg-white px-4 py-3 shadow-sm ring-2 ring-accent-500/20 dark:border-accent-600 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('Inside Sales Discussion') }}</p>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            {{ __('Inside Sales Discussion') }}
+                            @if(request()->filled('task'))
+                                <span class="ml-1 rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-bold text-accent-700 dark:bg-accent-900/50 dark:text-accent-300">{{ __('Opened from notification') }}</span>
+                            @endif
+                        </p>
                         <h2 class="mt-0.5 truncate text-lg font-bold text-slate-800 dark:text-slate-100">{{ $openTask->title }}</h2>
                         <p class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
                             {{ $openTask->lead?->customer?->name ?? '-' }}
@@ -88,7 +90,7 @@
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
-                        <x-icon-button as="a" icon="view" href="{{ route('lead-tasks.show', $openTask) }}" title="{{ __('View details') }}" />
+                        <x-icon-button as="a" icon="view" href="{{ route('lead-tasks.show', $openTask) }}" onclick="showHubLoading()" title="{{ __('View details') }}" />
                         <x-icon-button as="a" icon="back" href="{{ route('sales.requests.index', ['tab' => 'inside-sales']) }}" title="{{ __('Close discussion') }}" />
                     </div>
                 </div>
@@ -112,8 +114,8 @@
                     <tbody>
                         @forelse($tasks as $task)
                             <tr class="group rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700/60 dark:bg-slate-800 dark:hover:border-slate-600">
-                                <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl font-medium text-slate-800 dark:text-slate-100">
-                                    <a href="{{ route('lead-tasks.show', $task) }}" class="hover:text-accent-600 dark:hover:text-accent-400 transition-colors">
+                                <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl font-medium text-slate-800 dark:text-slate-100 max-w-[320px]">
+                                    <a href="{{ route('lead-tasks.show', $task) }}" class="block truncate hover:text-accent-600 dark:hover:text-accent-400 transition-colors" title="{{ $task->title }}">
                                         {{ $task->title }}
                                     </a>
                                     @if(($task->attachments_count ?? 0) > 0)
@@ -123,7 +125,7 @@
                                         </span>
                                     @endif
                                     @if($task->description)
-                                        <p class="text-xs text-slate-400 line-clamp-1 mt-0.5 font-normal">{{ $task->description }}</p>
+                                        <p class="text-xs text-slate-400 line-clamp-1 mt-0.5 font-normal break-words" title="{{ $task->description }}">{{ $task->description }}</p>
                                     @endif
                                 </td>
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
@@ -176,6 +178,29 @@
                 <div class="mt-4 p-4">{{ $tasks->links() }}</div>
             @endif
         @elseif($tab === 'price')
+            @if(auth()->user()->can('manage-price-requests') || auth()->user()->can('manage-sales-leads'))
+                <form method="GET" action="{{ route('sales.price-requests.export-excel') }}" class="mb-3 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+                    <div>
+                        <label for="export-from" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('From') }}</label>
+                        <input id="export-from" type="date" name="date_from" value="{{ now()->startOfWeek()->toDateString() }}" class="h-9 rounded-lg border-slate-200 bg-white text-xs dark:border-slate-600 dark:bg-slate-900">
+                    </div>
+                    <div>
+                        <label for="export-to" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('To') }}</label>
+                        <input id="export-to" type="date" name="date_to" value="{{ now()->endOfWeek()->toDateString() }}" class="h-9 rounded-lg border-slate-200 bg-white text-xs dark:border-slate-600 dark:bg-slate-900">
+                    </div>
+                    <div>
+                        <label for="export-status" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Status') }}</label>
+                        <select id="export-status" name="status" class="h-9 rounded-lg border-slate-200 bg-white text-xs dark:border-slate-600 dark:bg-slate-900">
+                            <option value="">{{ __('All') }}</option>
+                            @foreach(\App\Models\PriceRequest::STATUSES as $status)
+                                <option value="{{ $status }}">{{ \App\Models\PriceRequest::statusLabel($status) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <x-icon-button icon="download" type="submit" label="{{ __('Export Report Estimator (.xlsx)') }}" title="{{ __('Export Report Estimator (.xlsx)') }}" />
+                </form>
+            @endif
+
             <div class="overflow-x-auto">
                 <table class="w-full border-separate border-spacing-y-2 text-left">
                     <thead>
@@ -268,8 +293,8 @@
                     <tbody>
                         @forelse($engineerRequests as $req)
                             <tr class="group rounded-xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700/60 dark:bg-slate-800 dark:hover:border-slate-600">
-                                <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl font-medium text-slate-800 dark:text-slate-100">
-                                    <a href="{{ route('sales.technical-requests.show', $req) }}" class="hover:text-accent-600 dark:hover:text-accent-400 transition-colors">
+                                <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl font-medium text-slate-800 dark:text-slate-100 max-w-[320px]">
+                                    <a href="{{ route('sales.technical-requests.show', $req) }}" class="block truncate hover:text-accent-600 dark:hover:text-accent-400 transition-colors" title="{{ $req->title }}">
                                         {{ $req->title }}
                                     </a>
                                     <p class="text-xs text-slate-400 font-normal mt-0.5">{{ __('Lead') }}: {{ $req->lead?->customer?->name ?? '#'.$req->lead_id }}</p>
@@ -334,4 +359,24 @@
                 <div class="mt-4 p-4">{{ $engineerRequests->links() }}</div>
             @endif
         @endif
+    <div id="hub-loading" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/55 p-4" role="status" aria-live="polite">
+        <div class="w-full max-w-sm rounded-2xl bg-white px-10 py-8 text-center shadow-xl dark:bg-slate-800">
+            <svg class="mx-auto h-8 w-8 animate-spin text-accent-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <p class="mt-4 font-semibold text-slate-800 dark:text-slate-100">{{ __('Loading…') }}</p>
+        </div>
+    </div>
+
+    @once
+    <script>
+        function showHubLoading() {
+            const overlay = document.getElementById('hub-loading');
+            if (!overlay) return;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+        }
+    </script>
+    @endonce
 </x-app-layout>

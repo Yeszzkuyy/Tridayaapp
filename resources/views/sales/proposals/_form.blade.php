@@ -1,3 +1,4 @@
+@php $itemsRequired = $itemsRequired ?? true; @endphp
 <div class="space-y-4">
     <input type="hidden" name="lead_id" value="{{ $lead->id ?? $proposal->lead_id }}">
 
@@ -65,7 +66,7 @@
 
     <div>
         <div class="flex items-center justify-between mb-2">
-            <label class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Item') }} <span class="text-red-500">*</span></label>
+            <label class="text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Item') }} @if($itemsRequired)<span class="text-red-500">*</span>@endif</label>
             <x-icon-button icon="add" label="{{ __('Item') }}" title="{{ __('Item') }}" type="button" onclick="proposalAddRow()" />
         </div>
         <div class="relative mb-2">
@@ -74,23 +75,48 @@
             <div id="proposal-catalog-results" class="absolute z-10 w-full mt-1 hidden max-h-56 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:bg-slate-800 dark:border-slate-600"></div>
         </div>
         <div id="proposal-items" class="space-y-2">
-            @php $rows = old('items', isset($proposal) ? $proposal->items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'description' => $i->description, 'quantity' => $i->quantity, 'unit' => $i->unit, 'unit_price' => $i->unit_price, 'unit_cost' => $i->unit_cost, 'discount' => $i->discount])->all() : [['product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null, 'discount' => 0]]); @endphp
+            @php
+                $rows = old('items', isset($proposal) ? $proposal->items->map(fn ($i) => ['id' => $i->id, 'product_id' => $i->product_id, 'description' => $i->description, 'quantity' => $i->quantity, 'unit' => $i->unit, 'unit_price' => $i->unit_price, 'unit_cost' => $i->unit_cost, 'discount' => $i->discount])->all() : []);
+                if (empty($rows)) {
+                    $rows = [['id' => null, 'product_id' => null, 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null, 'discount' => 0]];
+                }
+                $historyByProduct = \App\Models\ProductPriceLog::with('supplier')
+                    ->whereIn('product_id', collect($rows)->pluck('product_id')->filter()->unique())
+                    ->orderByDesc('created_at')
+                    ->get()
+                    ->groupBy('product_id');
+            @endphp
             @foreach($rows as $i => $row)
                 <div class="proposal-row grid grid-cols-12 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-700/50">
                     <input type="hidden" name="items[{{ $i }}][id]" value="{{ $row['id'] ?? '' }}">
                     <input type="hidden" name="items[{{ $i }}][product_id]" value="{{ $row['product_id'] }}">
-                    <input type="text" name="items[{{ $i }}][description]" required value="{{ $row['description'] }}" placeholder="{{ __('Description') }}"
+                    <input type="text" name="items[{{ $i }}][description]" @if($itemsRequired) required @endif value="{{ $row['description'] }}" placeholder="{{ __('Description') }}"
                             class="col-span-12 md:col-span-4 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                     <input type="number" name="items[{{ $i }}][quantity]" required min="0.01" step="0.01" value="{{ $row['quantity'] }}" placeholder="{{ __('Qty') }}"
                             class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                     <input type="text" name="items[{{ $i }}][unit]" value="{{ $row['unit'] }}" placeholder="{{ __('Unit') }}"
                             class="col-span-4 md:col-span-1 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
-                    <input type="number" name="items[{{ $i }}][unit_price]" required min="0" step="0.01" value="{{ $row['unit_price'] }}" placeholder="{{ __('Price') }}"
+                    <input type="number" name="items[{{ $i }}][unit_price]" @if($itemsRequired) required @endif min="0" step="0.01" value="{{ $row['unit_price'] }}" placeholder="{{ __('Price') }}"
                             class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                     @can('updateCost', \App\Models\Proposal::class)
                         <input type="number" name="items[{{ $i }}][unit_cost]" min="0" step="0.01" value="{{ old('items.'.$i.'.unit_cost', $row['unit_cost']) }}" placeholder="{{ __('Cost Price (Rp)') }}"
                                 class="col-span-4 md:col-span-2 rounded-lg border-amber-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-amber-700">
                     @endcan
+                    @php($priceHistory = $historyByProduct[$row['product_id']] ?? collect())
+                    @if($priceHistory->isNotEmpty())
+                        <div class="col-span-12">
+                            <select class="proposal-price-pick w-full rounded-lg border-slate-200 bg-white text-xs text-slate-600 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                <option value="">{{ __('Price history: pick an older price (optional)') }}</option>
+                                @foreach($priceHistory as $log)
+                                    <option value="{{ $log->price }}">
+                                        {{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i') }}
+                                        - Rp {{ number_format((float) $log->price, 0, ',', '.') }}
+                                        @if($log->supplier) ({{ $log->supplier->name }}) @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <input type="number" name="items[{{ $i }}][discount]" min="0" step="0.01" value="{{ $row['discount'] }}" placeholder="{{ __('Discount') }}"
                             class="col-span-7 md:col-span-1 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                     <span class="proposal-row-subtotal col-span-3 md:col-span-1 self-center text-right text-xs font-semibold text-slate-600 dark:text-slate-300">0</span>
@@ -144,19 +170,28 @@
 <script>
 let proposalRowIdx = {{ count($rows) }};
 const proposalFmt = new Intl.NumberFormat('id-ID');
+const proposalItemsRequired = {{ $itemsRequired ? 'true' : 'false' }};
 
 function proposalRowHtml(i, prefill) {
     prefill = prefill || {};
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const history = prefill.price_history || [];
+    const historyHtml = history.length ? '<div class="col-span-12"><select class="proposal-price-pick w-full rounded-lg border-slate-200 bg-white text-xs text-slate-600 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">' +
+        '<option value="">{{ __('Price history: pick an older price (optional)') }}</option>' +
+        history.map(function (h) {
+            return '<option value="' + (h.price || 0) + '">' + esc(h.date || '') + ' - Rp ' + proposalFmt.format(Math.round(h.price || 0)) + (h.supplier ? ' (' + esc(h.supplier) + ')' : '') + '</option>';
+        }).join('') +
+        '</select></div>' : '';
     return '<input type="hidden" name="items[' + i + '][id]" value="' + (prefill.id || '') + '">' +
         '<input type="hidden" name="items[' + i + '][product_id]" value="' + (prefill.product_id || '') + '">' +
-        '<input type="text" name="items[' + i + '][description]" required value="' + esc(prefill.description) + '" placeholder="{{ __('Description') }}" class="col-span-12 md:col-span-4 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
+        '<input type="text" name="items[' + i + '][description]"' + (proposalItemsRequired ? ' required' : '') + ' value="' + esc(prefill.description) + '" placeholder="{{ __('Description') }}" class="col-span-12 md:col-span-4 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         '<input type="number" name="items[' + i + '][quantity]" required min="0.01" step="0.01" value="' + (prefill.quantity || 1) + '" class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         '<input type="text" name="items[' + i + '][unit]" value="' + esc(prefill.unit || 'pcs') + '" class="col-span-4 md:col-span-1 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
-        '<input type="number" name="items[' + i + '][unit_price]" required min="0" step="0.01" value="' + (prefill.unit_price || 0) + '" class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
+        '<input type="number" name="items[' + i + '][unit_price]"' + (proposalItemsRequired ? ' required' : '') + ' min="0" step="0.01" value="' + (prefill.unit_price || 0) + '" class="col-span-4 md:col-span-2 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         @can('updateCost', \App\Models\Proposal::class)
         '<input type="number" name="items[' + i + '][unit_cost]" min="0" step="0.01" value="' + (prefill.unit_cost ?? '') + '" placeholder="{{ __('Cost Price (Rp)') }}" class="col-span-4 md:col-span-2 rounded-lg border-amber-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-amber-700">' +
         @endcan
+        historyHtml +
         '<input type="number" name="items[' + i + '][discount]" min="0" step="0.01" value="0" class="col-span-7 md:col-span-1 rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">' +
         '<span class="proposal-row-subtotal col-span-3 md:col-span-1 self-center text-right text-xs font-semibold text-slate-600 dark:text-slate-300">0</span>';
 }
@@ -191,6 +226,17 @@ function proposalRecalc() {
 }
 
 document.getElementById('proposal-items').addEventListener('input', proposalRecalc);
+document.getElementById('proposal-items').addEventListener('change', function (event) {
+    if (!event.target.classList.contains('proposal-price-pick')) return;
+    const row = event.target.closest('.proposal-row');
+    const price = parseFloat(event.target.value || 0) || 0;
+    if (!row || price <= 0) return;
+    const cost = row.querySelector('input[name$="[unit_cost]"]');
+    const sell = row.querySelector('input[name$="[unit_price]"]');
+    if (cost) cost.value = price;
+    if (sell && (!sell.value || parseFloat(sell.value) === 0)) sell.value = price;
+    proposalRecalc();
+});
 document.getElementById('proposal-discount').addEventListener('input', proposalRecalc);
 document.getElementById('proposal-tax').addEventListener('input', proposalRecalc);
 
@@ -210,26 +256,11 @@ document.getElementById('proposal-tax').addEventListener('input', proposalRecalc
                     if (!items.length) {
                         box.innerHTML = '<p class="p-3 text-sm text-slate-400">{{ __('Not in catalog, type manually.') }}</p>';
                     } else {
-                        // Build nodes and fill them with textContent: product name/SKU/unit
-                        // are user-writable master data and must never be parsed as HTML.
-                        box.innerHTML = '';
-                        items.forEach(function (p) {
-                            const btn = document.createElement('button');
-                            btn.type = 'button';
-                            btn.className = 'proposal-pick block w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 border-b border-slate-100 dark:border-slate-700 last:border-0';
-                            btn.dataset.p = JSON.stringify(p);
-
-                            const name = document.createElement('span');
-                            name.className = 'block text-sm font-medium text-slate-800 dark:text-slate-100';
-                            name.textContent = p.name || '';
-
-                            const meta = document.createElement('span');
-                            meta.className = 'block text-xs text-slate-500';
-                            meta.textContent = (p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(p.default_price)) + ' /' + (p.unit || '');
-
-                            btn.append(name, meta);
-                            box.appendChild(btn);
-                        });
+                        box.innerHTML = items.map(function (p) {
+                            return '<button type="button" data-p=\'' + JSON.stringify(p).replace(/'/g, '&#39;') + '\' class="proposal-pick block w-full text-left p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 border-b border-slate-100 dark:border-slate-700 last:border-0">' +
+                                '<span class="block text-sm font-medium text-slate-800 dark:text-slate-100">' + p.name + '</span>' +
+                                '<span class="block text-xs text-slate-500">' + (p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(p.default_price)) + ' /' + p.unit + '</span></button>';
+                        }).join('');
                     }
                     box.classList.remove('hidden');
                 });
@@ -239,7 +270,7 @@ document.getElementById('proposal-tax').addEventListener('input', proposalRecalc
         const btn = e.target.closest('.proposal-pick');
         if (!btn) return;
         const p = JSON.parse(btn.dataset.p);
-        proposalAddRow({ product_id: p.id, description: p.name, quantity: 1, unit: p.unit, unit_price: p.default_price });
+        proposalAddRow({ product_id: p.id, description: p.name, quantity: 1, unit: p.unit, unit_price: p.default_price, price_history: p.price_history || [] });
         input.value = '';
         box.classList.add('hidden');
         box.innerHTML = '';
