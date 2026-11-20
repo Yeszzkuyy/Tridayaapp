@@ -5536,5 +5536,7 @@
     "Set Price": "Isi Harga",
     "products": "produk",
     "VAT-included prices are recalculated using the current VAT rate (:rate%).": "Harga yang sudah termasuk PPN dihitung ulang memakai tarif PPN saat ini (:rate%).",
-    "No price changes detected.": "Belum ada perubahan harga."
+    "No price changes detected.": "Belum ada perubahan harga.",
+    "Inactive Supplier": "Pemasok Nonaktif",
+    "No price history yet. Use Set Price to create its first price record.": "Belum ada riwayat harga. Gunakan Isi Harga untuk membuat catatan harga pertama."
 }

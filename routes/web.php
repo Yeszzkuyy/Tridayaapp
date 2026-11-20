@@ -43,8 +43,8 @@ use App\Http\Controllers\PurchasingHandoffController;
 use App\Http\Controllers\PurchasingReportController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RequestHargaController;
-use App\Http\Controllers\SalesFinanceController;
 use App\Http\Controllers\SalesDarController;
+use App\Http\Controllers\SalesFinanceController;
 use App\Http\Controllers\SalesMeetingController;
 use App\Http\Controllers\SalesRequestHubController;
 use App\Http\Controllers\SalesScheduleController;
@@ -333,6 +333,10 @@ Route::middleware('auth')->group(function () {
 
     // Update harga modal langsung dari Pricelist (Estimator/Purchasing).
     Route::middleware('permission:manage-price-requests|manage-admin')->group(function () {
+        Route::get('products/bulk-price', [ProductController::class, 'bulkPriceEdit'])
+            ->name('products.bulk-price');
+        Route::post('products/bulk-price', [ProductController::class, 'bulkPriceUpdate'])
+            ->name('products.bulk-price.update');
         Route::get('products/{product}/price', [ProductController::class, 'editPrice'])->name('products.price.edit');
         Route::post('products/{product}/price', [ProductController::class, 'updatePrice'])->name('products.price.update');
     });

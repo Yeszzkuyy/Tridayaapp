@@ -5536,5 +5536,7 @@
     "Set Price": "Set Price",
     "products": "products",
     "VAT-included prices are recalculated using the current VAT rate (:rate%).": "VAT-included prices are recalculated using the current VAT rate (:rate%).",
-    "No price changes detected.": "No price changes detected."
+    "No price changes detected.": "No price changes detected.",
+    "Inactive Supplier": "Inactive Supplier",
+    "No price history yet. Use Set Price to create its first price record.": "No price history yet. Use Set Price to create its first price record."
 }

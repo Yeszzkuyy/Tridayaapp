@@ -7,8 +7,10 @@ use App\Models\Product;
 use App\Models\ProductPriceLog;
 use App\Models\Proposal;
 use App\Models\Supplier;
+use App\Services\BulkProductPriceUpdateService;
 use App\Support\Pricing;
 use App\Support\Rupiah;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,28 +19,216 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $products = Product::query()
-            ->with('latestCostLog.supplier')
-            ->when($request->filled('search'), fn ($q) => $q->where(
-                fn ($w) => $w->whereLike('name', "%{$request->search}%")
-                    ->orWhereLike('sku', "%{$request->search}%")
-                    ->orWhereLike('part_number', "%{$request->search}%")
-            ))
-            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category))
-            ->when($request->boolean('price_review'), fn ($q) => $q
-                ->whereNotNull('cost_price')
-                ->whereColumn('default_price', 'cost_price'))
+        $user = $request->user();
+        $isEstimatorPricelist = $user->can('manage-price-requests')
+            && ! $user->can('manage-sales')
+            && ! $user->can('manage-admin');
+        $canViewCost = Gate::allows('viewCost', Product::class);
+        $canViewMargin = Gate::allows('manageSellingPrice', Product::class);
+        $filters = $this->productFilters($request);
+        $baseQuery = $this->productIndexQuery($filters);
+        $countQuery = clone $baseQuery;
+        if ($request->boolean('price_review')) {
+            $countQuery->whereNotNull('cost_price')->whereColumn('default_price', 'cost_price');
+        }
+        $today = today()->toDateString();
+        $expiringThrough = today()->addDays(30)->toDateString();
+        $statusCounts = [
+            'all' => (clone $countQuery)->count(),
+            'active' => $this->applyPriceStatus(clone $countQuery, 'active', $today, $expiringThrough)->count(),
+            'needs_recheck' => $this->applyPriceStatus(clone $countQuery, 'needs_recheck', $today, $expiringThrough)->count(),
+            'expiring_soon' => $this->applyPriceStatus(clone $countQuery, 'expiring_soon', $today, $expiringThrough)->count(),
+        ];
+        if ($canViewMargin) {
+            $statusCounts['negative_margin'] = $this->applyPriceStatus(
+                clone $countQuery,
+                'negative_margin',
+                $today,
+                $expiringThrough,
+            )->count();
+        }
+
+        $allowedStatuses = ['all', 'active', 'needs_recheck', 'expiring_soon'];
+        if ($canViewMargin) {
+            $allowedStatuses[] = 'negative_margin';
+        }
+        $selectedStatus = in_array($request->query('status'), $allowedStatuses, true)
+            ? $request->query('status')
+            : 'all';
+
+        $productsQuery = (clone $countQuery)
+            ->with('latestCostLog.supplier');
+
+        if ($selectedStatus !== 'all') {
+            $this->applyPriceStatus($productsQuery, $selectedStatus, $today, $expiringThrough);
+        }
+
+        $products = $productsQuery
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
+        $products->getCollection()->each(function (Product $product) use ($canViewMargin): void {
+            $cost = $product->latestCostLog?->price;
+            $selling = $product->default_price;
+            $hasPrices = $cost !== null && $selling !== null && (float) $selling > 0;
+
+            $product->setAttribute(
+                'pricelist_margin_amount',
+                $canViewMargin && $hasPrices
+                    ? Pricing::marginAmount((float) $selling, (float) $cost)
+                    : null,
+            );
+            $product->setAttribute(
+                'pricelist_margin_percent',
+                $canViewMargin && $hasPrices
+                    ? Pricing::marginPercent((float) $selling, (float) $cost)
+                    : null,
+            );
+        });
+
         return view('sales.products.index', [
             'products' => $products,
-            'needsPriceReviewCount' => Product::query()
-                ->whereNotNull('cost_price')
-                ->whereColumn('default_price', 'cost_price')
-                ->count(),
+            'isEstimatorPricelist' => $isEstimatorPricelist,
+            'canViewCost' => $canViewCost,
+            'canViewMargin' => $canViewMargin,
+            'filters' => $filters,
+            'selectedStatus' => $selectedStatus,
+            'statusCounts' => $statusCounts,
+            'expiringThrough' => today()->addDays(30),
+            'needsPriceReviewCount' => $canViewCost
+                ? Product::query()->whereNotNull('cost_price')->whereColumn('default_price', 'cost_price')->count()
+                : 0,
         ]);
+    }
+
+    /**
+     * @return array{search: string, category: string|null}
+     */
+    private function productFilters(Request $request): array
+    {
+        $category = $request->query('category');
+        $search = $request->query('search');
+
+        return [
+            'search' => is_string($search) ? trim($search) : '',
+            'category' => is_string($category) && in_array($category, Product::SALE_CATEGORIES, true)
+                ? $category
+                : null,
+        ];
+    }
+
+    /**
+     * Apply only shared search/category filters. Status is applied separately
+     * so chip counts remain accurate while one status is selected.
+     *
+     * @param  array{search: string, category: string|null}  $filters
+     */
+    private function productIndexQuery(array $filters): Builder
+    {
+        return Product::query()
+            ->when($filters['search'] !== '', fn (Builder $query) => $query->where(
+                fn (Builder $search) => $search->whereLike('name', '%'.$filters['search'].'%')
+                    ->orWhereLike('sku', '%'.$filters['search'].'%')
+                    ->orWhereLike('part_number', '%'.$filters['search'].'%'),
+            ))
+            ->when($filters['category'], fn (Builder $query, string $category) => $query->where('category', $category));
+    }
+
+    private function applyPriceStatus(
+        Builder $query,
+        string $status,
+        string $today,
+        string $expiringThrough,
+    ): Builder {
+        return match ($status) {
+            'active' => $query->whereHas('latestCostLog', fn (Builder $logs) => $logs
+                ->whereNotNull('valid_until')
+                ->whereDate('valid_until', '>=', $today)),
+            'needs_recheck' => $query->where(function (Builder $products) use ($today): void {
+                $products->whereDoesntHave('latestCostLog')
+                    ->orWhereHas('latestCostLog', fn (Builder $logs) => $logs->where(
+                        fn (Builder $validity) => $validity->whereNull('valid_until')
+                            ->orWhereDate('valid_until', '<', $today),
+                    ));
+            }),
+            'expiring_soon' => $query->whereHas('latestCostLog', fn (Builder $logs) => $logs
+                ->whereNotNull('valid_until')
+                ->whereDate('valid_until', '>=', $today)
+                ->whereDate('valid_until', '<=', $expiringThrough)),
+            'negative_margin' => $query
+                ->where('default_price', '>', 0)
+                ->whereHas('latestCostLog', fn (Builder $logs) => $logs
+                    ->whereColumn('price', '>', 'products.default_price')),
+            default => $query,
+        };
+    }
+
+    public function bulkPriceEdit()
+    {
+        Gate::authorize('manageCost', Product::class);
+
+        $products = Product::query()
+            ->whereHas('latestCostLog')
+            ->with('latestCostLog.supplier')
+            ->orderBy('name')
+            ->paginate(100)
+            ->withQueryString();
+
+        return view('sales.products.bulk-price', [
+            'products' => $products,
+            'suppliers' => Supplier::active()->orderBy('name')->get(['id', 'name']),
+            'vatRate' => AppSetting::vatRate(),
+        ]);
+    }
+
+    public function bulkPriceUpdate(Request $request, BulkProductPriceUpdateService $bulkPriceUpdateService)
+    {
+        Gate::authorize('manageCost', Product::class);
+
+        $items = $request->input('items');
+        if (is_array($items)) {
+            foreach ($items as $key => $item) {
+                if (! is_array($item) || ! array_key_exists('price', $item)) {
+                    continue;
+                }
+
+                $items[$key]['price'] = Rupiah::normalize($item['price']);
+            }
+            $request->merge(['items' => $items]);
+        }
+
+        $validated = $request->validate([
+            'items' => 'required|array|min:1|max:100',
+            'items.*.product_id' => 'required|integer|distinct|exists:products,id',
+            'items.*.supplier_id' => 'required|integer|exists:suppliers,id',
+            'items.*.price' => 'required|numeric|min:0.01|max:999999999999',
+            'items.*.price_includes_tax' => 'nullable|boolean',
+            'items.*.valid_until' => 'nullable|date',
+        ]);
+
+        $products = Product::query()
+            ->whereIn('id', collect($validated['items'])->pluck('product_id'))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($validated['items'] as $item) {
+            $product = $products->get((int) $item['product_id']);
+            if (! $product) {
+                abort(404);
+            }
+            Gate::authorize('manageCost', $product);
+        }
+
+        $updatedCount = $bulkPriceUpdateService->update(
+            array_values($validated['items']),
+            $request->user(),
+        );
+
+        return redirect()->route('products.index')->with(
+            'success',
+            __(':count product prices updated.', ['count' => $updatedCount]),
+        );
     }
 
     /** JSON untuk picker BOQ di form proposal (hanya produk aktif). */
