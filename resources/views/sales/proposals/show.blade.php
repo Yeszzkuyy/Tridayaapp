@@ -7,6 +7,9 @@
                     <h1 class="font-outfit text-2xl font-bold tracking-tight text-content-primary">{{ $proposal->proposal_number }}</h1>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <x-proposal-status-badge :status="$proposal->status" />
+                        @if((int) $proposal->revision_number > 0)
+                            <span class="inline-flex items-center rounded-full bg-accent-500/10 px-2.5 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $proposal->revisionLabel() }}</span>
+                        @endif
                         <span class="text-xs text-content-tertiary">{{ __('Last updated') }} {{ $proposal->updated_at?->translatedFormat('d M Y H:i') }}</span>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -245,9 +248,41 @@
                 </section>
             @endif
 
+            @if($revisionHistory->count() > 1)
+                <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Version History') }}</h2>
+                    <ul class="mt-4 divide-y divide-line">
+                        @foreach($revisionHistory as $version)
+                            <li class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                                <div class="min-w-0">
+                                    <p class="flex flex-wrap items-center gap-2 text-sm font-semibold text-content-primary">
+                                        <span>{{ $version->revisionLabel() }}</span>
+                                        <span class="truncate">{{ $version->proposal_number }}</span>
+                                        @if($version->isLatest())
+                                            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold" style="color: var(--success); background-color: color-mix(in srgb, var(--success) 12%, transparent);">{{ __('Current') }}</span>
+                                        @endif
+                                    </p>
+                                    <p class="mt-0.5 text-xs text-content-tertiary">
+                                        {{ \App\Models\Proposal::statusLabel($version->status) }}
+                                        · {{ $version->created_at?->translatedFormat('d M Y H:i') }}
+                                        · Rp {{ number_format((float) $version->grand_total, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <x-icon-button as="a" icon="view" href="{{ route('sales.proposals.show', $version) }}" title="{{ __('View details') }}" />
+                                    @if($version->pdf_path)
+                                        <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $version) }}" title="{{ __('Download PDF') }}" />
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             @if($proposal->versions->isNotEmpty())
                 <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
-                    <h2 class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Revision History') }}</h2>
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Change History') }}</h2>
                     <ol class="mt-4 space-y-4">
                         @foreach($proposal->versions as $version)
                             <li class="relative flex gap-3">
@@ -281,6 +316,16 @@
                 @endif
                 @if($isOwner && (in_array($proposal->status, ['draft', 'revision'], true) || ($proposal->status === 'ready' && (float) $proposal->grand_total <= 0)))
                     <x-icon-button as="a" icon="edit" href="{{ route('sales.proposals.edit', $proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
+                @endif
+                @if($canRevise)
+                    <form action="{{ route('sales.proposals.new-revision', $proposal) }}" method="POST" class="inline"
+                          data-confirm="{{ __('A new revision number is created with a copy of these items. The current version is kept as history.') }}"
+                          data-confirm-title="{{ __('Create a new revision?') }}"
+                          data-confirm-tone="warning"
+                          data-confirm-label="{{ __('Yes, create revision') }}">
+                        @csrf
+                        <x-icon-button type="submit" icon="edit" label="{{ __('New Revision') }}" title="{{ __('New Revision') }}" />
+                    </form>
                 @endif
                 @if($isOwner && $proposal->status === 'draft')
                     <form action="{{ route('sales.proposals.ready', $proposal) }}" method="POST" class="inline">
