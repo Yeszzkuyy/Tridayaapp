@@ -23,15 +23,19 @@
         "Authorization": "Bearer {file:~/.secrets/context7-api-key}"
       }
     },
-    "filesystem": {
-      "type": "local",
-      "command": [
-        "npx",
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
-        "/var/www/3dyapp"
-      ],
-      "enabled": true
+    "servers": {
+      "filesystem": {
+        "type": "local",
+        "command": [
+          "/usr/bin/mcp-server-filesystem",
+          "/var/www/3dyapp"
+        ],
+        "cwd": "/var/www/3dyapp",
+        "protocol": "legacy",
+        "timeout": {
+          "startup": 60000
+        }
+      }
     },
     "testsprite": {
       "type": "local",

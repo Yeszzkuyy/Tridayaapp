@@ -325,7 +325,12 @@
                                 <tr data-proposal-row data-href="{{ $showUrl }}" tabindex="0" role="link"
                                     class="h-14 cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
                                     <td class="px-4 py-3">
-                                        <span class="block truncate text-sm font-semibold text-content-primary" title="{{ $proposal->proposal_number }}">{{ $proposal->proposal_number }}</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="block truncate text-sm font-semibold text-content-primary" title="{{ $proposal->proposal_number }}">{{ $proposal->proposal_number }}</span>
+                                            @if((int) $proposal->revision_number > 0)
+                                                <span class="inline-flex shrink-0 items-center rounded-full bg-accent-500/10 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $proposal->revisionLabel() }}</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td class="px-4 py-3">
                                         <span class="block max-w-xs truncate text-sm text-content-secondary" title="{{ $customerName }}">{{ $customerName ?: '-' }}</span>
@@ -405,7 +410,12 @@
                     @endphp
                     <a href="{{ route('sales.proposals.show', $proposal) }}" class="block px-4 py-3 transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
                         <div class="flex items-center justify-between gap-3">
-                            <span class="min-w-0 truncate text-sm font-semibold text-content-primary">{{ $proposal->proposal_number }}</span>
+                            <div class="flex min-w-0 flex-1 items-center gap-2">
+                                <span class="min-w-0 truncate text-sm font-semibold text-content-primary">{{ $proposal->proposal_number }}</span>
+                                @if((int) $proposal->revision_number > 0)
+                                    <span class="inline-flex shrink-0 items-center rounded-full bg-accent-500/10 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $proposal->revisionLabel() }}</span>
+                                @endif
+                            </div>
                             <x-proposal-status-badge :status="$proposal->status" />
                         </div>
                         <p class="mt-1 truncate text-sm text-content-secondary">{{ $proposal->customer ?: $proposal->lead?->customer?->name ?: '-' }}</p>
