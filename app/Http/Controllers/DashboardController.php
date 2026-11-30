@@ -18,7 +18,6 @@ use App\Models\Survey;
 use App\Models\TechnicalRequest;
 use App\Models\TechnicianSchedule;
 use App\Models\User;
-use App\Support\CustomerAccess;
 use App\Support\RecentActivityFeed;
 use App\Support\SparklineBuilder;
 use Illuminate\Support\Carbon;
@@ -164,10 +163,7 @@ class DashboardController extends Controller
         // 4. Role-Aware My Agenda & Tasks Today (maks 5 item)
         [$agendaItems, $agendaMeta] = $this->buildRoleAwareAgenda($user, $now);
 
-        // 5. Kartu "Customer Terbaru" (customer non-prospek sesuai batas akses user)
-        $latestCustomers = $this->buildLatestCustomers($user);
-
-        // 6. Real-Time 6-Month Historical Sparklines (Flat line jika nilai 0 / datar)
+        // 5. Real-Time 6-Month Historical Sparklines (Flat line jika nilai 0 / datar)
         $docSeries = SparklineBuilder::monthlyCounts(ProjectDocument::query(), 'created_at', 6, $now);
         $prodSeries = SparklineBuilder::monthlyCounts(
             Product::where('status', '!=', Product::STATUS_REJECTED),
@@ -210,7 +206,7 @@ class DashboardController extends Controller
             'docs_kb' => SparklineBuilder::fromSeries($combinedDocsKbSeries, $totalDocsAndKb),
         ];
 
-        // 7. Recent Activity (project + survey + instalasi)
+        // 6. Recent Activity (project + survey + instalasi)
         $activities = RecentActivityFeed::build(5);
 
         return view('dashboard.index', compact(
@@ -231,7 +227,6 @@ class DashboardController extends Controller
             'projectStatusBreakdown',
             'agendaItems',
             'agendaMeta',
-            'latestCustomers',
             'kpiSparklines',
             'activities',
             'now',
@@ -577,28 +572,5 @@ class DashboardController extends Controller
         }
 
         return [$items->take(4)->values(), $meta];
-    }
-
-    /**
-     * Kartu "Customer Terbaru": 4 customer non-prospek terakhir sesuai
-     * batas akses user (Sales tetap hanya melihat customer miliknya).
-     *
-     * @return Collection<int, Customer>
-     */
-    private function buildLatestCustomers(?User $user): Collection
-    {
-        if (! $user) {
-            return collect();
-        }
-
-        return CustomerAccess::queryFor($user)
-            ->where('status', '!=', 'lead')
-            ->withCount(['projects' => fn ($query) => $query->whereHas('status', fn ($status) => $status->whereIn('name', [
-                ProjectStatusEnum::Open->value,
-                ProjectStatusEnum::OnProgress->value,
-            ]))])
-            ->latest()
-            ->take(4)
-            ->get();
     }
 }

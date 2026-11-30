@@ -11,3 +11,9 @@ Broadcast::channel('notifications.{userId}', function ($user, $userId) {
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (int) $user->id === (int) $id;
 });
+
+// Sinyal dashboard umum (kartu Newest Customers). Semua user login boleh
+// mendengar; isi kartu tetap dirender ulang di server sesuai batas aksesnya.
+Broadcast::channel('dashboard', function ($user) {
+    return $user !== null;
+});
