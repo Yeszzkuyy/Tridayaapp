@@ -128,6 +128,7 @@ Paket kerja aktif: [INTERVIEW-USERSALES](plans/00-INTERVIEW-USERSALES-INDEX.md)
 
 ## Panduan
 
+- `panduan/CHECKLIST-VPS.md`
 - `panduan/DATABASE-RESTORE-RUNBOOK.md`
 - `panduan/PANDUAN-UAT-END-TO-END.md`
 
