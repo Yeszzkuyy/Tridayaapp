@@ -256,9 +256,7 @@
                             <div class="space"></div>
                         @endif
                         <div class="line">{{ $salesName }}</div>
-                        @if(!empty($company['signatory']['title']))
-                            <div class="role">{{ $company['signatory']['title'] }}</div>
-                        @endif
+                        <div class="role">{{ ($company['signatory']['title'] ?? '') ?: 'Sales' }}</div>
                     </div>
                 </td>
             </tr>

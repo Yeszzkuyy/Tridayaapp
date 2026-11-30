@@ -79,6 +79,7 @@
         .sign-block img { max-width: 130pt; max-height: 72pt; }
         .sign-space { height: 62pt; }
         .sign-name { font-size: 5.4pt; font-weight: bold; margin-top: 4pt; }
+        .sign-role { font-size: 5.4pt; margin-top: .5pt; }
         .footer-banner { width: 464pt; margin-left: 7.5pt; margin-top: 8pt; display: block; }
         .preview-toolbar { position: fixed; top: 12px; right: 12px; z-index: 99; }
         .preview-toolbar button { border: 0; border-radius: 6px; background: #0f766e; color: #fff; font-size: 14px; padding: 9px 16px; cursor: pointer; }
@@ -241,6 +242,7 @@
                 <div class="sign-space"></div>
             @endif
             <div class="sign-name">{{ $salesName }}</div>
+            <div class="sign-role">{{ ($company['signatory']['title'] ?? '') ?: 'Sales' }}</div>
         </div>
 
         @if(!empty($company['banner']))

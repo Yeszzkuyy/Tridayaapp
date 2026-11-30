@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Perbaikan audit Nov 2026:
- * - quotation: tandai terkirim via WhatsApp + tombol email mailto;
+ * - quotation: tandai terkirim via WhatsApp + Draft Email (kirim PDF / mailto);
  * - assign teknisi selalu mengirim notifikasi task (walau jadwal dibuat);
  * - Document Center tidak error saat hanya cabang dokumen lead yang aktif.
  */
@@ -106,7 +106,7 @@ class NovemberAuditFixTest extends TestCase
         $this->assertStringContainsString(__('Mark as Sent'), $html);
         $this->assertStringContainsString('wa.me/', $html);
         $this->assertStringContainsString('mailto:', $html);
-        $this->assertStringContainsString(__('Send via Email'), $html);
+        $this->assertStringContainsString(__('Draft Email'), $html);
     }
 
     public function test_assigning_technician_with_schedule_still_sends_task_notification(): void

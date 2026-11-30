@@ -182,4 +182,38 @@ class QuotationPdfTemplateTest extends TestCase
         $this->assertSame('sent', $proposal->fresh()->status);
         $this->assertSame('email', $proposal->fresh()->sent_channel);
     }
+
+    public function test_quotation_detail_shows_draft_email_modal_with_prefill_and_mailto_fallback(): void
+    {
+        $sales = $this->sales('Cici Pertiwi');
+        $proposal = $this->proposal($sales, 'NTI');
+
+        $response = $this->actingAs($sales)
+            ->get(route('sales.proposals.show', $proposal))
+            ->assertOk();
+
+        $response->assertSee(__('Draft Email'));
+        $response->assertSee(__('Open Email App'));
+        $response->assertSee('mailto:');
+        $response->assertSee('name="email"', false);
+        $response->assertSee('value="reki@telkom.com"', false);
+        $response->assertSee(route('sales.proposals.send-email', $proposal), false);
+        $response->assertSee($proposal->proposal_number.'.pdf', false);
+    }
+
+    public function test_send_email_rejects_invalid_address_without_changing_the_quotation(): void
+    {
+        Mail::fake();
+
+        $sales = $this->sales();
+        $proposal = $this->proposal($sales, 'WANI');
+
+        $this->actingAs($sales)
+            ->from(route('sales.proposals.show', $proposal))
+            ->post(route('sales.proposals.send-email', $proposal), ['email' => 'bukan-email'])
+            ->assertSessionHasErrors('email');
+
+        Mail::assertNothingSent();
+        $this->assertSame('ready', $proposal->fresh()->status);
+    }
 }
