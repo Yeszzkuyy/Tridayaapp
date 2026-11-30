@@ -9,14 +9,24 @@ Dokumen terkait: `docs/panduan/DATABASE-RESTORE-RUNBOOK.md`, `scripts/backup-3dy
 
 ---
 
-## 0. Temuan Umum dari Server Saat Ini
+## 0. Temuan Lapangan (Server 30 November 2026)
 
-Empat hal ini paling sering jadi sumber masalah saat pindah server:
+Hasil pemeriksaan langsung di server. Urut prioritas, bukan urut menu.
 
-1. **Worker PHP terlalu sedikit.** 5 worker untuk 4 core / 16 GB membuat permintaan user mengantre. Aman dinaikkan ke 12-16.
-2. **Redis berjalan tetapi tidak dipakai aplikasi.** Setelan masih cache ke file dan antrean ke database. Pilih satu: pakai Redis, atau matikan container-nya.
-3. **Shortcut folder upload menyimpan alamat penuh server lama** (`public/storage`), sehingga wajib dibuat ulang di server baru.
-4. **Antrean berjalan dobel.** Worker permanen dan worker lewat penjadwal tiap menit bisa mengirim notifikasi dua kali. Pilih salah satu.
+| Prioritas | Temuan | Dampak ke user | Target perbaikan |
+|---|---|---|---|
+| 1 | Penjadwal Laravel tidak ditemukan, tidak ada cron `schedule:run` maupun systemd timer | Pengingat jadwal, follow-up, meeting, penawaran kedaluwarsa, sinkron Google Calendar, dan pembersih Trash tidak pernah jalan sendiri | Cron tiap menit sebagai user web server |
+| 2 | Backup hanya menyalin folder upload publik | 52 MB dokumen privat (BOQ, lampiran task, bukti bayar) tidak ikut tersimpan | Tambah `storage/app/private` dan `storage/app/template-references` |
+| 3 | Backup file aplikasi belum terjadwal | Yang berjalan otomatis baru dump database | Jadwalkan `scripts/backup-3dyapp.sh` harian |
+| 4 | Batas PHP kecil: memori 128 MB, waktu proses 30 detik | Cetak PDF dan export Excel bisa blank atau timeout | 512 MB dan 120 detik, diuji di FPM bukan hanya CLI |
+| 5 | HTTPS belum permanen: tidak ada port 443 atau sertifikat, tunnel sementara mengarah ke port 8093 yang kosong | Situs bisa tidak bisa diakses publik atau alamatnya berubah-ubah | Sertifikat di server, atau tunnel resmi berdomain tetap |
+| 6 | Worker PHP 5 untuk 4 core | Halaman mengantre saat user ramai | 12-16 worker |
+| 7 | Waktu tunggu worker 120 detik, batas ambil ulang antrean 90 detik | Tugas bisa diambil dua kali dan notifikasi terkirim dobel | Batas ambil ulang lebih besar dari waktu tunggu, mis. 150 detik |
+| 8 | Izin `storage` dan `bootstrap/cache` 777 | Semua user server bisa menulis ke folder aplikasi | 775 dengan grup web server |
+| 9 | Redis berjalan tetapi tidak dipakai aplikasi | Boros memori tanpa manfaat | Pakai untuk cache/antrean, atau matikan container-nya |
+| 10 | Portainer dan log Docker belum dibatasi | Panel bisa terbuka ke publik, log bisa memenuhi disk | Batasi akses dan rotasi log container |
+
+Catatan: shortcut `public/storage` menyimpan alamat penuh server lama, jadi tetap wajib dibuat ulang di server baru.
 
 ---
 
@@ -32,6 +42,10 @@ Empat hal ini paling sering jadi sumber masalah saat pindah server:
 - [ ] Container Docker memakai `restart: unless-stopped`.
 - [ ] Sisa disk dan inode masih longgar.
 - [ ] Rotasi log aktif, log tidak tumbuh tanpa batas.
+- [ ] Cara HTTPS jelas dan permanen: sertifikat di server dengan perpanjangan otomatis, atau tunnel resmi berdomain tetap. Alamat tunnel sementara tidak dipakai untuk produksi.
+- [ ] Tunnel atau proxy mengarah ke port yang benar-benar ada yang mendengarkan.
+- [ ] Panel Portainer tidak terbuka ke publik.
+- [ ] Log container Docker dibatasi ukurannya (mis. 10 MB x 3 file).
 
 **Status layanan setelah reboot diuji dengan:** `systemctl is-enabled nginx php8.3-fpm cron` dan `docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' <container>`.
 
@@ -45,11 +59,12 @@ Empat hal ini paling sering jadi sumber masalah saat pindah server:
 - [ ] `memory_limit = 512M` (PDF dan export Excel butuh memori lebih).
 - [ ] `upload_max_filesize = 20M`, `post_max_size = 25M`.
 - [ ] `max_execution_time = 120`.
+- [ ] Batas di atas dicek di PHP-FPM, bukan hanya PHP CLI (keduanya bisa berbeda).
 - [ ] Nginx `client_max_body_size 25m`.
 - [ ] Nginx `fastcgi_read_timeout 120s`.
 - [ ] Root Nginx menunjuk ke folder `public`, bukan root proyek.
 - [ ] `.env` dan file tersembunyi lain tidak bisa diakses dari browser.
-- [ ] HTTP dialihkan ke HTTPS, sertifikat SSL valid dan otomatis diperpanjang.
+- [ ] HTTP dialihkan ke HTTPS, sertifikat valid dan perpanjangannya otomatis (di server atau lewat tunnel).
 - [ ] Jalur `/app` dan `/apps` diteruskan ke Reverb dengan dukungan koneksi live (`Upgrade` dan `Connection`).
 - [ ] Folder `public/build` ada dan berisi hasil build terbaru.
 
@@ -77,7 +92,7 @@ Catatan: Redis saat ini tersedia di Docker tetapi aplikasi masih memakai `CACHE_
 - [ ] `APP_URL` memakai `https`.
 - [ ] `SESSION_SECURE_COOKIE=true`.
 - [ ] Shortcut `public/storage` dibuat ulang (`php artisan storage:link`) dan berkas lama bisa dibuka.
-- [ ] Izin folder `storage` dan `bootstrap/cache` dipegang user web server.
+- [ ] Izin folder `storage` dan `bootstrap/cache` dipegang user web server, mode 775, bukan 777.
 - [ ] `php artisan about` berjalan tanpa error.
 - [ ] Cache konfigurasi, route, dan tampilan berhasil dibentuk (`php artisan optimize`).
 - [ ] Uji nyata: upload dokumen, buka dokumen, cetak PDF, export Excel.
@@ -100,9 +115,12 @@ Catatan: Redis saat ini tersedia di Docker tetapi aplikasi masih memakai `CACHE_
 ## 6. Penjadwal & Antrean
 
 - [ ] Cron tiap menit menjalankan `php artisan schedule:run` sebagai user web server.
+- [ ] Penjadwal **terbukti ada dan berjalan**, bukan hanya direncanakan. Cek cron user web server, `/etc/cron.d`, dan systemd timer.
 - [ ] `php artisan schedule:list` menampilkan seluruh tugas: pengingat jadwal, follow-up, meeting, penawaran kedaluwarsa, bersih-bersih dokumen Trash, sinkron Google Calendar.
 - [ ] Pilih satu cara antrean: worker permanen (systemd/supervisor) **atau** worker lewat penjadwal. Jangan dua-duanya.
+- [ ] Batas ambil ulang antrean (`retry_after`) **lebih besar** dari `--timeout` worker, supaya tugas tidak diambil dua kali.
 - [ ] Worker antrean memakai batas waktu dan `--max-time` agar tidak bocor memori.
+- [ ] Setelah deploy: jalankan `php artisan queue:restart` agar worker memakai kode baru.
 - [ ] Uji satu pengingat manual, jam kirim sesuai WIB.
 - [ ] Zona waktu PHP, database, dan cron sama (`Asia/Jakarta`), karena ada tugas pada jam 17:00 dan 01:30.
 
@@ -122,10 +140,12 @@ Catatan: Redis saat ini tersedia di Docker tetapi aplikasi masih memakai `CACHE_
 ## 8. Backup & Pemantauan
 
 - [ ] Backup harian mencakup database, folder upload, dan `.env` terenkripsi.
-- [ ] Backup disimpan juga ke luar server (mis. Google Drive).
+- [ ] Backup juga mencakup dokumen privat `storage/app/private` dan template `storage/app/template-references`, bukan hanya folder publik.
+- [ ] Backup file aplikasi terjadwal, bukan hanya dump database.
+- [ ] Backup disimpan juga ke luar server (mis. Google Drive), dengan kunci enkripsi tersedia di server.
 - [ ] Retensi backup jelas (harian dan bulanan).
 - [ ] **Uji restore ke database terpisah**, jangan hanya percaya file backup ada.
-- [ ] Pemantauan: website hidup, disk tidak penuh, error log diperiksa rutin.
+- [ ] Pemantauan: halaman `/up` hidup, disk tidak penuh, error log diperiksa rutin.
 - [ ] File `.env` hanya bisa dibaca pemilik server (mode `600`).
 
 ---
@@ -146,15 +166,19 @@ Aturan:
 Periksa dan beri status LULUS / GAGAL / PERLU KEPUTUSAN untuk:
 1. Zona waktu server, sinkron jam, firewall, port publik (khususnya 8080, 5432, 6379), binding port Docker, login SSH.
 2. Layanan hidup setelah reboot: nginx, php8.3-fpm, container Postgres, container Redis, Reverb, cron.
-3. Modul PHP wajib (pdo_pgsql, gd, zip, intl, mbstring, bcmath, exif), setelan php-fpm (max_children, opcache, memory_limit, upload/post size), setelan nginx (client_max_body_size, timeout, deny .env, HTTPS, proxy /app dan /apps).
-4. Koneksi database, status migrasi, jumlah user/role, zona waktu database, isi failed_jobs.
-5. Apakah Redis benar-benar dipakai aplikasi (cek CACHE_STORE, QUEUE_CONNECTION, SESSION_DRIVER). Laporkan ketidakcocokan.
-6. APP_KEY, VAPID, dan kunci integrasi: laporkan hanya ada/tidak ada, bukan isinya.
-7. Shortcut public/storage, izin storage dan bootstrap/cache, keberadaan public/build, hasil php artisan about dan php artisan optimize (mode cek).
-8. Reverb: status layanan, port, alamat publik, daftar origin, kecocokan dengan VITE_REVERB_*.
-9. Cron schedule:run tiap menit, isi php artisan schedule:list, jumlah worker antrean, dan apakah ada worker dobel.
-10. Backup harian: jadwal, cakupan file, tujuan luar server, dan bukti restore terakhir.
-11. Uji baca saja: akses halaman login, file di public/storage, dan file public/sw.js.
+3. Modul PHP wajib (pdo_pgsql, gd, zip, intl, mbstring, bcmath, exif), setelan php-fpm (max_children, opcache, memory_limit, max_execution_time, upload/post size), setelan nginx (client_max_body_size, timeout, deny .env, HTTPS, proxy /app dan /apps).
+4. Batas PHP di FPM dibandingkan dengan PHP CLI, karena bisa berbeda.
+5. Koneksi database, status migrasi, jumlah user/role, zona waktu database, isi failed_jobs.
+6. Apakah Redis benar-benar dipakai aplikasi (cek CACHE_STORE, QUEUE_CONNECTION, SESSION_DRIVER). Laporkan ketidakcocokan.
+7. APP_KEY, VAPID, dan kunci integrasi: laporkan hanya ada/tidak ada, bukan isinya.
+8. Shortcut public/storage, izin storage dan bootstrap/cache (tandai kalau 777), keberadaan public/build, hasil php artisan about dan php artisan optimize (mode cek).
+9. Reverb: status layanan, port, alamat publik, daftar origin, kecocokan dengan VITE_REVERB_*.
+10. Penjadwal: buktikan schedule:run benar-benar ada di cron atau systemd timer dan berjalan, lalu tampilkan isi php artisan schedule:list.
+11. Antrean: jumlah worker, apakah ada worker dobel, dan bandingkan --timeout worker dengan retry_after antrean.
+12. Backup harian: jadwal, cakupan file (termasuk storage/app/private), tujuan luar server, dan bukti restore terakhir.
+13. HTTPS: sertifikat di server atau tunnel, masa berlaku, target port tunnel, dan apakah port tujuannya benar-benar mendengarkan.
+14. Portainer dan log Docker: apakah panel terbuka ke publik dan apakah log container dibatasi.
+15. Uji baca saja: akses halaman login, halaman /up, file di public/storage, dan file public/sw.js.
 
 Akhiri dengan: daftar masalah urut prioritas, dampaknya ke user, dan perbaikan yang disarankan.
 ```
