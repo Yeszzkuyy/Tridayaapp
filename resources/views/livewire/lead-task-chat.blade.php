@@ -43,7 +43,7 @@
             <div class="flex {{ $mine ? 'justify-end' : 'justify-start items-end gap-2' }}">
                 @unless($mine)
                     <div class="shrink-0 mb-1">
-                        <x-user-avatar :user="$comment->user" size="w-7 h-7" text="text-[10px]" :clickable="false" />
+                        <x-user-avatar :user="$comment->user" size="w-7 h-7" text="text-xs" :clickable="false" />
                     </div>
                 @endunless
 
@@ -58,7 +58,7 @@
 
                     <p class="text-sm leading-relaxed whitespace-pre-wrap break-words">{{ $comment->body }}</p>
 
-                    <div class="mt-1 flex items-center justify-end gap-1 text-[10px] {{ $mine ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500' }}">
+                    <div class="mt-1 flex items-center justify-end gap-1 text-xs {{ $mine ? 'text-emerald-100' : 'text-slate-400 dark:text-slate-500' }}">
                         <span>{{ $comment->created_at?->setTimezone('Asia/Jakarta')->format('H:i') ?? '-' }}</span>
                         @if($mine)
                             <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
@@ -85,7 +85,7 @@
         </div>
         <button type="submit"
                 wire:loading.attr="disabled"
-                class="group relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-500/20 transition-all duration-200 hover:bg-emerald-700 hover:shadow-md hover:scale-105 active:scale-95 disabled:opacity-60 disabled:pointer-events-none">
+                class="group relative inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-600 text-white shadow-sm shadow-emerald-500/20 transition-all duration-200 hover:bg-emerald-700 hover:shadow-md active:scale-95 disabled:opacity-60 disabled:pointer-events-none">
             <svg wire:loading.remove wire:target="send" class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
             </svg>

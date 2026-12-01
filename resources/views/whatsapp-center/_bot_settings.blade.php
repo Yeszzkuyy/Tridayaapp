@@ -10,7 +10,7 @@
         @method('PUT')
         <div class="mb-2 flex items-center justify-between">
             <span class="text-xs font-semibold" style="color:var(--wa-ink)">{{ $account->name }}</span>
-            <span class="text-[11px]" style="color:var(--wa-muted)">{{ $account->bot_enabled ? __('Bot active') : __('Bot inactive') }}</span>
+            <span class="text-xs" style="color:var(--wa-muted)">{{ $account->bot_enabled ? __('Bot active') : __('Bot inactive') }}</span>
         </div>
         <textarea name="bot_instructions" rows="3" maxlength="2000" class="wa-field wa-textarea" placeholder="{{ __('Example: Greet the customer warmly, explore their needs + quantity + location before giving more information.') }}">{{ $account->bot_instructions }}</textarea>
         <div class="mt-2 flex justify-end">

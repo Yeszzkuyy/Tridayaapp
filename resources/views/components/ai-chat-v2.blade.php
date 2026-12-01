@@ -24,7 +24,7 @@
             :style="triggerStyle()"
             :aria-expanded="open"
             aria-label="{{ __('Toggle 3DY AI') }}"
-            class="aiv2-launcher fixed z-[1000] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-gradient-to-br from-accent-400 via-accent-600 to-accent-700 text-white shadow-xl shadow-accent-600/40 ring-4 ring-accent-500/20 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none">
+            class="aiv2-launcher fixed z-[1000] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-accent-600 text-white shadow-lg shadow-accent-600/25 transition-colors duration-200 hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none">
         <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" /></svg>
     </button>
 
@@ -44,11 +44,10 @@
              @pointermove="dragMove($event, 'chat')"
              @pointerup="dragEnd($event, 'chat')"
              @pointercancel="dragCancel()"
-             class="flex cursor-grab touch-none select-none items-center gap-2.5 border-b border-slate-200 bg-gradient-to-r from-accent-700 via-accent-600 to-accent-500 px-4 py-3 text-white active:cursor-grabbing dark:border-slate-700">
+             class="flex cursor-grab touch-none select-none items-center gap-2.5 border-b border-slate-200 bg-accent-600 px-4 py-3 text-white active:cursor-grabbing dark:border-slate-700">
             <span class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
                 <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /></svg>
                 <span class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none"></span>
                     <span class="relative inline-flex h-3 w-3 rounded-full border-2 border-accent-600 bg-green-400"></span>
                 </span>
             </span>
@@ -93,7 +92,7 @@
             <template x-for="m in messages" :key="m.id">
                 <div :class="m.role === 'user' ? 'flex justify-end' : 'flex items-end justify-start gap-2'">
                     <template x-if="m.role !== 'user'">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-700 text-white" aria-hidden="true">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white" aria-hidden="true">
                             <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /></svg>
                         </span>
                     </template>
@@ -106,7 +105,7 @@
                         <template x-if="m.role !== 'user'">
                             <div class="aiv2-md break-words" x-html="renderMarkdown(m.content)"></div>
                         </template>
-                        <p class="mt-1 text-right text-[10px] leading-none opacity-60" x-text="m.time"></p>
+                        <p class="mt-1 text-right text-xs leading-none text-slate-500 dark:text-slate-400" x-text="m.time"></p>
                     </div>
                 </div>
             </template>

@@ -83,7 +83,7 @@
                      aria-label="{{ __('Bulk price comparison') }}">
                 <div class="overflow-x-auto">
                     <table class="min-w-[1120px] w-full text-left text-sm">
-                        <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/50 dark:text-slate-400">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/50 dark:text-slate-400">
                             <tr>
                                 <th scope="col" class="px-4 py-3 sm:px-5">{{ __('Product') }}</th>
                                 <th scope="col" class="px-4 py-3 text-right sm:px-5">{{ __('Previous Cost') }}</th>
@@ -172,7 +172,7 @@
                                         </div>
                                         <div class="mt-1 flex items-center justify-end gap-2">
                                             <input type="hidden" data-bulk-field name="items[{{ $product->id }}][price_includes_tax]" value="0">
-                                            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
                                                 <input type="checkbox"
                                                        data-bulk-field
                                                        data-bulk-includes-tax

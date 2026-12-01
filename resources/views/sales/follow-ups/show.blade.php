@@ -58,7 +58,7 @@
                 <div>
                     <dt class="text-xs text-slate-400">{{ __('Follow Up Status') }}</dt>
                     <dd class="mt-1">
-                        <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold {{ \App\Models\FollowUp::statusBadgeClasses($followUp->status ?? ($followUp->isCompleted() ? 'completed' : 'pending')) }}">
+                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ \App\Models\FollowUp::statusBadgeClasses($followUp->status ?? ($followUp->isCompleted() ? 'completed' : 'pending')) }}">
                             {{ \App\Models\FollowUp::statusLabel($followUp->status ?? ($followUp->isCompleted() ? 'completed' : 'pending')) }}
                         </span>
                     </dd>

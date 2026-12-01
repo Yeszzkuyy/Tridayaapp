@@ -8,7 +8,7 @@
             <x-back-button href="{{ route('customers.show', $invoice->customer) }}" />
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6">
             <dl class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <dt class="text-xs text-slate-400">{{ __('Invoice No.') }}</dt>
@@ -70,7 +70,7 @@
         </div>
 
         @if($invoice->items->isNotEmpty())
-            <div class="mt-6 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+            <div class="mt-6 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6">
                 <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">{{ __('Invoice Items') }}</h3>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-600">
@@ -99,7 +99,7 @@
             </div>
         @endif
 
-        <div class="mt-6 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+        <div class="mt-6 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6">
             <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">{{ __('Payments') }}</h3>
             @forelse($invoice->payments as $payment)
                 <div class="border-b border-slate-100 dark:border-slate-700 py-3 last:border-0">

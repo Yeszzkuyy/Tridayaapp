@@ -1,5 +1,5 @@
 {{-- Partial tabel: dipakai full view + refresh AJAX filter (tanpa reload). --}}
-<div id="pocs-table" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 overflow-hidden">
+<div id="pocs-table" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 overflow-hidden">
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-600">
             <thead class="bg-slate-50 dark:bg-slate-700">
@@ -68,7 +68,7 @@
         </table>
     </div>
     @if($pocs->hasPages())
-        <div class="p-4 border-t border-slate-200 dark:border-slate-600">
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800/60">
             {{ $pocs->links() }}
         </div>
     @endif

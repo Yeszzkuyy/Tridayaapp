@@ -301,7 +301,7 @@
                             </p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span data-estimator-item-badge class="{{ $isAdded ? '' : 'hidden' }} rounded-full bg-accent-500/15 px-2 py-0.5 text-[10px] font-semibold text-accent-700 dark:text-accent-300">{{ __('Added') }}</span>
+                            <span data-estimator-item-badge class="{{ $isAdded ? '' : 'hidden' }} rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:text-accent-300">{{ __('Added') }}</span>
                             @if($canUse)
                                 <x-icon-button type="button" icon="add" label="{{ __('Use') }}" title="{{ __('Use') }}"
                                                data-use-estimator-item

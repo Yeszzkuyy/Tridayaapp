@@ -21,7 +21,7 @@
                class="group relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl border px-4 text-sm font-semibold transition-all duration-300 hover:shadow-md hover:shadow-indigo-500/20 active:scale-95 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 {{ $isAllClosed
                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-500/25 hover:bg-indigo-700'
                    : 'border-indigo-200/90 bg-indigo-50/90 text-indigo-700 hover:border-indigo-600 hover:bg-indigo-600 hover:text-white dark:border-indigo-800/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:border-indigo-500 dark:hover:bg-indigo-600 dark:hover:text-white' }}">
-                <svg class="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:scale-110 {{ $isAllClosed ? 'text-white' : 'text-indigo-600 dark:text-indigo-300 group-hover:text-white' }}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <svg class="h-4 w-4 shrink-0  {{ $isAllClosed ? 'text-white' : 'text-indigo-600 dark:text-indigo-300 group-hover:text-white' }}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 0 1-.659 1.591l-5.432 5.432a2.25 2.25 0 0 0-.659 1.591v2.927a2.25 2.25 0 0 1-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 0 0-.659-1.591L3.659 7.409A2.25 2.25 0 0 1 3 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0 1 12 3z" />
                 </svg>
                 <span>{{ $filterLabel }}</span>
@@ -33,7 +33,7 @@
                wire:navigate.hover
                title="{{ $tableLabel }}"
                class="group relative inline-flex h-11 items-center justify-center gap-2 overflow-hidden rounded-xl border border-sky-200/90 bg-sky-50/90 px-4 text-sm font-semibold text-sky-700 shadow-sm transition-all duration-300 hover:border-sky-600 hover:bg-sky-600 hover:text-white hover:shadow-md hover:shadow-sky-500/20 active:scale-95 dark:border-sky-800/80 dark:bg-sky-950/60 dark:text-sky-300 dark:hover:border-sky-500 dark:hover:bg-sky-600 dark:hover:text-white shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
-                <svg class="h-4 w-4 shrink-0 text-sky-600 transition-transform duration-300 group-hover:scale-110 group-hover:text-white dark:text-sky-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <svg class="h-4 w-4 shrink-0 text-sky-600  group-hover:text-white dark:text-sky-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
                 </svg>
                 <span>{{ $tableLabel }}</span>
@@ -86,7 +86,7 @@
                         </span>
                         <span class="text-sm font-semibold text-slate-500" data-count>{{ $columnLeads->count() }}</span>
                         @if(in_array($status, ['won', 'lost'], true) && !($showAllClosed ?? false))
-                            <span class="ml-1 text-[11px] text-slate-400">{{ __('this week') }}</span>
+                            <span class="ml-1 text-xs text-slate-400">{{ __('this week') }}</span>
                         @endif
                     </div>
                     <div class="kanban-list p-3 space-y-3 min-h-24" data-status="{{ $status }}">

@@ -155,7 +155,7 @@
                                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                                         @foreach($technicalRequest->supportUsers as $support)
                                             <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
-                                                <x-user-avatar :user="$support" size="h-5 w-5" text="text-[9px]" :clickable="false" />
+                                                <x-user-avatar :user="$support" size="h-5 w-5" text="text-xs" :clickable="false" />
                                                 {{ $support->name }}
                                             </span>
                                         @endforeach

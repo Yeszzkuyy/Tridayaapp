@@ -66,7 +66,7 @@
         @vite('resources/js/rubber-segment.jsx')
 
         {{-- Legenda warna kartu jadwal --}}
-        <div class="mb-4 flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <div class="mb-4 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1.5">
                 <span class="h-2 w-2 rounded-full bg-accent-500" aria-hidden="true"></span>
                 {{ __('Task') }}
@@ -86,7 +86,7 @@
             <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-3 sm:p-4 mb-4">
                 <div class="grid grid-cols-7 gap-1 text-center mb-1" id="teknisi-month-grid">
                     <template x-for="name in @js([__('Mon'), __('Tue'), __('Wed'), __('Thu'), __('Fri'), __('Sat'), __('Sun')])" :key="name">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1" x-text="name"></span>
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 py-1" x-text="name"></span>
                     </template>
                     <template x-for="cell in monthCells" :key="cell.date">
                         <div @click="createOn(cell.date)" @keydown.enter="createOn(cell.date)" tabindex="0" role="button"
@@ -102,13 +102,13 @@
                             <span class="mt-1 hidden sm:block w-full space-y-0.5 px-1">
                                 <template x-for="ev in dayEvents(cell.date).slice(0, 3)" :key="ev.id">
                                     <button type="button" @click.stop="openDrawer(ev)"
-                                            class="block w-full truncate px-1.5 py-0.5 text-left text-[11px] leading-tight transition hover:ring-1 hover:ring-accent-500"
+                                            class="block w-full truncate px-1.5 py-0.5 text-left text-xs leading-tight transition hover:ring-1 hover:ring-accent-500"
                                             :class="cardColor(ev).wrap + ' ' + cardColor(ev).time + ' ' + titleClass(ev)"
                                             x-text="(ev.start_time || '') + ' ' + ev.title"></button>
                                 </template>
                                 <button type="button" x-show="dayEvents(cell.date).length > 3"
                                         @click.stop="openMore(cell.date, $event)"
-                                        class="w-full rounded-md px-1.5 py-0.5 text-left text-[11px] font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60"
+                                        class="w-full rounded-md px-1.5 py-0.5 text-left text-xs font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60"
                                         :aria-label="dayEvents(cell.date).length - 3 + ' {{ __('more events') }}'"
                                         x-text="'+' + (dayEvents(cell.date).length - 3) + ' {{ __('more') }}'"></button>
                             </span>
@@ -180,7 +180,7 @@
                                     ? 'bg-accent-500/10 text-slate-800 ring-2 ring-inset ring-accent-500 shadow-sm dark:bg-accent-500/20 dark:text-slate-100'
                                     : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700/50'"
                                 class="flex flex-col items-center rounded-xl py-2 sm:py-3 transition">
-                            <span class="text-[11px] font-semibold uppercase tracking-wide opacity-70" x-text="day.name"></span>
+                            <span class="text-xs font-semibold uppercase tracking-wide opacity-70" x-text="day.name"></span>
                             <span class="text-lg sm:text-xl font-bold leading-tight tabular-nums" x-text="day.num"></span>
                         </button>
                     </template>
@@ -203,7 +203,7 @@
                         </div>
                         <template x-if="event.location">
                             <div class="mt-3 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-2.5">
-                                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ __('Location / Meeting Link') }}</p>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('Location / Meeting Link') }}</p>
                                 <div class="mt-1 flex items-center justify-between gap-2">
                                     <a :href="locHref(event.location)" target="_blank" rel="noopener" class="min-w-0 truncate text-sm text-slate-600 hover:underline dark:text-slate-300" x-text="event.location"></a>
                                     <a :href="mapsDirectionsUrl(event.location)" target="_blank" rel="noopener" class="shrink-0 text-xs font-semibold text-accent-600 hover:text-accent-500 dark:text-accent-400">{{ __('Directions') }}</a>
@@ -337,7 +337,7 @@
 
                             <template x-if="supportNames(selected).length">
                                 <div class="mt-2 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-700/50">
-                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ __('Support Technicians') }}</p>
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('Support Technicians') }}</p>
                                     <div class="mt-1.5 flex flex-wrap gap-1.5">
                                         <template x-for="name in supportNames(selected)" :key="name">
                                             <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
@@ -361,7 +361,7 @@
                             </template>
 
                             <div class="mt-4 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/50">
-                                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ __('Description / Notes') }}</p>
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('Description / Notes') }}</p>
                                 <p class="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200" x-text="selected.description || '—'"></p>
                             </div>
 
@@ -663,7 +663,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit"
-                                            class="group relative overflow-hidden rounded-lg border border-red-200 bg-white px-6 py-2.5 text-sm font-medium text-red-600 transition-all duration-300 hover:scale-105 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-red-400 dark:hover:border-red-500 dark:hover:bg-red-500 dark:hover:text-white">{{ __('Disconnect') }}<span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span></button>
+                                            class="group relative overflow-hidden rounded-xl border border-red-200 bg-white px-6 py-2.5 text-sm font-medium text-red-600 transition-all duration-300 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-red-400 dark:hover:border-red-500 dark:hover:bg-red-500 dark:hover:text-white">{{ __('Disconnect') }}<span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span></button>
                                 </form>
                             </div>
                         </div>

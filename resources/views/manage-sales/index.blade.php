@@ -71,7 +71,7 @@
                  class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800/60 dark:bg-slate-800/90">
                 <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 group-hover:opacity-100 {{ $mc['ambient'] }}"></span>
                 <div class="relative z-10 flex items-center gap-3.5">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 {{ $mc['iconBg'] }}">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $mc['iconBg'] }}">
                         <x-icon name="{{ $mc['icon'] }}" class="h-5 w-5" />
                     </span>
                     <div class="min-w-0">
@@ -171,17 +171,17 @@
                             <td class="px-6 py-4">
                                 <div class="font-medium text-slate-900">{{ $lead->customer->name ?? __('N/A') }}</div>
                                 <div class="text-sm text-slate-500">
-                                    @if($lead->pt_group)<span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-[11px] font-semibold mr-1">{{ $lead->pt_group }}</span>@endif
+                                    @if($lead->pt_group)<span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-xs font-semibold mr-1">{{ $lead->pt_group }}</span>@endif
                                     {{ $lead->customer?->picName() ? 'PIC: '.$lead->customer->picName() : '' }}
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-center" data-assignee-cell>
                                 @if($lead->assignee)
                                     <div class="inline-flex items-center justify-center gap-2">
-                                        <x-user-avatar :user="$lead->assignee" size="w-7 h-7" text="text-[11px]" color="green" :clickable="false" />
+                                        <x-user-avatar :user="$lead->assignee" size="w-7 h-7" text="text-xs" color="green" :clickable="false" />
                                         <div class="flex flex-col items-start text-left leading-tight">
                                             <span class="text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $lead->assignee->name }}</span>
-                                            <span class="text-[10px] uppercase tracking-wide text-green-600 dark:text-green-400">{{ __('Assigned') }}</span>
+                                            <span class="text-xs uppercase tracking-wide text-green-600 dark:text-green-400">{{ __('Assigned') }}</span>
                                         </div>
                                     </div>
                                 @else
@@ -204,11 +204,11 @@
                                         {{ __('Untouched') }}
                                     </span>
                                 @endif
-                                <span class="block mt-1 text-[11px] text-slate-500 whitespace-nowrap">
+                                <span class="block mt-1 text-xs text-slate-500 whitespace-nowrap">
                                     {{ $lead->follow_ups_count ?? 0 }} {{ __('follow ups') }}
                                 </span>
                                 @if($lead->last_follow_up_at)
-                                    <span class="block text-[11px] text-slate-400 whitespace-nowrap">
+                                    <span class="block text-xs text-slate-400 whitespace-nowrap">
                                         {{ __('Last') }}: {{ \Carbon\Carbon::parse($lead->last_follow_up_at)->format('d M Y') }}
                                     </span>
                                 @endif
@@ -225,7 +225,7 @@
                             </td>
                             <td class="px-6 py-4 text-left">
                                 @if($lead->pt_group)
-                                    <span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-[11px] font-semibold">{{ $lead->pt_group }}</span>
+                                    <span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-xs font-semibold">{{ $lead->pt_group }}</span>
                                 @else
                                     <span class="text-sm text-slate-400 dark:text-slate-500">-</span>
                                 @endif
@@ -236,7 +236,7 @@
                                         <x-icon name="check-circle" class="h-4 w-4" />
                                         {{ __('Lead closed') }}
                                     </span>
-                                    <span class="block mt-1 text-[11px] text-slate-400">{{ __('Cannot be reassigned') }}</span>
+                                    <span class="block mt-1 text-xs text-slate-400">{{ __('Cannot be reassigned') }}</span>
                                 @else
                                     @php
                                         $hasProgress = $lead->acknowledged_at !== null

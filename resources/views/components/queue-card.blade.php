@@ -4,7 +4,7 @@
     <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-700/60">
         <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ $title }}</h3>
         @if ($count !== null)
-            <span class="inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent-600 px-1.5 py-0.5 text-[11px] font-bold leading-none tabular-nums text-white">
+            <span class="inline-flex min-w-[20px] items-center justify-center rounded-full bg-accent-600 px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-white">
                 {{ $count }}
             </span>
         @endif

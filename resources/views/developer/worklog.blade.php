@@ -30,7 +30,7 @@
         </div>
 
         {{-- Petunjuk Cepat --}}
-        <div class="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/70 to-teal-50/50 p-4 dark:border-emerald-900/50 dark:from-emerald-950/20 dark:to-teal-950/10">
+        <div class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
             <div class="flex items-start gap-3">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -73,7 +73,7 @@
                             <svg x-show="copied" x-cloak class="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                             </svg>
-                            <span x-text="copied ? '✅ Berhasil Disalin!' : '📋 Salin Pesan WhatsApp'"></span>
+                            <span x-text="copied ? 'Berhasil disalin!' : 'Salin pesan WhatsApp'"></span>
                         </button>
                     </div>
 
@@ -160,13 +160,13 @@
                         <template x-for="(c, idx) in commits" :key="idx">
                             <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-3 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700/60 dark:bg-slate-900/40 dark:hover:border-slate-600">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center rounded-md bg-accent-50 px-2 py-0.5 text-[10px] font-semibold text-accent-600 dark:bg-accent-950/40 dark:text-accent-400"
+                                    <span class="inline-flex items-center rounded-md bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-600 dark:bg-accent-950/40 dark:text-accent-400"
                                           x-text="c.category"></span>
-                                    <span class="font-mono text-[10px] text-slate-400" x-text="c.hash + ' • ' + c.date"></span>
+                                    <span class="font-mono text-xs text-slate-400" x-text="c.hash + ' • ' + c.date"></span>
                                 </div>
                                 <p class="mt-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 leading-snug"
                                    x-text="c.summary"></p>
-                                <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
+                                <div class="mt-1 flex items-center justify-between text-xs text-slate-400">
                                     <span x-text="'Oleh: ' + c.author"></span>
                                 </div>
                             </div>

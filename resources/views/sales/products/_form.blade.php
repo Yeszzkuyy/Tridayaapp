@@ -46,10 +46,10 @@
                 <div class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-200">
                     Rp {{ number_format((float) ($product->default_price ?? 0), 0, ',', '.') }}
                 </div>
-                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{{ __('Only Admin/Purchasing can change the base selling price.') }}</p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Only Admin/Purchasing can change the base selling price.') }}</p>
             @endif
             @if(!empty($latestPriceLog))
-                <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {{ __('Last cost update: :date by :name', ['date' => $latestPriceLog->created_at?->timezone('Asia/Jakarta')->format('d M Y H:i'), 'name' => $latestPriceLog->updater?->name ?? '-']) }}
                     &middot; Rp {{ number_format((float) $latestPriceLog->price, 0, ',', '.') }}
                     @if($latestPriceLog->supplier)
@@ -82,7 +82,7 @@
 
     @if(($suppliers ?? collect())->isNotEmpty())
         @can('manage-admin')
-            <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 space-y-3">
+            <div class="rounded-xl border border-slate-100 dark:border-slate-800/60 p-4 space-y-3">
                 <div>
                     <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">{{ __('Suppliers') }}</p>
                     <p class="text-xs text-slate-500 mt-0.5">{{ __('A product may be purchased from multiple suppliers. Primary supplier is only a preference — Purchasing can still choose another supplier on a purchase order.') }}</p>

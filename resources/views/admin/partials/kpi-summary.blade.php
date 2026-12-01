@@ -89,7 +89,7 @@
                   class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 {{ $card['ambient'] }}"></span>
 
             <div class="relative z-10 flex items-center gap-3.5">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 {{ $card['iconBg'] }}">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $card['iconBg'] }}">
                     <x-icon name="{{ $card['icon'] }}" class="h-5 w-5" />
                 </span>
                 <div class="min-w-0">

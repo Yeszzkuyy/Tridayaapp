@@ -1,5 +1,5 @@
 {{-- Filter My Leads: cepat di atas, filter lanjutan bisa dilipat. --}}
-<div class="p-5 border-b border-slate-200 dark:border-slate-600 bg-slate-50/80 dark:bg-slate-700/40 rounded-t-2xl">
+<div class="p-5 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/80 dark:bg-slate-700/40 rounded-t-2xl">
     <form method="GET" action="{{ route('sales.my-leads') }}" class="space-y-4">
         @if(request()->filled('active'))
             <input type="hidden" name="active" value="{{ request('active') }}">

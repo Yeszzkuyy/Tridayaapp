@@ -55,13 +55,13 @@
                     :action-label="__('Process')">
                     <x-request-meta :label="__('Requested by')">
                         @if($req->requester)
-                            <x-user-avatar :user="$req->requester" size="w-7 h-7" text="text-[11px]" :clickable="false" />
+                            <x-user-avatar :user="$req->requester" size="w-7 h-7" text="text-xs" :clickable="false" />
                         @endif
                         <span class="truncate">{{ $req->requester?->name ?? '-' }}</span>
                     </x-request-meta>
                     <x-request-meta :label="__('Engineer')">
                         @if($req->assignee)
-                            <x-user-avatar :user="$req->assignee" size="w-7 h-7" text="text-[11px]" color="green" :clickable="false" />
+                            <x-user-avatar :user="$req->assignee" size="w-7 h-7" text="text-xs" color="green" :clickable="false" />
                             <span class="truncate">{{ $req->assignee->name }}</span>
                         @else
                             <span>{{ __('Waiting for engineer') }}</span>
@@ -99,13 +99,13 @@
                     </x-request-meta>
                     <x-request-meta :label="__('Requested by')">
                         @if($req->requester)
-                            <x-user-avatar :user="$req->requester" size="w-7 h-7" text="text-[11px]" :clickable="false" />
+                            <x-user-avatar :user="$req->requester" size="w-7 h-7" text="text-xs" :clickable="false" />
                         @endif
                         <span class="truncate">{{ $req->requester?->name ?? '-' }}</span>
                     </x-request-meta>
                     <x-request-meta :label="__('Technician')">
                         @if($req->technician)
-                            <x-user-avatar :user="$req->technician" size="w-7 h-7" text="text-[11px]" color="green" :clickable="false" />
+                            <x-user-avatar :user="$req->technician" size="w-7 h-7" text="text-xs" color="green" :clickable="false" />
                             <span class="truncate">{{ $req->technician->name }}</span>
                         @else
                             <span>{{ __('Waiting for technician') }}</span>

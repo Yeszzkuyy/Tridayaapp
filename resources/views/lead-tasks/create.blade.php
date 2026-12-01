@@ -49,7 +49,7 @@
             <div>
                 <div class="mb-2 flex flex-wrap items-center gap-2">
                     <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Supporting Attachments') }}</span>
-                    <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{{ __('Optional') }}</span>
+                    <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{{ __('Optional') }}</span>
                 </div>
                 <x-file-drop id="request_files_create" />
                 @error('request_files') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror

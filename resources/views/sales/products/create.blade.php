@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="max-w-2xl">
         <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100 mb-6">{{ __('Add Product') }}</h1>
-        <form action="{{ route('products.store') }}" method="POST" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6 space-y-4">
+        <form action="{{ route('products.store') }}" method="POST" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6 space-y-4">
             @csrf
             @include('sales.products._form')
             <div class="flex items-center gap-2 pt-2">

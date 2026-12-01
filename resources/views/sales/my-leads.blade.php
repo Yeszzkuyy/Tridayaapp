@@ -58,7 +58,7 @@
         </div>
     </div>
 
-    <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600">
+    <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60">
         @include('sales.my-leads._filters')
 
         <div class="hidden lg:block overflow-x-auto">
@@ -70,7 +70,7 @@
         </div>
 
         @if($leads->hasPages())
-            <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-600">
+            <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800/60">
                 {{ $leads->links() }}
             </div>
         @endif

@@ -8,7 +8,7 @@
             <x-icon-button as="a" icon="back" href="{{ route('leads.show', $schedule->lead) }}" title="{{ __('Back') }}" />
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6 space-y-3">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6 space-y-3">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 <p class="text-slate-500">{{ __('Lead') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $schedule->lead->customer?->name ?? 'Lead #'.$schedule->lead_id }}</span></p>
                 <p class="text-slate-500">{{ __('PIC') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $schedule->assignee?->name ?? '-' }}</span></p>

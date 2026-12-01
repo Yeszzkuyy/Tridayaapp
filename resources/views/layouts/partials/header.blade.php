@@ -10,7 +10,7 @@
     <div class="flex min-w-0 items-center gap-3 {{ $workspaceEnabled ? 'lg:hidden' : 'flex-1' }}">
         {{-- Hamburger, hanya tampil di mobile --}}
         <button id="hamburgerBtn" type="button"
-                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-all duration-300 hover:scale-105 hover:bg-accent-500/10 hover:text-accent-600 active:scale-95 lg:hidden dark:text-slate-300 dark:hover:bg-accent-500 dark:hover:text-white"
+                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-colors duration-300 hover:bg-accent-500/10 hover:text-accent-600 active:scale-95 lg:hidden dark:text-slate-300 dark:hover:bg-accent-500 dark:hover:text-white"
                 aria-label="{{ __('Toggle Sidebar') }}">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -81,7 +81,7 @@
                     aria-haspopup="true"
                     :aria-expanded="open"
                     title="{{ __('Account menu') }}"
-                    class="flex items-center justify-center rounded-full transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-accent-500/50 active:scale-95 shrink-0">
+                    class="flex items-center justify-center rounded-full transition-shadow duration-300 hover:shadow-lg active:scale-95 shrink-0">
                 <x-user-avatar :user="auth()->user()" size="w-10 h-10" text="text-sm" :clickable="false" />
             </button>
 

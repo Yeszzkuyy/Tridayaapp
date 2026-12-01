@@ -81,10 +81,10 @@
             <div class="mb-6">
                 <div class="mb-3 flex flex-col gap-3 rounded-2xl border border-accent-300 bg-white px-4 py-3 shadow-sm ring-2 ring-accent-500/20 dark:border-accent-600 dark:bg-slate-800 sm:flex-row sm:items-center sm:justify-between">
                     <div class="min-w-0">
-                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">
                             {{ __('Inside Sales Discussion') }}
                             @if(request()->filled('task'))
-                                <span class="ml-1 rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-bold text-accent-700 dark:bg-accent-900/50 dark:text-accent-300">{{ __('Opened from notification') }}</span>
+                                <span class="ml-1 rounded-full bg-accent-100 px-2 py-0.5 text-xs font-bold text-accent-700 dark:bg-accent-900/50 dark:text-accent-300">{{ __('Opened from notification') }}</span>
                             @endif
                         </p>
                         <h2 class="mt-0.5 truncate text-lg font-bold text-slate-800 dark:text-slate-100">{{ $openTask->title }}</h2>
@@ -123,9 +123,9 @@
                                         {{ $task->title }}
                                     </a>
                                     @if(($task->attachments_count ?? 0) > 0)
-                                        <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+                                        <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
                                               title="{{ __('Quotation attachment') }}">
-                                            📎 {{ $task->attachments_count }}
+                                            <x-icon name="file-text" class="h-3.5 w-3.5" /> {{ $task->attachments_count }}
                                         </span>
                                     @endif
                                     @if($task->description)
@@ -138,7 +138,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     @if($task->assignee)
                                         <div class="flex items-center gap-2">
-                                            <x-user-avatar :user="$task->assignee" size="w-6 h-6" text="text-[10px]" color="green" :clickable="false" />
+                                            <x-user-avatar :user="$task->assignee" size="w-6 h-6" text="text-xs" color="green" :clickable="false" />
                                             <span class="truncate max-w-[140px]">{{ $task->assignee->name }}</span>
                                         </div>
                                     @else
@@ -209,7 +209,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     <div class="flex items-center gap-2">
                                         @if($req->requester)
-                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-[10px]" :clickable="false" />
+                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-xs" :clickable="false" />
                                         @endif
                                         <span class="truncate max-w-[140px]">{{ $req->requester?->name ?? '-' }}</span>
                                     </div>
@@ -217,7 +217,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     @if($req->assignee)
                                         <div class="flex items-center gap-2">
-                                            <x-user-avatar :user="$req->assignee" size="w-6 h-6" text="text-[10px]" color="green" :clickable="false" />
+                                            <x-user-avatar :user="$req->assignee" size="w-6 h-6" text="text-xs" color="green" :clickable="false" />
                                             <span class="truncate max-w-[140px]">{{ $req->assignee->name }}</span>
                                         </div>
                                     @else
@@ -291,7 +291,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     <div class="flex items-center gap-2">
                                         @if($req->requester)
-                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-[10px]" :clickable="false" />
+                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-xs" :clickable="false" />
                                         @endif
                                         <span class="truncate max-w-[140px]">{{ $req->requester?->name ?? '-' }}</span>
                                     </div>
@@ -299,7 +299,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     @if($req->technician)
                                         <div class="flex items-center gap-2">
-                                            <x-user-avatar :user="$req->technician" size="w-6 h-6" text="text-[10px]" color="green" :clickable="false" />
+                                            <x-user-avatar :user="$req->technician" size="w-6 h-6" text="text-xs" color="green" :clickable="false" />
                                             <span class="truncate max-w-[140px]">{{ $req->technician->name }}</span>
                                         </div>
                                     @else
@@ -372,7 +372,7 @@
                                 <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                                     <div class="flex items-center gap-2">
                                         @if($req->requester)
-                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-[10px]" :clickable="false" />
+                                            <x-user-avatar :user="$req->requester" size="w-6 h-6" text="text-xs" :clickable="false" />
                                         @endif
                                         <span class="truncate max-w-[140px]">{{ $req->requester?->name ?? '-' }}</span>
                                     </div>

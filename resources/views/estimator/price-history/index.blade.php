@@ -9,7 +9,7 @@
 
         <form method="GET" action="{{ route('estimator.price-history') }}" class="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
             <div class="min-w-[220px] flex-1">
-                <label for="history-product" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Product') }}</label>
+                <label for="history-product" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Product') }}</label>
                 <select id="history-product" name="product_id" class="h-10 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
                     <option value="">{{ __('All products') }}</option>
                     @foreach($products as $product)
@@ -18,7 +18,7 @@
                 </select>
             </div>
             <div>
-                <label for="history-supplier" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Supplier') }}</label>
+                <label for="history-supplier" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Supplier') }}</label>
                 <select id="history-supplier" name="supplier_id" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
                     <option value="">{{ __('All suppliers') }}</option>
                     @foreach($suppliers as $supplier)
@@ -27,11 +27,11 @@
                 </select>
             </div>
             <div>
-                <label for="history-from" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('From') }}</label>
+                <label for="history-from" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('From') }}</label>
                 <input id="history-from" type="date" name="date_from" value="{{ request('date_from') }}" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
             <div>
-                <label for="history-to" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('To') }}</label>
+                <label for="history-to" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('To') }}</label>
                 <input id="history-to" type="date" name="date_to" value="{{ request('date_to') }}" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
             <x-icon-button icon="filter" type="submit" title="{{ __('Filter') }}" />
@@ -41,7 +41,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
                         <tr>
                             <th class="px-5 py-3">{{ __('Updated') }}</th>
                             <th class="px-5 py-3">{{ __('Product') }}</th>
@@ -60,13 +60,13 @@
                                 <td class="px-5 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') ?? '-' }}</td>
                                 <td class="px-5 py-3">
                                     <p class="font-medium text-slate-800 dark:text-slate-100">{{ $log->product?->name ?? '-' }}</p>
-                                    <p class="text-[11px] text-slate-400">{{ $log->product?->sku ?: '-' }}</p>
+                                    <p class="text-xs text-slate-400">{{ $log->product?->sku ?: '-' }}</p>
                                 </td>
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $log->supplier?->name ?? '-' }}</td>
                                 <td class="px-5 py-3 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                                     Rp {{ number_format((float) $log->price, 0, ',', '.') }}
                                     @if($log->price_includes_tax && $log->price_entered !== null)
-                                        <p class="mt-0.5 text-[10px] font-normal text-slate-400">
+                                        <p class="mt-0.5 text-xs font-normal text-slate-400">
                                             {{ __('Including VAT') }} {{ rtrim(rtrim(number_format((float) $log->tax_rate, 2, ',', '.'), '0'), ',') }}%
                                             &middot; Rp {{ number_format((float) $log->price_entered, 0, ',', '.') }}
                                         </p>
@@ -74,10 +74,10 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     @if($log->stock_status)
-                                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $log->stock_status === 'indent' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
+                                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $log->stock_status === 'indent' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
                                             {{ $log->stock_status === 'indent' ? __('Indent') : __('Ready') }}
                                         </span>
-                                        @if($log->stock_eta)<p class="mt-0.5 text-[11px] text-slate-400">{{ $log->stock_eta }}</p>@endif
+                                        @if($log->stock_eta)<p class="mt-0.5 text-xs text-slate-400">{{ $log->stock_eta }}</p>@endif
                                     @else
                                         -
                                     @endif

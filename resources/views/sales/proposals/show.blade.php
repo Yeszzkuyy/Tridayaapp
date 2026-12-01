@@ -413,10 +413,10 @@
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
                             : 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300');
                 @endphp
-                <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 text-sm space-y-1">
+                <div class="rounded-xl border border-slate-100 dark:border-slate-800/60 p-4 text-sm space-y-1">
                     <div class="flex items-center justify-between gap-2">
                         <p class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Customer PO') }}</p>
-                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $poStatusClass }}">{{ $proposal->purchasingStatusLabel() }}</span>
+                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $poStatusClass }}">{{ $proposal->purchasingStatusLabel() }}</span>
                     </div>
                     <p class="text-slate-500">{{ __('PO Number') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->po_number ?: '-' }}</span></p>
                     <p class="text-slate-500">{{ __('PO Date') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->po_date?->format('d M Y') ?? '-' }}</span></p>
@@ -432,7 +432,7 @@
 
                     @if($proposal->isPoReturned())
                         <div class="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200 my-2">
-                            <p class="font-bold text-sm">⚠️ {{ __('Customer PO Returned by Admin') }}</p>
+                            <p class="font-bold text-sm">{{ __('Customer PO Returned by Admin') }}</p>
                             <p class="mt-1 font-medium">{{ __('Notes from Admin: ') }} <span class="font-normal">{{ $proposal->po_return_reason }}</span></p>
                             <p class="mt-1 text-slate-500 dark:text-slate-400">{{ __('Please revise or upload the corrected PO document below.') }}</p>
                         </div>
@@ -458,7 +458,7 @@
                                 <input type="text" name="delivery_address" value="{{ old('delivery_address', $proposal->delivery_address) }}" class="w-full rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                             </div>
 
-                            <div class="md:col-span-4 grid grid-cols-1 md:grid-cols-5 gap-2 rounded-xl border border-slate-200 dark:border-slate-600 p-3">
+                            <div class="md:col-span-4 grid grid-cols-1 md:grid-cols-5 gap-2 rounded-xl border border-slate-100 dark:border-slate-800/60 p-3">
                                 <div>
                                     <label class="block text-xs text-slate-500 mb-1">{{ __('Payment Scheme') }}</label>
                                     <select name="payment_scheme" class="w-full rounded-lg border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
@@ -491,7 +491,7 @@
                                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                                         @if($proposal->isPoReturned())
-                                            <span class="text-red-600 dark:text-red-400 font-bold">⚠️ {{ __('Upload Revised PO Document') }}</span>
+                                            <span class="text-red-600 dark:text-red-400 font-bold">{{ __('Upload Revised PO Document') }}</span>
                                         @elseif($proposal->po_document_path)
                                             {{ __('Replace / Upload New PO Document (Optional)') }}
                                         @else
@@ -516,7 +516,7 @@
                                         title="{{ $proposal->isPoReturned() ? __('Submit Revised PO') : ($proposal->po_document_path ? __('Save PO Changes') : __('Upload PO')) }}" />
                                 </div>
                                 @if($proposal->isPoReturned())
-                                    <p class="text-[11px] text-amber-600 dark:text-amber-400">{{ __('Uploading a revised document or updating the PO details will clear the return flag and send it back to Admin for verification.') }}</p>
+                                    <p class="text-xs text-amber-600 dark:text-amber-400">{{ __('Uploading a revised document or updating the PO details will clear the return flag and send it back to Admin for verification.') }}</p>
                                 @endif
                             </div>
                             @error('po_file') <p class="text-red-500 text-xs">{{ $message }}</p> @enderror

@@ -19,7 +19,7 @@
             :style="triggerStyle()"
             :aria-expanded="open"
             aria-label="{{ __('Open 3DY Assistant') }}"
-            class="ai-mascot-btn fixed z-[1000] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-gradient-to-br from-accent-400 via-accent-600 to-accent-700 text-white shadow-xl shadow-accent-600/40 ring-4 ring-accent-500/20 transition-transform duration-200 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none">
+            class="ai-mascot-btn fixed z-[1000] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-accent-600 text-white shadow-lg shadow-accent-600/25 transition-colors duration-200 hover:bg-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transform-none">
         <svg viewBox="0 0 48 48" class="ai-mascot h-9 w-9" aria-hidden="true">
             <line x1="24" y1="3" x2="24" y2="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
             <circle cx="24" cy="4" r="2.4" fill="#fbbf24" class="ai-antenna" />
@@ -34,7 +34,6 @@
             <path d="M20 33.5c1.2 1.4 2.5 2 4 2s2.8-.6 4-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
         <span x-show="greeting" class="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5" aria-hidden="true">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>
             <span class="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white bg-amber-400 dark:border-slate-900"></span>
         </span>
     </button>
@@ -51,7 +50,7 @@
          class="fixed z-[1000] w-[240px] rounded-2xl rounded-br-md border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-700 shadow-xl dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
          role="status">
         <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-700 text-white" aria-hidden="true">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white" aria-hidden="true">
                 <svg viewBox="0 0 48 48" class="h-5 w-5">
                     <rect x="13.5" y="16" width="21" height="15" rx="7.5" fill="#0f172a" opacity="0.9" />
                     <circle cx="20" cy="22" r="2.4" fill="#fff" />
@@ -84,7 +83,7 @@
          class="fixed z-[1000] flex w-[380px] max-w-[calc(100vw-24px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800"
          role="dialog" aria-modal="false" aria-label="3DY Assistant">
         {{-- Header --}}
-        <div class="flex items-center gap-2.5 border-b border-slate-200 bg-gradient-to-r from-accent-700 via-accent-600 to-accent-500 px-4 py-3 text-white dark:border-slate-700">
+        <div class="flex items-center gap-2.5 border-b border-slate-200 bg-accent-600 px-4 py-3 text-white dark:border-slate-700">
             <span class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20" aria-hidden="true">
                 <svg viewBox="0 0 48 48" class="h-6 w-6">
                     <rect x="13.5" y="16" width="21" height="15" rx="7.5" fill="#0f172a" opacity="0.9" />
@@ -93,7 +92,6 @@
                     <path d="M20 33.5c1.2 1.4 2.5 2 4 2s2.8-.6 4-2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
                 </svg>
                 <span class="absolute -bottom-0.5 -right-0.5 flex h-3 w-3" aria-hidden="true">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none"></span>
                     <span class="relative inline-flex h-3 w-3 rounded-full border-2 border-accent-600 bg-green-400"></span>
                 </span>
             </span>
@@ -117,7 +115,7 @@
              aria-live="polite" aria-label="{{ __('Conversation history') }}">
             <template x-if="!messages.length && !busy">
                 <div class="py-6 text-center">
-                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-700 text-white shadow-lg shadow-accent-600/30" aria-hidden="true">
+                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-600 text-white shadow-lg shadow-accent-600/30" aria-hidden="true">
                         <svg viewBox="0 0 48 48" class="ai-mascot h-7 w-7">
                             <rect x="13.5" y="16" width="21" height="15" rx="7.5" fill="#0f172a" opacity="0.9" />
                             <g class="ai-eyes">
@@ -144,7 +142,7 @@
                      x-transition:enter-start="opacity-0 translate-y-2"
                      x-transition:enter-end="opacity-100 translate-y-0">
                     <template x-if="m.role !== 'user'">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-700 text-white" aria-hidden="true">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white" aria-hidden="true">
                             <svg viewBox="0 0 48 48" class="h-[18px] w-[18px]">
                                 <rect x="13.5" y="16" width="21" height="15" rx="7.5" fill="#0f172a" opacity="0.9" />
                                 <circle cx="20" cy="22" r="2.6" fill="#fff" />
@@ -162,13 +160,13 @@
                         <template x-if="m.role !== 'user'">
                             <div class="ai-md break-words" x-html="renderMarkdown(m.content)"></div>
                         </template>
-                        <p class="mt-1 text-right text-[10px] leading-none opacity-60" x-text="m.time"></p>
+                        <p class="mt-1 text-right text-xs leading-none text-slate-500 dark:text-slate-400" x-text="m.time"></p>
                     </div>
                 </div>
             </template>
             <template x-if="busy">
                 <div class="flex items-end justify-start gap-2">
-                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-400 to-accent-700 text-white" aria-hidden="true">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white" aria-hidden="true">
                         <svg viewBox="0 0 48 48" class="h-[18px] w-[18px]">
                             <rect x="13.5" y="16" width="21" height="15" rx="7.5" fill="#0f172a" opacity="0.9" />
                             <circle cx="20" cy="22" r="2.6" fill="#fff" />
@@ -179,7 +177,7 @@
                         <div class="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800" aria-label="{{ __('AI is typing') }}">
                             <span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>
                         </div>
-                        <p class="mt-1 text-[10px] text-slate-400 dark:text-slate-500">{{ __('3DY is typing…') }}</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('3DY is typing…') }}</p>
                     </div>
                 </div>
             </template>

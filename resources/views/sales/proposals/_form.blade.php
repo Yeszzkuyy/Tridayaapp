@@ -29,11 +29,11 @@
             <input id="proposal-default-margin" type="number" name="default_margin_percent" min="0" max="99.99" step="0.01" value="{{ old('default_margin_percent', $defaultMargin) }}"
                     class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
             @error('default_margin_percent') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            <p class="mt-1 text-[11px] text-slate-400">{{ __('Inherited by new items. Existing items keep their own margin.') }}</p>
+            <p class="mt-1 text-xs text-slate-400">{{ __('Inherited by new items. Existing items keep their own margin.') }}</p>
         </div>
     </div>
 
-    <div x-data="{ scheme: '{{ old('payment_scheme', $proposal->payment_scheme ?? '') }}' }" class="space-y-4 rounded-xl border border-slate-200 dark:border-slate-600 p-4">
+    <div x-data="{ scheme: '{{ old('payment_scheme', $proposal->payment_scheme ?? '') }}' }" class="space-y-4 rounded-xl border border-slate-100 dark:border-slate-800/60 p-4">
         <div>
             <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('Payment Terms') }}</h3>
             <p class="text-xs text-slate-500">{{ __('Admin Finance uses this to decide whether to invoice a DP or the full amount.') }}</p>
@@ -210,7 +210,7 @@
             <input type="number" id="proposal-tax-rate" name="tax_rate" min="0" max="100" step="0.01" value="{{ old('tax_rate', $taxRateValue) }}"
                     class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
             @error('tax_rate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-            <p class="mt-1 text-[11px] text-slate-400">{{ __('Calculated from net sales before VAT.') }}</p>
+            <p class="mt-1 text-xs text-slate-400">{{ __('Calculated from net sales before VAT.') }}</p>
         </div>
     </div>
 
@@ -219,7 +219,7 @@
             <p class="flex justify-between text-slate-500 dark:text-slate-300"><span>{{ __('Subtotal') }}</span><span id="proposal-prev-subtotal">0</span></p>
             <p class="flex justify-between text-slate-500 dark:text-slate-300"><span>{{ __('VAT') }}</span><span id="proposal-prev-tax">0</span></p>
             <p class="flex justify-between font-bold text-slate-800 dark:text-slate-100"><span>{{ __('Grand Total') }}</span><span id="proposal-prev-total">0</span></p>
-            <p class="text-[11px] text-slate-400">{{ __('Auto estimate, recalculated on server.') }}</p>
+            <p class="text-xs text-slate-400">{{ __('Auto estimate, recalculated on server.') }}</p>
         </div>
     </div>
 

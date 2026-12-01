@@ -3,16 +3,16 @@
     <table class="min-w-[1280px] w-full divide-y divide-slate-200 dark:divide-slate-600">
         <thead class="bg-slate-50 dark:bg-slate-700">
             <tr>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Customer') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('PIC') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('WhatsApp') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Project') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Pipeline Stage') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Latest Note') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Last Activity') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Next Follow Up') }}</th>
-                <th class="px-4 py-3 text-left text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Follow Up Status') }}</th>
-                <th class="px-4 py-3 text-right text-[11px] font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Actions') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Customer') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('PIC') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('WhatsApp') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Project') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Pipeline Stage') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Latest Note') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Last Activity') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Next Follow Up') }}</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Follow Up Status') }}</th>
+                <th class="px-4 py-3 text-right text-xs font-semibold text-slate-500 dark:text-slate-200 uppercase tracking-wider">{{ __('Actions') }}</th>
             </tr>
         </thead>
         <tbody class="bg-[var(--card-bg)] dark:bg-slate-800 divide-y divide-slate-200 dark:divide-slate-600">
@@ -61,10 +61,10 @@
                             <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $customer?->name ?? '-' }}</span>
                             <div class="mt-1 flex items-center gap-1">
                                 @if($lead?->pt_group)
-                                    <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700' }}">{{ $lead->pt_group }}</span>
+                                    <span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700' }}">{{ $lead->pt_group }}</span>
                                 @endif
                                 @if($fu->type)
-                                    <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">{{ \App\Models\FollowUp::typeLabel($fu->type) }}</span>
+                                    <span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">{{ \App\Models\FollowUp::typeLabel($fu->type) }}</span>
                                 @endif
                             </div>
                         </div>
@@ -80,7 +80,7 @@
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap">
                         @if($lead)
-                            <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold {{ \App\Models\Lead::workspaceStageClasses($lead->status) }}">{{ ucfirst($lead->status) }}</span>
+                            <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ \App\Models\Lead::workspaceStageClasses($lead->status) }}">{{ ucfirst($lead->status) }}</span>
                         @else
                             <span class="text-xs text-slate-400">-</span>
                         @endif
@@ -89,10 +89,10 @@
                         <div class="min-w-[190px] max-w-[280px]">
                             <p class="text-xs leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-3" title="{{ $note }}">{{ $note ?: __('No note yet') }}</p>
                             @if($leadNote && $leadNote !== $note)
-                                <p class="mt-1 text-[11px] text-slate-400 line-clamp-2" title="{{ $leadNote }}">{{ __('Latest note') }}: {{ $leadNote }}</p>
+                                <p class="mt-1 text-xs text-slate-400 line-clamp-2" title="{{ $leadNote }}">{{ __('Latest note') }}: {{ $leadNote }}</p>
                             @endif
                             @if($fu->isCompleted() && $fu->outcome)
-                                <p class="mt-1 text-[11px] font-medium text-green-700 dark:text-green-400">{{ __('Outcome') }}: {{ \Illuminate\Support\Str::limit($fu->outcome, 90) }}</p>
+                                <p class="mt-1 text-xs font-medium text-green-700 dark:text-green-400">{{ __('Outcome') }}: {{ \Illuminate\Support\Str::limit($fu->outcome, 90) }}</p>
                             @endif
                         </div>
                     </td>
@@ -102,14 +102,14 @@
                     <td class="px-4 py-3 whitespace-nowrap">
                         <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $nextDate?->format('d M Y') ?? __('Not scheduled') }}</p>
                         @if(! $isDone && $fu->activity_time)
-                            <p class="text-[11px] text-slate-400">{{ substr((string) $fu->activity_time, 0, 5) }}</p>
+                            <p class="text-xs text-slate-400">{{ substr((string) $fu->activity_time, 0, 5) }}</p>
                         @endif
                         @if(! $isDone)
-                            <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ \App\Models\FollowUp::scheduleStateClasses($schedule) }}">{{ \App\Models\FollowUp::scheduleStateLabel($schedule) }}</span>
+                            <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ \App\Models\FollowUp::scheduleStateClasses($schedule) }}">{{ \App\Models\FollowUp::scheduleStateLabel($schedule) }}</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 whitespace-nowrap">
-                        <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold {{ \App\Models\FollowUp::statusBadgeClasses($status) }}">{{ \App\Models\FollowUp::statusLabel($status) }}</span>
+                        <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ \App\Models\FollowUp::statusBadgeClasses($status) }}">{{ \App\Models\FollowUp::statusLabel($status) }}</span>
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex flex-wrap items-center justify-end gap-1.5">
@@ -142,7 +142,7 @@
                             @endif
 
                             @if($isDone)
-                                <span class="text-[10px] font-semibold text-slate-400">{{ $fu->completed_at?->format('d M Y') }}</span>
+                                <span class="text-xs font-semibold text-slate-400">{{ $fu->completed_at?->format('d M Y') }}</span>
                             @endif
 
                             <x-dropdown align="right" width="w-60">
@@ -201,7 +201,7 @@
                                                 </form>
                                             @endforeach
                                         @endif
-                                        <div class="my-1 border-t border-slate-200 dark:border-slate-600"></div>
+                                        <div class="my-1 border-t border-slate-100 dark:border-slate-800/60"></div>
                                         <form action="{{ route('sales.follow-ups.destroy', $fu) }}" method="POST" data-ajax data-ajax-remove="tr"
                                               data-confirm="{{ __('Delete this follow up?') }}"
                                               data-confirm-title="{{ __('Delete follow up') }}"
@@ -234,7 +234,7 @@
     </table>
 </div>
 @if($followUps->hasPages())
-    <div class="p-4 border-t border-slate-200 dark:border-slate-600">
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800/60">
         {{ $followUps->links() }}
     </div>
 @endif

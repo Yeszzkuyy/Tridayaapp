@@ -84,7 +84,7 @@
 
     <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
-            <thead class="bg-slate-50 text-left text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
+            <thead class="bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
                 <tr>
                     <th class="px-4 py-3 font-semibold">{{ __('Customer') }}</th>
                     <th class="px-4 py-3 font-semibold">{{ __('Stage') }}</th>
@@ -107,7 +107,7 @@
                             <a href="{{ route('customers.show', $customer) }}" class="font-semibold text-slate-800 hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">
                                 {{ $customer->name }}
                             </a>
-                            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                            <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                                 <span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $customer->pt_group ?: '-' }}</span>
                                 @if($customer->contact_person)
                                     <span>{{ $customer->contact_person }}</span>
@@ -115,14 +115,14 @@
                             </div>
                         </td>
                         <td class="px-4 py-3">
-                            <span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold {{ $toneClasses[$row['tone']] ?? $toneClasses['slate'] }}">
+                            <span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold {{ $toneClasses[$row['tone']] ?? $toneClasses['slate'] }}">
                                 {{ $row['stage'] }}
                             </span>
                         </td>
                         <td class="px-4 py-3">
                             @if($row['last_note'])
                                 <p class="max-w-xs truncate text-slate-700 dark:text-slate-200" title="{{ $row['last_note'] }}">{{ $row['last_note'] }}</p>
-                                <p class="mt-0.5 text-[11px] text-slate-400">{{ $row['last_note_at']?->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }}</p>
+                                <p class="mt-0.5 text-xs text-slate-400">{{ $row['last_note_at']?->locale(app()->getLocale())->translatedFormat('d M Y, H:i') }}</p>
                             @else
                                 <span class="text-xs italic text-slate-400">{{ __('No update note yet') }}</span>
                             @endif
@@ -204,7 +204,7 @@
                 <div>
                     <label for="hub-doc-file" class="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">{{ __('File') }}</label>
                     <input id="hub-doc-file" type="file" name="file" required class="block w-full rounded-xl border border-slate-200 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-slate-700 dark:bg-slate-900">
-                    <p class="mt-1 text-[11px] text-slate-400">{{ __('PDF or image, maximum 20 MB.') }}</p>
+                    <p class="mt-1 text-xs text-slate-400">{{ __('PDF or image, maximum 20 MB.') }}</p>
                 </div>
 
                 <div>
@@ -270,7 +270,7 @@
                         <label for="hub-po-file" class="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">{{ __('PO File') }}</label>
                         <input id="hub-po-file" type="file" name="po_file" accept=".pdf,.jpg,.jpeg,.png" x-bind:required="!selectedHasPo()"
                                class="block w-full rounded-xl border border-slate-200 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-accent-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white dark:border-slate-700 dark:bg-slate-900">
-                        <p class="mt-1 text-[11px] text-slate-400" x-text="selectedHasPo() ? '{{ __('A PO document already exists. Upload a new file only to replace it.') }}' : '{{ __('PDF or image, maximum 10 MB.') }}'"></p>
+                        <p class="mt-1 text-xs text-slate-400" x-text="selectedHasPo() ? '{{ __('A PO document already exists. Upload a new file only to replace it.') }}' : '{{ __('PDF or image, maximum 10 MB.') }}'"></p>
                     </div>
 
                     <div class="flex items-center justify-end gap-2 pt-1">

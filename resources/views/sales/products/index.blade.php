@@ -82,7 +82,7 @@
                         <span class="h-1.5 w-1.5 shrink-0 rounded-full {{ $quick === $key ? 'bg-white/80' : $chip['dot'] }}" aria-hidden="true"></span>
                     @endif
                     {{ $chip['label'] }}
-                    <span class="inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums {{ $quick === $key ? 'bg-white/100 text-accent-700 dark:bg-white/20 dark:text-white' : 'bg-accent-50 text-accent-700 dark:bg-slate-700 dark:text-slate-300' }}">
+                    <span class="inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums {{ $quick === $key ? 'bg-white/100 text-accent-700 dark:bg-white/20 dark:text-white' : 'bg-accent-50 text-accent-700 dark:bg-slate-700 dark:text-slate-300' }}">
                         {{ $counts[$key] ?? 0 }}
                     </span>
                 </a>
@@ -91,7 +91,7 @@
 
 
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-            <div class="hidden border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:grid lg:grid-cols-12 lg:gap-3 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-500">
+            <div class="hidden border-b border-slate-100 bg-slate-50/80 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-400 lg:grid lg:grid-cols-12 lg:gap-3 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-500">
                 <span class="lg:col-span-3">{{ __('Product') }}</span>
                 <span class="lg:col-span-2 text-right">{{ __('Cost') }}</span>
                 <span class="lg:col-span-2 pr-6 text-right">{{ __('Selling Price') }}</span>
@@ -137,21 +137,21 @@
 
                             <div class="mt-1 flex flex-wrap items-center gap-1.5">
                                 @unless($product->is_active)
-                                    <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-600 dark:text-slate-300">{{ __('Nonaktif') }}</span>
+                                    <span class="inline-flex rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-600 dark:text-slate-300">{{ __('Nonaktif') }}</span>
                                 @endunless
                                 @if($canViewCost)
                                     @if($priceStatus === 'active')
-                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
                                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
                                             {{ __('Active') }}
                                         </span>
                                     @elseif($priceStatus === 'expired')
-                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200">
                                             <span class="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
                                             {{ __('Expired') }}
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                                        <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
                                             <span class="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>
                                             {{ __('Needs Recheck') }}
                                         </span>
@@ -183,7 +183,7 @@
 
                         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:contents">
                             <div class="text-right lg:col-span-2">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Cost') }}</p>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Cost') }}</p>
                                 @if($canViewCost)
                                     @if($cost !== null)
                                         <p class="font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -204,16 +204,16 @@
                             </div>
 
                             <div class="text-right lg:col-span-2 lg:pr-6">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Selling Price') }}</p>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Selling Price') }}</p>
                                 <p class="font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                                     Rp {{ number_format((float) $product->default_price, 0, ',', '.') }}
                                 </p>
                             </div>
 
                             <div class="lg:col-span-2">
-                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Margin') }}</p>
+                                <p class="text-xs font-bold uppercase tracking-wider text-slate-400 lg:hidden">{{ __('Margin') }}</p>
                                 @if($margin !== null && $marginText)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums {{ $marginClasses }}">
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums {{ $marginClasses }}">
                                         @if($marginStatus === 'loss')
                                             <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 3.5h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />

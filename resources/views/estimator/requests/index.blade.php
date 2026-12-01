@@ -17,23 +17,23 @@
 
         <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             <div class="rounded-2xl border border-amber-100 bg-white p-4 shadow-sm dark:border-amber-900/40 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">{{ __('Waiting') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-300">{{ __('Waiting') }}</p>
                 <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">{{ number_format($summary['waiting']) }}</p>
             </div>
             <div class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-900/40 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-300">{{ __('In Progress') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-300">{{ __('In Progress') }}</p>
                 <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">{{ number_format($summary['in_progress']) }}</p>
             </div>
             <div class="rounded-2xl border border-cyan-100 bg-white p-4 shadow-sm dark:border-cyan-900/40 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-300">{{ __('Price Received') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-300">{{ __('Price Received') }}</p>
                 <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">{{ number_format($summary['answered']) }}</p>
             </div>
             <div class="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm dark:border-orange-900/40 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-300">{{ __('Revision') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-300">{{ __('Revision') }}</p>
                 <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">{{ number_format($summary['revision']) }}</p>
             </div>
             <div class="rounded-2xl border border-green-100 bg-white p-4 shadow-sm dark:border-green-900/40 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-green-600 dark:text-green-300">{{ __('Completed') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-green-600 dark:text-green-300">{{ __('Completed') }}</p>
                 <p class="mt-1 text-2xl font-extrabold tabular-nums text-slate-900 dark:text-slate-100">{{ number_format($summary['completed']) }}</p>
             </div>
         </div>
@@ -47,7 +47,7 @@
                             <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent-500"></span>
                         </span>
                         {{ __('New Requests') }}
-                        <span class="rounded-full bg-accent-100 px-2 py-0.5 text-[11px] font-bold text-accent-700 dark:bg-accent-900/40 dark:text-accent-300">{{ $newRequestsTotal }}</span>
+                        <span class="rounded-full bg-accent-100 px-2 py-0.5 text-xs font-bold text-accent-700 dark:bg-accent-900/40 dark:text-accent-300">{{ $newRequestsTotal }}</span>
                     </h2>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs text-slate-400">{{ __('Waiting for your price') }}</span>
@@ -66,20 +66,20 @@
                 </div>
                 <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
                     @foreach($newRequests as $newRequest)
-                        <article class="relative overflow-hidden rounded-2xl border-2 border-accent-500/60 bg-white p-5 shadow-lg shadow-accent-500/10 ring-4 ring-accent-500/10 dark:border-accent-400/60 dark:bg-slate-800">
+                        <article class="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
                             <div class="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent-500/15 blur-2xl" aria-hidden="true"></div>
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <p class="truncate font-semibold text-slate-900 dark:text-slate-100">{{ $newRequest->customer?->name ?? '-' }}</p>
-                                    <p class="mt-0.5 text-[11px] text-slate-400">
+                                    <p class="mt-0.5 text-xs text-slate-400">
                                         {{ $newRequest->customer?->pt_group ?: '-' }} &middot; #{{ $newRequest->id }} &middot; {{ $newRequest->created_at?->diffForHumans() }}
                                     </p>
                                 </div>
-                                <span class="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{{ __('New') }}</span>
+                                <span class="shrink-0 rounded-full bg-accent-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white">{{ __('New') }}</span>
                             </div>
                             <div class="mt-4 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                                 @if($newRequest->requester)
-                                    <x-user-avatar :user="$newRequest->requester" size="w-6 h-6" text="text-[10px]" :clickable="false" />
+                                    <x-user-avatar :user="$newRequest->requester" size="w-6 h-6" text="text-xs" :clickable="false" />
                                 @endif
                                 <span class="truncate">{{ $newRequest->requester?->name ?? '-' }}</span>
                                 <span aria-hidden="true">&middot;</span>
@@ -106,23 +106,23 @@
 
         <form method="GET" action="{{ route('estimator.requests.index') }}" class="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
             <div class="min-w-[220px] flex-1">
-                <label for="estimator-queue-q" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Search') }}</label>
+                <label for="estimator-queue-q" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Search') }}</label>
                 <input id="estimator-queue-q" type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('PT name or request number') }}"
                        class="h-10 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
             <div class="min-w-[190px]">
-                <label class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Status') }}</label>
+                <label class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Status') }}</label>
                 <x-glide-select id="estimator-queue-status" name="status" :options="$statusOptions"
                                 :value="request('status')" :label="__('Status')"
                                 :placeholder="__('All statuses')" :empty-label="__('All statuses')"
                                 size="field" autosubmit />
             </div>
             <div>
-                <label for="estimator-queue-from" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('From') }}</label>
+                <label for="estimator-queue-from" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('From') }}</label>
                 <input id="estimator-queue-from" type="date" name="date_from" value="{{ request('date_from') }}" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
             <div>
-                <label for="estimator-queue-to" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('To') }}</label>
+                <label for="estimator-queue-to" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('To') }}</label>
                 <input id="estimator-queue-to" type="date" name="date_to" value="{{ request('date_to') }}" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
             <x-icon-button icon="filter" type="submit" title="{{ __('Filter') }}" />
@@ -132,7 +132,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-left text-sm">
-                    <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
+                    <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">
                         <tr>
                             <th class="px-5 py-3">{{ __('Customer / PT') }}</th>
                             <th class="px-5 py-3">{{ __('Requested by') }}</th>
@@ -157,14 +157,14 @@
                                     <a href="{{ route('estimator.requests.show', $estimatorRequest) }}" class="font-medium text-slate-800 hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">
                                         {{ $estimatorRequest->customer?->name ?? '-' }}
                                     </a>
-                                    <p class="mt-0.5 text-[11px] text-slate-400">
+                                    <p class="mt-0.5 text-xs text-slate-400">
                                         {{ $estimatorRequest->customer?->pt_group ?: '-' }} · #{{ $estimatorRequest->id }}
                                     </p>
                                 </td>
                                 <td class="px-5 py-4 text-slate-600 dark:text-slate-300">
                                     <div class="flex items-center gap-2">
                                         @if($estimatorRequest->requester)
-                                            <x-user-avatar :user="$estimatorRequest->requester" size="w-6 h-6" text="text-[10px]" :clickable="false" />
+                                            <x-user-avatar :user="$estimatorRequest->requester" size="w-6 h-6" text="text-xs" :clickable="false" />
                                         @endif
                                         <span class="truncate max-w-[150px]">{{ $estimatorRequest->requester?->name ?? '-' }}</span>
                                     </div>

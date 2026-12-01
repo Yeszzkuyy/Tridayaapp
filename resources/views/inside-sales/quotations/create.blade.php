@@ -42,7 +42,7 @@
                     <input id="proposal_number" type="text" name="proposal_number" readonly
                            value="{{ old('proposal_number', $prefill['proposal_number']) }}"
                            class="w-full rounded-xl border-slate-300 bg-slate-50 text-sm text-slate-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
-                    <p class="mt-1 text-[11px] text-slate-400">{{ __('Auto-generated from company and sales initials.') }}</p>
+                    <p class="mt-1 text-xs text-slate-400">{{ __('Auto-generated from company and sales initials.') }}</p>
                 </div>
                 <div>
                     <label for="proposal_date" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Date') }} <span class="text-rose-500">*</span></label>
@@ -129,7 +129,7 @@
             </div>
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
                         <tr>
                             <th class="px-5 py-3">{{ __('Scope of Supply') }}</th>
                             <th class="px-5 py-3">{{ __('Description') }}</th>
@@ -149,7 +149,7 @@
                                 <td class="px-5 py-3 text-slate-800 dark:text-slate-100">
                                     {{ $item->description }}
                                     @if($item->stock_status || $item->warranty_info)
-                                        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
+                                        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
                                             @if($item->stock_status)
                                                 <span>{{ __('Stock') }}: {{ $item->stock_status === 'indent' ? __('Indent') : __('Ready') }}{{ $item->stock_status === 'indent' && $item->stock_eta ? ' '.$item->stock_eta : '' }}</span>
                                             @endif
@@ -175,7 +175,7 @@
                                     @endphp
                                     @if($itemMargin !== null)
                                         <span class="block font-semibold text-slate-800 dark:text-slate-100">Rp {{ number_format($itemMargin, 0, ',', '.') }}</span>
-                                        <span class="block text-[10px] text-slate-400">
+                                        <span class="block text-xs text-slate-400">
                                             {{ $itemMarginPercent === null ? '-' : number_format($itemMarginPercent, 2).'%' }}
                                             @if($item->target_margin_percent !== null)
                                                 · {{ __('Target') }} {{ rtrim(rtrim(number_format((float) $item->target_margin_percent, 2, ',', '.'), '0'), ',') }}%

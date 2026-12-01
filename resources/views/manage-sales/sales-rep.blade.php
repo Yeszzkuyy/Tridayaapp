@@ -117,7 +117,7 @@
                     <div class="py-2.5">
                         <div class="flex items-center justify-between gap-3">
                             <p class="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{{ $activity->customer?->name ?? '-' }}</p>
-                            <span class="shrink-0 text-[11px] text-slate-400">{{ $activity->created_at?->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
+                            <span class="shrink-0 text-xs text-slate-400">{{ $activity->created_at?->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
                         </div>
                         <p class="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">{{ $activity->description }}</p>
                     </div>
@@ -134,9 +134,9 @@
                     <div class="flex items-center justify-between gap-3 py-2.5">
                         <div class="min-w-0">
                             <p class="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{{ $lead->customer?->name ?? '-' }}</p>
-                            <p class="text-[11px] text-slate-400">{{ $lead->kebutuhan ?: __('No requirement yet') }}</p>
+                            <p class="text-xs text-slate-400">{{ $lead->kebutuhan ?: __('No requirement yet') }}</p>
                         </div>
-                        <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold {{ \App\Models\Lead::statusBadgeClasses($lead->status) }}">
+                        <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold {{ \App\Models\Lead::statusBadgeClasses($lead->status) }}">
                             {{ \App\Models\Lead::salesStatusLabel($lead->status) }}
                         </span>
                     </div>

@@ -20,7 +20,7 @@
                 <x-icon name="{{ $tab['icon'] }}" class="h-4 w-4 {{ $active === $key ? 'text-accent-600 dark:text-accent-400' : '' }}" />
                 <span class="whitespace-nowrap">{{ $tab['label'] }}</span>
                 @if($showZero || $count > 0)
-                    <span class="inline-flex h-6 items-center justify-center rounded-full px-2 text-[11px] font-semibold tabular-nums {{ $active === $key
+                    <span class="inline-flex h-6 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums {{ $active === $key
                         ? 'bg-accent-100 text-accent-800 dark:bg-accent-900 dark:text-accent-200'
                         : 'bg-slate-200 text-slate-600 dark:bg-slate-600 dark:text-slate-200' }}">{{ $count }}</span>
                 @endif

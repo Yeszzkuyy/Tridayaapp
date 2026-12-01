@@ -26,7 +26,7 @@
         @endcan
     </div>
 
-    <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4 mb-4">
+    <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-4 mb-4">
         <nav class="flex flex-wrap gap-1.5" aria-label="{{ __('Follow Up tabs') }}">
             @foreach($tabs as $tab)
                 @php($isActive = ($activeTab ?? 'all') === $tab['key'])
@@ -34,7 +34,7 @@
                    aria-current="{{ $isActive ? 'page' : 'false' }}"
                    class="inline-flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold transition-all duration-300 active:scale-95 {{ $isActive ? 'bg-accent-600 text-white shadow-sm shadow-accent-500/30' : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700' }}">
                     {{ $tab['label'] }}
-                    <span class="inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-[10px] {{ $isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300' }}">{{ $counts[$tab['key']] ?? 0 }}</span>
+                    <span class="inline-flex min-w-5 justify-center rounded-full px-1.5 py-0.5 text-xs {{ $isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300' }}">{{ $counts[$tab['key']] ?? 0 }}</span>
                 </a>
             @endforeach
         </nav>
@@ -94,7 +94,7 @@
     </div>
 
     <div x-data="followUpComplete()" class="mb-8">
-        <div id="followups-table" class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 overflow-hidden">
+        <div id="followups-table" class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 overflow-hidden">
             @include('sales.follow-ups._table')
         </div>
 

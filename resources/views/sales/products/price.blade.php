@@ -61,7 +61,7 @@
                     <label for="price-cost" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">{{ __('Cost Price (Rp)') }} <span class="text-rose-500">*</span></label>
                     <x-rupiah-input id="price-cost" name="price" :value="old('price', $product->latestCostLog?->price_entered ?? $product->latestCostLog?->price)"
                                     :aria-label="__('Cost Price (Rp)')" required />
-                    <label class="mt-2 inline-flex items-center gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <label class="mt-2 inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <input type="checkbox" name="price_includes_tax" value="1" @checked(old('price_includes_tax', $product->latestCostLog?->price_includes_tax))
                                class="rounded border-slate-300 text-accent-600 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                         {{ __('Price includes VAT') }}

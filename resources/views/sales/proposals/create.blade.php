@@ -15,7 +15,7 @@
             </div>
         @endif
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6">
             @if($priceRequest ?? null)
                 <div class="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
                     {{ __('This quotation will be linked to Price Request #:id.', ['id' => $priceRequest->id]) }}

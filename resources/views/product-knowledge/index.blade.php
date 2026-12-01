@@ -168,7 +168,7 @@
                 <x-icon-button icon="delete" label="{{ __('Delete') }}" title="{{ __('Delete Selected') }}"
                                x-data="" @click="$dispatch('open-modal', 'confirm-bulk-destroy')" />
                 <button type="button" @click="selected = []" title="{{ __('Clear selection') }}" aria-label="{{ __('Clear selection') }}"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 text-slate-500 hover:bg-white dark:border-slate-600 dark:text-slate-300 transition-all duration-300 hover:scale-105 active:scale-95">
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 text-slate-500 hover:bg-white dark:border-slate-600 dark:text-slate-300 transition-all duration-300 active:scale-95">
                     <span class="text-lg leading-none">&times;</span>
                 </button>
             </div>
@@ -187,7 +187,7 @@
                         <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
                     </button>
                     <button type="submit" form="bulk-destroy-form"
-                            class="group relative overflow-hidden rounded-lg border border-red-200 bg-white px-6 py-2.5 text-sm font-medium text-red-600 transition-all duration-300 hover:scale-105 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-red-400 dark:hover:border-red-500 dark:hover:bg-red-500 dark:hover:text-white">
+                            class="group relative overflow-hidden rounded-xl border border-red-200 bg-white px-6 py-2.5 text-sm font-medium text-red-600 transition-all duration-300 hover:border-red-600 hover:bg-red-600 hover:text-white hover:shadow-md active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-red-400 dark:hover:border-red-500 dark:hover:bg-red-500 dark:hover:text-white">
                         <x-icon name="trash" class="w-4 h-4" />
                         {{ __('Yes, delete permanently') }}
                         <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/50 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>

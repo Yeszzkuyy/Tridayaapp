@@ -95,9 +95,9 @@
                                 {{ $task->title }}
                             </a>
                             @if(($task->attachments_count ?? 0) > 0)
-                                <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+                                <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
                                       title="{{ __('Quotation attachment') }}">
-                                    📎 {{ $task->attachments_count }}
+                                    <x-icon name="file-text" class="h-3.5 w-3.5" /> {{ $task->attachments_count }}
                                 </span>
                             @endif
                             @if($task->description)
@@ -110,7 +110,7 @@
                         <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-sm text-slate-600 dark:text-slate-300">
                             @if($task->assignee)
                                 <div class="flex items-center gap-2">
-                                    <x-user-avatar :user="$task->assignee" size="w-6 h-6" text="text-[10px]" color="green" :clickable="false" />
+                                    <x-user-avatar :user="$task->assignee" size="w-6 h-6" text="text-xs" color="green" :clickable="false" />
                                     <span class="truncate max-w-[140px]">{{ $task->assignee->name }}</span>
                                 </div>
                             @else

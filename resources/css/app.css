@@ -332,7 +332,7 @@ tbody tr { transition: background-color 0.2s ease; }
 .sidebar nav .sb-head.sb-active:hover { color: var(--nav-active-text); }
 .sidebar nav p { color: var(--nav-muted); }
 .sidebar .border-white\/10 { border-color: var(--sidebar-border-soft); }
-.sidebar .sidebar-logo h1 { color: var(--sidebar-logo-text); font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.025em; }
+.sidebar .sidebar-logo .sidebar-wordmark { color: var(--sidebar-logo-text); font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif; font-weight: 800; letter-spacing: -0.025em; }
 .sidebar .sidebar-logo p { color: var(--nav-muted); }
 .sidebar .sidebar-logo { border-color: var(--sidebar-border-soft); }
 .sidebar .sidebar-user { border-color: var(--sidebar-border-soft); background: var(--sidebar-panel-bg); }

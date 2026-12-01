@@ -68,7 +68,7 @@
                  class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800/60 dark:bg-slate-800/90">
                 <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 group-hover:opacity-100 {{ $card['ambient'] }}"></span>
                 <div class="relative z-10 flex items-center gap-3.5">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 {{ $card['iconBg'] }}">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $card['iconBg'] }}">
                         <x-icon name="{{ $card['icon'] }}" class="h-5 w-5" />
                     </span>
                     <div class="min-w-0">
@@ -108,7 +108,7 @@
         @else
             <div class="overflow-x-auto">
                 <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
                         <tr>
                             <th class="px-5 py-3">{{ __('Request') }}</th>
                             <th class="px-5 py-3">{{ __('Customer') }}</th>
@@ -133,7 +133,7 @@
                                 <td class="px-5 py-3">
                                     <p class="max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-100">{{ $task->title }}</p>
                                     <p class="mt-0.5 text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }}</p>
-                                    <p class="mt-1 text-[11px] font-medium {{ $task->proposal ? 'text-emerald-600 dark:text-emerald-400' : ($task->items_count > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
+                                    <p class="mt-1 text-xs font-medium {{ $task->proposal ? 'text-emerald-600 dark:text-emerald-400' : ($task->items_count > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
                                         @if($task->proposal)
                                             {{ __('Quotation created.') }}
                                         @elseif($task->items_count > 0)
@@ -147,7 +147,7 @@
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->format('d M Y') ?? '-' }}</td>
                                 <td class="px-5 py-3">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusClass }}">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
                                         {{ \App\Models\LeadTask::statusLabel($task->status) }}
                                     </span>
                                 </td>

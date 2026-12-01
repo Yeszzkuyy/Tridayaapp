@@ -84,7 +84,7 @@
                                 <div>
                                     <div class="flex items-center gap-2">
                                         <p class="font-medium text-slate-500 truncate max-w-xs line-through">{{ $document->file_name }}</p>
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400">
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400">
                                             {{ __('Arsip') }}
                                         </span>
                                     </div>

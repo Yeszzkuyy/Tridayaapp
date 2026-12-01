@@ -32,7 +32,7 @@
             ['label' => __('Report Sent This Month'), 'value' => $kpi['reported'], 'style' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300'],
         ] as $card)
             <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-600 dark:bg-slate-800">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ $card['label'] }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ $card['label'] }}</p>
                 <p class="mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xl font-extrabold tabular-nums {{ $card['style'] }}">{{ $card['value'] }}</p>
             </div>
         @endforeach
@@ -105,21 +105,21 @@
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $meeting->customer?->name ?? '-' }}</span>
                                         @if($meeting->meeting_mode)
-                                            <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $modeStyles[$meeting->meeting_mode] ?? 'bg-slate-100 text-slate-600' }}">
+                                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $modeStyles[$meeting->meeting_mode] ?? 'bg-slate-100 text-slate-600' }}">
                                                 {{ \App\Models\FollowUp::meetingModeLabel($meeting->meeting_mode) }}
                                             </span>
                                         @endif
                                         @if($meeting->daily_report_submitted_at)
-                                            <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                                                 {{ __('Report Sent') }} · {{ $meeting->daily_report_submitted_at->format('H:i') }}
                                             </span>
                                         @endif
                                         @if($meeting->meeting_outcome)
-                                            <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ \App\Models\FollowUp::outcomeBadgeClass($meeting->meeting_outcome) }}">
+                                            <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ \App\Models\FollowUp::outcomeBadgeClass($meeting->meeting_outcome) }}">
                                                 {{ \App\Models\FollowUp::outcomeLabel($meeting->meeting_outcome) }}
                                             </span>
                                         @elseif(! $meeting->daily_report_submitted_at && $meeting->follow_up_date && $meeting->follow_up_date->lte(today()))
-                                            <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                                            <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                                                 {{ __('Report Pending') }}
                                             </span>
                                         @endif

@@ -90,10 +90,10 @@
                     <div class="group relative aspect-video overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700 dark:bg-slate-900">
                         <img :src="preview.url" class="h-full w-full object-cover" alt="">
                         <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                            <span class="text-[11px] font-medium text-white" x-text="preview.name"></span>
-                            <span class="text-[10px] text-white/80" x-text="preview.sizeLabel"></span>
+                            <span class="text-xs font-medium text-white" x-text="preview.name"></span>
+                            <span class="text-xs text-white" x-text="preview.sizeLabel"></span>
                             <button type="button"
-                                    class="mt-1 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-rose-600 shadow"
+                                    class="mt-1 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-semibold text-rose-600 shadow"
                                     @click.stop="remove(index)">
                                 {{ __('Remove') }}
                             </button>

@@ -18,12 +18,12 @@
                     <span>• {{ substr((string) $meeting->activity_time, 0, 5) }}</span>
                 @endif
                 @if($meeting->meeting_mode)
-                    <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $modeStyles[$meeting->meeting_mode] ?? 'bg-slate-100 text-slate-600' }}">{{ \App\Models\FollowUp::meetingModeLabel($meeting->meeting_mode) }}</span>
+                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $modeStyles[$meeting->meeting_mode] ?? 'bg-slate-100 text-slate-600' }}">{{ \App\Models\FollowUp::meetingModeLabel($meeting->meeting_mode) }}</span>
                 @endif
                 @if($meeting->completed_at)
-                    <span class="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">{{ __('Completed') }}</span>
+                    <span class="inline-flex rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">{{ __('Completed') }}</span>
                 @else
-                    <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{{ __('Report Pending') }}</span>
+                    <span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{{ __('Report Pending') }}</span>
                 @endif
             </p>
         </div>
@@ -84,7 +84,7 @@
                            class="group relative aspect-video overflow-hidden rounded-xl border border-slate-200 bg-slate-100 shadow-sm dark:border-slate-700">
                             <img src="{{ asset('storage/'.$photo) }}" alt="{{ __('Meeting documentation') }} {{ $index + 1 }}"
                                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105">
-                            <span class="absolute bottom-1 right-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white">{{ $index + 1 }}</span>
+                            <span class="absolute bottom-1 right-1 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white">{{ $index + 1 }}</span>
                         </a>
                     @endforeach
                 </div>

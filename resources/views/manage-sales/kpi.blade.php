@@ -103,10 +103,9 @@
                 </p>
             </div>
 
-            <div class="bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-amber-500/30 dark:border-amber-500/30 p-5 relative overflow-hidden">
-                <div class="absolute -right-4 -bottom-4 opacity-10 text-6xl">🏆</div>
+            <div class="relative overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
                 <p class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    🥇 {{ __('Top Performer Bulan Ini') }}
+                    {{ __('Top Performer Bulan Ini') }}
                 </p>
                 @if($teamSummary['top_performer'])
                     <p class="mt-2 text-lg font-bold text-slate-800 dark:text-slate-100 truncate">
@@ -140,7 +139,7 @@
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-50 dark:bg-slate-900/40 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                    <thead class="bg-slate-50 dark:bg-slate-900/40 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
                         <tr>
                             <th class="py-3.5 px-4 w-12 text-center">{{ __('Peringkat') }}</th>
                             <th class="py-3.5 px-4">{{ __('Nama Sales') }}</th>
@@ -158,11 +157,11 @@
                             <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
                                 <td class="py-4 px-4 text-center font-bold text-slate-700 dark:text-slate-300">
                                     @if($row['rank'] === 1)
-                                        <span class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 font-extrabold text-sm shadow-sm ring-2 ring-amber-400/40">1🥇</span>
+                                        <span class="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-100 text-sm font-extrabold text-amber-700 tabular-nums dark:bg-amber-900/40 dark:text-amber-300">1</span>
                                     @elseif($row['rank'] === 2)
-                                        <span class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300 font-extrabold text-sm shadow-sm ring-2 ring-slate-300">2🥈</span>
+                                        <span class="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-slate-100 text-sm font-extrabold text-slate-700 tabular-nums dark:bg-slate-700 dark:text-slate-300">2</span>
                                     @elseif($row['rank'] === 3)
-                                        <span class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-amber-900/10 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 font-extrabold text-sm shadow-sm ring-2 ring-amber-700/30">3🥉</span>
+                                        <span class="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-900/10 text-sm font-extrabold text-amber-800 tabular-nums dark:bg-amber-900/30 dark:text-amber-400">3</span>
                                     @else
                                         <span class="text-slate-400 text-xs">#{{ $row['rank'] }}</span>
                                     @endif
@@ -190,7 +189,7 @@
                                     <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                                         <div class="h-full rounded-full transition-all duration-500 {{ $row['revenue_pct'] >= 100 ? 'bg-emerald-500' : ($row['revenue_pct'] >= 50 ? 'bg-blue-500' : 'bg-amber-500') }}" style="width: {{ min(100, $row['revenue_pct']) }}%"></div>
                                     </div>
-                                    <p class="text-[11px] text-slate-400 mt-1">
+                                    <p class="text-xs text-slate-400 mt-1">
                                         {{ __('Target:') }} Rp {{ number_format($row['target_revenue'], 0, ',', '.') }}
                                         @if($row['is_custom_target'])
                                             <span class="text-accent-600 dark:text-accent-400 font-semibold">(Custom)</span>
@@ -209,7 +208,7 @@
                                     <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                                         <div class="h-full rounded-full transition-all duration-500 {{ $row['deals_pct'] >= 100 ? 'bg-emerald-500' : 'bg-indigo-500' }}" style="width: {{ min(100, $row['deals_pct']) }}%"></div>
                                     </div>
-                                    <p class="text-[11px] text-slate-400 mt-1">
+                                    <p class="text-xs text-slate-400 mt-1">
                                         {{ $row['active_leads'] }} {{ __('Active Leads in Pipeline') }}
                                     </p>
                                 </td>
@@ -225,12 +224,12 @@
                                         @endif
                                     </div>
                                     @if($row['margin_incomplete'])
-                                        <p class="text-[11px] text-amber-600 dark:text-amber-400">{{ __('Margin incomplete') }}</p>
+                                        <p class="text-xs text-amber-600 dark:text-amber-400">{{ __('Margin incomplete') }}</p>
                                     @else
                                         <div class="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
                                             <div class="h-full rounded-full transition-all duration-500 {{ $row['margin_pct'] >= 100 ? 'bg-emerald-500' : 'bg-violet-500' }}" style="width: {{ min(100, $row['margin_pct']) }}%"></div>
                                         </div>
-                                        <p class="text-[11px] text-slate-400 mt-1">
+                                        <p class="text-xs text-slate-400 mt-1">
                                             {{ __('Target:') }} Rp {{ number_format($row['target_margin'], 0, ',', '.') }}
                                         </p>
                                     @endif
@@ -238,19 +237,19 @@
                                 <td class="py-4 px-4">
                                     @if($row['overall_pct'] >= 100)
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                            <span>🌟</span> Star Performer
+                                            Star Performer
                                         </span>
                                     @elseif($row['overall_pct'] >= 60)
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                                            <span>🚀</span> On Track
+                                            On Track
                                         </span>
                                     @elseif($row['actual_deals'] > 0 || $row['actual_revenue'] > 0)
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-                                            <span>⚡️</span> Progressing
+                                            Progressing
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">
-                                            <span>⏳</span> Needs Push
+                                            Needs Push
                                         </span>
                                     @endif
                                 </td>
@@ -305,7 +304,7 @@
                                         {{ __('Target Nominal Omset (Rp)') }}
                                     </label>
                                     <input type="number" step="1000000" name="target_revenue" x-model="modalRevenue" required class="w-full rounded-xl border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:border-accent-500 focus:ring-accent-500 font-bold tabular-nums">
-                                    <p class="text-[11px] text-slate-400 mt-1">{{ __('Contoh: 50000000 untuk 50 Juta Rupiah.') }}</p>
+                                    <p class="text-xs text-slate-400 mt-1">{{ __('Contoh: 50000000 untuk 50 Juta Rupiah.') }}</p>
                                 </div>
 
                                 <div>
@@ -313,7 +312,7 @@
                                         {{ __('Target Margin Kotor (Rp)') }}
                                     </label>
                                     <input type="number" step="1000000" name="target_margin" x-model="modalMargin" class="w-full rounded-xl border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:border-accent-500 focus:ring-accent-500 font-bold tabular-nums">
-                                    <p class="text-[11px] text-slate-400 mt-1">{{ __('Target laba kotor bulan ini, misal 5000000 untuk 5 Juta Rupiah.') }}</p>
+                                    <p class="text-xs text-slate-400 mt-1">{{ __('Target laba kotor bulan ini, misal 5000000 untuk 5 Juta Rupiah.') }}</p>
                                 </div>
 
                                 <div>
@@ -321,7 +320,7 @@
                                         {{ __('Target Jumlah Closing (PO/Deal)') }}
                                     </label>
                                     <input type="number" min="0" max="100" name="target_deals" x-model="modalDeals" required class="w-full rounded-xl border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white focus:border-accent-500 focus:ring-accent-500 font-bold tabular-nums">
-                                    <p class="text-[11px] text-slate-400 mt-1">{{ __('Jumlah PO atau project yang harus ditutup dalam bulan ini.') }}</p>
+                                    <p class="text-xs text-slate-400 mt-1">{{ __('Jumlah PO atau project yang harus ditutup dalam bulan ini.') }}</p>
                                 </div>
 
                                 <div>

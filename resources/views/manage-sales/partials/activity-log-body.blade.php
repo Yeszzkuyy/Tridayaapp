@@ -101,7 +101,7 @@
                         <span class="absolute left-4 top-1/2 -translate-x-1/2 flex w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-500 ring-2 ring-white dark:ring-slate-900"></span>
                         <div class="ml-12 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                             {{ $dateLabel($date) }}
-                            <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-[10px] font-semibold">{{ count($items) }} {{ __('activity') }}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-xs font-semibold">{{ count($items) }} {{ __('activity') }}</span>
                         </div>
                     </div>
 
@@ -125,7 +125,7 @@
                                         <div class="w-16 shrink-0 flex flex-col items-center gap-1 text-center">
                                             <x-user-avatar :user="$activity->user" size="w-10 h-10" text="text-sm" />
                                             <span class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate w-full" title="{{ $activity->user?->name ?? __('System') }}">{{ $activity->user?->name ?? __('System') }}</span>
-                                            <span class="text-[10px] uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ $roleLabel($activity->user) }}</span>
+                                            <span class="text-xs uppercase tracking-wide text-slate-400 dark:text-slate-500">{{ $roleLabel($activity->user) }}</span>
                                         </div>
 
                                         {{-- TENGAH: rincian aksi + lead/customer + waktu --}}

@@ -8,7 +8,7 @@
             <x-back-button :href="$backUrl" />
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-6">
             <form action="{{ route('sales.price-requests.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4" data-loading-text="{{ __('Saving…') }}">
                 @csrf
 

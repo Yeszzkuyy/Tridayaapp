@@ -84,7 +84,7 @@ $cum = 0.0;
     /* Sorotan menetap (segmen diklik / fokus keyboard) — tanpa memudarkan segmen lain */
     .donut-svg .donut-seg[data-active="true"],
     .donut-svg .donut-seg:focus-visible {
-        filter: brightness(1.1) saturate(1.15) drop-shadow(0 0 4px rgba(0, 0, 0, 0.22));
+        filter: brightness(1.08) saturate(1.12);
         transform: scale(1.03);
     }
     @keyframes donut-seg-sweep {

@@ -73,7 +73,7 @@
             <li class="flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                 <x-icon name="file-text" class="h-4 w-4 shrink-0 text-accent-600 dark:text-accent-400" />
                 <span class="max-w-[14rem] truncate text-xs font-medium text-slate-700 dark:text-slate-200" x-text="file.name"></span>
-                <span class="shrink-0 text-[11px] font-medium text-slate-400" x-text="file.size"></span>
+                <span class="shrink-0 text-xs font-medium text-slate-400" x-text="file.size"></span>
             </li>
         </template>
     </ul>

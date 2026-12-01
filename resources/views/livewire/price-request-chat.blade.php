@@ -61,7 +61,7 @@
                 @endphp
                 <div class="flex items-end gap-2 {{ $mine ? 'justify-end' : 'justify-start' }}">
                     @unless($mine)
-                        <x-user-avatar :user="$comment->user" size="w-8 h-8" text="text-[11px]" :clickable="false" />
+                        <x-user-avatar :user="$comment->user" size="w-8 h-8" text="text-xs" :clickable="false" />
                     @endunless
 
                     <article class="max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[78%] {{ $mine
@@ -73,16 +73,16 @@
                             @else
                                 <span class="text-xs font-semibold">{{ $comment->user?->name ?? __('System') }}</span>
                             @endif
-                            <span class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold {{ $mine ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' }}">{{ $roleLabel }}</span>
+                            <span class="rounded-full px-1.5 py-0.5 text-xs font-semibold {{ $mine ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' }}">{{ $roleLabel }}</span>
                         </div>
                         <p class="whitespace-pre-wrap break-words text-sm leading-5">{{ $comment->body }}</p>
-                        <time class="mt-1 block text-right text-[10px] tabular-nums {{ $mine ? 'text-accent-100' : 'text-slate-400 dark:text-slate-500' }}" datetime="{{ $comment->created_at?->toIso8601String() }}">
+                        <time class="mt-1 block text-right text-xs tabular-nums {{ $mine ? 'text-accent-100' : 'text-slate-400 dark:text-slate-500' }}" datetime="{{ $comment->created_at?->toIso8601String() }}">
                             {{ $comment->created_at?->timezone('Asia/Jakarta')->format('d M, H:i') ?? '-' }}
                         </time>
                     </article>
 
                     @if($mine)
-                        <x-user-avatar :user="$comment->user" size="w-8 h-8" text="text-[11px]" :clickable="false" />
+                        <x-user-avatar :user="$comment->user" size="w-8 h-8" text="text-xs" :clickable="false" />
                     @endif
                 </div>
             @endif
@@ -112,7 +112,7 @@
                       class="max-h-28 min-h-10 flex-1 resize-none overflow-y-auto rounded-xl border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"></textarea>
             <x-icon-button type="submit" icon="send" title="{{ __('Send message') }}" wire:loading.attr="disabled" wire:target="send" />
         </div>
-        <p class="mt-1 px-1 text-[11px] text-slate-400 dark:text-slate-500">{{ __('Enter to send, Shift+Enter for a new line') }}</p>
+        <p class="mt-1 px-1 text-xs text-slate-400 dark:text-slate-500">{{ __('Enter to send, Shift+Enter for a new line') }}</p>
         @error('body')
             <p class="mt-2 text-xs text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
         @enderror

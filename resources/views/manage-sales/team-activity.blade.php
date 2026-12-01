@@ -78,7 +78,7 @@
                         <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-2">
-                                    <x-user-avatar :user="$row['user']" size="w-7 h-7" text="text-[10px]" :clickable="false" />
+                                    <x-user-avatar :user="$row['user']" size="w-7 h-7" text="text-xs" :clickable="false" />
                                     <a href="{{ route('manage-sales.sales-rep', $row['user']) }}" class="truncate text-sm font-medium text-slate-800 transition-colors hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">{{ $row['user']->name }}</a>
                                 </div>
                             </td>
@@ -89,7 +89,7 @@
                             <td class="px-4 py-3 text-center text-sm tabular-nums text-slate-700 dark:text-slate-200">{{ $row['follow_ups'] }}</td>
                             <td class="px-4 py-3 text-center text-sm tabular-nums text-slate-700 dark:text-slate-200">{{ $row['lead_activities'] }}</td>
                             <td class="px-5 py-3 text-center">
-                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $badge }}">{{ $badgeLabel }}</span>
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $badge }}">{{ $badgeLabel }}</span>
                             </td>
                         </tr>
                     @empty
@@ -187,7 +187,7 @@
                         <tr class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/60">
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-2">
-                                    <x-user-avatar :user="$row['user']" size="w-7 h-7" text="text-[10px]" :clickable="false" />
+                                    <x-user-avatar :user="$row['user']" size="w-7 h-7" text="text-xs" :clickable="false" />
                                     <a href="{{ route('manage-sales.sales-rep', $row['user']) }}"
                                        class="truncate text-sm font-medium text-slate-800 transition-colors hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">
                                         {{ $row['user']->name }}
@@ -201,7 +201,7 @@
                                 {{ $row['last_report_at']?->format('d M Y H:i') ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-center">
-                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $reportBadge }}">{{ $reportLabel }}</span>
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $reportBadge }}">{{ $reportLabel }}</span>
                             </td>
                             <td class="px-5 py-3 text-center">
                                 <x-icon-button as="a" icon="view" href="{{ route('manage-sales.sales-rep', $row['user']) }}" title="{{ __('View') }}" />
@@ -236,10 +236,10 @@
                         <p class="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-400">{{ $lead->kebutuhan ?: '-' }}</p>
                     </div>
                     <div class="shrink-0 text-right">
-                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $lead->status === 'hot' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' }}">
+                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $lead->status === 'hot' ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' }}">
                             {{ $statusLabels[$lead->status] ?? ucfirst((string) $lead->status) }}
                         </span>
-                        <p class="mt-1 text-[11px] text-slate-400">{{ $lead->assignee?->name ?? __('Unassigned') }}</p>
+                        <p class="mt-1 text-xs text-slate-400">{{ $lead->assignee?->name ?? __('Unassigned') }}</p>
                     </div>
                 </div>
             @empty

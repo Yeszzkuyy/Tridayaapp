@@ -126,7 +126,7 @@
                              class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg dark:border-slate-800/60 dark:bg-slate-800/90 {{ $sp['borderHover'] }}">
                         <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full blur-2xl transition-opacity duration-500 group-hover:opacity-100 {{ $sp['ambient'] }}"></span>
                         <div class="relative z-10 flex items-center gap-3.5">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105 {{ $sp['iconBg'] }}">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $sp['iconBg'] }}">
                                 <x-icon name="{{ $card['icon'] }}" class="h-5 w-5" />
                             </span>
                             <div class="min-w-0">
@@ -196,10 +196,10 @@
                                 <div x-show="!activeSeg()" class="flex flex-col items-center justify-center">
                                     <span class="text-2xl font-extrabold text-slate-900 tabular-nums sm:text-3xl dark:text-white"
                                           data-countup="{{ $totalShown }}" data-countup-delay="450">{{ $totalShown }}</span>
-                                    <span class="mt-0.5 text-[11px] font-medium text-slate-400 dark:text-slate-400">{{ __('Total Projects') }}</span>
+                                    <span class="mt-0.5 text-xs font-medium text-slate-400 dark:text-slate-400">{{ __('Total Projects') }}</span>
                                 </div>
                                 <div x-show="activeSeg()" x-cloak class="flex flex-col items-center justify-center">
-                                    <span class="max-w-full truncate text-[11px] font-medium text-slate-400 dark:text-slate-400" x-text="activeSeg() ? activeSeg().label : ''"></span>
+                                    <span class="max-w-full truncate text-xs font-medium text-slate-400 dark:text-slate-400" x-text="activeSeg() ? activeSeg().label : ''"></span>
                                     <span class="mt-0.5 text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white" x-text="activeSeg() ? activeSeg().value : ''"></span>
                                     <span class="text-xs font-medium text-slate-400" x-text="activeSeg() && total ? '[' + Math.round(activeSeg().value / total * 100) + '%]' : ''"></span>
                                 </div>
@@ -258,7 +258,7 @@
                                 <div class="flex min-w-0 items-center gap-3.5">
                                     <div class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $boxColor }}">
                                         <span class="text-sm font-extrabold leading-none tabular-nums">{{ $dt->format('d') }}</span>
-                                        <span class="mt-0.5 text-[10px] font-bold uppercase tracking-wider opacity-80">{{ strtoupper($dt->format('M')) }}</span>
+                                        <span class="mt-0.5 text-xs font-bold uppercase tracking-wider opacity-80">{{ strtoupper($dt->format('M')) }}</span>
                                     </div>
                                     <div class="min-w-0">
                                         <a href="{{ route('projects.show', $project) }}" class="block truncate text-sm font-semibold text-slate-800 hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">
@@ -471,7 +471,7 @@
                         <div class="flex min-w-0 items-center gap-3.5">
                             <div class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">
                                 <span class="text-sm font-extrabold leading-none tabular-nums">{{ $job['date']?->format('d') ?? '-' }}</span>
-                                <span class="mt-0.5 text-[10px] font-bold uppercase tracking-wider opacity-80">{{ $job['date'] ? strtoupper($job['date']->format('M')) : '' }}</span>
+                                <span class="mt-0.5 text-xs font-bold uppercase tracking-wider opacity-80">{{ $job['date'] ? strtoupper($job['date']->format('M')) : '' }}</span>
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-semibold text-slate-800 group-hover:text-accent-600 dark:text-slate-100 dark:group-hover:text-accent-400">

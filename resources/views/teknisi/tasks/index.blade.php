@@ -91,9 +91,9 @@
                             <td class="px-6 py-4">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     @if($task['source'] === 'schedule')
-                                        <span class="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">{{ __('Jadwal') }}</span>
+                                        <span class="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">{{ __('Jadwal') }}</span>
                                     @else
-                                        <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ __('Request') }}</span>
+                                        <span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ __('Request') }}</span>
                                         <span class="text-xs text-slate-500 dark:text-slate-400">{{ $task['type_label'] }}</span>
                                     @endif
                                 </div>

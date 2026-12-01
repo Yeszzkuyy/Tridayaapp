@@ -56,13 +56,6 @@
 
 <aside class="relative flex h-full w-full flex-col overflow-hidden">
 @persist('sidebar')
-    {{-- Aurora mesh background (dekoratif, di belakang konten) --}}
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
-        <div class="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-accent-500/15 blur-3xl"></div>
-        <div class="absolute -left-24 top-1/3 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl"></div>
-        <div class="absolute -bottom-24 right-0 h-56 w-56 rounded-full bg-cyan-400/10 blur-3xl"></div>
-    </div>
-
     {{-- Logo --}}
     <div class="sidebar-logo relative z-10 flex h-16 sm:h-20 flex-shrink-0 items-center border-b border-white/10 px-4">
         <a wire:navigate.hover href="{{ route('dashboard') }}" class="group flex items-center gap-3">
@@ -70,16 +63,16 @@
                 <source srcset="{{ asset('images/logo/Logo3dylight-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dylight.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-9 sm:h-11 w-auto aspect-square object-contain transition-transform duration-300 group-hover:scale-[1.03]">
+                     class="h-9 sm:h-11 w-auto aspect-square object-contain">
             </picture>
             <picture class="hidden shrink-0 dark:block">
                 <source srcset="{{ asset('images/logo/Logo3dydark-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dydark.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-9 sm:h-11 w-auto aspect-square object-contain transition-transform duration-300 group-hover:scale-[1.03]">
+                     class="h-9 sm:h-11 w-auto aspect-square object-contain">
             </picture>
             <div class="sidebar-hide min-w-0">
-                <h1 class="truncate font-outfit text-4xl font-extrabold tracking-tight leading-none text-accent-300">3DY App</h1>
+                <span class="sidebar-wordmark truncate font-outfit text-4xl font-extrabold tracking-tight leading-none text-accent-300">3DY App</span>
             </div>
         </a>
     </div>
@@ -89,7 +82,7 @@
          data-nav-active="{{ $navActive }} sb-active" data-nav-inactive="{{ $navInactive }}">
         <div class="space-y-6">
             <section aria-labelledby="sidebar-main-label">
-                <p id="sidebar-main-label" class="sidebar-hide px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{{ __('Main') }}</p>
+                <p id="sidebar-main-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('Main') }}</p>
                 <div class="space-y-1">
                     <a wire:navigate.hover href="{{ route('dashboard') }}"
                        aria-current="{{ $dashboardActive ? 'page' : 'false' }}"
@@ -135,7 +128,7 @@
 
             @canany(['manage-sales-leads', 'view-management', 'view-technician', 'view-marketing', 'view-sales', 'view-admin', 'manage-inside-sales', 'manage-price-requests'])
                 <section aria-labelledby="sidebar-departments-label">
-                    <p id="sidebar-departments-label" class="sidebar-hide px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{{ __('Departments') }}</p>
+                    <p id="sidebar-departments-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('Departments') }}</p>
                     <div class="space-y-1">
                         {{-- Management (Management Hub) --}}
                         @canany(['manage-sales-leads', 'view-management'])
@@ -549,7 +542,7 @@
 
             @canany(['view-trash', 'manage-monitoring'])
                 <section aria-labelledby="sidebar-system-label">
-                    <p id="sidebar-system-label" class="sidebar-hide px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">{{ __('System') }}</p>
+                    <p id="sidebar-system-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('System') }}</p>
                     <div class="space-y-1">
                         {{-- Trash --}}
                         @can('view-trash')
@@ -654,11 +647,11 @@
     {{-- User widget --}}
     <div class="relative z-10 flex-shrink-0 border-t border-white/10 p-3">
         <a wire:navigate.hover href="{{ route('profile.edit') }}"
-           class="sidebar-user group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 transition-all duration-300 hover:border-accent-400/30 hover:bg-white/10">
+           class="sidebar-user group flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 transition-colors duration-300 hover:border-accent-400/30 hover:bg-white/10">
             <x-user-avatar :user="auth()->user()" size="w-9 h-9" text="text-xs" :clickable="false" />
             <span class="sidebar-hide min-w-0 flex-1">
                 <span class="block truncate text-sm font-semibold text-slate-200">{{ auth()->user()->name }}</span>
-                <span class="mt-0.5 block truncate text-[11px] text-slate-400">{{ __(\Illuminate\Support\Str::headline($roleName)) }}</span>
+                <span class="mt-0.5 block truncate text-xs text-slate-400">{{ __(\Illuminate\Support\Str::headline($roleName)) }}</span>
             </span>
                         <x-icon name="chevron-right" class="sidebar-hide h-4 w-4 shrink-0 text-slate-400 transition-colors duration-300 group-hover:text-accent-300" />
         </a>
@@ -667,7 +660,7 @@
     {{-- Toggle collapse / expand (posisi bawah, dulu logout) --}}
     <div class="relative z-10 flex-shrink-0 px-3 pb-3">
         <button id="sidebarCollapseBtn" type="button"
-                class="sidebar-collapse group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-all duration-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/50"
+                class="sidebar-collapse group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-colors duration-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/50"
                 aria-label="{{ __('Collapse sidebar') }}" aria-controls="sidebar" aria-expanded="true">
             <svg class="icon-collapse h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>

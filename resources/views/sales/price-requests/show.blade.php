@@ -94,7 +94,7 @@
                             <div class="min-w-0">
                                 <p class="text-xs font-medium text-slate-500 dark:text-slate-300">{{ __('Requested by') }}</p>
                                 <p class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $priceRequest->requester?->name ?? '-' }}</p>
-                                <span class="mt-1 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">{{ $requesterRoleLabel }}</span>
+                                <span class="mt-1 inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">{{ $requesterRoleLabel }}</span>
                             </div>
                         </div>
 
@@ -110,7 +110,7 @@
                                 <p class="text-xs font-medium text-slate-500 dark:text-slate-300">{{ __('Engineer') }}</p>
                                 <p class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ $priceRequest->assignee?->name ?? __('Waiting for engineer') }}</p>
                                 @if($priceRequest->assignee)
-                                    <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $isPricingEngineer ? 'bg-accent-100 text-accent-800 dark:bg-accent-900 dark:text-accent-200' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
+                                    <span class="mt-1 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $isPricingEngineer ? 'bg-accent-100 text-accent-800 dark:bg-accent-900 dark:text-accent-200' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
                                         {{ $isPricingEngineer ? __('Pricing Engineer') : __('Technician') }}
                                     </span>
                                 @endif
@@ -176,9 +176,9 @@
                                             <div class="flex flex-wrap items-center gap-2">
                                                 <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Version :number', ['number' => $reply->version]) }}</h3>
                                                 @if($reply->accepted_at)
-                                                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">{{ __('Accepted by :name', ['name' => $reply->acceptedBy?->name ?? __('Sales')]) }}</span>
+                                                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800 dark:bg-green-900/40 dark:text-green-300">{{ __('Accepted by :name', ['name' => $reply->acceptedBy?->name ?? __('Sales')]) }}</span>
                                                 @elseif($loop->last && $priceRequest->status === 'waiting_sales_review')
-                                                    <span class="rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-semibold text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">{{ __('Latest') }}</span>
+                                                    <span class="rounded-full bg-cyan-100 px-2 py-0.5 text-xs font-semibold text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300">{{ __('Latest') }}</span>
                                                 @endif
                                             </div>
                                             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">

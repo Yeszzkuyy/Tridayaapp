@@ -66,7 +66,7 @@
                     {{ __('Customer') }}:
                     <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $estimatorRequest->customer?->name ?? '-' }}</span>
                     @if($ptGroup)
-                        <span class="inline-flex rounded-lg px-2 py-0.5 text-[11px] font-semibold {{ $ptColor }}">{{ $ptGroup }}</span>
+                        <span class="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold {{ $ptColor }}">{{ $ptGroup }}</span>
                     @endif
                 </p>
             </div>
@@ -185,7 +185,7 @@
                             <p class="min-w-0 break-all text-sm font-medium text-slate-800 dark:text-slate-100">
                                 {{ $estimatorRequest->attachment_name ?: __('Old file name not recorded') }}
                             </p>
-                            <p class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                            <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                                 {{ $attachmentExtension ?: __('File') }}
                                 @if($estimatorRequest->attachment_size)
                                     &middot; {{ \Illuminate\Support\Number::fileSize($estimatorRequest->attachment_size) }}
@@ -312,23 +312,23 @@
                                         <td class="min-w-[250px] px-5 py-4 text-left">
                                             <input type="hidden" name="items[{{ $index }}][id]" value="{{ $item->id }}">
                                             <p class="font-semibold text-slate-800 dark:text-slate-100">{{ $item->description }}</p>
-                                            <p class="mt-0.5 text-[11px] text-slate-400">{{ $item->product?->sku ?: '-' }} &middot; {{ $item->quantity }} {{ $item->unit }}</p>
-                                            @if($item->notes)<p class="mt-0.5 text-[11px] text-slate-400">{{ $item->notes }}</p>@endif
+                                            <p class="mt-0.5 text-xs text-slate-400">{{ $item->product?->sku ?: '-' }} &middot; {{ $item->quantity }} {{ $item->unit }}</p>
+                                            @if($item->notes)<p class="mt-0.5 text-xs text-slate-400">{{ $item->notes }}</p>@endif
                                             @if($lastLog)
                                                 <div class="mt-2 w-full max-w-xs rounded-xl border border-teal-200 bg-teal-50/70 p-2.5 text-xs leading-5 text-teal-900 dark:border-teal-800/60 dark:bg-teal-950/30 dark:text-teal-200">
                                                     <p class="font-semibold break-words">
                                                         {{ __('Last price') }}: Rp {{ number_format((float) $lastLog->price, 0, ',', '.') }}
                                                     </p>
                                                     @if($lastLog->supplier)
-                                                        <p class="mt-0.5 text-[11px] text-teal-700 dark:text-teal-300">{{ $lastLog->supplier->name }}</p>
+                                                        <p class="mt-0.5 text-xs text-teal-700 dark:text-teal-300">{{ $lastLog->supplier->name }}</p>
                                                     @endif
                                                     @if($lastLog->valid_until)
-                                                        <p class="mt-0.5 text-[11px] text-teal-700 dark:text-teal-300">
+                                                        <p class="mt-0.5 text-xs text-teal-700 dark:text-teal-300">
                                                             {{ __('Valid until :date', ['date' => $lastLog->valid_until->format('d M Y')]) }}
                                                         </p>
                                                     @endif
                                                     <button type="button" onclick="useLastPrice({{ $index }}, @js($lastLogPayload))"
-                                                            class="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-teal-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-teal-700 active:scale-95 sm:w-auto">
+                                                            class="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-xl bg-teal-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-700 active:scale-95 sm:w-auto">
                                                         {{ __('Use Last Price') }}
                                                     </button>
                                                 </div>
@@ -349,13 +349,13 @@
                                         <td class="border-l border-slate-100 px-5 py-4 text-right dark:border-slate-700/60">
                                             <x-rupiah-input :name="'items['.$index.'][price]'" :value="$priceValue"
                                                             wrapper-class="min-w-[220px]" :aria-label="__('Cost')" required />
-                                            <label class="mt-2 flex w-full max-w-[260px] items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-[11px] font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-300">
+                                            <label class="mt-2 flex w-full max-w-[260px] items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-600 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-300">
                                                 <input type="checkbox" name="items[{{ $index }}][price_includes_tax]" value="1"
                                                        @checked((bool) old("items.{$index}.price_includes_tax", $item->price_includes_tax))
                                                        class="mt-0.5 rounded border-slate-300 text-accent-600 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                                                 <span>
                                                     <span class="block font-semibold">{{ __('Price includes VAT') }}</span>
-                                                    <span class="block text-[10px] font-normal text-slate-400">{{ __('Tick this if the supplier price already includes VAT.') }}</span>
+                                                    <span class="block text-xs font-normal text-slate-400">{{ __('Tick this if the supplier price already includes VAT.') }}</span>
                                                 </span>
                                             </label>
                                         </td>
@@ -381,10 +381,10 @@
                                             <input type="date" name="items[{{ $index }}][valid_until]" value="{{ old("items.{$index}.valid_until", $item->valid_until?->format('Y-m-d')) }}"
                                                    class="mx-auto h-10 w-full max-w-[170px] rounded-xl border-slate-300 text-sm text-slate-900 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                                             <div class="mt-1.5 flex flex-wrap justify-center gap-1">
-                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['3d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+3 Days') }}</button>
-                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['7d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+1 Week') }}</button>
-                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['14d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+2 Weeks') }}</button>
-                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['1m'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+1 Month') }}</button>
+                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['3d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+3 Days') }}</button>
+                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['7d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+1 Week') }}</button>
+                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['14d'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+2 Weeks') }}</button>
+                                                <button type="button" onclick="setKeepDate({{ $index }}, '{{ $keepDates['1m'] }}')" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-600 transition hover:border-accent-500 hover:bg-accent-50 hover:text-accent-700 active:scale-95 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">{{ __('+1 Month') }}</button>
                                             </div>
                                         </td>
                                         <td class="px-5 py-4 text-left">
@@ -434,26 +434,26 @@
                             <tr class="align-top">
                                 <td class="min-w-[250px] px-5 py-4 text-left">
                                     <p class="font-semibold text-slate-800 dark:text-slate-100">{{ $item->description }}</p>
-                                    <p class="mt-0.5 text-[11px] text-slate-400">{{ $item->product?->sku ?: '-' }} &middot; {{ $item->quantity }} {{ $item->unit }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-400">{{ $item->product?->sku ?: '-' }} &middot; {{ $item->quantity }} {{ $item->unit }}</p>
                                     @if($item->product_id && (auth()->user()->can('manage-price-requests') || auth()->user()->can('manage-sales-leads') || auth()->user()->can('manage-admin') || auth()->user()->hasRole('ceo')))
-                                        <a href="{{ route('estimator.price-history', ['product_id' => $item->product_id]) }}" class="mt-1 inline-block text-[11px] font-semibold text-accent-600 hover:underline dark:text-accent-400">{{ __('Price History') }}</a>
+                                        <a href="{{ route('estimator.price-history', ['product_id' => $item->product_id]) }}" class="mt-1 inline-block text-xs font-semibold text-accent-600 hover:underline dark:text-accent-400">{{ __('Price History') }}</a>
                                     @endif
                                 </td>
                                 <td class="px-5 py-4 text-left text-slate-600 dark:text-slate-300">{{ $item->supplier?->name ?? '-' }}</td>
                                 <td class="border-l border-slate-100 px-5 py-4 text-right font-semibold tabular-nums text-slate-800 dark:border-slate-700/60 dark:text-slate-100">
                                     {{ $item->price !== null ? 'Rp '.number_format((float) $item->price, 0, ',', '.') : '-' }}
                                     @if($item->price_includes_tax && $item->price_before_tax !== null)
-                                        <p class="mt-0.5 text-[10px] font-normal text-slate-400">
+                                        <p class="mt-0.5 text-xs font-normal text-slate-400">
                                             {{ __('Including VAT') }} &middot; {{ __('Net') }} Rp {{ number_format((float) $item->price_before_tax, 0, ',', '.') }}
                                         </p>
                                     @endif
                                 </td>
                                 <td class="px-5 py-4 text-center">
                                     @if($item->stock_status)
-                                        <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $item->stock_status === 'indent' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
+                                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $item->stock_status === 'indent' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' }}">
                                             {{ $item->stock_status === 'indent' ? __('Indent') : __('Ready') }}
                                         </span>
-                                        @if($item->stock_eta)<p class="mt-0.5 text-[11px] text-slate-400">{{ $item->stock_eta }}</p>@endif
+                                        @if($item->stock_eta)<p class="mt-0.5 text-xs text-slate-400">{{ $item->stock_eta }}</p>@endif
                                     @else
                                         -
                                     @endif
@@ -461,7 +461,7 @@
                                 <td class="px-5 py-4 text-left text-slate-600 dark:text-slate-300">{{ $item->warranty_info ?: '-' }}</td>
                                 <td class="px-5 py-4 whitespace-nowrap text-center tabular-nums text-slate-600 dark:text-slate-300">{{ $item->valid_until?->format('d M Y') ?? '-' }}</td>
                                 <td class="px-5 py-4 text-center">
-                                    <span class="inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $itemStatusColors[$item->status] ?? 'bg-slate-100 text-slate-600' }}">
+                                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ $itemStatusColors[$item->status] ?? 'bg-slate-100 text-slate-600' }}">
                                         {{ ucfirst($item->status) }}
                                     </span>
                                 </td>

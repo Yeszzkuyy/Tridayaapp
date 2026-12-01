@@ -33,7 +33,7 @@
 
     <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
         {{-- Konteks meeting --}}
-        <div class="mb-6 rounded-2xl border border-accent-200/60 bg-gradient-to-r from-accent-50 via-white to-sky-50 p-5 shadow-sm dark:border-slate-700/70 dark:from-slate-800/80 dark:via-slate-800/50 dark:to-slate-900">
+        <div class="mb-6 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
                     <div class="flex items-center gap-2">

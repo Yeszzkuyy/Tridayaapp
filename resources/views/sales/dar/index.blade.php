@@ -13,7 +13,7 @@
             @endcan
         </div>
 
-        <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4 mb-4">
+        <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 p-4 mb-4">
             <form method="GET" action="{{ route('sales.dar.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                 <div>
                     <label for="dar-date" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-300">{{ __('Date') }}</label>
@@ -67,20 +67,20 @@
             </form>
         </div>
 
-        <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 overflow-hidden">
+        <div class="bg-[var(--card-bg)] dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800/60 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="min-w-[1100px] w-full divide-y divide-slate-200 dark:divide-slate-600">
                     <thead class="bg-slate-50 dark:bg-slate-700">
                         <tr>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Date') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Time') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Sales') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Customer') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Project') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Activity Type') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Description / Outcome') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Related Lead') }}</th>
-                            <th class="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Source') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Date') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Time') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Sales') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Customer') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Project') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Activity Type') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Description / Outcome') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Related Lead') }}</th>
+                            <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-200">{{ __('Source') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200 dark:divide-slate-600">
@@ -96,13 +96,13 @@
                                     <div class="min-w-[120px] max-w-[180px] truncate" title="{{ $activity->project }}">{{ $activity->project ?: '-' }}</div>
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ $activity->activity_type }}</span>
+                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ $activity->activity_type }}</span>
                                 </td>
                                 <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                                     <div class="min-w-[200px] max-w-[320px]">
                                         <p class="line-clamp-3" title="{{ $activity->description }}">{{ $activity->description ?: '-' }}</p>
                                         @if($activity->outcome)
-                                            <p class="mt-1 text-[11px] font-medium text-green-700 dark:text-green-400">{{ __('Outcome') }}: {{ \Illuminate\Support\Str::limit($activity->outcome, 120) }}</p>
+                                            <p class="mt-1 text-xs font-medium text-green-700 dark:text-green-400">{{ __('Outcome') }}: {{ \Illuminate\Support\Str::limit($activity->outcome, 120) }}</p>
                                         @endif
                                     </div>
                                 </td>
@@ -130,7 +130,7 @@
                 </table>
             </div>
             @if($activities->hasPages())
-                <div class="p-4 border-t border-slate-200 dark:border-slate-600">
+                <div class="p-4 border-t border-slate-100 dark:border-slate-800/60">
                     {{ $activities->links() }}
                 </div>
             @endif
