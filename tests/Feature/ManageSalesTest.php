@@ -8,10 +8,13 @@ use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
 use App\Notifications\LeadAssignedNotification;
+use App\Notifications\NewLeadNotification;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ManageSalesTest extends TestCase
@@ -116,6 +119,57 @@ class ManageSalesTest extends TestCase
         $this->assertSame($management->id, $lead->assigned_by);
         $this->assertNotNull($lead->assigned_at);
         Notification::assertSentTo($sales, LeadAssignedNotification::class);
+    }
+
+    /**
+     * Lonceng sales penerima harus sudah tersimpan saat response assign
+     * selesai, bukan menunggu callback setelah response (defer).
+     */
+    public function test_assign_stores_bell_notification_immediately(): void
+    {
+        $management = $this->loginAs('management');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $lead = $this->makeLead();
+
+        $this->actingAs($management)
+            ->postJson(route('manage-sales.assign', $lead), ['assigned_to' => $sales->id])
+            ->assertOk();
+
+        $this->assertSame(1, $sales->notifications()
+            ->where('type', LeadAssignedNotification::class)
+            ->count());
+    }
+
+    /**
+     * Pembersihan notifikasi lama tidak boleh gagal hanya karena ada simbol
+     * unicode pada notifikasi lead lain (penyebab 500 di PostgreSQL).
+     */
+    public function test_assign_cleans_old_notifications_with_special_characters(): void
+    {
+        $management = $this->loginAs('management');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $lead = $this->makeLead();
+
+        // Notifikasi lead lain dengan simbol (dulu membuat cast jsonb gagal).
+        DatabaseNotification::create([
+            'id' => (string) Str::uuid(),
+            'type' => NewLeadNotification::class,
+            'notifiable_type' => User::class,
+            'notifiable_id' => $management->id,
+            'data' => [
+                'lead_id' => 999,
+                'customer' => 'WA Sales WANI • 628999000111',
+                'url' => '/manage-sales',
+            ],
+        ]);
+
+        $this->actingAs($management)
+            ->postJson(route('manage-sales.assign', $lead), ['assigned_to' => $sales->id])
+            ->assertOk();
+
+        $this->assertSame($sales->id, $lead->fresh()->assigned_to);
     }
 
     public function test_management_cannot_assign_to_non_sales_user(): void
