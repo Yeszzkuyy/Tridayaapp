@@ -42,10 +42,7 @@
             <section class="mb-5" aria-labelledby="estimator-new-requests">
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <h2 id="estimator-new-requests" class="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-accent-700 dark:text-accent-300">
-                        <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
-                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-75 motion-reduce:hidden"></span>
-                            <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent-500"></span>
-                        </span>
+                        <span class="flex h-2.5 w-2.5 rounded-full bg-accent-500" aria-hidden="true"></span>
                         {{ __('New Requests') }}
                         <span class="rounded-full bg-accent-100 px-2 py-0.5 text-xs font-bold text-accent-700 dark:bg-accent-900/40 dark:text-accent-300">{{ $newRequestsTotal }}</span>
                     </h2>

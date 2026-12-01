@@ -126,7 +126,7 @@ if ($isReveal) {
 if ($isReveal) {
     $btnClass = "group/btn relative inline-flex h-10 items-center justify-center overflow-hidden rounded-xl border px-2.5 text-sm font-semibold {$colors} transition-all duration-500 ease-in-out hover:px-4 active:scale-95 motion-reduce:transition-none {$ring}";
 } elseif ($label) {
-    $btnClass = "group/btn relative inline-flex h-10 items-center justify-center gap-2 overflow-hidden rounded-xl border px-4 text-sm font-medium {$colors} transition-all duration-300 hover:scale-105 hover:shadow-md active:scale-95 {$ring}";
+    $btnClass = "group/btn relative inline-flex h-10 items-center justify-center gap-2 overflow-hidden rounded-xl border px-4 text-sm font-medium {$colors} transition-all duration-300 hover:scale-110 hover:shadow-md active:scale-95 {$ring}";
 } else {
     $btnClass = "group/btn relative inline-flex {$sizeClass} items-center justify-center overflow-hidden rounded-xl border {$colors} transition-all duration-300 hover:scale-110 hover:shadow-md active:scale-95 {$ring}";
 }

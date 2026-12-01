@@ -6,7 +6,7 @@
 ])
 
 @php
-$classes = 'group relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-accent-500 px-6 py-2.5 text-center text-sm font-medium text-white transition-all duration-300 hover:scale-105 hover:bg-accent-600 hover:shadow-lg hover:shadow-accent-500/30 active:scale-95';
+$classes = 'group relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-accent-500 px-6 py-2.5 text-center text-sm font-medium text-white transition-all duration-300 hover:bg-accent-600 hover:shadow-lg hover:shadow-accent-500/30 active:scale-95';
 @endphp
 
 @if($as === 'a')
