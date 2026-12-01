@@ -21,7 +21,7 @@
     @endphp
 
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-content-primary sm:text-3xl">{{ __('Purchasing Handoff') }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Purchasing Handoff') }}</h1>
     </div>
 
     {{-- Tab tahap handoff beserta jumlahnya --}}

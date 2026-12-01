@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
-        <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $title }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $title }}</h1>
     </div>
 
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600">

@@ -33,7 +33,7 @@
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="truncate text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl truncate">
                         {{ $project->project_name }}
                     </h1>
                     @if($project->status?->name)

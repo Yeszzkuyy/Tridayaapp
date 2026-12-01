@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Monitoring Dashboard - All Divisions') }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Monitoring Dashboard - All Divisions') }}</h1>
     </div>
 
     {{-- Filter Bar --}}

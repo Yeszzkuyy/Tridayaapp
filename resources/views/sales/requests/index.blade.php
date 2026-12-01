@@ -55,7 +55,7 @@
 
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Request') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Request') }}</h1>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('One place for all your requests - Inside Sales, Price, and Engineer.') }}</p>
             </div>
             @if($tabs[$tab]['can_create'])

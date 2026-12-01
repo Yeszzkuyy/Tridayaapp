@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ __('Suppliers') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Suppliers') }}</h1>
         </div>
         <div class="flex items-center gap-2">
             @can('manage-admin')

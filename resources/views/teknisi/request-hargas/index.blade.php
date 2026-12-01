@@ -13,7 +13,7 @@
         {{-- Header --}}
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Price Request') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Price Request') }}</h1>
                 <p class="text-slate-500 dark:text-slate-400 mt-1">{{ __('Device price requests for the project') }}</p>
             </div>
             <x-icon-button as="a" icon="add" href="{{ route('teknisi.request-hargas.create') }}" label="{{ __('Create Price Request') }}" title="{{ __('Create Price Request') }}" />

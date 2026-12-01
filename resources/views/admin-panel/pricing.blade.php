@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-content-primary">{{ __('Tax & Margin') }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Tax & Margin') }}</h1>
         <x-back-button :href="route('admin-panel.index')" />
     </div>
 

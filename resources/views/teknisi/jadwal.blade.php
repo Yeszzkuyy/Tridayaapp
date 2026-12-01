@@ -5,7 +5,7 @@
             <div class="flex items-center gap-3 min-w-0">
                 <x-icon-button as="a" icon="back" href="{{ ($backToTasks ?? false) ? route('teknisi.tasks.index') : route('teknisi.dashboard') }}" title="{{ __('Back') }}" />
                 <div class="min-w-0">
-                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">{{ __('Technician Schedule') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Technician Schedule') }}</h1>
                     <p class="text-sm text-slate-500 truncate" x-text="dayLabel"></p>
                 </div>
             </div>

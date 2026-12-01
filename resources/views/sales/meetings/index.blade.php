@@ -11,7 +11,7 @@
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Meeting') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Meeting') }}</h1>
             <p class="mt-1 text-slate-500 dark:text-slate-400">{{ __('Daily meeting tracker — results, proof, and follow-up progress.') }}</p>
         </div>
         @canany(['manage-sales', 'manage-inside-sales'])

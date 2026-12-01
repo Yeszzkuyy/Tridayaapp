@@ -10,7 +10,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Knowledge Base') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Knowledge Base') }}</h1>
                 <p class="mt-1 text-slate-500 dark:text-slate-400">{{ __('Upload internal company documents to answer AI questions (SOP, proposal, documentation, reports).') }}</p>
             </div>
             <form action="{{ route('knowledge-base.sync') }}" method="POST" class="shrink-0">

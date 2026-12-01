@@ -2,7 +2,7 @@
     <div x-data="{ tips: localStorage.getItem('sales_followup_tips') !== 'off' }">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('My Leads') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('My Leads') }}</h1>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2">
             @can('manage-sales')

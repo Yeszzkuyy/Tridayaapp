@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-content-primary">{{ __('Project Status') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Project Status') }}</h1>
                 <p class="text-content-secondary mt-1">{{ __('Manage project statuses') }}</p>
             </div>
             <x-icon-button as="a" icon="add" href="{{ route('admin-panel.project-statuses.create') }}" label="{{ __('Add Status') }}" title="{{ __('Add Status') }}" />

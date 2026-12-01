@@ -10,7 +10,7 @@
                 </span>
                 <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="truncate text-2xl font-bold tracking-tight text-content-primary sm:text-3xl">{{ $customer->name }}</h1>
+                        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl truncate">{{ $customer->name }}</h1>
                         @if($customer->pt_group)
                             <span class="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$customer->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }}">{{ $customer->pt_group }}</span>
                         @endif

@@ -11,7 +11,7 @@
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $meeting->customer?->name ?? '-' }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $meeting->customer?->name ?? '-' }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
                 <span>{{ $meeting->follow_up_date?->translatedFormat('l, d M Y') ?? '-' }}</span>
                 @if($meeting->activity_time)

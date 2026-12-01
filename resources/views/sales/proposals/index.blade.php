@@ -121,7 +121,7 @@
         {{-- Header: judul di kiri, aksi standar di kanan. --}}
         <div class="mb-6 flex items-start justify-between gap-4">
             <div class="min-w-0">
-                <h1 class="font-outfit text-2xl font-bold tracking-tight text-content-primary">{{ __('Quotations') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Quotations') }}</h1>
                 <p class="mt-1 text-sm text-content-secondary">{{ __('Sales quotation & pricing list.') }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">

@@ -2,7 +2,7 @@
     @include('partials.live-feed')
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('Lead Detail') }}:
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Lead Detail') }}:
                 @canany(['view-customer', 'view-sales', 'manage-sales'])
                     @if($lead->customer)
                         <a href="{{ route('customers.show', $lead->customer) }}" class="text-accent-600 hover:text-accent-500 hover:underline">{{ $lead->customer->name }}</a>

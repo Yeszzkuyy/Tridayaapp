@@ -3,7 +3,7 @@
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Field Work') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Field Work') }}</h1>
             <p class="text-slate-500 dark:text-slate-400 mt-1">{{ __('All installation and survey jobs, visible to every technician role.') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">

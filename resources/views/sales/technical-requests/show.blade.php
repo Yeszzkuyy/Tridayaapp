@@ -68,7 +68,7 @@
                     @endif
                     <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">#{{ $technicalRequest->id }}</span>
                 </div>
-                <h1 class="mt-3 break-words text-2xl font-bold text-slate-800 dark:text-slate-100 sm:text-3xl">{{ $technicalRequest->title }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $technicalRequest->title }}</h1>
                 <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
                     {{ __('Lead') }}:
                     <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $leadLabel }}</span>

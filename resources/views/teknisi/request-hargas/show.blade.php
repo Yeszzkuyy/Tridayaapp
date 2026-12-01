@@ -15,7 +15,7 @@
         <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-3">
                 <div>
-                    <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Price Request Detail') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Price Request Detail') }}</h1>
                     <p class="text-slate-500 dark:text-slate-400 mt-1">
                         {{ $requestHarga->project?->project_name ?? __('No project') }}
                     </p>

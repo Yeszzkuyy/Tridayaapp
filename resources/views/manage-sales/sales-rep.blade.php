@@ -5,7 +5,7 @@
         <div>
             <div class="flex items-center gap-2">
                 <x-back-button :href="route('manage-sales.kpi')" />
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ $rep->name }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $rep->name }}</h1>
             </div>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Sales snapshot and customer list') }}</p>
         </div>

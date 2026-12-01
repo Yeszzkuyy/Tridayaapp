@@ -14,7 +14,7 @@
     @endphp
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ $task->title }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $task->title }}</h1>
             <p class="text-slate-500 mt-1">
                 {{ $task->lead?->customer?->name ?? '-' }}
                 · {{ __('Requested by') }} {{ $task->creator?->name ?? '-' }}

@@ -154,7 +154,7 @@
                             class="accent-btn w-14 h-14 rounded-xl flex items-center justify-center text-xl font-bold"
                         >W</div>
                     </div>
-                    <h1 class="text-2xl font-bold">{{ config('app.name', 'Tridaya App') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ config('app.name', 'Tridaya App') }}</h1>
                     <p class="text-sm text-white/60 mt-1">{{ __('Internal Engineer Management System') }}</p>
                 </div>
 

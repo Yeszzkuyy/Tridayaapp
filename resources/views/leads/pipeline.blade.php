@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('Lead Pipeline') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Lead Pipeline') }}</h1>
             <p class="text-slate-500 mt-1">{{ __('Pipeline of :name — new leads land in the New column, drag to Cool/Warm/Hot to follow up', ['name' => auth()->user()->name]) }}</p>
         </div>
         <div class="flex items-center gap-2.5">

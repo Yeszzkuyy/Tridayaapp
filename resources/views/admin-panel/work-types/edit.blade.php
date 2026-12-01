@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-content-primary sm:text-3xl">{{ __('Edit Work Type') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Edit Work Type') }}</h1>
                 <p class="mt-1 text-sm text-content-secondary">{{ __('Edit:') }} <span class="font-semibold text-content-secondary">{{ $workType->name }}</span></p>
             </div>
             <x-back-button href="{{ route('admin-panel.work-types.index') }}" />

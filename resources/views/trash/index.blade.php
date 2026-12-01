@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-content-primary dark:text-content-primary">{{ $isSuperAdmin ? __('All Trash') : __('My Trash') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $isSuperAdmin ? __('All Trash') : __('My Trash') }}</h1>
                 <p class="text-content-secondary mt-1">{{ $isSuperAdmin ? __('All deleted data from every user') : __('Your deleted data') }}</p>
             </div>
 

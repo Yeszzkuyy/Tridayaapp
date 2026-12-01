@@ -2,7 +2,7 @@
     <div x-data="{ addOpen: false }">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('DAR') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('DAR') }}</h1>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Daily Activity Report') }}</p>
             </div>
             @can('manage-sales')

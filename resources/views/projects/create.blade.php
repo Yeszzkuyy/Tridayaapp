@@ -2,7 +2,7 @@
 <div class="px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('Add Project') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Add Project') }}</h1>
             <p class="text-slate-500 mt-1">{{ __('Create a new project for:') }} <span class="font-semibold text-slate-700">{{ $customer->name }}</span></p>
         </div>
         <x-icon-button as="a" icon="back" href="{{ route('customers.show', $customer) }}" title="{{ __('Back') }}" />

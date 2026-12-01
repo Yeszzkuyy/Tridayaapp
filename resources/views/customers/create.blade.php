@@ -1,6 +1,6 @@
 <x-app-layout>
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-content-primary">
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
             {{ __('Add Customer') }}
         </h1>
         <div class="sm:self-start">

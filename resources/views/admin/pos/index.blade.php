@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ __('Purchase Order Management') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Purchase Order Management') }}</h1>
         </div>
         <x-icon-button as="a" variant="solid" reveal icon="receipt" href="{{ route('admin.purchasing.index') }}" label="{{ __('Open Quotation Handoff') }}" title="{{ __('Open Quotation Handoff') }}" />
     </div>

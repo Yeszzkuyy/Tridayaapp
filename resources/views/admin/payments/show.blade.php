@@ -1,7 +1,7 @@
 <x-app-layout>
     <div>
         <div class="flex items-center justify-between mb-6">
-            <div><h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ __('Payment Detail') }}</h1><p class="text-content-secondary mt-1">{{ $payment->invoice->invoice_number }}</p></div>
+            <div><h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Payment Detail') }}</h1><p class="text-content-secondary mt-1">{{ $payment->invoice->invoice_number }}</p></div>
             <x-back-button href="{{ route('admin.payments.index') }}" />
         </div>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">

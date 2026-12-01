@@ -2,7 +2,7 @@
     <div class="w-full space-y-6 tab-container">
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-white">{{ __('Edit Profile') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Edit Profile') }}</h1>
                 <p class="mt-1 text-slate-500 dark:text-slate-400">{{ __('Update your personal information') }}</p>
             </div>
             <x-icon-button as="a" icon="back" href="{{ route('profile.edit') }}" title="{{ __('Back') }}" />

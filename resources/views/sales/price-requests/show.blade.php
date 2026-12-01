@@ -29,7 +29,7 @@
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-100">{{ __('Installation Price Request') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Installation Price Request') }}</h1>
                     <span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">#{{ $priceRequest->id }}</span>
                     <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusColors[$priceRequest->status] ?? 'bg-slate-200 text-slate-700' }}">{{ \App\Models\PriceRequest::statusLabel($priceRequest->status) }}</span>
                 </div>

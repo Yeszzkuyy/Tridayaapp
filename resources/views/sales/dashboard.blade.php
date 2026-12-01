@@ -3,7 +3,7 @@
 
     {{-- 1. Open Header Style --}}
     <div class="lynk-enter flex flex-col gap-3 pt-1 mb-6 sm:flex-row sm:items-center sm:justify-between" style="--d: 0ms">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
             {{ __('Sales Dashboard') }}
         </h1>
         <div class="flex flex-wrap items-center gap-2.5">

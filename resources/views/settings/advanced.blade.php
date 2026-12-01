@@ -3,7 +3,7 @@
         {{-- Header --}}
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800">{{ __('Advanced Settings') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Advanced Settings') }}</h1>
                 <p class="mt-1 text-slate-500">{{ __('Your account security') }}</p>
             </div>
             <x-icon-button as="a" icon="back" href="{{ route('settings.edit') }}" title="{{ __('Back') }}" />

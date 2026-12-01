@@ -2,7 +2,7 @@
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800">{{ __('Schedule POC/Demo') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Schedule POC/Demo') }}</h1>
                 <p class="text-slate-500 mt-1">{{ __('Record a proof of concept or product demo schedule.') }}</p>
             </div>
             <x-icon-button as="a" icon="back" href="{{ route('sales.pocs.index') }}" title="{{ __('Back') }}" />

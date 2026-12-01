@@ -4,7 +4,7 @@
         <section class="mb-6 rounded-2xl border border-line bg-surface p-5 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div class="min-w-0">
-                    <h1 class="font-outfit text-2xl font-bold tracking-tight text-content-primary">{{ $proposal->proposal_number }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $proposal->proposal_number }}</h1>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <x-proposal-status-badge :status="$proposal->status" />
                         <span class="text-xs text-content-tertiary">{{ __('Last updated') }} {{ $proposal->updated_at?->translatedFormat('d M Y H:i') }}</span>

@@ -3,7 +3,7 @@
         {{-- Open header: judul + deskripsi singkat + CTA utama --}}
         <div class="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
-                <h1 class="text-2xl font-bold tracking-tight text-content-primary sm:text-3xl">
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
                     {{ __('Customer List') }}
                 </h1>
                 <p class="mt-1 text-sm text-content-secondary">

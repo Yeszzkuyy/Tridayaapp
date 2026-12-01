@@ -35,7 +35,7 @@
                     <span aria-hidden="true">/</span>
                     {{ __('Bulk Price Update') }}
                 </p>
-                <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Bulk Price Update') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Bulk Price Update') }}</h1>
             </div>
             <x-back-button :href="route('products.index')" />
         </div>

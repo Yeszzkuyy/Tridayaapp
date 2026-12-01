@@ -1,7 +1,7 @@
 <x-app-layout>
     <div>
         <div class="flex items-center justify-between mb-6">
-            <div><h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ $purchaseOrder->po_number }}</h1><p class="text-content-secondary mt-1">{{ $purchaseOrder->customer->name }}</p></div>
+            <div><h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $purchaseOrder->po_number }}</h1><p class="text-content-secondary mt-1">{{ $purchaseOrder->customer->name }}</p></div>
             <div class="flex items-center gap-2">
                 <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{{ __('Legacy — read only') }}</span>
                 <x-back-button href="{{ route('admin.pos.index') }}" />

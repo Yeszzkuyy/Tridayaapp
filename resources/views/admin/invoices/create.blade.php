@@ -2,7 +2,7 @@
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ __('Create Invoice') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Create Invoice') }}</h1>
             </div>
             <x-back-button href="{{ route('admin.invoices.index') }}" />
         </div>

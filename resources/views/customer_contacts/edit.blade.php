@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800">
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
                     {{ __('Edit PIC') }}
                 </h1>
                 <p class="text-slate-500 mt-1">

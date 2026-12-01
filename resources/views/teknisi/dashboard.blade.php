@@ -97,7 +97,7 @@
     <div class="w-full space-y-6">
         {{-- 1. Open Header Style (delay 0ms) --}}
         <div class="lynk-enter flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between" style="--d: 0ms">
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
                 {{ __('Welcome back,') }} {{ auth()->user()->name }} <span aria-hidden="true">👋</span>
             </h1>
 

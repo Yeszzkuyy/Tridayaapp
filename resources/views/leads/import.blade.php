@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('Import Lead / Opportunity') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Import Lead / Opportunity') }}</h1>
             <p class="text-content-secondary mt-1">{{ __('Import data from Excel (.xlsx) or CSV') }}</p>
         </div>
         <x-back-button :href="route('leads.index')" />

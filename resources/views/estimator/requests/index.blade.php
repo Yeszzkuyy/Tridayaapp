@@ -2,7 +2,7 @@
     <div>
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ auth()->user()->can('manage-price-requests') ? __('Estimator Queue') : __('Product Price Requests') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ auth()->user()->can('manage-price-requests') ? __('Estimator Queue') : __('Product Price Requests') }}</h1>
             </div>
             <div class="flex shrink-0 flex-wrap items-center gap-2">
                 <x-back-button :href="route('dashboard')" />

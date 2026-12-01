@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('Manage Lead:') }} {{ $lead->customer->name ?? __('N/A') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Manage Lead:') }} {{ $lead->customer->name ?? __('N/A') }}</h1>
             <p class="text-slate-500 mt-1">{{ __('Fill in the solution, follow-up progress, internal notes, and assign to Sales') }}</p>
         </div>
         <x-back-button href="{{ route('manage-sales.index') }}" />

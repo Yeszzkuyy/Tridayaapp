@@ -2,7 +2,7 @@
     <div class="max-w-6xl">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-content-primary dark:text-white">{{ __('Create Supplier PO') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Create Supplier PO') }}</h1>
             </div>
             <x-back-button href="{{ route('admin.supplier-pos.index') }}" />
         </div>

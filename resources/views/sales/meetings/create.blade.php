@@ -3,7 +3,7 @@
     <div>
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('New Meeting') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('New Meeting') }}</h1>
                 <p class="mt-1 text-slate-500 dark:text-slate-400">{{ __('Schedule a meeting and fill the report (photos + MOM) afterwards.') }}</p>
             </div>
             <x-icon-button as="a" icon="back" href="{{ route('sales.meetings.index') }}" title="{{ __('Back') }}" />

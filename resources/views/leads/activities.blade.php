@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('Lead Activity Log') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Lead Activity Log') }}</h1>
             <p class="text-content-secondary mt-1">
                 {{ __('History of all lead changes and the users who made them') }}
                 @if($filterUser)

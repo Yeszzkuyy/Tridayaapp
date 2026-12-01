@@ -2,7 +2,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
             <div class="flex items-center gap-3">
-                <h1 class="text-3xl font-bold text-content-primary">{{ $supplierInvoice->internal_ref_number }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $supplierInvoice->internal_ref_number }}</h1>
                 <span class="inline-flex px-3 py-1 text-xs font-semibold rounded-full {{ \App\Models\SupplierInvoice::statusBadgeClasses($supplierInvoice->status) }}">
                     {{ \App\Models\SupplierInvoice::statusLabel($supplierInvoice->status) }}
                 </span>

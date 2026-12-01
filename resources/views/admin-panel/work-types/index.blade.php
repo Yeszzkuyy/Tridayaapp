@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-2xl font-bold text-content-primary sm:text-3xl">{{ __('Work Type') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Work Type') }}</h1>
                 <p class="mt-1 text-sm text-content-secondary">{{ __('Work Types used by projects can only be deactivated.') }}</p>
             </div>
             <x-icon-button as="a" icon="add" href="{{ route('admin-panel.work-types.create') }}" label="{{ __('Add Work Type') }}" title="{{ __('Add Work Type') }}" />

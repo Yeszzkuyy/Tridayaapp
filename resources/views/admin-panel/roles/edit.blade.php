@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('Edit Role:') }} {{ $role->name }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Edit Role:') }} {{ $role->name }}</h1>
             <p class="text-content-secondary mt-1">{{ __('Update role name and permissions') }}</p>
         </div>
         <x-icon-button as="a" icon="back" href="{{ route('admin-panel.index') }}" title="{{ __('Back') }}" />

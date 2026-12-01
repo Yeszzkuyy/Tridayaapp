@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ $proposal->proposal_number }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $proposal->proposal_number }}</h1>
             <p class="text-content-secondary mt-1">
                 {{ $proposal->customer }} •
                 <x-handoff-status :proposal="$proposal" class="inline-flex align-middle" />

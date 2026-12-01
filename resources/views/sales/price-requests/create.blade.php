@@ -2,7 +2,7 @@
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Request Price') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Request Price') }}</h1>
                 <p class="text-slate-500 mt-1">{{ __('Attach the quotation you have prepared - Engineering will reply with the installation price.') }}</p>
             </div>
             <x-back-button :href="$backUrl" />

@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ __('Partners') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Partners') }}</h1>
             <p class="text-content-secondary mt-1">{{ $partners->total() }} {{ __('registered partners — supplier, vendor, contractor, partner, and distributor') }}</p>
         </div>
         @can('manage-marketing')

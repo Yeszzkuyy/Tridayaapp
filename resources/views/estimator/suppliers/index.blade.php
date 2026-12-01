@@ -2,7 +2,7 @@
     <div>
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Supplier Directory') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Supplier Directory') }}</h1>
             </div>
             <x-back-button :href="route('estimator.requests.index')" />
         </div>

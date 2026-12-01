@@ -13,7 +13,7 @@
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Create Quotation') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Create Quotation') }}</h1>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $task->title }} · {{ $task->lead?->customer?->name ?? '-' }}</p>
         </div>
         <div class="flex shrink-0 items-center gap-2">

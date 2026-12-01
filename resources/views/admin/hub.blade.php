@@ -4,7 +4,7 @@
     <div class="space-y-5">
         {{-- Header terbuka: judul + filter PT sebaris, tanpa tombol aksi --}}
         <div class="lynk-enter flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between" style="--d: 0ms">
-            <h1 class="text-2xl font-bold tracking-tight text-content-primary sm:text-3xl">
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
                 {{ __('Admin Dashboard') }}
             </h1>
 

@@ -2,7 +2,7 @@
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
-                <h1 class="text-3xl font-bold text-slate-800 dark:text-white">{{ $invoice->invoice_number }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $invoice->invoice_number }}</h1>
                 <p class="text-slate-500 mt-1 dark:text-slate-400">{{ $invoice->customer->name }}</p>
             </div>
             <x-back-button href="{{ route('customers.show', $invoice->customer) }}" />

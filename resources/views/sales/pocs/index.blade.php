@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('POC/Demo') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('POC/Demo') }}</h1>
             <p class="text-slate-500 mt-1">{{ __('Schedule for the proof of concept and product demo.') }}</p>
         </div>
         <x-icon-button as="a" icon="add" href="{{ route('sales.pocs.create') }}" title="{{ __('Add POC/Demo') }}" />

@@ -26,7 +26,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">
                     {{ __('Management Evaluation') }}
                 </p>
-                <h1 class="mt-1 text-2xl sm:text-3xl font-bold text-slate-800 dark:text-white">{{ __('Sales KPI & Target Performance') }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Sales KPI & Target Performance') }}</h1>
             </div>
 
             <div class="flex items-center gap-3">

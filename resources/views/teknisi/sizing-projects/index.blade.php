@@ -18,7 +18,7 @@
 <div class="px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Sizing Projects') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Sizing Projects') }}</h1>
             <p class="text-slate-500 dark:text-slate-400 mt-1">{{ __('Manage sizing results / proposed solutions per project') }}</p>
         </div>
         @can('manage-technician')

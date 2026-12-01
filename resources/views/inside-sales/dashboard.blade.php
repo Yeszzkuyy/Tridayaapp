@@ -3,7 +3,7 @@
 
     {{-- Open header: judul menyatu dengan background, tanggal + aksi di kanan. --}}
     <div class="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">
             {{ __('Inside Sales') }}
         </h1>
         <div class="flex flex-wrap items-center gap-2.5">

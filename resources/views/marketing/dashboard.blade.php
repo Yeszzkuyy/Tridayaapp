@@ -3,7 +3,7 @@
 
     {{-- 1. Open Header Style --}}
     <div class="lynk-enter flex flex-col gap-3 pt-1 mb-6 sm:flex-row sm:items-center sm:justify-between" style="--d: 0ms">
-        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-content-primary">{{ __('Dashboard Marketing') }}</h1>
+        <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Dashboard Marketing') }}</h1>
         <div class="flex flex-wrap items-center gap-2.5">
             <div class="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white px-4 py-2 text-xs font-semibold text-content-secondary shadow-sm dark:border-slate-800/70 dark:bg-slate-800/90">
                 <x-icon name="calendar" class="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" />

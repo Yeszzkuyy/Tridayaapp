@@ -5,7 +5,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-content-primary">{{ $supplierPurchaseOrder->po_number }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $supplierPurchaseOrder->po_number }}</h1>
             <p class="text-content-secondary mt-1">
                 {{ $supplierPurchaseOrder->supplier?->name ?? '-' }} •
                 <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold {{ \App\Models\SupplierPurchaseOrder::statusBadgeClasses($supplierPurchaseOrder->status) }}">

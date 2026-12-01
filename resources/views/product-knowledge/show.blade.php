@@ -2,7 +2,7 @@
     <div class="px-4 sm:px-6 lg:px-8 max-w-[1100px] mx-auto space-y-6">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">{{ $product->displayName() }}</h1>
+                <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $product->displayName() }}</h1>
                 <p class="text-sm text-slate-500 mt-1"><x-status-badge :color="match($product->status) { 'published' => 'green', 'approved' => 'blue', 'rejected' => 'red', default => 'orange' }">{{ ucfirst($product->status) }}</x-status-badge></p>
             </div>
             <div class="flex items-center gap-2">

@@ -14,7 +14,7 @@
 
     <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Follow Up') }}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ __('Follow Up') }}</h1>
         </div>
         @can('manage-sales')
             <x-icon-button as="a" variant="solid" icon="add"

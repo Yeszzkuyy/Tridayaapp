@@ -42,7 +42,7 @@
         <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                    <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $isEstimatorPricelist ? __('Pricelist') : __('Product Catalog') }}</h1>
+                    <h1 class="text-2xl font-semibold tracking-tight text-content-primary sm:text-3xl">{{ $isEstimatorPricelist ? __('Pricelist') : __('Product Catalog') }}</h1>
                 </div>
                 @unless($isEstimatorPricelist)
                     <p class="mt-1 text-slate-500">{{ __('Master goods & services for proposal BOQ.') }}</p>
