@@ -208,6 +208,7 @@ class DashboardController extends Controller
                 $activeProjects
             ),
             'docs_kb' => SparklineBuilder::fromSeries($combinedDocsKbSeries, $totalDocsAndKb),
+            'documents' => SparklineBuilder::fromSeries($docSeries, $documentCount),
         ];
 
         // 7. Recent Activity (project + survey + instalasi)
@@ -250,7 +251,7 @@ class DashboardController extends Controller
         if (! $user) {
             return [$items, [
                 'subtitle' => __('Your scheduled activities and active tasks for today.'),
-                'action_label' => __('View Projects'),
+                'action_label' => __('View all customers'),
                 'action_url' => route('customers.index'),
             ]];
         }
@@ -552,26 +553,26 @@ class DashboardController extends Controller
         if ($user->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician'])) {
             $meta = [
                 'subtitle' => __('Your technical schedules, field work, and active engineering tasks.'),
-                'action_label' => __('Open Schedule'),
+                'action_label' => __('View all schedules'),
                 'action_url' => route('teknisi.jadwal'),
             ];
         } elseif ($user->hasRole('sales') || $user->can('manage-sales')) {
             $meta = [
                 'subtitle' => __('Your scheduled meetings, customer follow-ups, and active deals.'),
-                'action_label' => __('Sales Schedule'),
+                'action_label' => __('View all schedules'),
                 'action_url' => route('sales.schedules.index'),
             ];
         } elseif ($user->can('manage-inside-sales')) {
             $meta = [
                 'subtitle' => __('Your assigned quotation and inside sales tasks.'),
-                'action_label' => __('Inside Sales'),
+                'action_label' => __('View all tasks'),
                 'action_url' => route('lead-tasks.index'),
             ];
         } else {
             $canOpenProject = $user->canAny(['view-technician', 'manage-technician', 'view-sales', 'manage-sales', 'view-admin', 'manage-admin']);
             $meta = [
                 'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
-                'action_label' => $canOpenProject ? __('All Projects') : __('All Customers'),
+                'action_label' => $canOpenProject ? __('View all projects') : __('View all customers'),
                 'action_url' => $canOpenProject ? route('projects.index') : route('customers.index'),
             ];
         }

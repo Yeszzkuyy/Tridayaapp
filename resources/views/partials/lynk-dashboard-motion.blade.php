@@ -48,7 +48,7 @@
         stroke-dashoffset: 100;
         animation: lynk-spark-draw 1400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
         animation-delay: calc(var(--d, 0ms) + 120ms);
-        transition: stroke-width 0.3s ease, filter 0.3s ease;
+        transition: stroke-width 0.3s ease;
     }
 
     .lynk-spark-area {
@@ -56,11 +56,6 @@
         animation: lynk-spark-fill 1000ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
         animation-delay: calc(var(--d, 0ms) + 300ms);
         transition: opacity 0.3s ease;
-    }
-
-    .lynk-kpi-card:hover .lynk-spark-line {
-        stroke-width: 2.5;
-        filter: brightness(1.15) drop-shadow(0 2px 6px rgba(99, 102, 241, 0.25));
     }
 
     .lynk-progress-bar {
