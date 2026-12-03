@@ -1,4 +1,13 @@
 <x-app-layout>
+    @php
+        $isInsideSalesContext = request()->routeIs('inside-sales.*');
+        $proposalIndexRoute = $isInsideSalesContext ? route('inside-sales.quotations.index') : route('sales.proposals.index');
+        $proposalCreateRoute = $isInsideSalesContext ? route('inside-sales.quotations.create-draft') : route('sales.proposals.create');
+        $proposalBackRoute = $isInsideSalesContext ? route('inside-sales.dashboard') : route('sales.dashboard');
+        $proposalShowRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.show', $proposal)
+            : route('sales.proposals.show', $proposal);
+    @endphp
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
@@ -6,9 +15,9 @@
                 <p class="text-slate-500 mt-1">{{ __('Sales quotation & pricing list.') }}</p>
             </div>
             <div class="flex items-center gap-2">
-                <x-icon-button as="a" icon="back" href="{{ route('sales.dashboard') }}" title="{{ __('Back') }}" />
+                <x-icon-button as="a" icon="back" href="{{ $proposalBackRoute }}" title="{{ __('Back') }}" />
                 @canany(['manage-inside-sales', 'manage-sales-leads'])
-                    <x-icon-button as="a" icon="add" href="{{ route('sales.proposals.create') }}" title="{{ __('Add') }}" />
+                    <x-icon-button as="a" icon="add" href="{{ $proposalCreateRoute }}" title="{{ __('Add') }}" />
                 @endcanany
             </div>
         </div>
@@ -16,12 +25,12 @@
         <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
             @php
                 $cards = [
-                    ['label' => __('Draft'), 'value' => $kpi['draft'] ?? 0, 'href' => route('sales.proposals.index', ['status' => 'draft']), 'style' => 'bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200'],
-                    ['label' => __('Pending Technical'), 'value' => $kpi['pending_technical'] ?? 0, 'href' => route('sales.proposals.index', ['status' => 'pending_technical']), 'style' => 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300'],
-                    ['label' => __('Sent'), 'value' => $kpi['sent'] ?? 0, 'href' => route('sales.proposals.index', ['status' => 'sent']), 'style' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300'],
-                    ['label' => __('Viewed'), 'value' => $kpi['viewed'] ?? 0, 'href' => route('sales.proposals.index', ['status' => 'viewed']), 'style' => 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300'],
-                    ['label' => __('Expiring Soon'), 'value' => $kpi['expiring'] ?? 0, 'href' => route('sales.proposals.index'), 'style' => 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300'],
-                    ['label' => __('Won This Month'), 'value' => $kpi['won_month'] ?? 0, 'href' => route('sales.proposals.index', ['status' => 'accepted']), 'style' => 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'],
+                    ['label' => __('Draft'), 'value' => $kpi['draft'] ?? 0, 'href' => $proposalIndexRoute.'?status=draft', 'style' => 'bg-slate-200 text-slate-700 dark:bg-slate-600 dark:text-slate-200'],
+                    ['label' => __('Pending Technical'), 'value' => $kpi['pending_technical'] ?? 0, 'href' => $proposalIndexRoute.'?status=pending_technical', 'style' => 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300'],
+                    ['label' => __('Sent'), 'value' => $kpi['sent'] ?? 0, 'href' => $proposalIndexRoute.'?status=sent', 'style' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-300'],
+                    ['label' => __('Viewed'), 'value' => $kpi['viewed'] ?? 0, 'href' => $proposalIndexRoute.'?status=viewed', 'style' => 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300'],
+                    ['label' => __('Expiring Soon'), 'value' => $kpi['expiring'] ?? 0, 'href' => $proposalIndexRoute, 'style' => 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300'],
+                    ['label' => __('Won This Month'), 'value' => $kpi['won_month'] ?? 0, 'href' => $proposalIndexRoute.'?status=accepted', 'style' => 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300'],
                 ];
             @endphp
             @foreach($cards as $card)
@@ -32,7 +41,7 @@
             @endforeach
         </div>
 
-        <form method="GET" action="{{ route('sales.proposals.index') }}" class="flex flex-wrap items-center gap-2 mb-4">
+        <form method="GET" action="{{ $proposalIndexRoute }}" class="flex flex-wrap items-center gap-2 mb-4">
             <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search number / customer...') }}"
                    class="rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
             <select name="status" class="rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
@@ -42,7 +51,7 @@
                 @endforeach
             </select>
             <x-icon-button icon="filter" type="submit" title="{{ __('Filter') }}" />
-            <x-icon-button as="a" icon="reset" href="{{ route('sales.proposals.index') }}" title="{{ __('Reset') }}" />
+            <x-icon-button as="a" icon="reset" href="{{ $proposalIndexRoute }}" title="{{ __('Reset') }}" />
         </form>
 
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4">
@@ -71,7 +80,7 @@
                     <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 {{ \App\Models\Proposal::statusBadgeClasses($proposal->status) }}">
                         {{ \App\Models\Proposal::statusLabel($proposal->status) }}
                     </span>
-                    <x-icon-button as="a" icon="view" href="{{ route('sales.proposals.show', $proposal) }}" title="{{ __('View details') }}" />
+                    <x-icon-button as="a" icon="view" href="{{ $proposalShowRoute($proposal) }}" title="{{ __('View details') }}" />
                 </div>
             @empty
                 <p class="text-slate-500 text-center py-8">{{ __('No quotations yet.') }}</p>

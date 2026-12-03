@@ -538,7 +538,7 @@
                                 <button type="button"
                                         @click="$store.workspace.assignPane('left', tab.id)"
                                         class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs text-slate-600 transition hover:bg-[var(--menu-hover-bg)] dark:text-slate-300">
-                                    <span x-show="tab.dept" x-text="tab.dept" :class="$store.workspace.deptClass(tab.dept)" class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
+                                    <span x-show="tab.dept" x-text="tab.dept" :class="$store.workspace.deptBadge(tab.dept)" class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
                                     <span class="min-w-0 flex-1 truncate" x-text="tab.title"></span>
                                     <svg x-show="$store.workspace.leftTabId === tab.id" class="h-3.5 w-3.5 shrink-0 text-accent-600 dark:text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" /></svg>
                                 </button>
@@ -572,7 +572,7 @@
                                 <button type="button"
                                         @click="$store.workspace.assignPane('right', tab.id)"
                                         class="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs text-slate-600 transition hover:bg-[var(--menu-hover-bg)] dark:text-slate-300">
-                                    <span x-show="tab.dept" x-text="tab.dept" :class="$store.workspace.deptClass(tab.dept)" class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
+                                    <span x-show="tab.dept" x-text="tab.dept" :class="$store.workspace.deptBadge(tab.dept)" class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
                                     <span class="min-w-0 flex-1 truncate" x-text="tab.title"></span>
                                     <svg x-show="$store.workspace.rightTabId === tab.id" class="h-3.5 w-3.5 shrink-0 text-accent-600 dark:text-accent-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" /></svg>
                                 </button>

@@ -1,5 +1,15 @@
 <x-app-layout>
-    @php $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]); @endphp
+    @php
+        $isInsideSalesContext = request()->routeIs('inside-sales.*');
+        $proposalIndexRoute = $isInsideSalesContext ? route('inside-sales.quotations.index') : route('sales.proposals.index');
+        $proposalShowRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.show', $proposal)
+            : route('sales.proposals.show', $proposal);
+        $proposalEditRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.edit', $proposal)
+            : route('sales.proposals.edit', $proposal);
+        $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+    @endphp
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
@@ -23,7 +33,7 @@
                 @can('create', \App\Models\EstimatorRequest::class)
                     <x-icon-button as="a" icon="tools" href="{{ route('estimator.requests.create', ['customer_id' => $proposal->lead?->customer_id, 'lead_id' => $proposal->lead_id, 'proposal_id' => $proposal->id]) }}" title="{{ __('Request Product Price') }}" />
                 @endcan
-                <x-icon-button as="a" icon="back" href="{{ route('sales.proposals.index') }}" title="{{ __('Back') }}" />
+                <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
             </div>
         </div>
 
@@ -171,7 +181,7 @@
                                     </p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <x-icon-button as="a" icon="view" href="{{ route('sales.proposals.show', $version) }}" title="{{ __('View details') }}" />
+                                    <x-icon-button as="a" icon="view" href="{{ $proposalShowRoute($version) }}" title="{{ __('View details') }}" />
                                     @if($version->pdf_path)
                                         <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $version) }}" title="{{ __('Download PDF') }}" />
                                     @endif
@@ -213,7 +223,7 @@
                     <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $proposal) }}" label="{{ __('Download PDF') }}" title="{{ __('Download PDF') }}" />
                 @endif
                 @if($isOwner && (in_array($proposal->status, ['draft', 'revision'], true) || ($proposal->status === 'ready' && (float) $proposal->grand_total <= 0)))
-                    <x-icon-button as="a" icon="edit" href="{{ route('sales.proposals.edit', $proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
+                    <x-icon-button as="a" icon="edit" href="{{ $proposalEditRoute($proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
                 @endif
                 @if($canRevise)
                     <form action="{{ route('sales.proposals.new-revision', $proposal) }}" method="POST" class="inline"

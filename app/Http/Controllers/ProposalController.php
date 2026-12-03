@@ -492,7 +492,10 @@ class ProposalController extends Controller
         if (! $user->can('manage-sales-leads') && ! $user->can('manage-admin')) {
             $query->where(function ($q) use ($user) {
                 $q->where('created_by', $user->id)
-                    ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id));
+                    ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id))
+                    // Inside Sales melihat quotation dari task yang di-assign
+                    // kepadanya, walau pembuat quotation adalah sales lain.
+                    ->orWhereHas('leadTask', fn ($task) => $task->where('assigned_to', $user->id));
             });
         }
 

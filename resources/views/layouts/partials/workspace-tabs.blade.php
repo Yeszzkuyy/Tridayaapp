@@ -65,7 +65,7 @@
                               aria-hidden="true"
                               class="pointer-events-none absolute -right-1 bottom-1 top-1 w-0.5 rounded-full bg-accent-500 shadow-[0_0_6px_rgb(var(--accent-500)/.8)]"></span>
 
-                        {{-- Ikon menu utama sebagai ciri khas tab --}}
+                        {{-- Ikon SVG menu/divisi di sisi kiri badge tab. --}}
                         <span :class="$store.workspace.activeId === tab.id
                                 ? 'text-accent-600 dark:text-accent-300'
                                 : 'text-slate-400 dark:text-slate-500'"
@@ -75,7 +75,7 @@
                         {{-- Badge divisi: warna per divisi, hanya tag kecil --}}
                         <span x-show="tab.dept"
                               x-text="tab.dept"
-                              :class="$store.workspace.deptClass(tab.dept)"
+                              :class="$store.workspace.deptBadge(tab.dept)"
                               class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
 
                         {{-- Penanda panel kiri/kanan saat split view aktif --}}
@@ -175,7 +175,7 @@
                                     class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition hover:bg-[var(--menu-hover-bg)]">
                                 <span x-show="tab.dept"
                                       x-text="tab.dept"
-                                      :class="$store.workspace.deptClass(tab.dept)"
+                                      :class="$store.workspace.deptBadge(tab.dept)"
                                       class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
                                 <span class="min-w-0 flex-1 truncate" x-text="tab.title"></span>
                                 <span x-show="tab.dirty"
