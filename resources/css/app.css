@@ -146,7 +146,8 @@
     --danger: #f87171;
     --info: #60a5fa;
     --nav-text: #a6b1d4;
-    --nav-muted: #6e789e;
+    /* 4.8:1 di atas --sidebar-bg #161b27 (label seksi 12px wajib lolos AA). */
+    --nav-muted: #7b86ad;
     --nav-hover-bg: #2a3150;
     --nav-hover-text: #f2f6ff;
     /* Aktif dark ikut accent tema (dulu hijau hardcode #0a3d30/#0fd4a0,
@@ -302,13 +303,22 @@ tbody tr { transition: background-color 0.2s ease; }
     content: "";
     position: absolute;
     left: 0;
-    top: 22%;
-    bottom: 22%;
+    top: 26%;
+    bottom: 26%;
     width: 3px;
     border-radius: 9999px;
     background: rgb(var(--accent-500) / 1);
-    box-shadow: 0 0 12px rgb(var(--accent-500) / 0.35);
-    opacity: 0.9;
+}
+
+/* Dot sub-menu: satu warna netral. Warna berbeda per item (hijau, amber,
+   cyan, ungu) membuat menu terbaca seperti pelangi tanpa arti. Warna
+   accent hanya dipakai item yang sedang aktif. */
+.sidebar .sb-sub-item > span[aria-hidden="true"] {
+    background: rgb(var(--accent-500) / 0.35) !important;
+}
+
+.sidebar .sb-sub-item[aria-current="page"] > span[aria-hidden="true"] {
+    background: rgb(var(--accent-500) / 1) !important;
 }
 
 /* ============================================================
@@ -655,66 +665,10 @@ html.doc-modal-open main .bg-white.shadow:hover {
 }
 
 /* ============================================================
-   Ikon bell notifikasi — mengikuti tema: hitam di mode terang,
-   putih di mode gelap (brightness(0) invert(1)). drop-shadow
-   tipis hanya pengaman kontras.
+   Ikon bell notifikasi memakai currentColor tombolnya (accent saat
+   diam, putih saat hover accent). Filter lama (brightness(0)) membuat
+   ikon selalu hitam sehingga hilang kontras saat hover.
    ============================================================ */
-.notif-bell-icon {
-    filter: brightness(0) drop-shadow(0 1px 1.5px rgba(15, 23, 42, 0.25));
-}
-
-.dark .notif-bell-icon {
-    filter: brightness(0) invert(1) drop-shadow(0 1px 1.5px rgba(15, 23, 42, 0.35));
-}
-
-/* Saat hover tombol jadi accent solid — bell ikut putih biar kontras. */
-.beam-notif:hover .notif-bell-icon {
-    filter: brightness(0) invert(1);
-}
-
-/* ============================================================
-   Border beam — ring conic-gradient berputar (tombol notifikasi)
-   ============================================================ */
-@property --beam-angle {
-    syntax: '<angle>';
-    initial-value: 0deg;
-    inherits: false;
-}
-
-.beam-notif::before {
-    content: '';
-    position: absolute;
-    inset: -2px;
-    border-radius: 0.55rem;
-    padding: 1.5px;
-    background: conic-gradient(
-        from var(--beam-angle, 0deg),
-        rgb(var(--theme-indigo-500) / 0) 0deg,
-        rgb(var(--theme-indigo-400) / 1) 70deg,
-        rgb(var(--theme-blue-400) / 1) 150deg,
-        #22d3ee 230deg,
-        rgb(var(--theme-indigo-500) / 0) 320deg,
-        rgb(var(--theme-indigo-500) / 0) 360deg
-    );
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask-composite: exclude;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 300ms ease;
-}
-
-.beam-notif.beam-on::before {
-    opacity: 1;
-    animation: beam-spin 3.5s linear infinite;
-}
-
-@keyframes beam-spin {
-    to {
-        --beam-angle: 360deg;
-    }
-}
 
 /* ============================================================
    Avatar founder: jilatan api warna-tema (lapis luar blur).
@@ -734,12 +688,6 @@ html.doc-modal-open main .bg-white.shadow:hover {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .beam-notif.beam-on::before {
-        animation: none;
-    }
-}
-
 /* ============================================================
    Profile/Settings tab container — anti layout shift
    Tab adalah navigasi route penuh, jadi transition hanya
@@ -755,33 +703,6 @@ html.doc-modal-open main .bg-white.shadow:hover {
 @media (prefers-reduced-motion: no-preference) {
     .tab-container > * {
         animation: rise 0.4s var(--ease-out) backwards;
-    }
-}
-
-/* ============================================================
-   Navbar: cahaya berjalan tengah → samping tiap pindah menu
-   (halaman dimuat ulang = animasi diputar sekali, hormati
-   reduced motion)
-   ============================================================ */
-@media (prefers-reduced-motion: no-preference) {
-    .navline-run {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 3px;
-        pointer-events: none;
-        background: linear-gradient(to right, transparent 0%, rgb(var(--accent-200)) 50%, transparent 100%);
-        filter: blur(1px);
-        box-shadow: 0 0 12px 2px rgb(var(--accent-400) / 0.8);
-        transform: scaleX(0);
-        animation: navline-run 1.1s ease-out 0.1s 1 forwards;
-    }
-
-    @keyframes navline-run {
-        0% { transform: scaleX(0); opacity: 0; }
-        20% { opacity: 1; }
-        100% { transform: scaleX(1); opacity: 0; }
     }
 }
 

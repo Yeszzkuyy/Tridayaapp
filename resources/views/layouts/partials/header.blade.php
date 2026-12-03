@@ -6,7 +6,7 @@
     $crumbs = $pageCtx['crumbs'];
     $lastCrumb = count($crumbs) - 1;
 @endphp
-<header class="app-header sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-2.5 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900 sm:px-8 lg:h-20 lg:py-0 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+<header class="app-header sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-2.5 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900 sm:px-8 lg:h-16 lg:py-0 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
     <div class="flex min-w-0 items-center gap-3 {{ $workspaceEnabled ? 'lg:hidden' : 'flex-1' }}">
         {{-- Hamburger, hanya tampil di mobile --}}
         <button id="hamburgerBtn" type="button"
@@ -40,9 +40,10 @@
     </div>
 
     @if ($workspaceEnabled)
-        {{-- Baris tab menggantikan pill lokasi: sebaris di desktop, baris
-             kedua di HP agar ruang tidak sesak. --}}
-        <div class="order-3 w-full min-w-0 lg:order-1 lg:flex-1 lg:w-auto lg:mr-4">
+        {{-- Baris tab menggantikan pill lokasi. Di HP tab disembunyikan:
+             navigasi sudah lewat sidebar, dan baris pill selebar layar hanya
+             memakan 60px tinggi tanpa aksi tambahan. --}}
+        <div class="order-3 hidden w-full min-w-0 lg:order-1 lg:mr-4 lg:flex lg:w-auto lg:flex-1">
             @include('layouts.partials.workspace-tabs')
         </div>
     @endif
@@ -141,8 +142,5 @@
         </div>
 
     </div>
-
-    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-accent-400 to-transparent" aria-hidden="true"></span>
-    <span class="navline-run" aria-hidden="true"></span>
 
 </header>

@@ -845,9 +845,7 @@ export default function NotificationCenter() {
                 ref={bellRef}
                 type="button"
                 onClick={togglePanel}
-                className={`beam-notif relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-accent-600 transition-all duration-300 hover:scale-105 hover:border-accent-600 hover:bg-accent-600 hover:text-white hover:shadow-lg hover:shadow-accent-500/50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-accent-400 dark:hover:border-accent-500 dark:hover:bg-accent-500 dark:hover:text-white ${
-                    unread > 0 ? 'beam-on' : ''
-                }`}
+                className={`relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-accent-600 transition-all duration-300 hover:scale-105 hover:border-accent-600 hover:bg-accent-600 hover:text-white hover:shadow-lg hover:shadow-accent-500/50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-accent-400 dark:hover:border-accent-500 dark:hover:bg-accent-500 dark:hover:text-white`}
                 aria-label={I18N.title}
                 aria-haspopup="true"
                 aria-expanded={open}
@@ -861,7 +859,7 @@ export default function NotificationCenter() {
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.4, opacity: 0 }}
                             transition={{ type: 'spring', duration: 0.35, bounce: 0.4 }}
-                            className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white"
+                            className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white"
                         >
                             {unread > 99 ? '99+' : unread}
                         </motion.span>

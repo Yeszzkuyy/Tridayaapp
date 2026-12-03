@@ -56,23 +56,25 @@
 
 <aside class="relative flex h-full w-full flex-col overflow-hidden">
 @persist('sidebar')
-    {{-- Logo --}}
-    <div class="sidebar-logo relative z-10 flex h-16 sm:h-20 flex-shrink-0 items-center border-b border-white/10 px-4">
-        <a wire:navigate.hover href="{{ route('dashboard') }}" class="group flex items-center gap-3">
+    {{-- Logo: tinggi bar disamakan dengan header (h-16) supaya garis atas
+         sidebar dan navbar menyambung. Wordmark 18px, bukan 32px, agar
+         seimbang dengan emblem dan tidak mendesak menu di bawahnya. --}}
+    <div class="sidebar-logo relative z-10 flex h-16 flex-shrink-0 items-center border-b border-white/10 px-4">
+        <a wire:navigate.hover href="{{ route('dashboard') }}" class="group flex min-w-0 items-center gap-2.5">
             <picture class="shrink-0 dark:hidden">
                 <source srcset="{{ asset('images/logo/Logo3dylight-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dylight.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-9 sm:h-11 w-auto aspect-square object-contain">
+                     class="h-8 w-auto aspect-square object-contain">
             </picture>
             <picture class="hidden shrink-0 dark:block">
                 <source srcset="{{ asset('images/logo/Logo3dydark-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dydark.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-9 sm:h-11 w-auto aspect-square object-contain">
+                     class="h-8 w-auto aspect-square object-contain">
             </picture>
             <div class="sidebar-hide min-w-0">
-                <span class="sidebar-wordmark truncate font-outfit text-4xl font-extrabold tracking-tight leading-none text-accent-300">3DY App</span>
+                <span class="sidebar-wordmark truncate font-outfit text-xl font-extrabold tracking-tight leading-none text-accent-300">3DY App</span>
             </div>
         </a>
     </div>
@@ -80,9 +82,9 @@
     {{-- Menu --}}
     <nav id="sidebar-navigation" aria-label="{{ __('Main navigation') }}" class="sidebar-nav no-scrollbar relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4"
          data-nav-active="{{ $navActive }} sb-active" data-nav-inactive="{{ $navInactive }}">
-        <div class="space-y-6">
+        <div class="space-y-5">
             <section aria-labelledby="sidebar-main-label">
-                <p id="sidebar-main-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('Main') }}</p>
+                <p id="sidebar-main-label" class="sidebar-hide px-3 pb-1.5 text-xs font-semibold tracking-wide text-slate-400">{{ __('Main') }}</p>
                 <div class="space-y-1">
                     <a wire:navigate.hover href="{{ route('dashboard') }}"
                        aria-current="{{ $dashboardActive ? 'page' : 'false' }}"
@@ -128,7 +130,7 @@
 
             @canany(['manage-sales-leads', 'view-management', 'view-technician', 'view-marketing', 'view-sales', 'view-admin', 'manage-inside-sales', 'manage-price-requests'])
                 <section aria-labelledby="sidebar-departments-label">
-                    <p id="sidebar-departments-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('Departments') }}</p>
+                    <p id="sidebar-departments-label" class="sidebar-hide px-3 pb-1.5 text-xs font-semibold tracking-wide text-slate-400">{{ __('Departments') }}</p>
                     <div class="space-y-1">
                         {{-- Management (Management Hub) --}}
                         @canany(['manage-sales-leads', 'view-management'])
@@ -542,7 +544,7 @@
 
             @canany(['view-trash', 'manage-monitoring'])
                 <section aria-labelledby="sidebar-system-label">
-                    <p id="sidebar-system-label" class="sidebar-hide px-3 pb-2 text-xs font-semibold tracking-wide text-slate-400">{{ __('System') }}</p>
+                    <p id="sidebar-system-label" class="sidebar-hide px-3 pb-1.5 text-xs font-semibold tracking-wide text-slate-400">{{ __('System') }}</p>
                     <div class="space-y-1">
                         {{-- Trash --}}
                         @can('view-trash')
@@ -657,8 +659,9 @@
         </a>
     </div>
 
-    {{-- Toggle collapse / expand (posisi bawah, dulu logout) --}}
-    <div class="relative z-10 flex-shrink-0 px-3 pb-3">
+    {{-- Toggle collapse / expand (posisi bawah, dulu logout).
+         Hanya desktop: di HP sidebar ditutup lewat overlay, bukan rail. --}}
+    <div class="relative z-10 hidden flex-shrink-0 px-3 pb-3 lg:block">
         <button id="sidebarCollapseBtn" type="button"
                 class="sidebar-collapse group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-300 transition-colors duration-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/50"
                 aria-label="{{ __('Collapse sidebar') }}" aria-controls="sidebar" aria-expanded="true">

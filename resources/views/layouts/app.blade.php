@@ -296,7 +296,7 @@
            rail pakai lebar sama supaya konten ikut propulsion.
            ============================================================ */
         :root{
-            --sb-w:16rem;
+            --sb-w:17rem;
             --sb-w-rail:4.25rem;
             --sb-dur:.32s;
             --sb-ease:linear(0.000, 0.100, 0.289, 0.475, 0.629, 0.745, 0.829, 0.887, 0.926, 0.952, 0.969, 0.981, 0.988, 0.992, 0.995);
@@ -397,6 +397,11 @@
             html.sidebar-collapsed .icon-expand{display:block}
             html.sidebar-collapsed .sidebar-user,
             html.sidebar-collapsed .sidebar-collapse{justify-content:center;padding-left:0;padding-right:0}
+            /* Rail: kartu user jadi kotak avatar 40px. Tanpa ini kartu
+               menyusut jadi pil gepeng 38x60 karena label nama masih
+               menyumbang tinggi walau lebarnya 0. */
+            html.sidebar-collapsed .sidebar-user{width:2.5rem;height:2.5rem;margin:0 auto;padding:0;border-color:transparent;background:transparent}
+            html.sidebar-collapsed .sidebar-user .sidebar-hide{display:none}
         }
         @media(max-width:1023px){
             .sidebar{width:18rem;height:100vh;height:100dvh}
@@ -781,6 +786,7 @@
                 var btn=document.getElementById('sidebarCollapseBtn');
                 if(btn){btn.setAttribute('aria-expanded',String(!v));btn.setAttribute('aria-label',v?@json(__('Expand sidebar')):@json(__('Collapse sidebar')))}
             syncTitles();
+            if(window.__syncSidebarNavFade){setTimeout(window.__syncSidebarNavFade,360);}
             }
             // Dipakai workspace split view untuk mengecilkan/mengembalikan sidebar.
             window.__workspaceSetSidebarCollapsed=function(v){try{setCollapsed(Boolean(v))}catch(e){}};
@@ -789,8 +795,30 @@
                 if(window.innerWidth<1024){close();return}
                 setCollapsed(!root.classList.contains('sidebar-collapsed'));
             });}
-            // Rail tipis di tepi sidebar (desktop): toggle yang sama.
-            var rail=document.getElementById('sidebarRail');
+            // Tepi nav: pudarkan item atas/bawah hanya bila masih ada sisa
+            // gulungan. Menu pendek (sales/teknisi) tidak ikut dipudarkan,
+            // jadi item terakhirnya tetap kontras penuh.
+            var navScroll=document.getElementById('sidebar-navigation');
+            if(navScroll){
+                var syncNavFade=function(){
+                    var max=navScroll.scrollHeight-navScroll.clientHeight;
+                    var scrollable=max>4;
+                    navScroll.classList.toggle('sb-scrollable',scrollable);
+                    navScroll.classList.toggle('sb-at-top',navScroll.scrollTop<=4);
+                    navScroll.classList.toggle('sb-at-bottom',navScroll.scrollTop>=max-4);
+                };
+                if(!navScroll.dataset.fadeBound){
+                    navScroll.dataset.fadeBound='1';
+                    navScroll.addEventListener('scroll',syncNavFade,{passive:true});
+                    // Sub-menu buka/tutup mengubah tinggi isi: hitung ulang
+                    // setelah transisi lipat selesai (~420ms).
+                    navScroll.addEventListener('click',function(){setTimeout(syncNavFade,420)},{passive:true});
+                    window.addEventListener('resize',syncNavFade);
+                }
+                syncNavFade();
+                window.__syncSidebarNavFade=syncNavFade;
+            }
+            // Rail tipis di tepi sidebar (desktop): toggle yang sama.            var rail=document.getElementById('sidebarRail');
             if(rail&&!rail.dataset.bound){rail.dataset.bound='1';rail.addEventListener('click',function(){
                 if(window.innerWidth<1024)return;
                 setCollapsed(!root.classList.contains('sidebar-collapsed'));
