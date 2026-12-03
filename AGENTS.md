@@ -1061,6 +1061,26 @@ menunggu user menyebut namanya.
 | Performa/query lambat | `performance-optimization` |
 | Spec/rencana fitur baru | `spec-driven-development` + `docs/plans/<divisi>/PLAN-*.md` |
 | Requirement masih ambigu | `interview-me` |
+| Fitur/tiket baru dari brief sampai siap rilis | `feature-to-production` |
+| Bug/error yang penyebabnya belum diketahui | `debugging-investigator` |
+| Review diff/PR sebelum merge | `production-code-review` |
+| Audit keamanan kode yang sudah berjalan | `security-auditor` + `3dy-security` |
+| Desain fitur sensitif (upload, share link, isolasi PT) | `threat-modeler` + `3dy-security` |
+| Review pipeline deploy, Dockerfile, urutan migration | `deploy-pipeline-reviewer` |
+| Insiden produksi aktif (situs down, 5xx, error rate naik) | `incident-responder` |
+| Review UI/a11y komponen sebelum rilis | `frontend-ui-reviewer` |
+| Peta arsitektur repo yang belum dikenal | `repo-architect` |
+| Review desain sistem sebelum dibangun | `system-design-reviewer` |
+| Spec teknis + pecah tugas dari tiket disetujui | `spec-and-plan` |
+| Pilih teknologi/vendor (build vs buy) | `research-to-decision` |
+| PRD/MVP untuk ide fitur yang masih kabur | `product-manager` |
+| Analisis data tabular/prediksi | `data-scientist` |
+
+Skill pendamping `feature-to-production`, `production-code-review`,
+`debugging-investigator`, `security-auditor`, dan sejenisnya berasal dari paket
+`production-agent-skills` (MIT, `.opencode/skills/`). Skill ini hanya
+pendamping: bila langkahnya berbenturan dengan `3dy-*`, §7 (tombol), §8
+(database), §9 (commit), atau aturan repo lain, aturan repo yang menang.
 
 ### 16.2 Aturan pemuatan
 
