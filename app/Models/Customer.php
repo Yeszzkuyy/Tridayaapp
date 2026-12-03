@@ -47,6 +47,41 @@ class Customer extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /**
+     * Sales pemilik customer untuk badge daftar Inside Sales.
+     *
+     * Prioritas: sales yang memegang lead customer. Bila customer belum punya
+     * lead, pembuat data dipakai sebagai owner supaya kolom tidak kosong.
+     * Relasi `leads.assignee` dan `creator` sebaiknya di-eager-load agar
+     * daftar customer tidak N+1.
+     *
+     * @return \Illuminate\Support\Collection<int, User>
+     */
+    public function salesOwners()
+    {
+        $leads = $this->relationLoaded('leads')
+            ? $this->leads
+            : $this->leads()->with('assignee')->get();
+
+        $owners = $leads
+            ->map(fn ($lead) => $lead->assignee)
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        if ($owners->isEmpty()) {
+            $creator = $this->relationLoaded('creator')
+                ? $this->creator
+                : $this->creator()->first();
+
+            if ($creator) {
+                $owners->push($creator);
+            }
+        }
+
+        return $owners;
+    }
+
     /** Kontak primary aktif; null bila customer belum punya kontak utama. */
     public function primaryContact(): ?CustomerContact
     {

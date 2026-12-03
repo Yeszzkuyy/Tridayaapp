@@ -4,10 +4,12 @@
         <div class="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">
-                    {{ __('Customer List') }}
+                    {{ $isInsideSales ? __('Clients & PIC') : __('Customer List') }}
                 </h1>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    {{ __('Manage all Tridaya App customer data.') }}
+                    {{ $isInsideSales
+                        ? __('Find customer data and contacts to prepare quotations.')
+                        : __('Manage all Tridaya App customer data.') }}
                 </p>
             </div>
 
@@ -20,12 +22,34 @@
             @endcan
         </div>
 
+        @if($isInsideSales)
+            @php
+                $tabQuery = request()->except('tab', 'page');
+            @endphp
+            <nav class="flex w-full gap-1 overflow-x-auto rounded-2xl border border-slate-100 bg-white p-1.5 shadow-sm sm:w-fit dark:border-slate-800/60 dark:bg-slate-800/90"
+                 aria-label="{{ __('Customer ownership') }}">
+                <a href="{{ route($listRoute, array_merge($tabQuery, ['tab' => 'mine'])) }}"
+                   aria-current="{{ $activeTab === 'mine' ? 'page' : 'false' }}"
+                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'mine' ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60' }}">
+                    {{ __('My Clients (Inside Sales)') }}
+                </a>
+                <a href="{{ route($listRoute, array_merge($tabQuery, ['tab' => 'all'])) }}"
+                   aria-current="{{ $activeTab === 'all' ? 'page' : 'false' }}"
+                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'all' ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60' }}">
+                    {{ __('All Clients (Help Sales Requests)') }}
+                </a>
+            </nav>
+        @endif
+
         <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
             <div class="border-b border-slate-100 p-4 sm:p-5 dark:border-slate-700/70">
-                <form method="GET" action="{{ route('customers.index') }}"
+                <form method="GET" action="{{ route($listRoute) }}"
                       class="flex flex-col gap-3 sm:flex-row sm:items-center"
                       x-data="{ timer: null, loading: false, error: false }"
                       :aria-busy="loading">
+                    @if($activeTab)
+                        <input type="hidden" name="tab" value="{{ $activeTab }}">
+                    @endif
                     <div class="relative min-w-0 flex-1 sm:max-w-xl">
                         <label for="customer-search" class="sr-only">{{ __('Search customer') }}</label>
                         <div class="relative">
@@ -48,7 +72,10 @@
                                             if ($el.value.trim()) params.set('search', $el.value.trim());
                                             if (pt) params.set('pt_group', pt);
                                             if (status) params.set('status', status);
-                                            fetch('{{ route('customers.index') }}?' + params.toString(), {
+                                            @if($activeTab)
+                                                params.set('tab', @js($activeTab));
+                                            @endif
+                                            fetch('{{ route($listRoute) }}?' + params.toString(), {
                                                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
                                             })
                                             .then(response => {
@@ -57,7 +84,9 @@
                                             })
                                             .then(html => {
                                                 document.getElementById('customer-table').innerHTML = html;
-                                                const url = params.toString() ? '{{ url('customers') }}?' + params.toString() : '{{ url('customers') }}';
+                                                const url = params.toString()
+                                                    ? '{{ route($listRoute) }}?' + params.toString()
+                                                    : '{{ route($listRoute) }}';
                                                 history.replaceState(null, '', url);
                                             })
                                            .catch(() => { error = true; })
