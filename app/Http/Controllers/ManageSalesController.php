@@ -19,7 +19,7 @@ use App\Services\SalesService;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
+use NotificationChannels\WebPush\WebPushChannel;
 
 class ManageSalesController extends Controller
 {
@@ -160,12 +160,11 @@ class ManageSalesController extends Controller
         $this->trackAssignment($lead, $salesUser->id);
         $lead->save();
 
-        // Notifikasi tetap realtime, tetapi dikirim setelah response agar
-        // email/push dan broadcast tidak menahan toast/assign di layar.
-        defer(function () use ($lead, $previousAssignee, $salesUser): void {
-            $this->notifyAssignee($lead, $previousAssignee);
-            $this->notifyPreviousAssignee($lead, $previousAssignee, $salesUser->id);
-        });
+        // Lonceng sales penerima disimpan di dalam request (tidak ditunda)
+        // supaya tidak hilang saat callback setelah response gagal. Email
+        // dan web push tetap dikirim setelah response agar Assign tetap cepat.
+        $this->notifyAssignee($lead, $previousAssignee, deferSlowChannels: true);
+        $this->notifyPreviousAssignee($lead, $previousAssignee, $salesUser->id, deferSlowChannels: true);
 
         // Assign pertama vs reassign dibedakan; old diambil sebelum save.
         $this->logActivity($lead, $previousAssignee ? 'reassigned' : 'assigned', [
@@ -956,8 +955,12 @@ class ManageSalesController extends Controller
     /**
      * Notifikasi ke sales yang baru di-assign (hanya bila ganti orang,
      * bukan assign ulang ke orang yang sama atau ke diri sendiri).
+     *
+     * Dengan $deferSlowChannels, notifikasi lonceng (database) dibuat di
+     * dalam request supaya bell pasti terisi; email/push menyusul setelah
+     * response agar tombol Assign tetap cepat.
      */
-    private function notifyAssignee(Lead $lead, mixed $previousAssignee): void
+    private function notifyAssignee(Lead $lead, mixed $previousAssignee, bool $deferSlowChannels = false): void
     {
         if (empty($lead->assigned_to)
             || (int) $lead->assigned_to === (int) $previousAssignee
@@ -965,11 +968,38 @@ class ManageSalesController extends Controller
             return;
         }
 
+        $user = User::find($lead->assigned_to);
+
+        if (! $user) {
+            return;
+        }
+
+        $notification = new LeadAssignedNotification($lead);
+
+        if (! $deferSlowChannels) {
+            try {
+                $user->notify($notification);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            return;
+        }
+
         try {
-            User::find($lead->assigned_to)?->notify(new LeadAssignedNotification($lead));
+            // Database dulu, di dalam request: lonceng sales pasti terisi.
+            $user->notify($notification->only(['database']));
         } catch (\Throwable $e) {
             report($e);
         }
+
+        defer(function () use ($user, $notification): void {
+            try {
+                $user->notify($notification->only(['mail', WebPushChannel::class]));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     /**
@@ -977,7 +1007,7 @@ class ManageSalesController extends Controller
      * menghubungi customer. Dilewati bila pemiliknya tidak berubah atau
      * yang memindahkan adalah orang yang sama.
      */
-    private function notifyPreviousAssignee(Lead $lead, mixed $previousAssignee, mixed $newAssignee): void
+    private function notifyPreviousAssignee(Lead $lead, mixed $previousAssignee, mixed $newAssignee, bool $deferSlowChannels = false): void
     {
         $previousId = (int) $previousAssignee;
         $newId = (int) $newAssignee;
@@ -986,13 +1016,37 @@ class ManageSalesController extends Controller
             return;
         }
 
+        $user = User::find($previousId);
+
+        if (! $user) {
+            return;
+        }
+
+        $notification = new LeadReassignedNotification($lead, User::find($newId)?->name);
+
+        if (! $deferSlowChannels) {
+            try {
+                $user->notify($notification);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+            return;
+        }
+
         try {
-            User::find($previousId)?->notify(
-                new LeadReassignedNotification($lead, User::find($newId)?->name)
-            );
+            $user->notify($notification->only(['database']));
         } catch (\Throwable $e) {
             report($e);
         }
+
+        defer(function () use ($user, $notification): void {
+            try {
+                $user->notify($notification->only(['mail', WebPushChannel::class]));
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        });
     }
 
     private function clearLeadNotifications(Lead $lead): void
@@ -1007,19 +1061,20 @@ class ManageSalesController extends Controller
     }
 
     /**
-     * Notifikasi lama bisa tersimpan sebagai json/jsonb (pgsql) atau text.
-     * Cast pgsql agar filter tetap terbatas pada lead ini, bukan memindai
-     * seluruh notifikasi.
+     * Notifikasi lama untuk satu lead. Nilai JSON disaring di PHP, bukan
+     * lewat operator `->>`/cast jsonb PostgreSQL: database produksi memakai
+     * encoding SQL_ASCII, sehingga cast json/jsonb gagal total saat ada
+     * escape unicode (\uXXXX) dari nama/pesan WhatsApp. Dengan filter PHP,
+     * pembersihan tetap jalan di MySQL, PostgreSQL, maupun SQLite.
      */
     private function notificationsForLead(string $type, Lead $lead)
     {
-        $query = DatabaseNotification::where('type', $type);
+        $ids = DatabaseNotification::where('type', $type)
+            ->get(['id', 'data'])
+            ->filter(fn (DatabaseNotification $row) => (string) ($row->data['lead_id'] ?? '') === (string) $lead->id)
+            ->pluck('id');
 
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            return $query->whereRaw("(data::jsonb)->>'lead_id' = ?", [(string) $lead->id]);
-        }
-
-        return $query->where('data->lead_id', $lead->id);
+        return DatabaseNotification::whereIn('id', $ids);
     }
 
     private function logActivity(Lead $lead, string $action, ?array $changes = null): void

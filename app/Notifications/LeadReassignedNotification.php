@@ -13,7 +13,28 @@ class LeadReassignedNotification extends Notification
 {
     use Queueable, SendsWebPush;
 
+    /**
+     * Batasi channel yang dikirim. Null = semua channel sesuai preferensi.
+     *
+     * @var array<int, string>|null
+     */
+    protected ?array $only = null;
+
     public function __construct(public Lead $lead, public ?string $newAssigneeName = null) {}
+
+    /**
+     * Salinan notifikasi yang hanya mengirim channel tertentu (lihat
+     * LeadAssignedNotification::only()).
+     *
+     * @param  array<int, string>  $channels
+     */
+    public function only(array $channels): static
+    {
+        $clone = clone $this;
+        $clone->only = $channels;
+
+        return $clone;
+    }
 
     public function via(object $notifiable): array
     {
@@ -28,8 +49,13 @@ class LeadReassignedNotification extends Notification
         }
 
         $channels = $this->withMail($notifiable, $channels);
+        $channels = $this->withWebPush($notifiable, $channels);
 
-        return $this->withWebPush($notifiable, $channels);
+        if ($this->only === null) {
+            return $channels;
+        }
+
+        return array_values(array_intersect($channels, $this->only));
     }
 
     public function toDatabase(object $notifiable): array
