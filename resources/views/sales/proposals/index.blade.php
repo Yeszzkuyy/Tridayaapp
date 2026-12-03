@@ -1,5 +1,12 @@
 <x-app-layout>
     @php
+        $isInsideSalesContext = request()->routeIs('inside-sales.*');
+        $proposalIndexRoute = $isInsideSalesContext ? route('inside-sales.quotations.index') : route('sales.proposals.index');
+        $proposalCreateRoute = $isInsideSalesContext ? route('inside-sales.quotations.create-draft') : route('sales.proposals.create');
+        $proposalBackRoute = $isInsideSalesContext ? route('inside-sales.dashboard') : route('sales.dashboard');
+        $proposalShowRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.show', $proposal)
+            : route('sales.proposals.show', $proposal);
         $query = request()->query();
         $activeStatus = (string) request('status', '');
         $activeFilter = (string) request('filter', '');
@@ -10,7 +17,7 @@
 
         // Bangun URL daftar sambil mempertahankan filter lain. Halaman selalu
         // direset ke 1 saat filter/sort berubah.
-        $listUrl = function (array $overrides = [], array $remove = []) use ($query) {
+        $listUrl = function (array $overrides = [], array $remove = []) use ($query, $proposalIndexRoute) {
             $params = $query;
             unset($params['page']);
             foreach ($remove as $key) {
@@ -24,7 +31,7 @@
                 }
             }
 
-            return route('sales.proposals.index', $params);
+            return $params === [] ? $proposalIndexRoute : $proposalIndexRoute.'?'.http_build_query($params);
         };
 
         $sortUrl = function (string $key) use ($sortKey, $sortDir, $sortable, $listUrl) {
@@ -125,9 +132,9 @@
                 <p class="mt-1 text-sm text-content-secondary">{{ __('Sales quotation & pricing list.') }}</p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-                <x-icon-button as="a" icon="back" href="{{ route('sales.dashboard') }}" title="{{ __('Back') }}" />
+                <x-icon-button as="a" icon="back" href="{{ $proposalBackRoute }}" title="{{ __('Back') }}" />
                 @canany(['manage-inside-sales', 'manage-sales-leads'])
-                    <x-icon-button as="a" icon="add" variant="solid" href="{{ route('sales.proposals.create') }}"
+                    <x-icon-button as="a" icon="add" variant="solid" href="{{ $proposalCreateRoute }}"
                                    label="{{ __('New Quotation') }}" title="{{ __('New Quotation') }}" />
                 @endcanany
             </div>
@@ -160,7 +167,7 @@
         </div>
 
         {{-- Toolbar: pencarian, status, refresh. --}}
-        <form method="GET" action="{{ route('sales.proposals.index') }}" class="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <form method="GET" action="{{ $proposalIndexRoute }}" class="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center">
             @if(request()->has('embed'))
                 <input type="hidden" name="embed" value="1">
             @endif
@@ -229,7 +236,7 @@
                         <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
                     </a>
                 @endif
-                <a href="{{ route('sales.proposals.index') }}" class="text-xs font-semibold text-accent-700 underline-offset-2 hover:underline dark:text-accent-300">{{ __('Clear all') }}</a>
+                <a href="{{ $proposalIndexRoute }}" class="text-xs font-semibold text-accent-700 underline-offset-2 hover:underline dark:text-accent-300">{{ __('Clear all') }}</a>
             @endif
             <div class="ml-auto text-xs font-medium text-content-tertiary tabular-nums" aria-live="polite">{{ $summary }}</div>
         </div>
@@ -310,7 +317,7 @@
                         <tbody>
                             @forelse($proposals as $proposal)
                                 @php
-                                    $showUrl = route('sales.proposals.show', $proposal);
+                                    $showUrl = $proposalShowRoute($proposal);
                                     $customerName = $proposal->customer ?: $proposal->lead?->customer?->name;
                                     $amount = (float) $proposal->grand_total;
                                     $validUntil = $proposal->valid_until ? \Illuminate\Support\Carbon::parse($proposal->valid_until) : null;
@@ -403,7 +410,7 @@
                         $isExpired = $proposal->status === 'expired' || (! $isFinal && $daysLeft !== null && $daysLeft < 0);
                         $isExpiring = ! $isFinal && ! $isExpired && $daysLeft !== null && $daysLeft <= 7;
                     @endphp
-                    <a href="{{ route('sales.proposals.show', $proposal) }}" class="block px-4 py-3 transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
+                    <a href="{{ $proposalShowRoute($proposal) }}" class="block px-4 py-3 transition-colors hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500">
                         <div class="flex items-center justify-between gap-3">
                             <span class="min-w-0 truncate text-sm font-semibold text-content-primary">{{ $proposal->proposal_number }}</span>
                             <x-proposal-status-badge :status="$proposal->status" />
@@ -439,7 +446,7 @@
 
             {{-- Footer tabel: baris per halaman + hitungan + pagination. --}}
             <div class="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <form method="GET" action="{{ route('sales.proposals.index') }}" class="flex items-center gap-2">
+                <form method="GET" action="{{ $proposalIndexRoute }}" class="flex items-center gap-2">
                     @if(request()->has('embed'))
                         <input type="hidden" name="embed" value="1">
                     @endif

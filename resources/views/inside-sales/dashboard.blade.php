@@ -11,57 +11,68 @@
                 <x-icon name="calendar" class="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" />
                 <span>{{ now()->locale(app()->getLocale())->translatedFormat('l, d F Y') }}</span>
             </div>
-            <x-icon-button as="a" icon="leads" href="{{ route('lead-tasks.index') }}" title="{{ __('All Requests') }}" />
+            <x-icon-button as="a" icon="leads" href="{{ route('inside-sales.requests.index') }}" title="{{ __('Request Queue') }}" />
+            <x-icon-button as="a" icon="clipboard-check" href="{{ route('inside-sales.todos.index') }}" title="{{ __('To Do List') }}" />
         </div>
     </div>
 
-    {{-- Ringkasan antrean --}}
+    {{-- Ringkasan antrean & status quotation --}}
     @php
         $cards = [
             [
-                'label' => __('New Request'),
+                'label' => __('Incoming Queue'),
                 'value' => (int) $kpi['open'],
                 'icon' => 'message',
                 'ambient' => 'bg-blue-500/15 dark:bg-blue-500/20',
                 'iconBg' => 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300',
                 'color' => '#3b82f6',
-                'gradId' => 'inside-spark-1',
+                'gradId' => 'inside-spark-queue',
                 'spark' => \App\Support\SparklineBuilder::fromSeries($spark['open'], (int) $kpi['open']),
             ],
             [
-                'label' => __('In Progress'),
-                'value' => (int) $kpi['in_progress'],
-                'icon' => 'activity',
-                'ambient' => 'bg-amber-500/15 dark:bg-amber-500/20',
-                'iconBg' => 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300',
-                'color' => '#f59e0b',
-                'gradId' => 'inside-spark-2',
-                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['in_progress'], (int) $kpi['in_progress']),
-            ],
-            [
-                'label' => __('Quotation Created'),
-                'value' => (int) $kpi['quotation_ready'],
+                'label' => __('Draft Quotation'),
+                'value' => (int) $kpi['draft'],
                 'icon' => 'file-text',
-                'ambient' => 'bg-violet-500/15 dark:bg-violet-500/20',
-                'iconBg' => 'bg-violet-500/10 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300',
-                'color' => '#8b5cf6',
-                'gradId' => 'inside-spark-3',
-                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['quotation_ready'], (int) $kpi['quotation_ready']),
+                'ambient' => 'bg-slate-500/15 dark:bg-slate-500/20',
+                'iconBg' => 'bg-slate-500/10 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300',
+                'color' => '#64748b',
+                'gradId' => 'inside-spark-draft',
+                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['draft'], (int) $kpi['draft']),
             ],
             [
-                'label' => __('Done'),
-                'value' => (int) $kpi['done'],
+                'label' => __('Ready to Send'),
+                'value' => (int) $kpi['ready'],
+                'icon' => 'clipboard-check',
+                'ambient' => 'bg-cyan-500/15 dark:bg-cyan-500/20',
+                'iconBg' => 'bg-cyan-500/10 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300',
+                'color' => '#06b6d4',
+                'gradId' => 'inside-spark-ready',
+                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['ready'], (int) $kpi['ready']),
+            ],
+            [
+                'label' => __('Sent'),
+                'value' => (int) $kpi['sent'],
+                'icon' => 'mail',
+                'ambient' => 'bg-indigo-500/15 dark:bg-indigo-500/20',
+                'iconBg' => 'bg-indigo-500/10 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300',
+                'color' => '#6366f1',
+                'gradId' => 'inside-spark-sent',
+                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['sent'], (int) $kpi['sent']),
+            ],
+            [
+                'label' => __('Won / PO'),
+                'value' => (int) $kpi['won'],
                 'icon' => 'check-circle',
                 'ambient' => 'bg-emerald-500/15 dark:bg-emerald-500/20',
                 'iconBg' => 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300',
                 'color' => '#10b981',
-                'gradId' => 'inside-spark-4',
-                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['done'], (int) $kpi['done']),
+                'gradId' => 'inside-spark-won',
+                'spark' => \App\Support\SparklineBuilder::fromSeries($spark['won'], (int) $kpi['won']),
             ],
         ];
     @endphp
 
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         @foreach($cards as $idx => $card)
             @php $delay = 100 + ($idx * 80); @endphp
             <div style="--d: {{ $delay }}ms"
@@ -93,97 +104,159 @@
         @endforeach
     </div>
 
-    {{-- Antrean request --}}
-    <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
-            <h2 class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Request Queue') }}</h2>
-            <span class="text-xs text-slate-400">{{ $tasks->count() }} {{ __('request(s)') }}</span>
+    <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        {{-- Antrean request --}}
+        <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm xl:col-span-2 dark:border-slate-800/60 dark:bg-slate-800/90">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
+                <h2 class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Request Queue') }}</h2>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400">{{ $kpi['open'] }} {{ __('open') }}</span>
+                    <x-icon-button as="a" icon="view" href="{{ route('inside-sales.requests.index') }}" title="{{ __('View all requests') }}" />
+                </div>
+            </div>
+
+            @if($tasks->isEmpty())
+                <div class="px-5 py-12 text-center">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('No requests yet.') }}</p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('New requests from Sales will appear here.') }}</p>
+                </div>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
+                            <tr>
+                                <th class="px-5 py-3">{{ __('Request') }}</th>
+                                <th class="px-5 py-3">{{ __('Customer') }}</th>
+                                <th class="px-5 py-3">{{ __('Sales') }}</th>
+                                <th class="px-5 py-3">{{ __('Due') }}</th>
+                                <th class="px-5 py-3">{{ __('Status') }}</th>
+                                <th class="px-5 py-3">{{ __('Quotation') }}</th>
+                                <th class="px-5 py-3 text-right">{{ __('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                            @foreach($tasks as $task)
+                                @php
+                                    $statusClass = match ($task->status) {
+                                        'in_progress' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+                                        'review' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+                                        'done' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+                                        default => 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+                                    };
+                                @endphp
+                                <tr class="transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35">
+                                    <td class="px-5 py-3">
+                                        <p class="max-w-[240px] truncate font-medium text-slate-800 dark:text-slate-100">{{ $task->title }}</p>
+                                        <p class="mt-0.5 text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }}</p>
+                                        <p class="mt-1 text-xs font-medium {{ $task->proposal ? 'text-emerald-600 dark:text-emerald-400' : ($task->items_count > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
+                                            @if($task->proposal)
+                                                {{ __('Quotation created.') }}
+                                            @elseif($task->items_count > 0)
+                                                {{ __('Items ready. Create the quotation.') }}
+                                            @else
+                                                {{ __('No items yet. Open the task to start.') }}
+                                            @endif
+                                        </p>
+                                    </td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->format('d M Y') ?? '-' }}</td>
+                                    <td class="px-5 py-3">
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
+                                            {{ \App\Models\LeadTask::statusLabel($task->status) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        @if($task->proposal)
+                                            @if($task->proposal->pdf_path)
+                                                <a href="{{ route('inside-sales.quotations.pdf', $task) }}" class="font-semibold text-accent-600 hover:underline dark:text-accent-400">
+                                                    {{ $task->proposal->proposal_number }}
+                                                </a>
+                                            @else
+                                                <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $task->proposal->proposal_number }}</span>
+                                            @endif
+                                        @else
+                                            <span class="text-slate-400">-</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-5 py-3">
+                                        <div class="flex items-center justify-end gap-2">
+                                            @if($task->proposal)
+                                                <x-task-complete-button :task="$task" />
+                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Open Task') }}" />
+                                            @elseif($task->items_count > 0)
+                                                <x-icon-button as="a" variant="solid" icon="file-text" label="{{ __('Create Quotation') }}"
+                                                               href="{{ route('inside-sales.quotations.create', $task) }}" title="{{ __('Create Quotation') }}" />
+                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Open Task') }}" />
+                                            @else
+                                                <x-icon-button as="a" variant="solid" icon="edit" label="{{ __('Work on Task') }}"
+                                                               href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Work on Task') }}" />
+                                            @endif
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
 
-        @if($tasks->isEmpty())
-            <div class="px-5 py-12 text-center">
-                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('No requests yet.') }}</p>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('New requests from Sales will appear here.') }}</p>
+        {{-- Pengingat tugas harian --}}
+        <div class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
+            <div class="mb-4 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Daily Reminders') }}</h2>
+                    <p class="mt-0.5 text-xs text-slate-400">{{ __(':count pending task(s)', ['count' => $todoCounts['pending']]) }}</p>
+                </div>
+                <x-icon-button as="a" icon="view" href="{{ route('inside-sales.todos.index') }}" title="{{ __('Open To Do List') }}" />
             </div>
-        @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
-                        <tr>
-                            <th class="px-5 py-3">{{ __('Request') }}</th>
-                            <th class="px-5 py-3">{{ __('Customer') }}</th>
-                            <th class="px-5 py-3">{{ __('Sales') }}</th>
-                            <th class="px-5 py-3">{{ __('Due') }}</th>
-                            <th class="px-5 py-3">{{ __('Status') }}</th>
-                            <th class="px-5 py-3">{{ __('Quotation') }}</th>
-                            <th class="px-5 py-3 text-right">{{ __('Actions') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-                        @foreach($tasks as $task)
-                            @php
-                                $statusClass = match ($task->status) {
-                                    'in_progress' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-                                    'review' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-                                    'done' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-                                    default => 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-                                };
-                            @endphp
-                            <tr class="transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35">
-                                <td class="px-5 py-3">
-                                    <p class="max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-100">{{ $task->title }}</p>
-                                    <p class="mt-0.5 text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }}</p>
-                                    <p class="mt-1 text-[11px] font-medium {{ $task->proposal ? 'text-emerald-600 dark:text-emerald-400' : ($task->items_count > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
-                                        @if($task->proposal)
-                                            {{ __('Quotation created.') }}
-                                        @elseif($task->items_count > 0)
-                                            {{ __('Items ready. Create the quotation.') }}
-                                        @else
-                                            {{ __('No items yet. Open the task to start.') }}
-                                        @endif
-                                    </p>
-                                </td>
-                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
-                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
-                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->format('d M Y') ?? '-' }}</td>
-                                <td class="px-5 py-3">
-                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusClass }}">
-                                        {{ \App\Models\LeadTask::statusLabel($task->status) }}
-                                    </span>
-                                </td>
-                                <td class="px-5 py-3">
-                                    @if($task->proposal)
-                                        @if($task->proposal->pdf_path)
-                                            <a href="{{ route('inside-sales.quotations.pdf', $task) }}" class="font-semibold text-accent-600 hover:underline dark:text-accent-400">
-                                                {{ $task->proposal->proposal_number }}
-                                            </a>
-                                        @else
-                                            <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $task->proposal->proposal_number }}</span>
-                                        @endif
+
+            <form action="{{ route('inside-sales.todos.store') }}" method="POST" class="mb-4 space-y-2">
+                @csrf
+                <input type="text" name="title" required maxlength="255" placeholder="{{ __('Add a daily task...') }}"
+                       class="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-100">
+                <div class="flex items-center gap-2">
+                    <input type="date" name="due_date" value="{{ today()->toDateString() }}"
+                           class="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-100">
+                    <x-icon-button type="submit" icon="add" title="{{ __('Add task') }}" />
+                </div>
+            </form>
+
+            @if($todos->isEmpty())
+                <div class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700">
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('No reminders yet.') }}</p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Add a task so nothing gets missed today.') }}</p>
+                </div>
+            @else
+                <ul class="space-y-1">
+                    @foreach($todos as $todo)
+                        <li class="flex items-start gap-3 rounded-xl p-2.5 transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35">
+                            <form action="{{ route('inside-sales.todos.toggle', $todo) }}" method="POST" class="pt-0.5">
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="flex h-5 w-5 items-center justify-center rounded-md border border-slate-300 text-transparent transition-colors hover:border-emerald-500 hover:text-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/50 dark:border-slate-600" title="{{ __('Mark as done') }}" aria-label="{{ __('Mark as done') }}">
+                                    <x-icon name="check-circle" class="h-3.5 w-3.5" />
+                                </button>
+                            </form>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ $todo->title }}</p>
+                                <p class="mt-0.5 text-xs {{ $todo->isOverdue() ? 'font-semibold text-red-500' : ($todo->isDueToday() ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
+                                    @if($todo->isOverdue())
+                                        {{ __('Overdue') }} · {{ $todo->due_date->format('d M Y') }}
+                                    @elseif($todo->isDueToday())
+                                        {{ __('Today') }}
+                                    @elseif($todo->due_date)
+                                        {{ $todo->due_date->format('d M Y') }}
                                     @else
-                                        <span class="text-slate-400">-</span>
+                                        {{ __('No due date') }}
                                     @endif
-                                </td>
-                                <td class="px-5 py-3">
-                                    <div class="flex items-center justify-end gap-2">
-                                        @if($task->proposal)
-                                            <x-task-complete-button :task="$task" />
-                                            <x-icon-button as="a" icon="view" label="{{ __('Buka Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Buka Task') }}" />
-                                        @elseif($task->items_count > 0)
-                                            <x-icon-button as="a" variant="solid" icon="file-text" label="{{ __('Buat Quotation') }}"
-                                                           href="{{ route('inside-sales.quotations.create', $task) }}" title="{{ __('Buat Quotation') }}" />
-                                            <x-icon-button as="a" icon="view" label="{{ __('Buka Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Buka Task') }}" />
-                                        @else
-                                            <x-icon-button as="a" variant="solid" icon="edit" label="{{ __('Kerjakan Task') }}"
-                                                           href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Kerjakan Task') }}" />
-                                        @endif
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
+                                </p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
     </div>
 </x-app-layout>

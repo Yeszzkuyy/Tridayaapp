@@ -1,5 +1,15 @@
 <x-app-layout>
-    @php $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]); @endphp
+    @php
+        $isInsideSalesContext = request()->routeIs('inside-sales.*');
+        $proposalIndexRoute = $isInsideSalesContext ? route('inside-sales.quotations.index') : route('sales.proposals.index');
+        $proposalShowRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.show', $proposal)
+            : route('sales.proposals.show', $proposal);
+        $proposalEditRoute = fn ($proposal) => $isInsideSalesContext
+            ? route('inside-sales.quotations.edit', $proposal)
+            : route('sales.proposals.edit', $proposal);
+        $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+    @endphp
     <div>
         <section class="mb-6 rounded-2xl border border-line bg-surface p-5 shadow-sm">
             <div class="flex flex-wrap items-start justify-between gap-4">
@@ -20,7 +30,7 @@
                         @endif
                     </div>
                 </div>
-                <x-icon-button as="a" icon="back" href="{{ route('sales.proposals.index') }}" title="{{ __('Back') }}" />
+                <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
             </div>
 
             <div class="mt-5 border-t border-line pt-4">
@@ -245,6 +255,38 @@
                 </section>
             @endif
 
+            @if($revisionHistory->count() > 1)
+                <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">{{ __('Version History') }}</p>
+                    <ul class="mt-3 space-y-2">
+                        @foreach($revisionHistory as $version)
+                            <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-700/40">
+                                <div class="min-w-0">
+                                    <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
+                                        <span>{{ $version->revisionLabel() }}</span>
+                                        <span class="truncate">{{ $version->proposal_number }}</span>
+                                        @if($version->isLatest())
+                                            <span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{{ __('Current') }}</span>
+                                        @endif
+                                    </p>
+                                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                        {{ \App\Models\Proposal::statusLabel($version->status) }}
+                                        · {{ $version->created_at?->translatedFormat('d M Y H:i') }}
+                                        · Rp {{ number_format((float) $version->grand_total, 0, ',', '.') }}
+                                    </p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <x-icon-button as="a" icon="view" href="{{ $proposalShowRoute($version) }}" title="{{ __('View details') }}" />
+                                    @if($version->pdf_path)
+                                        <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $version) }}" title="{{ __('Download PDF') }}" />
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             @if($proposal->versions->isNotEmpty())
                 <section class="rounded-2xl border border-line bg-surface p-5 shadow-sm">
                     <h2 class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Revision History') }}</h2>
@@ -280,7 +322,17 @@
                     <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $proposal) }}" label="{{ __('Download PDF') }}" title="{{ __('Download PDF') }}" />
                 @endif
                 @if($isOwner && (in_array($proposal->status, ['draft', 'revision'], true) || ($proposal->status === 'ready' && (float) $proposal->grand_total <= 0)))
-                    <x-icon-button as="a" icon="edit" href="{{ route('sales.proposals.edit', $proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
+                    <x-icon-button as="a" icon="edit" href="{{ $proposalEditRoute($proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
+                @endif
+                @if($canRevise)
+                    <form action="{{ route('sales.proposals.new-revision', $proposal) }}" method="POST" class="inline"
+                          data-confirm="{{ __('A new revision number is created with a copy of these items. The current version is kept as history.') }}"
+                          data-confirm-title="{{ __('Create a new revision?') }}"
+                          data-confirm-tone="warning"
+                          data-confirm-label="{{ __('Yes, create revision') }}">
+                        @csrf
+                        <x-icon-button type="submit" icon="edit" label="{{ __('New Revision') }}" title="{{ __('New Revision') }}" />
+                    </form>
                 @endif
                 @if($isOwner && $proposal->status === 'draft')
                     <form action="{{ route('sales.proposals.ready', $proposal) }}" method="POST" class="inline">
@@ -345,17 +397,9 @@
                         </svg>
                     </x-icon-button>
                 @endif
-                @if($isOwner && $proposal->status === 'ready' && ($emailTo = $proposal->lead->customer?->email))
-                    @php
-                        $mailSubject = __('Quotation :number', ['number' => $proposal->proposal_number]);
-                        $mailBody = __('Halo, berikut penawaran :number senilai Rp :total (berlaku sampai :until). Mohon konfirmasinya, terima kasih.', [
-                            'number' => $proposal->proposal_number,
-                            'total' => number_format($proposal->grand_total, 0, ',', '.'),
-                            'until' => $proposal->valid_until?->format('d M Y') ?? '-',
-                        ]);
-                    @endphp
-                    <x-icon-button as="a" icon="mail" href="mailto:{{ $emailTo }}?subject={{ rawurlencode($mailSubject) }}&body={{ rawurlencode($mailBody) }}"
-                                   label="{{ __('Send via Email') }}" title="{{ __('Open your email app (mailto)') }}" />
+                @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
+                    <x-icon-button icon="mail" label="{{ __('Send via Email') }}" title="{{ __('Send via Email') }}"
+                                   onclick="document.getElementById('send-email-modal').classList.remove('hidden')" />
                 @endif
                 @if($isOwner && $proposal->status === 'sent')
                     <form action="{{ route('sales.proposals.viewed', $proposal) }}" method="POST" class="inline">
@@ -646,6 +690,42 @@
             @endif
         </div>
     </div>
+
+    @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
+        <div id="send-email-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+            <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
+                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Send Quotation Email') }}</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('The official quotation PDF for this company is attached automatically.') }}</p>
+                <form action="{{ route('sales.proposals.send-email', $proposal) }}" method="POST" class="mt-4 space-y-3">
+                    @csrf
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-to">{{ __('Email To') }}</label>
+                        <input id="quotation-email-to" type="email" name="email" required value="{{ old('email', $emailDraft['to'] ?? '') }}"
+                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-subject">{{ __('Subject') }}</label>
+                        <input id="quotation-email-subject" type="text" name="subject" maxlength="255" value="{{ old('subject', $emailDraft['subject'] ?? '') }}"
+                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-message">{{ __('Message') }}</label>
+                        <textarea id="quotation-email-message" name="message" rows="7"
+                                  class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('message', $emailDraft['body'] ?? '') }}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="document.getElementById('send-email-modal').classList.add('hidden')"
+                                class="group relative overflow-hidden rounded-xl bg-accent-500 px-6 py-2.5 text-center text-sm font-medium text-white transition-all duration-300 hover:bg-accent-600 hover:brightness-110 active:scale-95">
+                            {{ __('Cancel') }}
+                            <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
+                        </button>
+                        <x-icon-button type="submit" icon="mail" label="{{ __('Send Email') }}" title="{{ __('Send Email') }}" />
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     @once
     <script>
         /**

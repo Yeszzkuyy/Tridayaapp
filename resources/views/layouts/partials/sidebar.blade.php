@@ -10,9 +10,12 @@
     $managementActive = request()->routeIs('manage-sales*') || request()->routeIs('manage.*');
     $technicianActive = request()->routeIs('projects*') || request()->routeIs('teknisi.*');
     $marketingActive = (request()->routeIs(['leads*', 'partners*', 'marketing.dashboard', 'whatsapp-center*']) && !request()->routeIs('leads.pipeline'));
-    // Grup Sales tampil juga untuk role inside-sales; sub-menu dirakit per-item di bawah
-    // (user only melihat item yang boleh ia akses).
-    $salesActive = request()->routeIs('sales.*') || request()->routeIs('projects*') || request()->routeIs('leads.pipeline') || request()->routeIs('lead-tasks*') || request()->routeIs('products*') || request()->routeIs('estimator.*');
+    // Grup Sales khusus aktivitas sales lapangan. Inside Sales punya grup
+    // divisi sendiri di bawah (lihat $insideSalesActive).
+    $salesActive = request()->routeIs('sales.*') || request()->routeIs('projects*') || request()->routeIs('leads.pipeline') || request()->routeIs('products*') || request()->routeIs('estimator.*')
+        || (request()->routeIs('lead-tasks.*') && ! auth()->user()->can('manage-inside-sales'));
+    $insideSalesActive = request()->routeIs('inside-sales.*')
+        || (request()->routeIs('lead-tasks.*') && auth()->user()->can('manage-inside-sales'));
     $adminActive = request()->routeIs('admin.hub') || request()->routeIs('admin.invoices.*') || request()->routeIs('admin.pos.*') || request()->routeIs('admin.payments.*') || request()->routeIs('admin.purchasing.*') || request()->routeIs('admin.supplier-pos.*') || request()->routeIs('admin.suppliers.*') || request()->routeIs('admin.goods-receipts.*') || request()->routeIs('admin.goods-deliveries.*') || request()->routeIs('admin.supplier-invoices.*') || request()->routeIs('admin.bast.*');
     $estimatorActive = request()->routeIs('estimator.*')
         || ((auth()->user()->can('manage-price-requests') || auth()->user()->can('view-management')) && request()->routeIs('products*'));
@@ -30,13 +33,10 @@
         $canViewSales ? ['route' => route('sales.my-leads'), 'match' => 'sales.my-leads', 'label' => 'My Leads', 'dot' => 'bg-amber-400'] : null,
         $canViewSales ? ['route' => route('sales.follow-ups.index'), 'match' => 'sales.follow-ups.*', 'label' => 'Follow Up', 'dot' => 'bg-green-400'] : null,
         $canViewSales ? ['route' => route('sales.meetings.index'), 'match' => 'sales.meetings.*', 'label' => 'Meeting', 'dot' => 'bg-rose-400'] : null,
-        (auth()->user()->can('manage-inside-sales') || $canViewSales) ? ['route' => route('sales.schedules.index'), 'match' => 'sales.schedules.*', 'label' => 'Schedule', 'dot' => 'bg-teal-400'] : null,
-        (auth()->user()->can('manage-inside-sales') || $canViewSales) ? ['route' => route('sales.proposals.index'), 'match' => 'sales.proposals.*', 'label' => 'Quotation', 'dot' => 'bg-lime-400'] : null,
+        $canViewSales ? ['route' => route('sales.schedules.index'), 'match' => 'sales.schedules.*', 'label' => 'Schedule', 'dot' => 'bg-teal-400'] : null,
+        $canViewSales ? ['route' => route('sales.proposals.index'), 'match' => 'sales.proposals.*', 'label' => 'Quotation', 'dot' => 'bg-lime-400'] : null,
         $hasSalesProject ? ['route' => route('projects.index'), 'match' => 'projects*', 'label' => 'Project', 'dot' => 'bg-cyan-400'] : null,
-        // Sales (dan admin read-only): satu pintu Request (empat tab). Inside-sales
-        // murni tanpa view-sales tetap memakai menu kerja Inside Sales.
         $canViewSales ? ['route' => route('sales.requests.index'), 'match' => 'sales.requests*', 'label' => 'Request', 'dot' => 'bg-fuchsia-400'] : null,
-        auth()->user()->can('manage-inside-sales') ? ['route' => route('inside-sales.dashboard'), 'match' => 'inside-sales.*', 'label' => 'Inside Sales', 'dot' => 'bg-fuchsia-400'] : null,
     ]));
     // Header grup harus menuju halaman pertama yang boleh dibuka user ini (mis. inside-sales).
     $salesLanding = $salesItems[0]['route'] ?? route('dashboard');
@@ -357,8 +357,8 @@
 </div>
                         @endcan
 
-                        {{-- Sales --}}
-                        @canany(['view-sales', 'manage-inside-sales'])
+                        {{-- Sales (khusus sales lapangan) --}}
+                        @can('view-sales')
                             <div x-data="{ open: {{ $salesActive ? 'true' : 'false' }} }" class="sb-group"{{ $salesActive ? 'data-open' : '' }} :data-open="open ? '' : null" data-sb-group="sales">
                                 <div class="sb-head {{ $navLink }} group w-full {{ $salesActive ? $navActive.' sb-active' : $navInactive }}">
                                     <a wire:navigate.hover href="{{ $salesLanding }}"
@@ -387,7 +387,121 @@
                                     </div>
 </div>
 </div>
-                        @endcanany
+                        @endcan
+
+                        {{-- Inside Sales: divisi mandiri, sejajar dengan Sales/Estimator/Teknisi --}}
+                        @can('manage-inside-sales')
+                            <div x-data="{ open: {{ $insideSalesActive ? 'true' : 'false' }} }" class="sb-group"{{ $insideSalesActive ? 'data-open' : '' }} :data-open="open ? '' : null" data-sb-group="inside-sales">
+                                <div class="sb-head {{ $navLink }} group w-full {{ $insideSalesActive ? $navActive.' sb-active' : $navInactive }}">
+                                    <a wire:navigate.hover href="{{ route('inside-sales.dashboard') }}"
+                                           data-workspace-icon="handshake"
+                                           data-workspace-key="inside-sales/dashboard"
+                                           data-workspace-dot="bg-fuchsia-500"
+                                            class="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400/50">
+                                        <x-icon name="handshake" class="h-5 w-5 shrink-0" />
+                                        <span>{{ __('Inside Sales') }}</span>
+                                    </a>
+                                    <button type="button" class="sb-toggle sidebar-hide" @click="open = !open"
+                                            :aria-expanded="open" aria-controls="sidebar-inside-sales-menu"
+                                            aria-label="{{ __('Open/close submenu') }}">
+                                        <svg class="h-4 w-4 transition-transform duration-300" :class="open ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <div id="sidebar-inside-sales-menu" class="sb-sub sidebar-hide">
+                                    <div class="sb-sub-list">
+                                        <a wire:navigate.hover href="{{ route('inside-sales.dashboard') }}"
+                                           data-workspace-icon="grid"
+                                           data-workspace-key="inside-sales/dashboard"
+                                           data-workspace-dot="bg-accent-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.dashboard') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.dashboard') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-400" aria-hidden="true"></span>
+                                            <span>{{ __('Dashboard') }}</span>
+                                        </a>
+
+                                        <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Operations & Clients') }}</p>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.requests.index') }}"
+                                           data-workspace-icon="inbox"
+                                           data-workspace-key="inside-sales/requests"
+                                           data-workspace-dot="bg-fuchsia-500"
+                                           aria-current="{{ request()->routeIs(['inside-sales.requests.*', 'lead-tasks.*']) ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['inside-sales.requests.*', 'lead-tasks.*']) ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-fuchsia-400" aria-hidden="true"></span>
+                                            <span>{{ __('Request Queue') }}</span>
+                                        </a>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.customers.index') }}"
+                                           data-workspace-icon="users"
+                                           data-workspace-key="inside-sales/customers"
+                                           data-workspace-dot="bg-sky-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.customers.*') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.customers.*') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" aria-hidden="true"></span>
+                                            <span>{{ __('Clients & PIC') }}</span>
+                                        </a>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.todos.index') }}"
+                                           data-workspace-icon="clipboard-check"
+                                           data-workspace-key="inside-sales/todos"
+                                           data-workspace-dot="bg-emerald-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.todos.*') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.todos.*') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" aria-hidden="true"></span>
+                                            <span>{{ __('To Do List') }}</span>
+                                        </a>
+
+                                        <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Inside Sales / Admin Sales') }}</p>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.quotations.index') }}"
+                                           data-workspace-icon="file-text"
+                                           data-workspace-key="inside-sales/quotations"
+                                           data-workspace-dot="bg-lime-500"
+                                           aria-current="{{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit']) ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit']) ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-lime-400" aria-hidden="true"></span>
+                                            <span>{{ __('Quotation List') }}</span>
+                                        </a>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.quotations.create-draft') }}"
+                                           data-workspace-icon="file-plus"
+                                           data-workspace-key="inside-sales/quotations/create"
+                                           data-workspace-dot="bg-teal-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.quotations.create-draft') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.quotations.create-draft') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400" aria-hidden="true"></span>
+                                            <span>{{ __('Create Quotation') }}</span>
+                                        </a>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.quotations.recap') }}"
+                                           data-workspace-icon="bar-chart"
+                                           data-workspace-key="inside-sales/quotations/recap"
+                                           data-workspace-dot="bg-amber-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.quotations.recap') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.quotations.recap') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
+                                            <span>{{ __('Quotation Recap') }}</span>
+                                        </a>
+
+                                        <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Project Admin') }}</p>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.projects.documents') }}"
+                                           data-workspace-icon="folder-check"
+                                           data-workspace-key="inside-sales/projects/documents"
+                                           data-workspace-dot="bg-violet-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.projects.documents') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.projects.documents') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-violet-400" aria-hidden="true"></span>
+                                            <span>{{ __('Project Documents') }}</span>
+                                        </a>
+                                        <a wire:navigate.hover href="{{ route('inside-sales.projects.archives') }}"
+                                           data-workspace-icon="archive"
+                                           data-workspace-key="inside-sales/projects/archives"
+                                           data-workspace-dot="bg-cyan-500"
+                                           aria-current="{{ request()->routeIs('inside-sales.projects.archives*') ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.projects.archives*') ? $navActive : $navInactive }}">
+                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" aria-hidden="true"></span>
+                                            <span>{{ __('Folders & Letter Archive') }}</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endcan
 
                         {{-- Estimator: antrean Price Request + histori harga produk --}}
                         @canany(['manage-price-requests', 'view-management'])

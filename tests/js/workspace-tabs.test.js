@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isAuthPath, broadcastTabChanged } from '../../resources/js/workspace-tabs.js';
+import { isAuthPath, broadcastTabChanged, tabIdFromPath } from '../../resources/js/workspace-tabs.js';
 
 test('halaman auth dikenali sebagai halaman di luar workspace', () => {
     for (const path of [
@@ -71,4 +71,18 @@ test('sinyal pindah tab tetap aman tanpa data tab', () => {
 
     assert.equal(events.length, 1);
     assert.deepEqual(events[0].detail, { id: null, path: null });
+});
+
+test('sub-menu inside sales punya id tab workspace sendiri', () => {
+    assert.equal(tabIdFromPath('/inside-sales/quotations'), 'inside-sales/quotations');
+    assert.equal(tabIdFromPath('/inside-sales/quotations/create'), 'inside-sales/quotations/create');
+    assert.equal(tabIdFromPath('/inside-sales/quotations/recap'), 'inside-sales/quotations/recap');
+    assert.equal(tabIdFromPath('/inside-sales/projects/documents'), 'inside-sales/projects/documents');
+    assert.equal(tabIdFromPath('/inside-sales/projects/archives'), 'inside-sales/projects/archives');
+});
+
+test('menu path lain tetap memakai dua segmen', () => {
+    assert.equal(tabIdFromPath('/projects'), 'projects');
+    assert.equal(tabIdFromPath('/sales/proposals'), 'sales/proposals');
+    assert.equal(tabIdFromPath('/sales/proposals/99'), 'sales/proposals');
 });

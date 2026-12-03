@@ -18,8 +18,13 @@ use App\Http\Controllers\FieldWorkController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\GoodsDeliveryController;
 use App\Http\Controllers\GoodsReceiptController;
+use App\Http\Controllers\InsideSalesArchiveController;
 use App\Http\Controllers\InsideSalesController;
+use App\Http\Controllers\InsideSalesProjectController;
 use App\Http\Controllers\InsideSalesQuotationController;
+use App\Http\Controllers\InsideSalesRecapController;
+use App\Http\Controllers\InsideSalesRequestController;
+use App\Http\Controllers\InsideSalesTodoController;
 use App\Http\Controllers\InstalasiController;
 use App\Http\Controllers\KnowledgeBaseController;
 use App\Http\Controllers\LeadController;
@@ -249,9 +254,11 @@ Route::middleware('auth')->group(function () {
         Route::put('proposals/{proposal}', [ProposalController::class, 'update'])->name('proposals.update');
         Route::post('proposals/{proposal}/ready', [ProposalController::class, 'markReady'])->name('proposals.ready');
         Route::post('proposals/{proposal}/send', [ProposalController::class, 'send'])->name('proposals.send');
+        Route::post('proposals/{proposal}/send-email', [ProposalController::class, 'sendEmail'])->name('proposals.send-email');
         Route::post('proposals/{proposal}/sent-via/{channel}', [ProposalController::class, 'markSentVia'])->name('proposals.sent-via');
         Route::post('proposals/{proposal}/viewed', [ProposalController::class, 'markViewed'])->name('proposals.viewed');
         Route::post('proposals/{proposal}/revise', [ProposalController::class, 'revise'])->name('proposals.revise');
+        Route::post('proposals/{proposal}/new-revision', [ProposalController::class, 'newRevision'])->name('proposals.new-revision');
         Route::post('proposals/{proposal}/respond', [ProposalController::class, 'respond'])->name('proposals.respond');
         Route::post('proposals/{proposal}/cancel', [ProposalController::class, 'cancel'])->name('proposals.cancel');
         Route::post('proposals/{proposal}/submit-technical', [ProposalController::class, 'submitTechnical'])->name('proposals.submit-technical');
@@ -360,6 +367,8 @@ Route::middleware('auth')->group(function () {
         Route::get('technical-requests/{technicalRequest}', [TechnicalRequestController::class, 'show'])->name('technical-requests.show');
         Route::get('technical-requests/{technicalRequest}/attachment', [TechnicalRequestController::class, 'downloadAttachment'])->name('technical-requests.attachment');
         Route::get('technical-requests/{technicalRequest}/attachment/preview', [TechnicalRequestController::class, 'previewAttachment'])->name('technical-requests.attachment.preview');
+        Route::get('price-requests', [PriceRequestController::class, 'index'])->name('price-requests.index');
+        Route::get('price-requests/export-excel', [PriceRequestController::class, 'exportExcel'])->name('price-requests.export-excel');
         Route::get('price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
         Route::get('price-requests/{priceRequest}/quotation', [PriceRequestController::class, 'downloadQuotation'])->name('price-requests.quotation');
         Route::get('price-requests/{priceRequest}/quotation/preview', [PriceRequestController::class, 'previewQuotation'])->name('price-requests.quotation.preview');
@@ -906,14 +915,43 @@ Route::middleware('auth')->group(function () {
         });
 
     // ============================================
-    // INSIDE SALES WORKSPACE — antrean & generate quotation
+    // INSIDE SALES — divisi mandiri (dashboard, antrean, klien, quotation,
+    // to do list, rekap dokumen proyek, dan arsip surat per PT)
     // ============================================
     Route::middleware('permission:manage-inside-sales')
         ->prefix('inside-sales')->name('inside-sales.')->group(function () {
-            Route::get('/', [InsideSalesController::class, 'dashboard'])->name('dashboard');
+            Route::get('/', fn () => redirect()->route('inside-sales.dashboard'));
+            Route::get('/dashboard', [InsideSalesController::class, 'dashboard'])->name('dashboard');
+
+            Route::get('/requests', [InsideSalesRequestController::class, 'index'])->name('requests.index');
+
+            Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+
+            Route::get('/todos', [InsideSalesTodoController::class, 'index'])->name('todos.index');
+            Route::post('/todos', [InsideSalesTodoController::class, 'store'])->name('todos.store');
+            Route::patch('/todos/{todo}/toggle', [InsideSalesTodoController::class, 'toggle'])->name('todos.toggle');
+            Route::delete('/todos/{todo}', [InsideSalesTodoController::class, 'destroy'])->name('todos.destroy');
+
+            Route::get('/quotations', [ProposalController::class, 'index'])->name('quotations.index');
+            Route::get('/quotations/create', [ProposalController::class, 'create'])->name('quotations.create-draft');
+            Route::get('/quotations/recap', [InsideSalesRecapController::class, 'quotations'])->name('quotations.recap');
+            Route::get('/quotations/{proposal}', [ProposalController::class, 'show'])->name('quotations.show');
+            Route::get('/quotations/{proposal}/edit', [ProposalController::class, 'edit'])->name('quotations.edit');
+
+            Route::get('/projects/documents', [InsideSalesProjectController::class, 'documents'])->name('projects.documents');
+            Route::get('/projects/archives', [InsideSalesArchiveController::class, 'index'])->name('projects.archives');
+            Route::post('/projects/archives/folders', [InsideSalesArchiveController::class, 'storeFolder'])->name('projects.archives.folders.store');
+            Route::put('/projects/archives/folders/{folder}', [InsideSalesArchiveController::class, 'updateFolder'])->name('projects.archives.folders.update');
+            Route::delete('/projects/archives/folders/{folder}', [InsideSalesArchiveController::class, 'destroyFolder'])->name('projects.archives.folders.destroy');
+            Route::post('/projects/archives/folders/{folder}/files', [InsideSalesArchiveController::class, 'storeFile'])->name('projects.archives.files.store');
+            Route::get('/projects/archives/files/{file}/download', [InsideSalesArchiveController::class, 'downloadFile'])->name('projects.archives.files.download');
+            Route::delete('/projects/archives/files/{file}', [InsideSalesArchiveController::class, 'destroyFile'])->name('projects.archives.files.destroy');
+
             Route::get('/tasks/{leadTask}/quotation', [InsideSalesQuotationController::class, 'create'])->name('quotations.create');
             Route::post('/tasks/{leadTask}/quotation/pull-prices', [InsideSalesQuotationController::class, 'pullPrices'])->name('quotations.pull-prices');
             Route::post('/tasks/{leadTask}/quotation', [InsideSalesQuotationController::class, 'store'])->name('quotations.store');
+            Route::post('/tasks/{leadTask}/quotation/revise', [InsideSalesQuotationController::class, 'revise'])->name('quotations.revise');
             Route::get('/tasks/{leadTask}/quotation/pdf', [InsideSalesQuotationController::class, 'pdf'])->name('quotations.pdf');
         });
 

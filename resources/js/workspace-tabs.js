@@ -16,7 +16,7 @@ const STORAGE_KEY_PREFIX = 'workspace-tabs:v1:';
  * browser mengambil aset baru: file di public/build di-cache immutable
  * satu tahun, jadi nama file harus berubah agar perbaikan ikut terpakai.
  */
-const WORKSPACE_TABS_BUILD = '2026-11-27-edit-user-fix';
+const WORKSPACE_TABS_BUILD = '2026-12-03-inside-sales-tab-fix';
 
 /** Identitas tiap divisi: kode badge, nama tampilan, ikon, dan warna badge. */
 const DEPT_META = {
@@ -25,6 +25,7 @@ const DEPT_META = {
     marketing: { code: 'MKT', name: 'Marketing', icon: 'megaphone', color: 'rose' },
     sales: { code: 'SALES', name: 'Sales', icon: 'calendar', color: 'amber' },
     estimator: { code: 'EST', name: 'Estimator', icon: 'tools', color: 'violet' },
+    'inside-sales': { code: 'ISD', name: 'Inside Sales', icon: 'handshake', color: 'emerald' },
     admin: { code: 'ADM', name: 'Admin', icon: 'receipt', color: 'sky' },
     'admin-panel': { code: 'PANEL', name: 'Admin Panel', icon: 'settings', color: 'teal' },
     customer: { code: 'CUST', name: 'Customer', icon: 'users', color: 'cyan' },
@@ -51,10 +52,31 @@ const DEPT_CLASSES = {
     slate: 'bg-slate-500/15 text-slate-600 dark:bg-slate-500/20 dark:text-slate-300',
 };
 
+/** Titik warna tab workspace, satu warna per divisi. */
+const DOT_CLASSES = {
+    indigo: 'bg-indigo-500',
+    violet: 'bg-violet-500',
+    rose: 'bg-rose-500',
+    amber: 'bg-amber-500',
+    sky: 'bg-sky-500',
+    teal: 'bg-teal-500',
+    cyan: 'bg-cyan-500',
+    emerald: 'bg-emerald-500',
+    fuchsia: 'bg-fuchsia-500',
+    slate: 'bg-slate-400 dark:bg-slate-500',
+};
+
 /** Ikon kelompok menu (sama dengan ikon sidebar) untuk ditampilkan di tab. */
 const ICONS = {
     grid: `<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />`,
     users: `<circle cx="9" cy="8" r="3.25" /><path d="M3.25 20c0-3.6 2.6-6.25 5.75-6.25S14.75 16.4 14.75 20" /><circle cx="17" cy="9" r="2.4" /><path d="M15.6 13.3c2.3.35 4.15 2.5 4.15 6.2" />`,
+    inbox: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 13.5h3.86a2.25 2.25 0 0 1 2.012 1.244l.256.512a2.25 2.25 0 0 0 2.013 1.244h3.218a2.25 2.25 0 0 0 2.013-1.244l.256-.512a2.25 2.25 0 0 1 2.013-1.244h3.859m-19.5.338V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18v-4.162c0-.224-.034-.447-.1-.661L19.24 5.338a2.25 2.25 0 0 0-2.15-1.588H6.911a2.25 2.25 0 0 0-2.15 1.588L2.35 13.177a2.25 2.25 0 0 0-.1.661Z" />`,
+    'file-text': `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />`,
+    'file-plus': `<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H4.5A2.25 2.25 0 0 0 2.25 4.5v15A2.25 2.25 0 0 0 4.5 21.75h15a2.25 2.25 0 0 0 2.25-2.25v-3.75m-12-3h6m-3-3v6" />`,
+    'clipboard-check': `<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />`,
+    'bar-chart': `<path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />`,
+    'folder-check': `<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /><path d="m9 13 2 2 4-4" />`,
+    archive: `<rect width="20" height="5" x="2" y="3" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />`,
     folder: `<path d="M3 7.5a2 2 0 012-2h3.6l1.6 1.8h7.2a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2V7.5z" />`,
     calendar: `<rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17" /><path d="M8 3v4" /><path d="M16 3v4" />`,
     activity: `<polyline points="3,12.5 7.5,12.5 9.5,6.5 14,18.5 16.2,12.5 21,12.5" />`,
@@ -68,6 +90,7 @@ const ICONS = {
     receipt: `<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" />`,
     megaphone: `<path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46" />`,
     cube: `<path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />`,
+    handshake: `<path d="m11 17 2 2a1 1 0 1 0 3-3" /><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4" /><path d="m21 3 1 11h-2" /><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3" /><path d="M3 4h8" />`,
 };
 
 function iconMarkup(name) {
@@ -104,11 +127,20 @@ function embedUrl(rawUrl) {
     }
 }
 
-function tabIdFromPath(path) {
+export function tabIdFromPath(path) {
     const p = (path || '/').replace(/\/+$/, '') || '/';
     if (p === '/' || p === '/dashboard') return 'dashboard';
     const seg = p.split('/').filter(Boolean);
     if (seg.length === 0) return 'dashboard';
+
+    // Inside Sales punya beberapa sub-menu dengan dua segmen awal yang sama
+    // (quotations, projects). Pakai tiga segmen supaya List/Create/Recap dan
+    // Documents/Archives masing-masing punya tab sendiri. Halaman detail tetap
+    // ikut tab menunya karena resolveMenuForUrl mengembalikan path menu.
+    if (seg[0] === 'inside-sales') {
+        return seg.slice(0, 3).join('/');
+    }
+
     return seg.slice(0, 2).join('/');
 }
 
@@ -244,6 +276,22 @@ export function registerWorkspaceStore(Alpine) {
             return DEPT_CLASSES[meta?.color || 'slate'];
         },
 
+        /** Badge kode divisi. Inside Sales memakai emerald dengan border. */
+        deptBadge(code) {
+            if (code === 'ISD') {
+                return 'bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30';
+            }
+            return this.deptClass(code);
+        },
+
+        /** Warna titik tab. Sub-menu boleh menimpa lewat data-workspace-dot. */
+        tabDot(tab) {
+            if (tab?.dot) return tab.dot;
+            if (!tab?.dept) return 'bg-accent-500';
+            const meta = Object.values(DEPT_META).find((entry) => entry.code === tab.dept);
+            return DOT_CLASSES[meta?.color || 'slate'];
+        },
+
         fullTitle(tab) {
             if (!tab) return appName;
             return tab.dept ? `${tab.dept} • ${tab.title}` : tab.title;
@@ -260,6 +308,7 @@ export function registerWorkspaceStore(Alpine) {
                 dept: initial.deptCode || null,
                 deptName: initial.deptName || null,
                 icon: initial.sectionIcon || 'grid',
+                dot: null,
             };
         },
 
@@ -302,11 +351,23 @@ export function registerWorkspaceStore(Alpine) {
                 title = `Dashboard ${dept.name}`;
             }
 
+            // Sub-menu boleh menandai ikon/titik tab sendiri (mis. Inside Sales).
+            const icon =
+                labelLink.getAttribute('data-workspace-icon') ||
+                best.getAttribute('data-workspace-icon') ||
+                dept?.icon ||
+                'grid';
+            const dot =
+                labelLink.getAttribute('data-workspace-dot') ||
+                best.getAttribute('data-workspace-dot') ||
+                null;
+
             return {
                 title,
                 dept: dept?.code || null,
                 deptName: dept?.name || null,
-                icon: dept?.icon || 'grid',
+                icon,
+                dot,
             };
         },
 
@@ -733,39 +794,47 @@ export function registerWorkspaceStore(Alpine) {
             if (!chosen) return null;
 
             const menuPath = normalizePath(chosen.href);
+            const menuKey = chosen.getAttribute('data-workspace-key') || tabIdFromPath(menuPath);
             const meta = this.resolveMetaForPath(menuPath);
 
             return {
                 menuPath,
-                id: tabIdFromPath(menuPath),
+                id: menuKey,
                 title: meta?.title || 'Page',
                 dept: meta?.dept || null,
                 deptName: meta?.deptName || null,
                 icon: meta?.icon || 'grid',
+                dot: meta?.dot || null,
             };
         },
 
-        /** Kembalikan iframe tab ke halaman menu asalnya. */
-        resetTabToHome(tab) {
-            const home = tab.homeUrl || tab.url;
-            if (!home) return;
-
-            tab.url = home;
-            tab.path = normalizePath(home);
+        /** Pindahkan iframe tab ke URL tertentu tanpa membuat tab baru. */
+        navigateTab(tab, rawUrl) {
+            if (!tab || !rawUrl) return;
+            const url = cleanUrl(rawUrl);
+            tab.url = url;
+            tab.path = normalizePath(url);
             tab.dirty = false;
 
             const pane = document.querySelector(`[data-workspace-pane="${CSS.escape(tab.id)}"]`);
             const frame = pane?.querySelector('iframe');
             if (frame) {
                 try {
-                    frame.contentWindow.location.replace(embedUrl(home));
+                    frame.contentWindow.location.replace(embedUrl(url));
                 } catch (e) {
-                    frame.src = embedUrl(home);
+                    frame.src = embedUrl(url);
                 }
             }
 
             this.persist();
             this.scheduleOverflowHints();
+        },
+
+        /** Kembalikan iframe tab ke halaman menu asalnya. */
+        resetTabToHome(tab) {
+            const home = tab.homeUrl || tab.url;
+            if (!home) return;
+            this.navigateTab(tab, home);
         },
 
         /**
@@ -793,8 +862,9 @@ export function registerWorkspaceStore(Alpine) {
                     dept: targetMenu.dept,
                     deptName: targetMenu.deptName,
                     icon: targetMenu.icon,
+                    dot: targetMenu.dot,
                 },
-                { activate: wasActive },
+                { activate: wasActive, home: true },
             );
         },
 
@@ -817,6 +887,7 @@ export function registerWorkspaceStore(Alpine) {
                 path: normalizePath(dashUrl),
                 homeUrl: dashUrl,
                 icon: 'grid',
+                dot: 'bg-accent-500',
                 pinned: true,
                 dirty: false,
                 loaded: false,
@@ -856,6 +927,7 @@ export function registerWorkspaceStore(Alpine) {
                                 path,
                                 homeUrl: menu?.menuPath || tab.homeUrl || url,
                                 icon: resolved?.icon || String(tab.icon || 'grid'),
+                                dot: resolved?.dot || tab.dot || null,
                                 pinned: false,
                                 dirty: false,
                                 loaded: false,
@@ -927,6 +999,7 @@ export function registerWorkspaceStore(Alpine) {
                         existing.dept = resolved.dept;
                         existing.deptName = resolved.deptName;
                         existing.icon = resolved.icon;
+                        existing.dot = resolved.dot;
                     }
                     this.activate(existing.id, { pushState: false });
                 } else {
@@ -942,6 +1015,7 @@ export function registerWorkspaceStore(Alpine) {
                         path: currentPath,
                         homeUrl: homeMenu?.menuPath || currentUrl,
                         icon: resolved?.icon || fallback.icon,
+                        dot: resolved?.dot || fallback.dot || null,
                         pinned: false,
                         dirty: false,
                         loaded: false,
@@ -968,6 +1042,7 @@ export function registerWorkspaceStore(Alpine) {
                     url: tab.url,
                     homeUrl: tab.homeUrl || tab.url,
                     icon: tab.icon,
+                    dot: tab.dot || null,
                     pinned: Boolean(tab.pinned),
                 }));
                 sessionStorage.setItem(
@@ -1069,18 +1144,26 @@ export function registerWorkspaceStore(Alpine) {
                     existing.dept = resolved.dept;
                     existing.deptName = resolved.deptName;
                     existing.icon = resolved.icon;
+                    existing.dot = resolved.dot;
                 }
 
                 if (!existing.homeUrl) {
                     existing.homeUrl =
-                        this.resolveMenuForUrl(existing.id)?.menuPath || existing.url;
+                        this.resolveMenuForUrl(existing.url)?.menuPath || existing.url;
                 }
 
-                // Tab lama yang sempat berpindah menu dikembalikan dulu.
-                const homeMenu = this.resolveMenuForUrl(existing.homeUrl);
-                const currentMenu = this.resolveMenuForUrl(existing.url);
-                if (homeMenu && (!currentMenu || currentMenu.id !== homeMenu.id)) {
-                    this.resetTabToHome(existing);
+                if (options.home) {
+                    // Klik menu sidebar: pastikan tab kembali ke halaman menu
+                    // yang diklik, bukan tertahan di halaman detail sebelumnya.
+                    if (targetMenu?.menuPath) existing.homeUrl = targetMenu.menuPath;
+                    if (existing.url !== url) this.navigateTab(existing, url);
+                } else {
+                    // Tab lama yang sempat berpindah menu dikembalikan dulu.
+                    const homeMenu = this.resolveMenuForUrl(existing.homeUrl);
+                    const currentMenu = this.resolveMenuForUrl(existing.url);
+                    if (homeMenu && (!currentMenu || currentMenu.id !== homeMenu.id)) {
+                        this.resetTabToHome(existing);
+                    }
                 }
 
                 if (options.activate !== false) this.activate(existing.id);
@@ -1111,6 +1194,7 @@ export function registerWorkspaceStore(Alpine) {
                 path,
                 homeUrl: targetMenu?.menuPath || url,
                 icon: resolved?.icon || meta.icon || 'grid',
+                dot: resolved?.dot || meta.dot || null,
                 pinned: false,
                 dirty: false,
                 loaded: false,
@@ -1341,7 +1425,7 @@ export function registerWorkspaceStore(Alpine) {
                     event.stopPropagation();
                     stopNavBar();
 
-                    this.openByUrl(url.pathname + url.search);
+                    this.openByUrl(url.pathname + url.search, {}, { home: true });
 
                     if (window.innerWidth < 1024) {
                         document.getElementById('sidebarOverlay')?.click();

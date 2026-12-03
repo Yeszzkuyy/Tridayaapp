@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\QuotationMail;
 use App\Models\AppSetting;
 use App\Models\GoodsReceipt;
 use App\Models\Lead;
@@ -27,11 +28,13 @@ use App\Services\CustomerLifecycleService;
 use App\Services\Project\ProjectWorkflowService;
 use App\Services\QuotationNumberService;
 use App\Services\QuotationPdfService;
+use App\Services\QuotationRevisionService;
 use App\Services\QuotationVersionService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -43,6 +46,7 @@ class ProposalController extends Controller
         private QuotationNumberService $numbers,
         private QuotationVersionService $versions,
         private QuotationPdfService $pdfService,
+        private QuotationRevisionService $revisionService,
     ) {}
 
     private function log(Lead $lead, string $action, array $changes = []): void
@@ -92,6 +96,19 @@ class ProposalController extends Controller
     private function isOwner(Proposal $proposal): bool
     {
         return in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+    }
+
+    /**
+     * Inside Sales yang ditugaskan pada task quotation ini boleh melihat dan
+     * mengubah draf revisi, tetapi TIDAK memperoleh hak kirim/terima.
+     */
+    private function isInsideSalesAssignee(Proposal $proposal): bool
+    {
+        $user = auth()->user();
+
+        return $user
+            && $user->can('manage-inside-sales')
+            && (int) ($proposal->leadTask?->assigned_to ?? 0) === (int) $user->id;
     }
 
     /**
@@ -164,6 +181,7 @@ class ProposalController extends Controller
 
         abort_unless(
             $this->isOwner($proposal)
+            || $this->isInsideSalesAssignee($proposal)
             || $user->can('manage-sales-leads')
             || $user->can('manage-admin')
             || $user->can('manage-technician')
@@ -200,7 +218,11 @@ class ProposalController extends Controller
 
     private function authorizeEdit(Proposal $proposal): void
     {
-        $this->authorizeManage($proposal);
+        // Inside Sales pemilik task boleh menyunting draf revisi tanpa
+        // mendapat hak kirim/terima (authorizeManage tetap milik Sales).
+        if (! $this->isInsideSalesAssignee($proposal)) {
+            $this->authorizeManage($proposal);
+        }
 
         // Selama pending_technical, BOQ dikunci dari sales; hanya tim teknis/admin yang boleh ubah.
         if ($proposal->status === 'pending_technical') {
@@ -212,6 +234,14 @@ class ProposalController extends Controller
         $canFixZeroReady = $proposal->status === 'ready' && (float) $proposal->grand_total <= 0;
 
         abort_unless(in_array($proposal->status, ['draft', 'revision'], true) || $canFixZeroReady, 422);
+    }
+
+    /** Buat revisi immutable: pemilik quotation atau Inside Sales pemilik task. */
+    private function authorizeRevision(Proposal $proposal): void
+    {
+        $this->authorizeView($proposal);
+
+        abort_unless($this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal), 403);
     }
 
     /** Aksi tim teknis/admin: owner tidak wajib, cukup permission teknis. */
@@ -231,13 +261,18 @@ class ProposalController extends Controller
         $this->authorizeManage($proposal);
     }
 
-    private function generateNumber(Lead $lead): string
+    /**
+     * Metadata nomor quotation baru untuk lead ini.
+     *
+     * @return array{proposal_number:string,sequence_number:int,revision_number:int,company_code:string,quotation_year:int,user_initials:string}
+     */
+    private function quotationNumberData(Lead $lead): array
     {
         $pt = $lead->pt_group ?: $lead->customer?->pt_group ?: 'WANI';
 
         // Inisial pada nomor quotation milik Sales pemilik lead, bukan
         // pembuat draf (Inside Sales / Management).
-        return $this->numbers->generate($pt, $lead->assignee ?? auth()->user());
+        return $this->numbers->next($pt, $lead->assignee ?? auth()->user());
     }
 
     /**
@@ -491,12 +526,15 @@ class ProposalController extends Controller
     {
         $user = auth()->user();
 
-        $query = Proposal::query();
+        $query = Proposal::query()->where('is_latest', true);
 
         if (! $user->can('manage-sales-leads') && ! $user->can('manage-admin')) {
             $query->where(function ($q) use ($user) {
                 $q->where('created_by', $user->id)
-                    ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id));
+                    ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id))
+                    // Inside Sales melihat quotation dari task yang di-assign
+                    // kepadanya, walau pembuat quotation adalah sales lain.
+                    ->orWhereHas('leadTask', fn ($task) => $task->where('assigned_to', $user->id));
             });
         }
 
@@ -621,7 +659,7 @@ class ProposalController extends Controller
             $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items) {
                 $proposal = Proposal::create([
                     'lead_id' => $lead->id,
-                    'proposal_number' => $this->generateNumber($lead),
+                    ...$this->quotationNumberData($lead),
                     'created_by' => auth()->id(),
                     'proposal_date' => $validated['proposal_date'],
                     'valid_until' => $validated['valid_until'] ?? null,
@@ -682,8 +720,12 @@ class ProposalController extends Controller
 
     public function show(Proposal $proposal)
     {
-        $proposal->load(['lead.customer', 'lead.assignee', 'items', 'creator', 'project', 'priceRequest', 'attachments', 'versions.changer']);
+        $proposal->load(['lead.customer', 'lead.assignee', 'leadTask', 'items', 'creator', 'project', 'priceRequest', 'attachments', 'versions.changer']);
         $this->authorizeView($proposal);
+
+        $revisionHistory = $proposal->revisionHistory();
+        $canRevise = $proposal->canBeRevised()
+            && ($this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal));
 
         $workTypes = $proposal->status === 'accepted' && ! $proposal->project
             ? WorkType::active()->orderBy('name')->get(['id', 'name'])
@@ -695,29 +737,40 @@ class ProposalController extends Controller
                 ->get(['id', 'name'])
             : collect();
 
-        return view('sales.proposals.show', compact('proposal', 'workTypes', 'technicians'));
+        $emailDraft = $this->pdfService->emailDraft($proposal);
+
+        return view('sales.proposals.show', compact('proposal', 'workTypes', 'technicians', 'revisionHistory', 'canRevise', 'emailDraft'));
     }
 
     public function preview(Proposal $proposal)
     {
-        $proposal->load(['lead.customer', 'lead.assignee', 'items', 'creator']);
         $this->authorizeView($proposal);
 
-        return view('sales.proposals.preview', compact('proposal'));
+        $data = $this->pdfService->viewData($proposal, false);
+        $data['previewMode'] = true;
+
+        return view($this->pdfService->viewName($proposal), $data);
     }
 
     public function downloadPdf(Proposal $proposal)
     {
         $this->authorizeView($proposal);
 
+        try {
+            $path = $this->pdfService->generate($proposal);
+        } catch (\Throwable $e) {
+            report($e);
+            $path = $proposal->pdf_path;
+        }
+
         abort_unless(
-            $proposal->pdf_path && Storage::disk('private')->exists($proposal->pdf_path),
+            $path && Storage::disk('private')->exists($path),
             404,
             __('Quotation PDF not found.')
         );
 
         return Storage::disk('private')->download(
-            $proposal->pdf_path,
+            $path,
             preg_replace('/[^A-Za-z0-9._-]/', '_', $proposal->proposal_number).'.pdf'
         );
     }
@@ -898,6 +951,73 @@ class ProposalController extends Controller
     }
 
     /**
+     * Kirim quotation lewat email dengan lampiran PDF resmi sesuai PT.
+     * Subjek/body otomatis memakai nomor quotation + penanda revisi.
+     */
+    public function sendEmail(Request $request, Proposal $proposal)
+    {
+        $this->authorizeManage($proposal);
+
+        abort_unless(
+            in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true),
+            422
+        );
+
+        $this->assertQuotationHasBillableContent($proposal);
+
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'subject' => ['nullable', 'string', 'max:255'],
+            'message' => ['nullable', 'string', 'max:10000'],
+        ]);
+
+        $draft = $this->pdfService->emailDraft($proposal);
+        $subject = trim((string) ($validated['subject'] ?? '')) ?: $draft['subject'];
+        $body = trim((string) ($validated['message'] ?? '')) ?: $draft['body'];
+
+        try {
+            $pdfPath = $this->pdfService->generate($proposal);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', __('Failed to render the quotation PDF. Please try again.'));
+        }
+
+        try {
+            Mail::to($validated['email'])->send(
+                new QuotationMail($proposal, $subject, $body, $pdfPath)
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', __('Failed to send the quotation email. Please check the mail configuration.'));
+        }
+
+        $proposal->update([
+            'status' => 'sent',
+            'sent_at' => now(),
+            'sent_by' => auth()->id(),
+            'sent_channel' => 'email',
+        ]);
+
+        $this->log($proposal->lead, 'proposal_sent', [
+            'number' => $proposal->proposal_number,
+            'channel' => 'email',
+            'to' => $validated['email'],
+        ]);
+
+        $assignee = $proposal->lead?->assignee;
+        if ($assignee && (int) $assignee->id !== (int) auth()->id()) {
+            $assignee->notify(new ProposalStatusNotification($proposal->fresh(), 'sent'));
+        }
+
+        return back()->with('success', __('Quotation :number has been emailed to :email.', [
+            'number' => $this->pdfService->numberWithRevision($proposal),
+            'email' => $validated['email'],
+        ]));
+    }
+
+    /**
      * Tandai quotation terkirim lewat kanal tertentu (WhatsApp/email).
      * Dipanggil lewat fetch dari tombol kanal, jadi pemilik quotation tidak
      * perlu klik "Mark as Sent" lagi setelah benar-benar mengirim.
@@ -958,6 +1078,49 @@ class ProposalController extends Controller
         $this->versions->record($proposal, (float) $proposal->grand_total, __('Requested revision from customer.'));
 
         return back()->with('success', __('Proposal returned for revision.'));
+    }
+
+    /**
+     * Buat revisi immutable: nomor baru (R1, R2, ...), baris quotation baru,
+     * item disalin, versi lama tetap tersimpan sebagai arsip.
+     */
+    public function newRevision(Proposal $proposal)
+    {
+        $this->authorizeRevision($proposal);
+
+        abort_unless($proposal->canBeRevised(), 422, __('This quotation cannot be revised in its current status.'));
+
+        try {
+            $revision = $this->revisionService->revise($proposal);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $this->versions->record(
+            $revision,
+            (float) $proposal->grand_total,
+            __('Revision :revision created from :number.', [
+                'revision' => $revision->revisionLabel(),
+                'number' => $proposal->proposal_number,
+            ]),
+        );
+
+        $this->log($proposal->lead, 'proposal_new_revision', [
+            'from' => $proposal->proposal_number,
+            'to' => $revision->proposal_number,
+        ]);
+
+        try {
+            $this->pdfService->generate($revision);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()
+            ->route('sales.proposals.edit', $revision)
+            ->with('success', __('Revision :number created. The previous version is kept in history.', [
+                'number' => $revision->proposal_number,
+            ]));
     }
 
     public function respond(Request $request, Proposal $proposal)

@@ -1,0 +1,108 @@
+<x-app-layout>
+    @php
+        $statusOptions = collect(\App\Models\LeadTask::STATUSES)
+            ->map(fn ($status) => ['value' => $status, 'label' => \App\Models\LeadTask::statusLabel($status)])
+            ->all();
+        $statusClass = [
+            'todo' => 'bg-slate-100 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200',
+            'in_progress' => 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
+            'review' => 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+            'done' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+        ];
+    @endphp
+
+    <div class="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Request Queue') }}</h1>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Quotation requests assigned to you.') }}</p>
+        </div>
+        <x-back-button :href="route('inside-sales.dashboard')" :label="__('Back')" />
+    </div>
+
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        @foreach([
+            ['label' => __('New Request'), 'value' => $counts['todo'], 'status' => 'todo', 'style' => 'text-slate-700 dark:text-slate-200'],
+            ['label' => __('In Progress'), 'value' => $counts['in_progress'], 'status' => 'in_progress', 'style' => 'text-amber-700 dark:text-amber-300'],
+            ['label' => __('Review'), 'value' => $counts['review'], 'status' => 'review', 'style' => 'text-blue-700 dark:text-blue-300'],
+            ['label' => __('Done'), 'value' => $counts['done'], 'status' => 'done', 'style' => 'text-emerald-700 dark:text-emerald-300'],
+        ] as $card)
+            <a href="{{ route('inside-sales.requests.index', ['status' => $card['status']]) }}"
+               class="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/60 dark:bg-slate-800/90">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ $card['label'] }}</p>
+                <p class="mt-1 text-2xl font-extrabold tabular-nums {{ $card['style'] }}">{{ number_format($card['value']) }}</p>
+            </a>
+        @endforeach
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <form method="GET" action="{{ route('inside-sales.requests.index') }}" class="flex flex-wrap items-center gap-2">
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search request or customer...') }}"
+                   class="h-10 w-64 rounded-xl border border-slate-300 px-3 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+            <x-glide-select name="status" size="field" :options="$statusOptions" :value="request('status')"
+                            :label="__('Status')" :empty-label="__('All Statuses')" autosubmit class="w-44" />
+            <x-icon-button icon="filter" type="submit" title="{{ __('Filter') }}" />
+            @if(request()->filled('search') || request()->filled('status'))
+                <x-icon-button as="a" icon="reset" href="{{ route('inside-sales.requests.index') }}" title="{{ __('Reset') }}" />
+            @endif
+        </form>
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
+        @if($tasks->isEmpty())
+            <div class="px-5 py-12 text-center">
+                <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('No requests found.') }}</p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Requests from Sales will appear here.') }}</p>
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-400 dark:bg-slate-900/40">
+                        <tr>
+                            <th class="px-5 py-3">{{ __('Request') }}</th>
+                            <th class="px-5 py-3">{{ __('Customer') }}</th>
+                            <th class="px-5 py-3">{{ __('Sales') }}</th>
+                            <th class="px-5 py-3">{{ __('Due') }}</th>
+                            <th class="px-5 py-3">{{ __('Status') }}</th>
+                            <th class="px-5 py-3">{{ __('Quotation') }}</th>
+                            <th class="px-5 py-3 text-right">{{ __('Actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        @foreach($tasks as $task)
+                            <tr class="transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35">
+                                <td class="px-5 py-3">
+                                    <p class="max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-100">{{ $task->title }}</p>
+                                    <p class="mt-0.5 text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }} · {{ $task->attachments_count }} {{ __('file(s)') }}</p>
+                                </td>
+                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
+                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
+                                <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->format('d M Y') ?? '-' }}</td>
+                                <td class="px-5 py-3">
+                                    <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass[$task->status] ?? $statusClass['todo'] }}">
+                                        {{ \App\Models\LeadTask::statusLabel($task->status) }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3">
+                                    @if($task->proposal)
+                                        <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $task->proposal->proposal_number }}</span>
+                                    @else
+                                        <span class="text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">
+                                    <div class="flex items-center justify-end gap-2">
+                                        @if($task->proposal)
+                                            <x-task-complete-button :task="$task" />
+                                        @endif
+                                        <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Open Task') }}" />
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            <div class="border-t border-slate-100 px-5 py-3 dark:border-slate-700/60">{{ $tasks->links() }}</div>
+        @endif
+    </div>
+</x-app-layout>

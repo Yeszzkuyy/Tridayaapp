@@ -1,14 +1,19 @@
 <x-app-layout>
+    @php
+        $isInsideSalesContext = request()->routeIs('inside-sales.*');
+        $proposalIndexRoute = $isInsideSalesContext ? route('inside-sales.quotations.index') : route('sales.proposals.index');
+        $proposalCreateRoute = $isInsideSalesContext ? route('inside-sales.quotations.create-draft') : route('sales.proposals.create');
+    @endphp
     <div>
         <div class="flex items-center justify-between mb-6">
             <div>
                 <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Create Quotation') }}</h1>
                 <p class="text-slate-500 mt-1">{{ __('Choose the lead you want to create a quotation for.') }}</p>
             </div>
-            <x-icon-button as="a" icon="back" href="{{ route('sales.proposals.index') }}" title="{{ __('Back') }}" />
+            <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
         </div>
 
-        <form method="GET" action="{{ route('sales.proposals.create') }}" class="mb-4">
+        <form method="GET" action="{{ $proposalCreateRoute }}" class="mb-4">
             <div class="relative max-w-md">
                 <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input type="search" name="q" value="{{ $q ?? '' }}" autocomplete="off"
@@ -46,7 +51,7 @@
                                 </td>
                                 <td class="px-5 py-4 text-right">
                                     <x-icon-button as="a" icon="add"
-                                                   href="{{ route('sales.proposals.create', array_filter(['lead_id' => $lead->id, 'price_request_id' => $priceRequest->id ?? null])) }}"
+                                                   href="{{ $proposalCreateRoute.'?'.http_build_query(array_filter(['lead_id' => $lead->id, 'price_request_id' => $priceRequest->id ?? null])) }}"
                                                    label="{{ __('Create Quotation') }}"
                                                    title="{{ __('Create Quotation') }}" />
                                 </td>
