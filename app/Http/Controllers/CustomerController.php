@@ -27,14 +27,39 @@ class CustomerController extends Controller
     {
         $this->authorize('viewAny', Customer::class);
 
-        $isRestricted = CustomerAccess::isRestricted($request->user());
+        $user = $request->user();
+        $isInsideSales = $request->routeIs('inside-sales.customers.*') && $user->can('manage-inside-sales');
+        $isRestricted = CustomerAccess::isRestricted($user);
         $statusFilter = $request->string('status')->toString();
 
-        $customers = CustomerAccess::queryFor($request->user())
+        // Tab kepemilikan hanya ada di menu Inside Sales. Halaman Customer
+        // biasa tetap memakai scope lama supaya Sales tidak melihat semua data.
+        $activeTab = null;
+        if ($isInsideSales) {
+            $activeTab = $request->string('tab')->toString();
+            if (! in_array($activeTab, ['mine', 'all'], true)) {
+                $activeTab = 'mine';
+            }
+        }
+
+        $query = $isInsideSales
+            ? ($activeTab === 'all'
+                ? Customer::query()
+                : CustomerAccess::queryOwnedByInsideSales($user))
+            : CustomerAccess::queryFor($user);
+
+        $customers = $query
             ->withCount('projects')
             ->with(['contacts' => function ($query) {
                 $query->orderByDesc('is_primary')->latest();
             }])
+            // Badge Sales Owner di tab "Semua Klien" butuh nama sales pemegang
+            // lead. Eager-load supaya 15 baris tidak memicu query per baris.
+            ->when($isInsideSales && $activeTab === 'all', fn ($query) => $query->with([
+                'creator:id,name',
+                'leads' => fn ($lead) => $lead->select('id', 'customer_id', 'assigned_to')
+                    ->with('assignee:id,name'),
+            ]))
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
 
@@ -57,7 +82,10 @@ class CustomerController extends Controller
                     $query->whereHas('contacts');
                 }
             })
-            ->when($request->filled('pt_group') && ! $isRestricted, fn ($query) => $query->where('pt_group', $request->string('pt_group')))
+            ->when(
+                $request->filled('pt_group') && (! $isRestricted || $isInsideSales),
+                fn ($query) => $query->where('pt_group', $request->string('pt_group'))
+            )
             // Default: lead/prospek dan customer arsip tidak tampil.
             // ?status=lead hanya prospek, ?status=all customer + prospek,
             // ?status=archived hanya customer yang diarsipkan.
@@ -79,13 +107,25 @@ class CustomerController extends Controller
             ->withQueryString();
 
         $ptGroups = Lead::PT_GROUPS;
+        $listRoute = $isInsideSales ? 'inside-sales.customers.index' : 'customers.index';
+        $showRoute = $isInsideSales ? 'inside-sales.customers.show' : 'customers.show';
+
+        $listData = [
+            'customers' => $customers,
+            'ptGroups' => $ptGroups,
+            'isInsideSales' => $isInsideSales,
+            'activeTab' => $activeTab,
+            'listRoute' => $listRoute,
+            'showRoute' => $showRoute,
+            'showSalesOwner' => $isInsideSales && $activeTab === 'all',
+        ];
 
         return $request->ajax()
-            ? view('customers._list', compact('customers'))->render()
-            : view('customers.index', compact('customers', 'ptGroups'))
+            ? view('customers._list', $listData)->render()
+            : view('customers.index', $listData)
                 ->with('search', $request->string('search'))
-                ->with('ptGroup', $isRestricted ? '' : $request->string('pt_group'))
-                ->with('showCompanyFilter', ! $isRestricted);
+                ->with('ptGroup', (! $isRestricted || $isInsideSales) ? $request->string('pt_group') : '')
+                ->with('showCompanyFilter', ! $isRestricted || $isInsideSales);
     }
 
     /**
@@ -190,7 +230,20 @@ class CustomerController extends Controller
      */
     public function show(Customer $customer, Request $request, \App\Services\DocumentCenterService $documentCenter)
     {
-        $this->authorize('view', $customer);
+        // Menu Inside Sales boleh membuka seluruh master customer (read-only)
+        // untuk membantu Sales menyiapkan quotation. Halaman Customer biasa
+        // tetap memakai policy scope agar Sales tidak membuka data rekan lain.
+        $isInsideSales = $request->routeIs('inside-sales.customers.*')
+            && $request->user()->can('manage-inside-sales');
+
+        if ($isInsideSales) {
+            abort_unless(
+                $request->user()->hasAnyPermission(['view-customer', 'view-sales', 'manage-sales']),
+                403
+            );
+        } else {
+            $this->authorize('view', $customer);
+        }
 
         // Load relasi projects dan contacts sekaligus.
         // Kontak diurutkan berdasarkan is_primary supaya PIC utama muncul di atas.
@@ -286,9 +339,21 @@ class CustomerController extends Controller
      * Endpoint poll tab Activity: hanya potongan timeline (tanpa layout),
      * dipakai halaman detail supaya aktivitas baru muncul tanpa reload.
      */
-    public function timeline(Customer $customer)
+    public function timeline(Customer $customer, Request $request)
     {
-        $this->authorize('view', $customer);
+        // Sama seperti detail: menu Inside Sales boleh membaca aktivitas
+        // seluruh master customer untuk konteks quotation.
+        $isInsideSales = $request->routeIs('inside-sales.customers.*')
+            && $request->user()->can('manage-inside-sales');
+
+        if ($isInsideSales) {
+            abort_unless(
+                $request->user()->hasAnyPermission(['view-customer', 'view-sales', 'manage-sales']),
+                403
+            );
+        } else {
+            $this->authorize('view', $customer);
+        }
 
         return response()->view('customers.partials.timeline', [
             'timeline' => $this->buildTimeline($customer),

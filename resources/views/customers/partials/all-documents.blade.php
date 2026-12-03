@@ -17,7 +17,7 @@
 
 <section class="space-y-4" id="customer-documents-all">
     <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <form method="GET" action="{{ route('customers.show', $customer) }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <form method="GET" action="{{ url()->current() }}" class="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label class="relative w-full sm:w-64">
                 <span class="sr-only">{{ __('Search documents') }}</span>
                 <x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-tertiary" />
@@ -36,7 +36,7 @@
             <div class="flex items-center gap-2">
                 <x-icon-button icon="search" type="submit" title="{{ __('Search') }}" />
                 @if($hasCustomerDocFilters)
-                    <x-icon-button as="a" icon="reset" href="{{ route('customers.show', $customer) }}" title="{{ __('Reset') }}" />
+                    <x-icon-button as="a" icon="reset" href="{{ url()->current() }}" title="{{ __('Reset') }}" />
                 @endif
             </div>
         </form>

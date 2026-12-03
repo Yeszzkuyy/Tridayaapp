@@ -57,7 +57,9 @@
                         </form>
                     @endcan
                 @endif
-                <x-back-button href="{{ route('customers.index') }}" />
+                <x-back-button href="{{ request()->routeIs('inside-sales.customers.*')
+                    ? route('inside-sales.customers.index', ['tab' => request('tab', 'mine')])
+                    : route('customers.index') }}" />
             </div>
         </div>
 
@@ -681,7 +683,9 @@
                 <div x-show="tab === 'activity'" x-transition>
                     <x-section-header title="{{ __('Activity Timeline') }}" />
 
-                    <div x-data="liveFeed(@js(route('customers.timeline', $customer)), 60000)">
+                    <div x-data="liveFeed(@js(request()->routeIs('inside-sales.customers.*')
+                        ? route('inside-sales.customers.timeline', $customer)
+                        : route('customers.timeline', $customer)), 60000)">
                         @include('customers.partials.timeline', ['timeline' => $timeline])
                     </div>
                 </div>

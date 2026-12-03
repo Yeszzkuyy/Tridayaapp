@@ -927,6 +927,7 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
             Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+            Route::get('/customers/{customer}/timeline', [CustomerController::class, 'timeline'])->name('customers.timeline');
 
             Route::get('/todos', [InsideSalesTodoController::class, 'index'])->name('todos.index');
             Route::post('/todos', [InsideSalesTodoController::class, 'store'])->name('todos.store');

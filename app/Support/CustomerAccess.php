@@ -99,6 +99,30 @@ final class CustomerAccess
         });
     }
 
+    /**
+     * Scope tab "Klien Saya" di menu Inside Sales.
+     *
+     * Customer dianggap milik Inside Sales bila:
+     * - ia membuat customer langsung, atau
+     * - ada request (LeadTask) yang ditugaskan kepadanya, atau
+     * - ada quotation yang ia buat.
+     *
+     * Quotation yang dibuat dari request Inside Sales selalu terhubung ke
+     * LeadTask tersebut, jadi request yang sama tidak perlu dihitung dua kali.
+     *
+     * @return Builder<Customer>
+     */
+    public static function queryOwnedByInsideSales(User $user): Builder
+    {
+        $userId = (int) $user->id;
+
+        return Customer::query()->where(function (Builder $q) use ($userId) {
+            $q->where('customers.created_by', $userId)
+                ->orWhereHas('leads.tasks', fn ($task) => $task->where('assigned_to', $userId))
+                ->orWhereHas('leads.proposals', fn ($proposal) => $proposal->where('created_by', $userId));
+        });
+    }
+
     public static function canView(User $user, Customer $customer): bool
     {
         if (! self::isRestricted($user)) {
