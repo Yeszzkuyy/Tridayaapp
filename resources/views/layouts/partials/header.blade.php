@@ -6,11 +6,11 @@
     $crumbs = $pageCtx['crumbs'];
     $lastCrumb = count($crumbs) - 1;
 @endphp
-<header class="app-header sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-2.5 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900 sm:px-8 lg:h-20 lg:py-0 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+<header class="app-header sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 px-4 py-2.5 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900 sm:px-8 lg:h-16 lg:py-0 lg:px-8 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
     <div class="flex min-w-0 items-center gap-3 {{ $workspaceEnabled ? 'lg:hidden' : 'flex-1' }}">
         {{-- Hamburger, hanya tampil di mobile --}}
         <button id="hamburgerBtn" type="button"
-                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-all duration-300 hover:scale-105 hover:bg-accent-500/10 hover:text-accent-600 active:scale-95 lg:hidden dark:text-slate-300 dark:hover:bg-accent-500 dark:hover:text-white"
+                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition-colors duration-300 hover:bg-accent-500/10 hover:text-accent-600 active:scale-95 lg:hidden dark:text-slate-300 dark:hover:bg-accent-500 dark:hover:text-white"
                 aria-label="{{ __('Toggle Sidebar') }}">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -40,9 +40,12 @@
     </div>
 
     @if ($workspaceEnabled)
-        {{-- Baris tab menggantikan pill lokasi: sebaris di desktop, baris
-             kedua di HP agar ruang tidak sesak. --}}
-        <div class="order-3 w-full min-w-0 lg:order-1 lg:flex-1 lg:w-auto lg:mr-4">
+        {{-- Baris tab menggantikan pill lokasi. Di desktop selalu tampil.
+             Di HP baris ini hanya muncul saat ada 2+ tab terbuka, supaya
+             header tidak selalu memakan baris kedua untuk satu tab saja. --}}
+        <div x-data
+             :class="$store.workspace && $store.workspace.tabs.length > 1 ? 'flex w-full' : 'hidden lg:flex'"
+             class="order-3 min-w-0 lg:order-1 lg:mr-4 lg:w-auto lg:flex-1">
             @include('layouts.partials.workspace-tabs')
         </div>
     @endif
@@ -81,7 +84,7 @@
                     aria-haspopup="true"
                     :aria-expanded="open"
                     title="{{ __('Account menu') }}"
-                    class="flex items-center justify-center rounded-full transition-all duration-300 hover:scale-105 hover:shadow-lg hover:shadow-accent-500/50 active:scale-95 shrink-0">
+                    class="flex items-center justify-center rounded-full transition-shadow duration-300 hover:shadow-lg active:scale-95 shrink-0">
                 <x-user-avatar :user="auth()->user()" size="w-10 h-10" text="text-sm" :clickable="false" />
             </button>
 
@@ -141,8 +144,5 @@
         </div>
 
     </div>
-
-    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-transparent via-accent-400 to-transparent" aria-hidden="true"></span>
-    <span class="navline-run" aria-hidden="true"></span>
 
 </header>

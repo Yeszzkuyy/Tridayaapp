@@ -44,18 +44,17 @@
                             :title="$store.workspace.fullTitle(tab)"
                             :class="[
                                 $store.workspace.activeId === tab.id
-                                    ? 'border-accent-500/50 bg-accent-500/12 text-accent-700 shadow-sm shadow-accent-500/10 dark:border-accent-400/40 dark:bg-accent-500/20 dark:text-accent-50'
+                                    ? 'border-accent-500/50 bg-accent-500/12 text-accent-700 dark:border-accent-400/40 dark:bg-accent-500/20 dark:text-accent-50'
                                     : 'border-slate-200/80 bg-[var(--card-bg)] text-slate-600 hover:bg-[var(--menu-hover-bg)] hover:text-slate-900 dark:border-slate-700/60 dark:bg-slate-800/45 dark:text-slate-400 dark:hover:bg-slate-800/90 dark:hover:text-slate-200',
                                 !tab.pinned && $store.workspace.desktop ? 'cursor-grab active:cursor-grabbing' : '',
                                 $store.workspace.draggingTabId === tab.id ? 'opacity-60' : '',
                             ]"
-                            class="relative inline-flex h-9 max-w-[200px] items-center gap-1.5 rounded-xl border pl-2.5 text-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 sm:max-w-[230px]"
+                            class="relative inline-flex h-9 max-w-[200px] items-center gap-1.5 rounded-xl border pl-2.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 sm:max-w-[230px]"
                             :style="!tab.pinned ? 'padding-right: 1.9rem;' : 'padding-right: 0.65rem;'">
 
-                        {{-- Garis bawah penanda tab aktif --}}
-                        <span x-show="$store.workspace.activeId === tab.id"
-                              aria-hidden="true"
-                              class="pointer-events-none absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-accent-600 dark:bg-accent-400"></span>
+                        {{-- Penanda tab aktif memakai satu bahasa saja: pill accent.
+                             Garis bawah tambahan di dalam pill membuat tombol
+                             terlihat seperti tombol ganda. --}}
 
                         {{-- Indikator posisi drop saat menggeser urutan tab --}}
                         <span x-show="$store.workspace.dragOverTabId === tab.id && $store.workspace.dragSide === 'left'"
@@ -76,17 +75,17 @@
                         <span x-show="tab.dept"
                               x-text="tab.dept"
                               :class="$store.workspace.deptBadge(tab.dept)"
-                              class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
+                              class="shrink-0 rounded px-1 py-0.5 text-xs font-bold uppercase tracking-wider"></span>
 
                         {{-- Penanda panel kiri/kanan saat split view aktif --}}
                         <span x-show="$store.workspace.splitMode && $store.workspace.leftTabId === tab.id"
                               x-cloak
                               title="{{ __('Left pane') }}"
-                              class="shrink-0 rounded bg-accent-500/15 px-1 py-0.5 text-[9px] font-bold uppercase text-accent-700 dark:text-accent-300">L</span>
+                              class="shrink-0 rounded bg-accent-500/15 px-1 py-0.5 text-xs font-bold uppercase text-accent-700 dark:text-accent-300">L</span>
                         <span x-show="$store.workspace.splitMode && $store.workspace.rightTabId === tab.id"
                               x-cloak
                               title="{{ __('Right pane') }}"
-                              class="shrink-0 rounded bg-accent-500/15 px-1 py-0.5 text-[9px] font-bold uppercase text-accent-700 dark:text-accent-300">R</span>
+                              class="shrink-0 rounded bg-accent-500/15 px-1 py-0.5 text-xs font-bold uppercase text-accent-700 dark:text-accent-300">R</span>
 
                         <span class="truncate" x-text="tab.title"></span>
 
@@ -160,7 +159,7 @@
                 </button>
             </x-slot>
             <x-slot name="content">
-                <p class="px-3.5 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <p class="px-3.5 pb-1 pt-2 text-xs font-semibold tracking-wide text-slate-400 dark:text-slate-500">
                     {{ __('Open tabs') }}
                 </p>
                 <div>
@@ -176,7 +175,7 @@
                                 <span x-show="tab.dept"
                                       x-text="tab.dept"
                                       :class="$store.workspace.deptBadge(tab.dept)"
-                                      class="shrink-0 rounded px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider"></span>
+                                      class="shrink-0 rounded px-1 py-0.5 text-xs font-bold uppercase tracking-wider"></span>
                                 <span class="min-w-0 flex-1 truncate" x-text="tab.title"></span>
                                 <span x-show="tab.dirty"
                                       x-cloak
