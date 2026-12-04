@@ -30,12 +30,12 @@
                  aria-label="{{ __('Customer ownership') }}">
                 <a href="{{ route($listRoute, array_merge($tabQuery, ['tab' => 'mine'])) }}"
                    aria-current="{{ $activeTab === 'mine' ? 'page' : 'false' }}"
-                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'mine' ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60' }}">
+                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'mine' ? 'bg-accent-600 text-white shadow-sm' : 'text-content-secondary hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
                     {{ __('My Clients (Inside Sales)') }}
                 </a>
                 <a href="{{ route($listRoute, array_merge($tabQuery, ['tab' => 'all'])) }}"
                    aria-current="{{ $activeTab === 'all' ? 'page' : 'false' }}"
-                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'all' ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700/60' }}">
+                   class="whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-colors duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-800 {{ $activeTab === 'all' ? 'bg-accent-600 text-white shadow-sm' : 'text-content-secondary hover:bg-slate-100 dark:hover:bg-slate-700/60' }}">
                     {{ __('All Clients (Help Sales Requests)') }}
                 </a>
             </nav>

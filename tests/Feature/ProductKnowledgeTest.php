@@ -141,7 +141,7 @@ class ProductKnowledgeTest extends TestCase
         Bus::fake();
 
         $this->post(route('product-knowledge.import'), [
-            'urls' => "https://a.com/1\nhttps://a.com/2\nhttps://a.com/1\n",
+            'urls' => "https://8.8.8.8/1\nhttps://8.8.8.8/2\nhttps://8.8.8.8/1\n",
         ])->assertRedirect();
 
         Bus::assertDispatchedTimes(ImportProductSource::class, 2);

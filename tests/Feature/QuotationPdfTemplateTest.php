@@ -122,6 +122,14 @@ class QuotationPdfTemplateTest extends TestCase
 
     public function test_preview_renders_official_template_and_sales_contact(): void
     {
+        // Rekening produksi belum final; uji blok rekening dengan data contoh
+        // supaya template tetap terverifikasi tanpa memakai nomor dummy.
+        config()->set('companies.NTI.bank', [
+            'name' => 'Bank Uji NTI',
+            'account' => '1234567890',
+            'holder' => 'PT NUSANTARA TRIDAYA INOVASI',
+        ]);
+
         $sales = $this->sales('Cici Pertiwi');
         $proposal = $this->proposal($sales, 'NTI');
 
@@ -133,7 +141,7 @@ class QuotationPdfTemplateTest extends TestCase
         $response->assertSee('Cici Pertiwi');
         $response->assertSee($sales->email);
         $response->assertSee('General Terms and Conditions');
-        $response->assertSee('BRI - KC JAKARTA RAWAMANGUN');
+        $response->assertSee('Bank Uji NTI');
     }
 
     public function test_sales_profile_stores_phone_and_digital_signature(): void

@@ -90,12 +90,10 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withSchedule(function (Schedule $schedule) {
-        // Polling pesan masuk & status WhatsApp (Green API) — untuk localhost tanpa webhook publik
-        $schedule->command('whatsapp:receive')->everyThirtySeconds()
-            ->withoutOverlapping();
-
-        // Bot WhatsApp: balas otomatis customer yang belum dijawab
-        $schedule->command('whatsapp:bot')->everyThirtySeconds()
-            ->withoutOverlapping();
+        // Polling WhatsApp dimatikan sementara sampai gateway dan webhook siap.
+        // $schedule->command('whatsapp:receive')->everyThirtySeconds()
+        //     ->withoutOverlapping();
+        // $schedule->command('whatsapp:bot')->everyThirtySeconds()
+        //     ->withoutOverlapping();
     })
     ->create();

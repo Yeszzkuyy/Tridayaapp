@@ -28,8 +28,11 @@ cp "$APP_DIR/.env" "$WORK/.env"
 chmod 600 "$WORK/.env"
 
 # Video background statis & sudah di GitHub: tidak ikut paket harian.
+# Dokumen privat (quotation, PO, BAST, bukti transfer) wajib ikut.
 tar -czf - -C "$APP_DIR" \
     storage/app/public \
+    storage/app/private \
+    storage/app/template-references \
     public/images \
     -C "$WORK" db.dump .env \
     | openssl enc -aes-256-cbc -salt -pbkdf2 -pass "file:$PASS_FILE" -out "$PKG"
