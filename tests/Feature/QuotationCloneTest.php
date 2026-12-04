@@ -41,9 +41,12 @@ class QuotationCloneTest extends TestCase
             'status' => 'draft',
         ]);
 
+        Storage::disk('private')->put('proposals/'.$source->id.'/items/source.jpg', 'fake-image');
+
         ProposalItem::create([
             'proposal_id' => $source->id,
             'description' => 'Produk Opsi 1',
+            'product_image_path' => 'proposals/'.$source->id.'/items/source.jpg',
             'option_group' => 'Opsi 1',
             'quantity' => 1,
             'unit' => 'pcs',
@@ -84,5 +87,9 @@ class QuotationCloneTest extends TestCase
         $this->assertSame('percent', $clone->items()->orderBy('id')->first()->discount_type);
         $this->assertEqualsWithDelta(10.0, (float) $clone->items()->orderBy('id')->first()->margin_percent, 0.01);
         $this->assertEqualsWithDelta((float) $source->grand_total, (float) $clone->fresh()->grand_total, 0.01);
+
+        $cloneImage = $clone->items()->orderBy('id')->first()->product_image_path;
+        $this->assertNotSame('proposals/'.$source->id.'/items/source.jpg', $cloneImage);
+        Storage::disk('private')->assertExists($cloneImage);
     }
 }

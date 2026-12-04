@@ -504,7 +504,16 @@ class ProposalController extends Controller
                 );
 
                 if ($previous?->product_image_path) {
-                    Storage::disk('private')->delete($previous->product_image_path);
+                    // Gambar bisa dipakai bersama oleh quotation hasil clone;
+                    // jangan hapus file yang masih direferensikan baris lain.
+                    $stillUsed = ProposalItem::query()
+                        ->where('product_image_path', $previous->product_image_path)
+                        ->where('id', '!=', $previous->id)
+                        ->exists();
+
+                    if (! $stillUsed) {
+                        Storage::disk('private')->delete($previous->product_image_path);
+                    }
                 }
             }
 
@@ -1785,13 +1794,24 @@ class ProposalController extends Controller
             ]);
 
             foreach ($proposal->items as $item) {
-                $clone->items()->create($item->only([
+                $itemData = $item->only([
                     'product_id', 'product_price_log_id', 'description', 'scope_of_supply', 'lead_time',
                     'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'item_category',
                     'product_image_path', 'quantity', 'unit', 'unit_price', 'unit_cost', 'buying_price',
                     'buying_price_tax_mode', 'margin_percent', 'roundup_step', 'target_margin_percent',
                     'discount', 'discount_type', 'discount_value', 'subtotal',
-                ]));
+                ]);
+
+                // Salin file gambar agar clone tidak bergantung pada quotation asal.
+                if (filled($item->product_image_path)
+                    && Storage::disk('private')->exists($item->product_image_path)) {
+                    $extension = pathinfo($item->product_image_path, PATHINFO_EXTENSION) ?: 'jpg';
+                    $newPath = 'proposals/'.$clone->id.'/items/'.Str::uuid().'.'.$extension;
+                    Storage::disk('private')->copy($item->product_image_path, $newPath);
+                    $itemData['product_image_path'] = $newPath;
+                }
+
+                $clone->items()->create($itemData);
             }
 
             $clone->recalculate();
