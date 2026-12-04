@@ -44,6 +44,19 @@ class Proposal extends Model
         'tax',
         'tax_rate',
         'default_margin_percent',
+        'sales_owner_id',
+        'shipping_cost',
+        'include_shipping',
+        'include_installation',
+        'global_discount_type',
+        'global_discount_value',
+        'is_retail',
+        'google_sheet_tab_name',
+        'google_sheet_synced_at',
+        'client_po_number',
+        'stock_status',
+        'delivery_receipt_number',
+        'retail_completed_at',
         'grand_total',
         'notes',
         'internal_notes',
@@ -87,6 +100,13 @@ class Proposal extends Model
         'term_days' => 'integer',
         'tax_rate' => 'float',
         'default_margin_percent' => 'float',
+        'shipping_cost' => 'float',
+        'include_shipping' => 'boolean',
+        'include_installation' => 'boolean',
+        'global_discount_value' => 'float',
+        'is_retail' => 'boolean',
+        'google_sheet_synced_at' => 'datetime',
+        'retail_completed_at' => 'datetime',
         'gross_margin' => 'float',
         'sent_at' => 'datetime',
         'pdf_generated_at' => 'datetime',
@@ -111,6 +131,19 @@ class Proposal extends Model
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** Sales pemilik penawaran (retail/direct order bisa berbeda dari pembuat). */
+    public function salesOwner()
+    {
+        return $this->belongsTo(User::class, 'sales_owner_id');
+    }
+
+    public function ownerUser(): ?User
+    {
+        return $this->salesOwner
+            ?: $this->lead?->assignee
+            ?: $this->creator;
     }
 
     public function sender()
@@ -251,18 +284,28 @@ class Proposal extends Model
     public function recalculate(): void
     {
         $items = $this->items()->get();
-        $subtotal = round((float) $items->sum('subtotal'), 2);
-        $discount = round(min((float) ($this->discount ?? 0), $subtotal), 2);
-        $tax = round(max(0, (float) ($this->tax ?? 0)), 2);
 
-        // Penjualan bersih = subtotal setelah diskon, SEBELUM pajak.
+        // Subtotal memakai total baris setelah diskon per baris (persen/nominal).
+        $subtotal = round((float) $items->sum(fn (ProposalItem $item) => $item->lineTotal()), 2);
+
+        $discount = $this->globalDiscountAmount($subtotal);
+
+        $shipping = $this->effectiveShippingCost();
+
+        // PPN dihitung otomatis dari tarif bila diisi. Data historis yang
+        // hanya punya nominal pajak tetap dipertahankan apa adanya.
+        $tax = $this->tax_rate !== null
+            ? round(max(0, $subtotal - $discount) * ((float) $this->tax_rate / 100), 2)
+            : round(max(0, (float) ($this->tax ?? 0)), 2);
+
+        // Penjualan bersih = subtotal setelah diskon, SEBELUM pajak & ongkir.
         $netSales = round($subtotal - $discount, 2);
 
         // Modal hanya dihitung bila SEMUA item punya harga modal.
         // Item tanpa harga modal / quotation lama = NULL (belum lengkap),
         // bukan 0 — jangan menampilkan margin palsu.
         $incomplete = $items->isEmpty()
-            || $items->contains(fn ($item) => $item->unit_cost === null);
+            || $items->contains(fn (ProposalItem $item) => $item->netBuyingPrice() === null);
 
         $totalCost = null;
         $grossProfit = null;
@@ -270,7 +313,7 @@ class Proposal extends Model
 
         if (! $incomplete) {
             $totalCost = round((float) $items->sum(
-                fn ($item) => (float) $item->quantity * (float) $item->unit_cost
+                fn (ProposalItem $item) => (float) $item->quantity * (float) $item->netBuyingPrice()
             ), 2);
             $grossProfit = round($netSales - $totalCost, 2);
             // Margin negatif dibiarkan apa adanya; penjualan bersih 0 = margin NULL.
@@ -280,11 +323,100 @@ class Proposal extends Model
         $this->forceFill([
             'subtotal' => $subtotal,
             'discount' => $discount,
-            'grand_total' => $subtotal - $discount + $tax,
+            'tax' => $tax,
+            'grand_total' => round($subtotal - $discount + $tax + $shipping, 2),
             'total_cost' => $totalCost,
             'gross_profit' => $grossProfit,
             'gross_margin' => $grossMargin,
         ])->save();
+    }
+
+    /** Diskon global: tipe baru (persen/nominal) atau nominal lama. */
+    public function globalDiscountAmount(?float $subtotal = null): float
+    {
+        $subtotal ??= round((float) $this->items()->get()->sum(fn (ProposalItem $item) => $item->lineTotal()), 2);
+
+        if ($this->global_discount_type !== null || (float) ($this->global_discount_value ?? 0) > 0) {
+            return \App\Support\QuotationCalculator::globalDiscountAmount(
+                $subtotal,
+                $this->global_discount_type,
+                (float) ($this->global_discount_value ?? 0),
+            );
+        }
+
+        // Kompatibilitas quotation lama yang hanya menyimpan nominal di `discount`.
+        return round(min(max(0, (float) ($this->discount ?? 0)), $subtotal), 2);
+    }
+
+    /** Ongkir yang benar-benar ditagihkan. */
+    public function effectiveShippingCost(): float
+    {
+        $shipping = max(0, (float) ($this->shipping_cost ?? 0));
+
+        return ($this->include_shipping || $shipping > 0) ? round($shipping, 2) : 0.0;
+    }
+
+    public function hasInstallation(): bool
+    {
+        return (bool) $this->include_installation
+            || $this->items()->where('item_category', 'installation')->exists();
+    }
+
+    public function isMultiOption(): bool
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+
+        return $items->pluck('option_group')->filter()->unique()->count() > 1;
+    }
+
+    /**
+     * Ringkasan per opsi penawaran. Diskon global, ongkir, dan PPN dibagi
+     * proporsional ke setiap opsi sehingga total seluruh opsi tetap sama
+     * dengan grand total quotation.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    public function optionTotals(): \Illuminate\Support\Collection
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+        $groups = $items->groupBy(fn (ProposalItem $item) => $item->option_group ?: 'Opsi 1');
+
+        $totalSubtotal = round((float) $groups->sum(
+            fn ($group) => $group->sum(fn (ProposalItem $item) => $item->lineTotal())
+        ), 2);
+
+        $globalDiscount = $this->globalDiscountAmount($totalSubtotal);
+        $shipping = $this->effectiveShippingCost();
+        $rate = $this->tax_rate !== null
+            ? (float) $this->tax_rate
+            : ($totalSubtotal - $globalDiscount > 0
+                ? round(((float) $this->tax / max(0.01, $totalSubtotal - $globalDiscount)) * 100, 4)
+                : 0.0);
+
+        return $groups->map(function ($group, string $name) use ($totalSubtotal, $globalDiscount, $shipping, $rate) {
+            $subtotal = round((float) $group->sum(fn (ProposalItem $item) => $item->lineTotal()), 2);
+            $share = $totalSubtotal > 0 ? $subtotal / $totalSubtotal : 0;
+            $discount = round($globalDiscount * $share, 2);
+            $net = round($subtotal - $discount, 2);
+            $tax = round($net * ($rate / 100), 2);
+            $optionShipping = round($shipping * $share, 2);
+
+            return [
+                'name' => $name,
+                'items' => $group->values(),
+                'subtotal' => $subtotal,
+                'discount' => $discount,
+                'net_sales' => $net,
+                'tax' => $tax,
+                'shipping' => $optionShipping,
+                'grand_total' => round($net + $tax + $optionShipping, 2),
+            ];
+        })->values();
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->is_retail ? __('Retail') : __('Project');
     }
 
     /** Penjualan bersih = subtotal setelah diskon, sebelum pajak. */

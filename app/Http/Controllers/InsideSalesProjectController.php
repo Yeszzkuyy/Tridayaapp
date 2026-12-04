@@ -64,8 +64,21 @@ class InsideSalesProjectController extends Controller
             return $project;
         });
 
+        $retailQuotations = \App\Models\Proposal::query()
+            ->where('is_retail', true)
+            ->where(function ($q) {
+                $q->where('status', 'accepted')
+                    ->orWhereNotNull('client_po_number')
+                    ->orWhereNotNull('po_number');
+            })
+            ->with('items')
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
         return view('inside-sales.projects.documents', [
             'projects' => $projects,
+            'retailQuotations' => $retailQuotations,
             'summary' => $summary,
             'statuses' => ProjectStatus::orderBy('sort_order')->get(['id', 'name']),
         ]);

@@ -7,7 +7,15 @@
             'unit' => $p->unit ?: 'pcs',
             'label' => $p->name.($p->sku ? ' · '.$p->sku : ''),
         ])->values()->all();
-        $initialRows = collect(old('items', [['product_id' => '', 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'notes' => '']]))
+        $presetPid = isset($presetProductId) && $presetProductId !== '' ? (string) $presetProductId : '';
+        $presetMatched = $presetPid !== '' ? collect($productOptions)->firstWhere('id', $presetPid) : null;
+        $initialRows = collect(old('items', [[
+            'product_id' => $presetPid,
+            'description' => $presetDescription ?? '',
+            'quantity' => $presetQuantity ?? 1,
+            'unit' => $presetMatched['unit'] ?? 'pcs',
+            'notes' => '',
+        ]]))
             ->map(function ($row) use ($productOptions) {
                 $pid = isset($row['product_id']) && $row['product_id'] !== '' ? (string) $row['product_id'] : '';
                 $matched = $pid !== '' ? collect($productOptions)->firstWhere('id', $pid) : null;

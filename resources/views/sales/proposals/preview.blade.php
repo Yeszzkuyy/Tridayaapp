@@ -45,25 +45,41 @@
     @if($proposal->warranty_terms)
         <p><strong>{{ __('Warranty Terms') }}:</strong> {{ $proposal->warranty_terms }}</p>
     @endif
-    <table>
-        <thead>
-            <tr><th>{{ __('Description') }}</th><th class="num">{{ __('Qty') }}</th><th class="num">{{ __('Price') }}</th><th class="num">{{ __('Subtotal') }}</th></tr>
-        </thead>
-        <tbody>
-            @foreach($proposal->items as $item)
-                <tr>
-                    <td>{{ $item->description }} ({{ $item->unit }})</td>
-                    <td class="num">{{ $item->quantity }}</td>
-                    <td class="num">{{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                    <td class="num">{{ number_format($item->subtotal, 0, ',', '.') }}</td>
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
+    @php
+        $previewOptions = $proposal->optionTotals();
+        $previewMulti = $proposal->isMultiOption();
+    @endphp
+    @foreach($previewOptions as $option)
+        @if($previewMulti)
+            <h2>{{ $option['name'] }}</h2>
+        @endif
+        <table>
+            <thead>
+                <tr><th>{{ __('Description') }}</th><th class="num">{{ __('Qty') }}</th><th class="num">{{ __('Price') }}</th><th class="num">{{ __('Disc') }}</th><th class="num">{{ __('Total Price') }}</th></tr>
+            </thead>
+            <tbody>
+                @foreach($option['items'] as $item)
+                    <tr>
+                        <td>{{ $item->description }} ({{ $item->unit }})</td>
+                        <td class="num">{{ $item->quantity }}</td>
+                        <td class="num">{{ number_format($item->unit_price, 0, ',', '.') }}</td>
+                        <td class="num">{{ $item->discount_type === 'percent' ? $item->discount_value.'%' : number_format((float) $item->discount_value, 0, ',', '.') }}</td>
+                        <td class="num">{{ number_format($item->lineTotal(), 0, ',', '.') }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        @if($previewMulti)
+            <p class="totals"><span>{{ __('Grand Total') }} {{ $option['name'] }}</span><span>Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</span></p>
+        @endif
+    @endforeach
     <div class="totals">
         <p><span>{{ __('Subtotal') }}</span><span>{{ number_format($proposal->subtotal, 0, ',', '.') }}</span></p>
         <p><span>{{ __('Discount') }}</span><span>{{ number_format($proposal->discount, 0, ',', '.') }}</span></p>
-        <p><span>{{ __('Tax') }}</span><span>{{ number_format($proposal->tax, 0, ',', '.') }}</span></p>
+        <p><span>{{ __('Tax') }}@if($proposal->tax_rate !== null) ({{ rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',') }}%)@endif</span><span>{{ number_format($proposal->tax, 0, ',', '.') }}</span></p>
+        @if($proposal->effectiveShippingCost() > 0)
+            <p><span>{{ __('Shipping') }}</span><span>{{ number_format($proposal->effectiveShippingCost(), 0, ',', '.') }}</span></p>
+        @endif
         <p><strong>{{ __('Grand Total') }}</strong><strong>Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</strong></p>
     </div>
     @if($proposal->notes)

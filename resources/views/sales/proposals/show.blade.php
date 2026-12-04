@@ -8,17 +8,31 @@
         $proposalEditRoute = fn ($proposal) => $isInsideSalesContext
             ? route('inside-sales.quotations.edit', $proposal)
             : route('sales.proposals.edit', $proposal);
-        $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+        $isOwner = in_array(auth()->id(), array_filter([
+            $proposal->created_by,
+            $proposal->sales_owner_id,
+            $proposal->lead?->assigned_to,
+        ]), true);
+        $options = $proposal->optionTotals();
+        $multiOption = $proposal->isMultiOption();
+        $sheetMapping = $proposal->quotationMapping();
+        $sheetUrl = $sheetMapping && filled($sheetMapping->spreadsheet_id)
+            ? 'https://docs.google.com/spreadsheets/d/'.$sheetMapping->spreadsheet_id.'/edit'
+            : null;
+        $taxPercent = $proposal->tax_rate !== null
+            ? rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',')
+            : null;
     @endphp
     <div>
-        <div class="flex items-center justify-between mb-6">
+        <div class="mb-6 flex items-start justify-between gap-3">
             <div>
                 <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $proposal->proposal_number }}</h1>
-                <p class="text-slate-500 mt-1">
-                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold {{ \App\Models\Proposal::statusBadgeClasses($proposal->status) }}">{{ \App\Models\Proposal::statusLabel($proposal->status) }}</span> •
-                    Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}
+                <p class="mt-1 flex flex-wrap items-center gap-2 text-slate-500">
+                    <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold {{ \App\Models\Proposal::statusBadgeClasses($proposal->status) }}">{{ \App\Models\Proposal::statusLabel($proposal->status) }}</span>
+                    <span class="inline-flex rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">{{ $proposal->typeLabel() }}</span>
+                    <span>Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</span>
                     @if((int) $proposal->revision_number > 0)
-                        <span class="ml-1 inline-flex items-center rounded-full bg-accent-500/10 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $proposal->revisionLabel() }}</span>
+                        <span class="inline-flex items-center rounded-full bg-accent-500/10 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $proposal->revisionLabel() }}</span>
                     @endif
                 </p>
                 <x-handoff-status :proposal="$proposal" class="mt-2" />
@@ -28,57 +42,142 @@
                         · {{ $proposal->sent_at->translatedFormat('d M Y H:i') }}
                     </p>
                 @endif
+                @if($proposal->google_sheet_tab_name)
+                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        {{ __('Google Sheets') }}:
+                        @if($sheetUrl)
+                            <a href="{{ $sheetUrl }}" target="_blank" rel="noopener" class="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
+                                {{ $proposal->google_sheet_tab_name }}
+                            </a>
+                        @else
+                            <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $proposal->google_sheet_tab_name }}</span>
+                        @endif
+                        @if($proposal->google_sheet_synced_at)
+                            <span class="text-slate-400">· {{ $proposal->google_sheet_synced_at->translatedFormat('d M Y H:i') }}</span>
+                        @endif
+                    </p>
+                @endif
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
                 @can('create', \App\Models\EstimatorRequest::class)
                     <x-icon-button as="a" icon="tools" href="{{ route('estimator.requests.create', ['customer_id' => $proposal->lead?->customer_id, 'lead_id' => $proposal->lead_id, 'proposal_id' => $proposal->id]) }}" title="{{ __('Request Product Price') }}" />
                 @endcan
+                @if($isOwner || auth()->user()?->can('manage-inside-sales'))
+                    <form action="{{ $isInsideSalesContext ? route('inside-sales.quotations.clone', $proposal) : route('sales.proposals.clone', $proposal) }}" method="POST"
+                          data-confirm="{{ __('All items, margins, options, and images are copied into a new quotation number.') }}"
+                          data-confirm-title="{{ __('Clone this quotation?') }}"
+                          data-confirm-tone="info"
+                          data-confirm-label="{{ __('Yes, clone') }}">
+                        @csrf
+                        <x-icon-button icon="add" label="{{ __('Clone') }}" title="{{ __('Duplicate / Clone Quotation') }}" type="submit" />
+                    </form>
+                @endif
                 <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
             </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6 space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <p class="text-slate-500">{{ __('Customer') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->customer }}</span></p>
-                <p class="text-slate-500">{{ __('Date') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->proposal_date?->format('d M Y') ?? '-' }}</span></p>
-                <p class="text-slate-500">{{ __('Valid Until') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->valid_until?->format('d M Y') ?? '-' }}</span></p>
-                <p class="text-slate-500">{{ __('Sales Owner') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->lead->assignee?->name ?? '-' }}</span></p>
-                <p class="text-slate-500">{{ __('Prepared By') }}: <span class="text-slate-800 dark:text-slate-100 font-medium">{{ $proposal->creator?->name ?? '-' }}</span></p>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-600 dark:bg-slate-800 space-y-4">
+            <div class="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
+                <p class="text-slate-500">{{ __('Customer') }}: <span class="font-medium text-slate-800 dark:text-slate-100">{{ $proposal->customer }}</span></p>
+                <p class="text-slate-500">{{ __('Date') }}: <span class="font-medium text-slate-800 dark:text-slate-100">{{ $proposal->proposal_date?->format('d M Y') ?? '-' }}</span></p>
+                <p class="text-slate-500">{{ __('Valid Until') }}: <span class="font-medium text-slate-800 dark:text-slate-100">{{ $proposal->valid_until?->format('d M Y') ?? '-' }}</span></p>
+                <p class="text-slate-500">{{ __('Sales Owner') }}: <span class="font-medium text-slate-800 dark:text-slate-100">{{ $proposal->ownerUser()?->name ?? '-' }}</span></p>
+                <p class="text-slate-500">{{ __('Prepared By') }}: <span class="font-medium text-slate-800 dark:text-slate-100">{{ $proposal->creator?->name ?? '-' }}</span></p>
                 @if($proposal->priceRequest)
                     <p class="text-slate-500">{{ __('Price Request') }}:
-                        <a href="{{ route('sales.price-requests.show', $proposal->priceRequest) }}" class="font-medium text-accent-600 dark:text-accent-400 hover:underline">#{{ $proposal->priceRequest->id }}</a>
+                        <a href="{{ route('sales.price-requests.show', $proposal->priceRequest) }}" class="font-medium text-accent-600 hover:underline dark:text-accent-400">#{{ $proposal->priceRequest->id }}</a>
                     </p>
+                @endif
+                @if($proposal->include_installation || $proposal->hasInstallation())
+                    <p class="text-slate-500">{{ __('Installation') }}: <span class="font-medium text-emerald-600 dark:text-emerald-400">{{ __('Included') }}</span></p>
                 @endif
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-slate-500 border-b border-slate-200 dark:border-slate-700">
-                            <th class="py-2 pr-2">{{ __('Description') }}</th>
-                            <th class="py-2 pr-2 text-right">{{ __('Qty') }}</th>
-                            <th class="py-2 pr-2 text-right">{{ __('Price') }}</th>
-                            <th class="py-2 text-right">{{ __('Subtotal') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($proposal->items as $item)
-                            <tr class="border-b border-slate-100 dark:border-slate-700">
-                                <td class="py-2 pr-2">{{ $item->description }} <span class="text-xs text-slate-400">({{ $item->unit }})</span></td>
-                                <td class="py-2 pr-2 text-right">{{ rtrim(rtrim(number_format($item->quantity, 2, ',', '.'), '0'), ',') }}</td>
-                                <td class="py-2 pr-2 text-right">{{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                                <td class="py-2 text-right">{{ number_format($item->subtotal, 0, ',', '.') }}</td>
+            @foreach($options as $option)
+                <div class="overflow-x-auto">
+                    @if($multiOption)
+                        <div class="mt-2 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-700/40">
+                            <p class="text-sm font-bold text-slate-700 dark:text-slate-200">{{ $option['name'] }}</p>
+                            <p class="text-xs text-slate-500">{{ __('Subtotal') }}: <span class="font-semibold tabular-nums">Rp {{ number_format($option['subtotal'], 0, ',', '.') }}</span></p>
+                        </div>
+                    @endif
+                    <table class="w-full text-sm {{ $multiOption ? 'mt-2' : '' }}">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700">
+                                <th class="py-2 pr-2">#</th>
+                                <th class="py-2 pr-2">{{ __('Image') }}</th>
+                                <th class="py-2 pr-2">{{ __('Description') }}</th>
+                                <th class="py-2 pr-2 text-right">{{ __('Qty') }}</th>
+                                <th class="py-2 pr-2">{{ __('Unit') }}</th>
+                                <th class="py-2 pr-2 text-right">{{ __('Price / Pricelist') }}</th>
+                                <th class="py-2 pr-2 text-right">{{ __('Disc') }}</th>
+                                <th class="py-2 text-right">{{ __('Total Price') }}</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            @foreach($option['items'] as $rowIndex => $item)
+                                @php
+                                    $itemImage = null;
+                                    if ($item->hasProductImage()) {
+                                        try {
+                                            $itemImage = \Illuminate\Support\Facades\URL::temporarySignedRoute('quotations.item-image', now()->addDays(7), ['proposal' => $proposal->id, 'item' => $item->id]);
+                                        } catch (\Throwable) { $itemImage = null; }
+                                    }
+                                @endphp
+                                <tr class="border-b border-slate-100 dark:border-slate-700">
+                                    <td class="py-2 pr-2 text-slate-400">{{ $rowIndex + 1 }}</td>
+                                    <td class="py-2 pr-2">
+                                        @if($itemImage)
+                                            <a href="{{ $itemImage }}" target="_blank" rel="noopener">
+                                                <img src="{{ $itemImage }}" alt="" class="h-10 w-10 rounded-lg object-cover">
+                                            </a>
+                                        @endif
+                                    </td>
+                                    <td class="py-2 pr-2">
+                                        {{ $item->description }}
+                                        <span class="text-xs text-slate-400">({{ $item->unit }})</span>
+                                        @if($item->isInstallation())
+                                            <span class="ml-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">{{ __('Installation') }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-2 pr-2 text-right tabular-nums">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, ',', '.'), '0'), ',') }}</td>
+                                    <td class="py-2 pr-2">{{ $item->unit }}</td>
+                                    <td class="py-2 pr-2 text-right tabular-nums">{{ number_format($item->unit_price, 0, ',', '.') }}</td>
+                                    <td class="py-2 pr-2 text-right tabular-nums">
+                                        @if((float) $item->discount_value > 0)
+                                            {{ $item->discount_type === 'percent' ? rtrim(rtrim(number_format((float) $item->discount_value, 2, ',', '.'), '0'), ',').'%' : number_format((float) $item->discount_value, 0, ',', '.') }}
+                                        @else
+                                            -
+                                        @endif
+                                    </td>
+                                    <td class="py-2 text-right tabular-nums">{{ number_format($item->lineTotal(), 0, ',', '.') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    @if($multiOption)
+                        <div class="mt-2 flex justify-end">
+                            <div class="w-full space-y-1 text-xs md:w-72">
+                                <p class="flex justify-between text-slate-500"><span>{{ __('Disc') }}</span><span>{{ number_format($option['discount'], 0, ',', '.') }}</span></p>
+                                <p class="flex justify-between text-slate-500"><span>{{ __('VAT') }}</span><span>{{ number_format($option['tax'], 0, ',', '.') }}</span></p>
+                                @if($option['shipping'] > 0)
+                                    <p class="flex justify-between text-slate-500"><span>{{ __('Shipping') }}</span><span>{{ number_format($option['shipping'], 0, ',', '.') }}</span></p>
+                                @endif
+                                <p class="flex justify-between font-bold text-slate-800 dark:text-slate-100"><span>{{ __('Grand Total') }} {{ $option['name'] }}</span><span>Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</span></p>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
 
-            <div class="flex justify-end">
-                <div class="w-full md:w-64 text-sm space-y-1">
+            <div class="flex justify-end border-t border-slate-100 pt-3 dark:border-slate-700">
+                <div class="w-full space-y-1 text-sm md:w-72">
                     <p class="flex justify-between text-slate-500"><span>{{ __('Subtotal') }}</span><span>{{ number_format($proposal->subtotal, 0, ',', '.') }}</span></p>
                     <p class="flex justify-between text-slate-500"><span>{{ __('Discount') }}</span><span>{{ number_format($proposal->discount, 0, ',', '.') }}</span></p>
-                    <p class="flex justify-between text-slate-500"><span>{{ __('Tax') }}@if($proposal->tax_rate !== null) ({{ rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',') }}%)@endif</span><span>{{ number_format($proposal->tax, 0, ',', '.') }}</span></p>
+                    <p class="flex justify-between text-slate-500"><span>{{ __('Tax') }}@if($taxPercent !== null) ({{ $taxPercent }}%)@endif</span><span>{{ number_format($proposal->tax, 0, ',', '.') }}</span></p>
+                    @if($proposal->effectiveShippingCost() > 0)
+                        <p class="flex justify-between text-slate-500"><span>{{ __('Shipping') }}</span><span>{{ number_format($proposal->effectiveShippingCost(), 0, ',', '.') }}</span></p>
+                    @endif
                     <p class="flex justify-between font-bold text-slate-800 dark:text-slate-100"><span>{{ __('Grand Total') }}</span><span>Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</span></p>
                 </div>
             </div>
@@ -97,15 +196,17 @@
                                 <ul class="mt-1 space-y-0.5 text-xs text-slate-500">
                                     @foreach($proposal->items as $item)
                                         @php
-                                            $itemMarginAmount = $item->unit_cost !== null
-                                                ? \App\Support\Pricing::marginAmount((float) $item->unit_price, (float) $item->unit_cost, (float) $item->quantity, (float) $item->discount)
+                                            $itemNetCost = $item->netBuyingPrice();
+                                            $itemLineTotal = $item->lineTotal();
+                                            $itemMarginAmount = $itemNetCost !== null
+                                                ? round($itemLineTotal - ((float) $item->quantity * $itemNetCost), 2)
                                                 : null;
-                                            $itemMarginPercent = $item->unit_cost !== null
-                                                ? \App\Support\Pricing::marginPercent((float) $item->unit_price, (float) $item->unit_cost, (float) $item->quantity, (float) $item->discount)
+                                            $itemMarginPercent = $itemNetCost !== null && $itemLineTotal > 0
+                                                ? round(($itemMarginAmount / $itemLineTotal) * 100, 2)
                                                 : null;
                                         @endphp
                                         <li>
-                                            {{ $item->description }}: Rp {{ number_format((float) $item->unit_cost, 0, ',', '.') }} × {{ $item->quantity }}
+                                            {{ $item->description }}: Rp {{ number_format((float) $itemNetCost, 0, ',', '.') }} × {{ $item->quantity }}
                                             @if($itemMarginAmount !== null)
                                                 · {{ __('Margin') }} Rp {{ number_format($itemMarginAmount, 0, ',', '.') }}
                                                 ({{ $itemMarginPercent === null ? '-' : number_format($itemMarginPercent, 2).'%' }})

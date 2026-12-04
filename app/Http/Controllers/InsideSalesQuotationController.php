@@ -171,6 +171,22 @@ class InsideSalesQuotationController extends Controller
             'delivery_terms' => 'nullable|string|max:255',
             'warranty_terms' => 'nullable|string|max:255',
             'letterhead_pt' => 'required|in:'.implode(',', $companies),
+            'is_retail' => 'nullable|boolean',
+            'include_installation' => 'nullable|boolean',
+            'shipping_cost' => 'nullable|numeric|min:0|max:999999999999',
+            'global_discount_type' => 'nullable|in:percent,amount',
+            'global_discount_value' => 'nullable|numeric|min:0|max:999999999999',
+            'items' => 'nullable|array|max:80',
+            'items.*.unit_price' => 'nullable|numeric|min:0|max:999999999999',
+            'items.*.buying_price' => 'nullable|numeric|min:0|max:999999999999',
+            'items.*.buying_price_tax_mode' => 'nullable|in:exclude,include',
+            'items.*.margin_percent' => 'nullable|numeric|min:0|max:999',
+            'items.*.roundup_step' => 'nullable|integer|in:-5,-4,-3,0',
+            'items.*.option_group' => 'nullable|string|max:60',
+            'items.*.item_category' => 'nullable|in:product,installation',
+            'items.*.discount_type' => 'nullable|in:percent,amount',
+            'items.*.discount_value' => 'nullable|numeric|min:0|max:999999999999',
+            'items.*.product_image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:3072',
         ]);
 
         $items = $leadTask->items()->get();
@@ -192,11 +208,18 @@ class InsideSalesQuotationController extends Controller
         $number = $this->numbers->next($validated['letterhead_pt'], $salesOwner ?? auth()->user());
         $taxRate = AppSetting::vatRate();
         $defaultMargin = AppSetting::defaultMarginPercent();
+        $postedItems = $request->input('items', []);
+        $isRetail = (bool) ($validated['is_retail'] ?? false);
+        $includeInstallation = (bool) ($validated['include_installation'] ?? false);
+        $shipping = round(max(0, (float) ($validated['shipping_cost'] ?? 0)), 2);
+        $globalDiscountType = $validated['global_discount_type'] ?? null;
+        $globalDiscountValue = (float) ($validated['global_discount_value'] ?? 0);
 
-        $proposal = DB::transaction(function () use ($leadTask, $items, $validated, $pdfService, $salesOwner, $number, $deliveryTerms, $warrantyTerms, $taxRate, $defaultMargin) {
+        $proposal = DB::transaction(function () use ($request, $leadTask, $items, $validated, $pdfService, $salesOwner, $number, $deliveryTerms, $warrantyTerms, $taxRate, $defaultMargin, $postedItems, $isRetail, $includeInstallation, $shipping, $globalDiscountType, $globalDiscountValue) {
             $proposal = Proposal::create([
                 'lead_id' => $leadTask->lead_id,
                 'lead_task_id' => $leadTask->id,
+                'sales_owner_id' => $salesOwner?->id,
                 ...$number,
                 'created_by' => $salesOwner?->id ?? auth()->id(),
                 'proposal_date' => $validated['proposal_date'],
@@ -212,11 +235,68 @@ class InsideSalesQuotationController extends Controller
                 'letterhead_pt' => $validated['letterhead_pt'],
                 'tax_rate' => $taxRate,
                 'default_margin_percent' => $defaultMargin,
+                'is_retail' => $isRetail,
+                'include_installation' => $includeInstallation,
+                'shipping_cost' => $shipping,
+                'include_shipping' => $shipping > 0,
+                'global_discount_type' => $globalDiscountType,
+                'global_discount_value' => $globalDiscountValue,
                 'status' => 'draft',
                 'internal_notes' => __('Created from Inside Sales task #:task.', ['task' => $leadTask->id]),
             ]);
 
             foreach ($items as $item) {
+                $posted = $postedItems[$item->id] ?? [];
+                $hasPostedPricing = $posted !== [];
+                $margin = (float) ($posted['margin_percent'] ?? $item->target_margin_percent ?? $defaultMargin);
+                $roundupStep = (int) ($posted['roundup_step'] ?? -5);
+                if (! in_array($roundupStep, \App\Support\QuotationCalculator::ROUNDUP_STEPS, true)) {
+                    $roundupStep = -5;
+                }
+
+                $buyingPrice = (float) ($posted['buying_price'] ?? $item->unit_cost ?? 0);
+                $taxModeValue = $posted['buying_price_tax_mode'] ?? 'exclude';
+                $taxMode = in_array($taxModeValue, ['exclude', 'include'], true)
+                    ? $taxModeValue : 'exclude';
+                $netCost = \App\Support\QuotationCalculator::netBuyingPrice($buyingPrice, $taxMode);
+
+                if (array_key_exists('unit_price', $posted) && $posted['unit_price'] !== null && $posted['unit_price'] !== '') {
+                    $unitPrice = (float) $posted['unit_price'];
+                } elseif (! $hasPostedPricing) {
+                    // Tombol Generate tanpa mengubah harga: pertahankan harga task.
+                    $unitPrice = (float) $item->unit_price;
+                } else {
+                    $unitPrice = \App\Support\QuotationCalculator::suggestedUnitPrice($netCost, $margin, $roundupStep);
+                }
+
+                if (array_key_exists('discount_type', $posted)) {
+                    $discountTypeValue = $posted['discount_type'];
+                    $discountType = in_array($discountTypeValue, ['percent', 'amount'], true)
+                        ? $discountTypeValue : 'percent';
+                } else {
+                    // Data lama dari task memakai nominal Rupiah.
+                    $discountType = 'amount';
+                }
+                $discountValue = array_key_exists('discount_value', $posted)
+                    ? (float) ($posted['discount_value'] ?? 0)
+                    : (float) ($item->discount ?? 0);
+                $discountAmount = \App\Support\QuotationCalculator::lineDiscountAmount(
+                    (float) $item->quantity,
+                    $unitPrice,
+                    $discountType,
+                    $discountValue,
+                );
+
+                $imagePath = null;
+                if ($request->hasFile('items.'.$item->id.'.product_image')) {
+                    $file = $request->file('items.'.$item->id.'.product_image');
+                    $imagePath = $file->storeAs(
+                        'proposals/'.$proposal->id.'/items',
+                        \Illuminate\Support\Str::uuid().'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg'),
+                        'private'
+                    );
+                }
+
                 $proposal->items()->create([
                     'product_id' => $item->product_id,
                     'product_price_log_id' => $item->product_price_log_id,
@@ -227,20 +307,31 @@ class InsideSalesQuotationController extends Controller
                     'stock_eta' => $item->stock_eta,
                     'warranty_info' => $item->warranty_info,
                     'section' => $item->section ?: 'MATERIAL',
+                    'option_group' => trim((string) ($posted['option_group'] ?? '')) ?: 'Opsi 1',
+                    'item_category' => in_array(($categoryValue = ($posted['item_category'] ?? 'product')), ['product', 'installation'], true)
+                        ? $categoryValue : 'product',
+                    'product_image_path' => $imagePath,
                     'quantity' => $item->quantity,
                     'unit' => $item->unit,
-                    'unit_price' => $item->unit_price,
-                    'unit_cost' => $item->unit_cost,
-                    'target_margin_percent' => $item->target_margin_percent ?? $defaultMargin,
-                    'discount' => $item->discount,
-                    'subtotal' => $item->subtotal,
+                    'unit_price' => $unitPrice,
+                    'unit_cost' => $netCost,
+                    'buying_price' => $buyingPrice,
+                    'buying_price_tax_mode' => $taxMode,
+                    'margin_percent' => $margin,
+                    'roundup_step' => $roundupStep,
+                    'target_margin_percent' => $margin,
+                    'discount' => $discountAmount,
+                    'discount_type' => $discountType,
+                    'discount_value' => $discountValue,
+                    'subtotal' => \App\Support\QuotationCalculator::lineTotal(
+                        (float) $item->quantity,
+                        $unitPrice,
+                        $discountType,
+                        $discountValue,
+                    ),
                 ]);
             }
 
-            $proposal->recalculate();
-            $proposal->forceFill([
-                'tax' => round($proposal->netSales() * ($taxRate / 100), 2),
-            ])->save();
             $proposal->recalculate();
 
             $pdfService->generate($proposal);
@@ -260,9 +351,16 @@ class InsideSalesQuotationController extends Controller
             }
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('lead-tasks.show', $leadTask)
             ->with('success', __('Quotation :number and PDF created successfully.', ['number' => $proposal->proposal_number]));
+
+        $sync = app(\App\Services\QuotationSheetSyncService::class)->sync($proposal->refresh());
+        if (! empty($sync['warning'])) {
+            $redirect->with('warning', $sync['warning']);
+        }
+
+        return $redirect;
     }
 
     /**
@@ -299,11 +397,18 @@ class InsideSalesQuotationController extends Controller
             report($e);
         }
 
-        return redirect()
-            ->route('sales.proposals.edit', $revision)
+        $redirect = redirect()
+            ->route('inside-sales.quotations.edit', $revision)
             ->with('success', __('Revision :number created. The previous version is kept in history.', [
                 'number' => $revision->proposal_number,
             ]));
+
+        $sync = app(\App\Services\QuotationSheetSyncService::class)->sync($revision->refresh());
+        if (! empty($sync['warning'])) {
+            $redirect->with('warning', $sync['warning']);
+        }
+
+        return $redirect;
     }
 
     public function pdf(LeadTask $leadTask)

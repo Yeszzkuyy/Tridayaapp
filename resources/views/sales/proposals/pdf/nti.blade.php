@@ -162,51 +162,7 @@
             </tr>
         </table>
 
-        <table class="items">
-            <thead>
-                <tr>
-                    <th style="width: 3.8%;">No</th>
-                    <th style="width: 17.7%;">Product's Name</th>
-                    <th style="width: 34.6%;">Description</th>
-                    <th style="width: 8.9%;">Estimated<br>Lead Time</th>
-                    <th style="width: 3%;">Qty</th>
-                    <th style="width: 4.6%;">Unit</th>
-                    <th style="width: 12.1%;">Pricelist</th>
-                    <th style="width: 12.1%;">Total Price</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($proposal->items as $index => $item)
-                    @php
-                        $lines = preg_split('/\r\n|\r|\n/', (string) $item->description) ?: [];
-                        $title = trim((string) array_shift($lines));
-                        $leadTime = $item->lead_time ?: ($item->stock_status
-                            ? ($item->stock_status === 'indent' ? 'Indent'.($item->stock_eta ? ' '.$item->stock_eta : '') : ($item->stock_status === 'limited' ? 'Ready Limited' : 'Ready Stock'))
-                            : '-');
-                        $productName = $item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-'));
-                    @endphp
-                    <tr>
-                        <td class="no">{{ $index + 1 }}</td>
-                        <td class="product">{{ $productName }}</td>
-                        <td>
-                            @if($title !== '')
-                                <div class="desc-title">{{ $title }}</div>
-                            @endif
-                            @foreach($lines as $line)
-                                {{ $line }}<br>
-                            @endforeach
-                        </td>
-                        <td>{{ $leadTime }}</td>
-                        <td class="center">{{ $qtyText($item->quantity) }}</td>
-                        <td class="center">{{ strtoupper((string) ($item->unit ?: '-')) }}</td>
-                        <td class="num">{{ $money($item->unit_price) }}</td>
-                        <td class="num">{{ $money($item->subtotal) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="8" class="center">-</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        @include('sales.proposals.pdf._flex_items')
 
         <table class="totals">
             <tr class="first">
@@ -223,6 +179,20 @@
                 <td class="label">Value Added Tax</td>
                 <td class="value">{{ $money($proposal->tax) }}</td>
             </tr>
+            @if($proposal->effectiveShippingCost() > 0)
+                <tr>
+                    <td class="label">Shipping</td>
+                    <td class="value">{{ $money($proposal->effectiveShippingCost()) }}</td>
+                </tr>
+            @endif
+            @if($proposal->optionTotals()->count() > 1)
+                @foreach($proposal->optionTotals() as $optionRow)
+                    <tr>
+                        <td class="label">{{ $optionRow['name'] }}</td>
+                        <td class="value">{{ $money($optionRow['grand_total']) }}</td>
+                    </tr>
+                @endforeach
+            @endif
             <tr class="grand">
                 <td class="label">Grand Total</td>
                 <td class="value">{{ $money($proposal->grand_total) }}</td>
@@ -235,6 +205,14 @@
                 @foreach($terms as $term)
                     <li>{{ $term }}</li>
                 @endforeach
+                @if($proposal->hasInstallation())
+                    <li>Installation service is included in this quotation.</li>
+                @else
+                    <li>Installation service is excluded from this quotation.</li>
+                @endif
+                @if($proposal->effectiveShippingCost() > 0)
+                    <li>Shipping / delivery cost is included in this quotation.</li>
+                @endif
             </ol>
         </div>
 
