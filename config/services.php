@@ -42,6 +42,17 @@ return [
         'calendar_id' => env('GOOGLE_CALENDAR_ID'),
     ],
 
+    /*
+    | Google Sheets (Inside Sales): OAuth 2.0 untuk penomoran & rekap
+    | quotation. Nilai asli hanya boleh ada di .env, jangan di repo.
+    */
+    'google_sheets' => [
+        'client_id' => env('GOOGLE_SHEETS_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_SHEETS_CLIENT_SECRET'),
+        // Kosong = service memakai url('/inside-sales/settings/spreadsheets/callback').
+        'redirect_uri' => env('GOOGLE_SHEETS_REDIRECT_URI'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_AUTH_CLIENT_ID', env('GOOGLE_CLIENT_ID')),
         'client_secret' => env('GOOGLE_AUTH_CLIENT_SECRET', env('GOOGLE_CLIENT_SECRET')),

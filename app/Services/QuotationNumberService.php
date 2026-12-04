@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Proposal;
+use App\Models\SalesQuotationMapping;
 use App\Models\User;
 use RuntimeException;
 
@@ -34,7 +35,7 @@ class QuotationNumberService
     {
         $company = $this->companyCode($pt);
         $year = $year ?? (int) now()->year;
-        $initials = $this->initialsFor($creator);
+        $initials = $this->initialsFor($creator, $company);
 
         for ($attempt = 0; $attempt < 25; $attempt++) {
             $sequence = $this->nextSequence($company, $year) + $attempt;
@@ -109,7 +110,7 @@ class QuotationNumberService
             'company_code' => $company,
             'quotation_year' => $year,
             'user_initials' => $proposal->user_initials
-                ?: $this->initialsFor($proposal->creator),
+                ?: $this->initialsFor($proposal->creator, $company),
         ];
     }
 
@@ -160,8 +161,20 @@ class QuotationNumberService
         return in_array('WANI', $companies, true) ? 'WANI' : ($companies[0] ?? 'WANI');
     }
 
-    public function initialsFor(?User $creator): string
+    /**
+     * Kode pada nomor quotation adalah `sales_code` milik Sales pemilik klien
+     * untuk PT tersebut. Bila mapping belum ada, pakai inisial user sebagai
+     * fallback supaya alur lama tetap jalan.
+     */
+    public function initialsFor(?User $creator, ?string $company = null): string
     {
+        if ($creator && filled($company)) {
+            $mapping = SalesQuotationMapping::forOwner((int) $creator->id, (string) $company);
+            if ($mapping && filled($mapping->sales_code)) {
+                return $this->initials((string) $mapping->sales_code);
+            }
+        }
+
         return $this->initials($creator?->quotationInitials() ?: 'X');
     }
 
