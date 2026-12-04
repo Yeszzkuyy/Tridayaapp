@@ -47,6 +47,7 @@ class PageContext
             ['inside-sales.quotations',         ['Inside Sales', 'Quotation List']],
             ['inside-sales.projects.documents', ['Inside Sales', 'Project Documents']],
             ['inside-sales.projects.archives',  ['Inside Sales', 'Folders & Letter Archive']],
+            ['inside-sales.settings.spreadsheets', ['Inside Sales', 'Spreadsheet & API Settings']],
             ['inside-sales.requests',           ['Inside Sales', 'Request Queue']],
             ['inside-sales.customers',          ['Inside Sales', 'Clients & PIC']],
             ['inside-sales.todos',              ['Inside Sales', 'To Do List']],

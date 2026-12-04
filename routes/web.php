@@ -25,6 +25,7 @@ use App\Http\Controllers\InsideSalesProjectController;
 use App\Http\Controllers\InsideSalesQuotationController;
 use App\Http\Controllers\InsideSalesRecapController;
 use App\Http\Controllers\InsideSalesRequestController;
+use App\Http\Controllers\InsideSalesSpreadsheetSettingsController;
 use App\Http\Controllers\InsideSalesTodoController;
 use App\Http\Controllers\InstalasiController;
 use App\Http\Controllers\KnowledgeBaseController;
@@ -958,6 +959,24 @@ Route::middleware('auth')->group(function () {
             Route::post('/tasks/{leadTask}/quotation', [InsideSalesQuotationController::class, 'store'])->name('quotations.store');
             Route::post('/tasks/{leadTask}/quotation/revise', [InsideSalesQuotationController::class, 'revise'])->name('quotations.revise');
             Route::get('/tasks/{leadTask}/quotation/pdf', [InsideSalesQuotationController::class, 'pdf'])->name('quotations.pdf');
+
+            // Pengaturan koneksi Google Sheets + mapping Sales x PT.
+            // Konfigurasi global: hanya Super Admin yang boleh membuka,
+            // mengubah, atau menghubungkan akun Google.
+            Route::middleware('role:super-admin')->group(function () {
+                Route::get('/settings/spreadsheets', [InsideSalesSpreadsheetSettingsController::class, 'index'])
+                    ->name('settings.spreadsheets.index');
+                Route::post('/settings/spreadsheets', [InsideSalesSpreadsheetSettingsController::class, 'update'])
+                    ->name('settings.spreadsheets.update');
+                Route::post('/settings/spreadsheets/{mapping}/test', [InsideSalesSpreadsheetSettingsController::class, 'test'])
+                    ->name('settings.spreadsheets.test');
+                Route::get('/settings/spreadsheets/connect', [InsideSalesSpreadsheetSettingsController::class, 'connect'])
+                    ->name('settings.spreadsheets.connect');
+                Route::get('/settings/spreadsheets/callback', [InsideSalesSpreadsheetSettingsController::class, 'callback'])
+                    ->name('settings.spreadsheets.callback');
+                Route::post('/settings/spreadsheets/disconnect', [InsideSalesSpreadsheetSettingsController::class, 'disconnect'])
+                    ->name('settings.spreadsheets.disconnect');
+            });
         });
 
     // ============================================

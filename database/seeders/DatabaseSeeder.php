@@ -49,5 +49,9 @@ class DatabaseSeeder extends Seeder
         // 4. Akun karyawan riil — TERAKHIR agar role-nya tidak tertimpa migrasi.
         //    Rerun seeder ini untuk memulihkan user yang terhapus tidak sengaja.
         $this->call(CompanyUserSeeder::class);
+
+        // 5. Mapping Sales x PT untuk penomoran & spreadsheet quotation.
+        //    Dijalankan setelah user ada agar tautan user_id langsung terisi.
+        $this->call(SalesQuotationMappingSeeder::class);
     }
 }
