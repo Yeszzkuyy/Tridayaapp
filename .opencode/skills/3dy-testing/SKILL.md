@@ -1,6 +1,6 @@
 ---
 name: 3DY App Testing
-description: "Cara menjalankan dan menulis test di repo 3DY App (PHPUnit, SQLite in-memory, seeder role, view tanpa Vite, kebersihan cache di worktree main). Gunakan sebelum merge, saat memperbaiki bug, saat menambah test otorisasi atau konvensi UI, atau saat test gagal karena seeding, storage, cache, atau Vite. Gabungkan dengan test-driven-development untuk siklus red-green-refactor."
+description: "Cara menjalankan dan menulis test di repo 3DY App (PHPUnit, SQLite in-memory, seeder role, view tanpa Vite, kebersihan cache di worktree main). Gunakan sebelum merge, saat memperbaiki bug, saat menambah test otorisasi atau konvensi UI, atau saat test gagal karena seeding, storage, cache, atau Vite. Gabungkan dengan test-first-developer untuk siklus red-green-refactor."
 metadata:
   opencode/autoinvoke: true
 ---
@@ -8,7 +8,7 @@ metadata:
 # 3DY App Testing
 
 Skill ini adalah panduan **harness dan konvensi test repo 3DY**. Untuk filosofi
-TDD (red-green-refactor), gabungkan dengan `test-driven-development`. Untuk
+TDD (red-green-refactor), gabungkan dengan `test-first-developer`. Untuk
 alur bisnis yang diuji, baca `3dy-crm-workflow`; untuk izin, baca
 `3dy-security`.
 
@@ -130,9 +130,9 @@ Acuan: `SalesFlowTest`, `InvoiceHandoffTest`, `InvoiceSnapshotTest`,
 
 ### Konvensi UI
 
-`ButtonStyleStandardTest` mengunci aturan tombol §7 `AGENTS.md` (ukuran ikon,
-stroke, varian solid, fallback ikon). Jangan mengubah komponen tombol tanpa
-menjalankan test ini.
+`ButtonStyleStandardTest` mengunci aturan tombol `DESIGN_SYSTEM.md` §3 (ukuran
+ikon, stroke, varian solid, fallback ikon). Jangan mengubah komponen tombol
+tanpa menjalankan test ini.
 
 ### Bug fix
 

@@ -10,7 +10,7 @@ description: >
   fully specified ticket or spec, adding something to an API or app, taking work
   all the way to done, and rushed ship-it-today or skip-the-tests requests. Do
   not use for a one-line fix (use debugging-investigator if it's a bug) or when
-  the requirement itself is still vague (use product-manager first to scope it).
+  the requirement itself is still vague (clarify it first).
 license: MIT
 compatibility: Needs filesystem/shell access to implement and test. No network required beyond what the project's own tests/build need.
 metadata:
@@ -20,10 +20,9 @@ metadata:
     tests, smallest change, review, deployment checklist, rollback plan. Use
     when asked to build, add or ship a feature.
   composes_with:
-    - repo-architect
+    - 3dy-architecture
     - production-code-review
     - debugging-investigator
-    - product-manager
 ---
 
 # Purpose
@@ -40,7 +39,7 @@ not just writing code that runs once locally.
 
 # When NOT to use
 
-- The requirement is still vague/unscoped — run `product-manager` first.
+- The requirement is still vague/unscoped — clarify it first (AGENTS.md §0).
 - It's a one-line fix with an already-known cause — just make the change
   and add/run a regression test; this skill's full ceremony isn't needed.
 - It's a bug with an unknown cause — that's `debugging-investigator`, not
@@ -63,10 +62,10 @@ invocation.
    surface ambiguity early.
 2. **Clarify acceptance criteria** — if not already explicit, define what
    "done" looks like concretely enough to test against. If the requirement
-   is too vague to do this, that's a signal to hand off to `product-manager`
-   rather than guessing.
-3. **Inspect the repository** *(owned by `repo-architect` if this is an
-   unfamiliar codebase or area)* — understand what exists before designing
+   is too vague to do this, that's a signal to clarify with the user rather
+   than guessing.
+3. **Inspect the repository** *(use `3dy-architecture` if this is an
+   unfamiliar area)* — understand what exists before designing
    the change. Skip this step's full ceremony if you already have a solid
    model of the relevant area from earlier in the session.
 4. **Understand current architecture** in the specific area being changed —
@@ -104,11 +103,11 @@ invocation.
 
 # Tool & resource guidance
 
-- Unfamiliar repo or area → `repo-architect` for step 3.
+- Unfamiliar repo or area → `3dy-architecture` for step 3.
 - After implementation → `production-code-review` for step 11.
 - Tests fail unexpectedly and the cause isn't immediately obvious →
   `debugging-investigator` rather than trial-and-error edits.
-- Requirement too vague to define acceptance criteria → `product-manager`
+- Requirement too vague to define acceptance criteria → clarify with the user
   before proceeding further with this skill.
 
 Each handoff is one-directional: the called skill does its job and returns

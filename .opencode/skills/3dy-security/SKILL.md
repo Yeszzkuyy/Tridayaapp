@@ -8,8 +8,8 @@ metadata:
 # 3DY App Security
 
 Skill ini mengatur otorisasi dan keamanan yang **spesifik 3DY**. Untuk OWASP
-umum, gabungkan dengan `security-and-hardening`; untuk audit menyeluruh,
-gabungkan dengan `security-audit`. Bila ada benturan, `AGENTS.md` menang.
+umum dan audit menyeluruh, gabungkan dengan `security-auditor`. Bila ada
+benturan, `AGENTS.md` menang.
 
 Semua path relatif terhadap root repo. Tanda **(verifikasi)** berarti lokasi
 atau nama belum dipastikan; cek dulu di repo, jangan ditebak.

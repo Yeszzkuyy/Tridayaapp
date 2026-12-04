@@ -8,7 +8,7 @@ Abridged walkthrough:
 1. **Acceptance criteria**: requests beyond 100/min per key return 429 with
    a `Retry-After` header; requests under the limit are unaffected; limit
    resets on a rolling 1-minute window.
-2. **Repository inspection** (`repo-architect`, brief since the API layer
+2. **Repository inspection** (`3dy-architecture`, brief since the API layer
    was already understood from earlier work): confirmed all public routes
    pass through one Express middleware chain — a single insertion point.
 3. **Design**: smallest viable change is one new middleware using the

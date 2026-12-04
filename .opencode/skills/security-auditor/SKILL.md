@@ -10,7 +10,8 @@ description: >
   injection, IDOR, whether a logged-in customer can see another company's data,
   path traversal, hardcoded secrets, weak password hashing, OWASP Top 10. Do not
   use for one pull request or diff (use
-  production-code-review), or for a design not yet built (threat-modeler).
+  production-code-review), or for a design not yet built (review the design
+  first).
 license: MIT
 compatibility: Needs read access to the whole codebase and its dependency manifests. Shell access helps for running local scanners; network optional (dependency advisories).
 metadata:
@@ -43,10 +44,10 @@ claiming coverage that was never checked.
 
 - The question is about one PR or diff before merge — use
   `production-code-review`; its security dimension covers the change.
-- The system is still a design or RFC with no code — threat-model the design
-  (`threat-modeler`) instead of auditing code that doesn't exist.
-- The ask is to understand or map an unfamiliar codebase with no security
-  question — that is `repo-architect`.
+- The system is still a design or RFC with no code — review the design first
+  instead of auditing code that doesn't exist.
+- The ask is to understand or map this codebase with no security question —
+  use `3dy-architecture`.
 - Asked to test a system the user does not own or operate. Decline; audit
   only code and environments the user controls.
 

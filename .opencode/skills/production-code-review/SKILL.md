@@ -9,7 +9,7 @@ description: >
   change before it ships — "is this safe to merge", "take a look before we
   deploy", or "check this won't break existing users or callers". Do not use for
   reviewing an entire pre-existing codebase with no change in question (use
-  repo-architect for that), or for pure style/formatting passes with no
+  3dy-architecture for that), or for pure style/formatting passes with no
   maintainability impact.
 license: MIT
 compatibility: Needs read access to the diff/PR and enough surrounding code to judge impact. No network required.
@@ -39,7 +39,7 @@ fact versus a plausible risk versus a nice-to-have.
 # When NOT to use
 
 - No specific change exists yet — reviewing an entire codebase's health is
-  `repo-architect`'s job, not this skill's.
+  `3dy-architecture`'s job, not this skill's.
 - The only concern is naming/formatting with no bearing on correctness,
   security, or long-term maintainability — don't manufacture findings.
 

@@ -26,7 +26,7 @@ metadata:
     or flaky and the cause is unknown.
   composes_with:
     - production-code-review
-    - repo-architect
+    - 3dy-architecture
 ---
 
 # Purpose
