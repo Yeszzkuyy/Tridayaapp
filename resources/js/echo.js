@@ -37,6 +37,11 @@ export async function initEcho() {
             wssPort: Number(import.meta.env.VITE_REVERB_PORT ?? 443),
             forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
             enabledTransports: ['ws', 'wss'],
+            // Denyut tiap 25 detik: Nginx (proxy_read_timeout) dan Cloudflare
+            // memutus koneksi WebSocket yang diam, sehingga notifikasi yang
+            // dikirim saat koneksi terputus tidak pernah sampai.
+            activityTimeout: 25000,
+            pongTimeout: 10000,
             authEndpoint: '/broadcasting/auth',
             auth: {
                 headers: {

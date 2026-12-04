@@ -28,7 +28,10 @@ class WhatsappInboundNotification extends Notification
             return [];
         }
 
-        return $this->withWebPush($notifiable, $this->withMail($notifiable, ['database']));
+        // Email sengaja dilewati untuk notifikasi WhatsApp: kirim SMTP per
+        // penerima memakan ~1,5 detik, sehingga bell tertunda belasan detik
+        // saat pesan masuk. Database + push tetap berjalan.
+        return $this->withWebPush($notifiable, ['database']);
     }
 
     public function toMail(object $notifiable): MailMessage

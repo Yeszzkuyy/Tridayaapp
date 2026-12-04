@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\CustomerContact;
+use App\Models\DatabaseNotification;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\User;
@@ -907,18 +908,34 @@ class WhatsAppCenterController extends Controller
     }
 
     /**
-     * Notifikasi ke tim marketing saat percakapan baru masuk (sekali per 6 jam).
+     * Notifikasi ke tim marketing saat percakapan baru masuk.
+     *
+     * Tiga pesan pertama dari satu nomor selalu dinotifikasi. Pesan keempat dan
+     * seterusnya dibatasi satu notifikasi per 10 menit, supaya lonceng tidak
+     * banjir saat client mengetik beruntun. Hitungan dianggap percakapan baru
+     * setelah nomor itu diam 6 jam.
      */
     private function notifyInbound(WhatsappAccount $account, string $sender, string $preview): void
     {
+        // Termasuk pesan yang baru saja disimpan sebelum method ini dipanggil.
         $recent = WhatsappMessage::where('whatsapp_account_id', $account->id)
             ->where('sender_number', $sender)
             ->where('direction', 'inbound')
             ->where('created_at', '>=', now()->subHours(6))
             ->count();
 
-        if ($recent > 1) {
-            return;
+        if ($recent > 3) {
+            // Kolom `notifications.data` bertipe teks, jadi dibandingkan
+            // lewat cast jsonb (bukan operator `->>` bawaan Laravel).
+            $lastNotifiedAt = DatabaseNotification::where('type', WhatsappInboundNotification::class)
+                ->whereRaw("(data::jsonb)->>'account_id' = ?", [(string) $account->id])
+                ->whereRaw("(data::jsonb)->>'sender' = ?", [$sender])
+                ->latest('created_at')
+                ->value('created_at');
+
+            if ($lastNotifiedAt && now()->diffInMinutes($lastNotifiedAt) < 10) {
+                return;
+            }
         }
 
         Notification::send(
