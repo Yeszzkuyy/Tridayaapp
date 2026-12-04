@@ -498,6 +498,19 @@
                                             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" aria-hidden="true"></span>
                                             <span>{{ __('Folders & Letter Archive') }}</span>
                                         </a>
+
+                                        @role('super-admin')
+                                            <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('System') }}</p>
+                                            <a wire:navigate.hover href="{{ route('inside-sales.settings.spreadsheets.index') }}"
+                                               data-workspace-icon="settings"
+                                               data-workspace-key="inside-sales/settings/spreadsheets"
+                                               data-workspace-dot="bg-rose-500"
+                                               aria-current="{{ request()->routeIs('inside-sales.settings.spreadsheets.*') ? 'page' : 'false' }}"
+                                               class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.settings.spreadsheets.*') ? $navActive : $navInactive }}">
+                                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true"></span>
+                                                <span>{{ __('Spreadsheet & API Settings') }}</span>
+                                            </a>
+                                        @endrole
                                     </div>
                                 </div>
                             </div>

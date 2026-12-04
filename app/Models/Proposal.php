@@ -102,6 +102,12 @@ class Proposal extends Model
         return $this->belongsTo(LeadTask::class);
     }
 
+    /** Mapping Sales pemilik klien x PT untuk nomor & spreadsheet quotation. */
+    public function quotationMapping(): ?SalesQuotationMapping
+    {
+        return SalesQuotationMapping::forProposal($this);
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

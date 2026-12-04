@@ -81,7 +81,7 @@ class InsideSalesQuotationController extends Controller
             'estimatorRequest' => $estimatorRequest,
             'quantityWarnings' => $quantityWarnings,
             'prefill' => [
-                'proposal_number' => $this->numbers->generate($previewPt, $leadTask->lead?->assignee ?? auth()->user()),
+                'proposal_number' => $this->numbers->generate($previewPt, $leadTask->lead?->assignee ?? $leadTask->creator ?? auth()->user()),
                 'proposal_date' => today()->toDateString(),
                 'customer' => $customer?->name ?? '-',
                 'customer_address' => $customer?->billingAddress(),

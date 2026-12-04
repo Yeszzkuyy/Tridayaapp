@@ -95,6 +95,8 @@ class InsideSalesDivisionMenuTest extends TestCase
             ->assertSee(route('inside-sales.quotations.recap'), false)
             ->assertSee(route('inside-sales.projects.documents'), false)
             ->assertSee(route('inside-sales.projects.archives'), false)
+            ->assertDontSee(route('inside-sales.settings.spreadsheets.index'), false)
+            ->assertDontSee('Spreadsheet & API Settings')
             ->assertSee('data-sb-group="inside-sales"', false)
             ->assertDontSee('data-sb-group="sales"', false)
             ->assertSee('x-html="$store.workspace.iconSvg(tab.icon)"', false)
