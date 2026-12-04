@@ -31,11 +31,11 @@ return [
             'A 50% cancellation fee applies for any confirmed PO cancellation.',
             'Delivery time is Indent 5-7 Days after payment receipt.',
             'Prices are subject to change without prior notice.',
-            "Payment by bank transfer to Bank Central Asia's account No. 66666666, PT Wiskira Adinata Indonesia.",
+            'Payment by bank transfer to Bank Central Asia account No. 7571118860, PT Wiskira Adinata Indonesia.',
         ],
         'bank' => [
-            'name' => 'Bank Central Asia',
-            'account' => '66666666',
+            'name' => 'Bank Central Asia (BCA)',
+            'account' => '7571118860',
             'holder' => 'PT Wiskira Adinata Indonesia',
         ],
         'signatory' => [
@@ -68,11 +68,6 @@ return [
             'Payment offer by due date we will be charge 2% per day',
             'Price is subject to change without prior notice',
         ],
-        'bank' => [
-            'name' => 'BRI - KC JAKARTA RAWAMANGUN',
-            'account' => '1234-1234-1234-012',
-            'holder' => 'PT NUSANTARA TRIDAYA INOVASI',
-        ],
         'signatory' => [
             'name' => '',
             'title' => 'Inside Sales',
@@ -100,12 +95,6 @@ return [
             '50% cancellation fees will be charge if cancel after PO',
             'Price is subject to change without prior notice',
             'Payment offer by due date we will be charge 0.2% per day',
-            "Bank transfer to BCA's account No. 1111-1111, PT Mega Gada Kencana",
-        ],
-        'bank' => [
-            'name' => 'Bank Central Asia (BCA)',
-            'account' => '1111-1111',
-            'holder' => 'PT Mega Gada Kencana',
         ],
         'signatory' => [
             'name' => '',
@@ -134,12 +123,6 @@ return [
             'The quoted prices exclude installation services and exclude delivery/shipping costs',
             'Prices are subject to change and product availability is based on current stock levels',
             'Any confirmed Purchase Order cancellation will be subject to a cancellation fee of 50% of the total order value.',
-            'Payment shall be made via bank transfer to the following account',
-        ],
-        'bank' => [
-            'name' => 'Bank Central Asia',
-            'account' => '1234 123456',
-            'holder' => 'PT TRIDAYA PIRANTI SELARAS',
         ],
         'signatory' => [
             'name' => '',

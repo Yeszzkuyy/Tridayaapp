@@ -64,7 +64,6 @@ class NotificationChannelTest extends TestCase
         ]);
 
         $notifications = [
-            new \App\Notifications\WhatsappInboundNotification(1, 'WA', '6281', 'halo'),
             new \App\Notifications\WhatsappHandoffNotification(1, 'WA', '6281', 'waiting'),
             new \App\Notifications\TechnicianScheduleAssignedNotification($schedule),
             new \App\Notifications\TechnicianScheduleChangedNotification($schedule, 'updated'),
@@ -79,6 +78,18 @@ class NotificationChannelTest extends TestCase
                 get_class($notification)
             );
         }
+    }
+
+    public function test_whatsapp_inbound_never_uses_mail_channel(): void
+    {
+        $user = User::factory()->create();
+        $user->preferences = ['notify_system' => true, 'notify_email' => true, 'notify_push' => false];
+        $user->save();
+
+        $via = (new \App\Notifications\WhatsappInboundNotification(1, 'WA', '6281', 'halo'))->via($user);
+
+        $this->assertContains('database', $via);
+        $this->assertNotContains('mail', $via);
     }
 
     public function test_mail_excluded_when_email_disabled(): void

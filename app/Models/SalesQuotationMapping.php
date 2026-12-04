@@ -137,7 +137,8 @@ class SalesQuotationMapping extends Model
      */
     public static function forProposal(Proposal $proposal): ?self
     {
-        $ownerId = (int) ($proposal->lead?->assigned_to
+        $ownerId = (int) ($proposal->sales_owner_id
+            ?: $proposal->lead?->assigned_to
             ?: $proposal->leadTask?->created_by
             ?: $proposal->created_by);
 

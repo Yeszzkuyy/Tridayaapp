@@ -19,7 +19,9 @@ class EstimatorRequestPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('manage-sales') || $user->can('manage-sales-leads');
+        return $user->can('manage-sales')
+            || $user->can('manage-sales-leads')
+            || $user->can('manage-inside-sales');
     }
 
     public function answer(User $user, EstimatorRequest $request): bool

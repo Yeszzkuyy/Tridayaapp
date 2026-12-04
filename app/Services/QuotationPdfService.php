@@ -51,6 +51,7 @@ class QuotationPdfService
             'items.product',
             'lead.customer',
             'lead.assignee',
+            'salesOwner',
             'creator',
         ]);
 
@@ -58,6 +59,7 @@ class QuotationPdfService
             'proposal' => $proposal,
             'company' => $this->company($proposal),
             'sales' => $this->salesOwner($proposal),
+            'salesSigner' => $this->salesSigner($proposal),
             'forPdf' => $forPdf,
             'previewMode' => false,
         ];
@@ -157,7 +159,7 @@ class QuotationPdfService
 
     public function salesOwner(Proposal $proposal): ?User
     {
-        return $proposal->lead?->assignee ?: $proposal->creator;
+        return $proposal->salesOwner ?: $proposal->lead?->assignee ?: $proposal->creator;
     }
 
     /** @return array<string, mixed> */
@@ -175,5 +177,24 @@ class QuotationPdfService
                 @mkdir($directory, 0775, true);
             }
         }
+    }
+
+    /**
+     * Penandatangan quotation: Sales pemilik lead, fallback pembuat draf.
+     *
+     * @return array{name:string,title:string}|null
+     */
+    private function salesSigner(Proposal $proposal): ?array
+    {
+        $user = $proposal->lead?->assignee ?? $proposal->creator;
+
+        if (! $user || ! $user->name) {
+            return null;
+        }
+
+        return [
+            'name' => $user->name,
+            'title' => 'Sales',
+        ];
     }
 }

@@ -8,7 +8,20 @@
         $proposalEditRoute = fn ($proposal) => $isInsideSalesContext
             ? route('inside-sales.quotations.edit', $proposal)
             : route('sales.proposals.edit', $proposal);
-        $isOwner = in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+        $isOwner = in_array(auth()->id(), array_filter([
+            $proposal->created_by,
+            $proposal->sales_owner_id,
+            $proposal->lead?->assigned_to,
+        ]), true);
+        $options = $proposal->optionTotals();
+        $multiOption = $proposal->isMultiOption();
+        $sheetMapping = $proposal->quotationMapping();
+        $sheetUrl = $sheetMapping && filled($sheetMapping->spreadsheet_id)
+            ? 'https://docs.google.com/spreadsheets/d/'.$sheetMapping->spreadsheet_id.'/edit'
+            : null;
+        $taxPercent = $proposal->tax_rate !== null
+            ? rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',')
+            : null;
     @endphp
     <div>
         <section class="mb-6 rounded-2xl border border-line bg-surface p-5 shadow-sm">
@@ -17,6 +30,10 @@
                     <h1 class="font-outfit text-2xl font-bold tracking-tight text-content-primary">{{ $proposal->proposal_number }}</h1>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                         <x-proposal-status-badge :status="$proposal->status" />
+                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold"
+                              style="color: var(--info); background-color: color-mix(in srgb, var(--info) 12%, transparent);">
+                            {{ $proposal->typeLabel() }}
+                        </span>
                         <span class="text-xs text-content-tertiary">{{ __('Last updated') }} {{ $proposal->updated_at?->translatedFormat('d M Y H:i') }}</span>
                     </div>
                     <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -29,8 +46,30 @@
                             </span>
                         @endif
                     </div>
+                    @if($proposal->google_sheet_tab_name)
+                        <p class="mt-2 text-xs text-content-tertiary">
+                            {{ __('Google Sheets') }}:
+                            @if($sheetUrl)
+                                <a href="{{ $sheetUrl }}" target="_blank" rel="noopener" class="font-semibold text-accent-600 hover:underline">{{ $proposal->google_sheet_tab_name }}</a>
+                            @else
+                                <span class="font-semibold text-content-secondary">{{ $proposal->google_sheet_tab_name }}</span>
+                            @endif
+                        </p>
+                    @endif
                 </div>
-                <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    @if($isOwner || auth()->user()?->can('manage-inside-sales'))
+                        <form action="{{ $isInsideSalesContext ? route('inside-sales.quotations.clone', $proposal) : route('sales.proposals.clone', $proposal) }}" method="POST"
+                              data-confirm="{{ __('All items, margins, options, and images are copied into a new quotation number.') }}"
+                              data-confirm-title="{{ __('Clone this quotation?') }}"
+                              data-confirm-tone="info"
+                              data-confirm-label="{{ __('Yes, clone') }}">
+                            @csrf
+                            <x-icon-button icon="add" label="{{ __('Clone') }}" title="{{ __('Duplicate / Clone Quotation') }}" type="submit" />
+                        </form>
+                    @endif
+                    <x-icon-button as="a" icon="back" href="{{ $proposalIndexRoute }}" title="{{ __('Back') }}" />
+                </div>
             </div>
 
             <div class="mt-5 border-t border-line pt-4">
@@ -57,7 +96,7 @@
                     </div>
                     <div>
                         <dt class="text-xs font-medium text-content-tertiary">{{ __('Sales Owner') }}</dt>
-                        <dd class="mt-1 text-sm font-medium text-content-primary">{{ $proposal->lead->assignee?->name ?? '-' }}</dd>
+                        <dd class="mt-1 text-sm font-medium text-content-primary">{{ $proposal->ownerUser()?->name ?? '-' }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium text-content-tertiary">{{ __('Prepared By') }}</dt>
@@ -67,6 +106,12 @@
                         <dt class="text-xs font-medium text-content-tertiary">{{ __('Quotation Number') }}</dt>
                         <dd class="mt-1 text-sm font-medium text-content-primary">{{ $proposal->proposal_number }}</dd>
                     </div>
+                    @if($proposal->include_installation || $proposal->hasInstallation())
+                        <div>
+                            <dt class="text-xs font-medium text-content-tertiary">{{ __('Installation') }}</dt>
+                            <dd class="mt-1 text-sm font-medium text-content-primary">{{ __('Included') }}</dd>
+                        </div>
+                    @endif
                     @if($proposal->priceRequest)
                         <div>
                             <dt class="text-xs font-medium text-content-tertiary">{{ __('Price Request') }}</dt>
@@ -94,33 +139,98 @@
                 </div>
 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-line text-left text-xs font-semibold uppercase tracking-wider text-content-secondary">
-                                <th class="px-5 py-3">{{ __('Product / Description') }}</th>
-                                <th class="px-5 py-3 text-right">{{ __('Qty') }}</th>
-                                <th class="px-5 py-3 text-right">{{ __('Unit Price') }}</th>
-                                <th class="px-5 py-3 text-right">{{ __('Subtotal') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($proposal->items as $item)
-                                <tr class="border-b border-line last:border-0">
-                                    <td class="px-5 py-4">
-                                        <p class="text-sm font-medium text-content-primary">{{ $item->description }}</p>
-                                        <p class="mt-0.5 text-xs text-content-tertiary">{{ $item->unit ?: __('Unit') }}</p>
-                                    </td>
-                                    <td class="px-5 py-4 text-right tabular-nums text-content-secondary">{{ rtrim(rtrim(number_format($item->quantity, 2, ',', '.'), '0'), ',') }}</td>
-                                    <td class="px-5 py-4 text-right tabular-nums text-content-secondary">Rp {{ number_format($item->unit_price, 0, ',', '.') }}</td>
-                                    <td class="px-5 py-4 text-right font-semibold tabular-nums text-content-primary">Rp {{ number_format($item->subtotal, 0, ',', '.') }}</td>
+                    @foreach($options as $option)
+                        @if($multiOption)
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-elevated px-5 py-2">
+                                <p class="text-sm font-bold text-content-primary">{{ $option['name'] }}</p>
+                                <p class="text-xs text-content-tertiary">{{ __('Subtotal') }}:
+                                    <span class="font-semibold tabular-nums text-content-primary">Rp {{ number_format($option['subtotal'], 0, ',', '.') }}</span>
+                                </p>
+                            </div>
+                        @endif
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-line text-left text-xs font-semibold uppercase tracking-wider text-content-secondary">
+                                    <th class="px-3 py-3">#</th>
+                                    <th class="px-3 py-3">{{ __('Image') }}</th>
+                                    <th class="px-3 py-3">{{ __('Product / Description') }}</th>
+                                    <th class="px-3 py-3 text-right">{{ __('Qty') }}</th>
+                                    <th class="px-3 py-3">{{ __('Unit') }}</th>
+                                    <th class="px-3 py-3 text-right">{{ __('Price / Pricelist') }}</th>
+                                    <th class="px-3 py-3 text-right">{{ __('Disc') }}</th>
+                                    <th class="px-5 py-3 text-right">{{ __('Total Price') }}</th>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4" class="px-5 py-8 text-center text-sm text-content-tertiary">{{ __('No items yet') }}</td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                @foreach($option['items'] as $rowIndex => $item)
+                                    @php
+                                        $itemImage = null;
+                                        if ($item->hasProductImage()) {
+                                            try {
+                                                $itemImage = \Illuminate\Support\Facades\URL::temporarySignedRoute('quotations.item-image', now()->addDays(7), ['proposal' => $proposal->id, 'item' => $item->id]);
+                                            } catch (\Throwable) {
+                                                $itemImage = null;
+                                            }
+                                        }
+                                    @endphp
+                                    <tr class="border-b border-line last:border-0">
+                                        <td class="px-3 py-4 text-content-tertiary">{{ $rowIndex + 1 }}</td>
+                                        <td class="px-3 py-4">
+                                            @if($itemImage)
+                                                <a href="{{ $itemImage }}" target="_blank" rel="noopener">
+                                                    <img src="{{ $itemImage }}" alt="" class="h-10 w-10 rounded-lg object-cover">
+                                                </a>
+                                            @endif
+                                        </td>
+                                        <td class="px-3 py-4">
+                                            <p class="text-sm font-medium text-content-primary">{{ $item->description }}</p>
+                                            <p class="mt-0.5 text-xs text-content-tertiary">
+                                                {{ $item->unit ?: __('Unit') }}
+                                                @if($item->isInstallation())
+                                                    · <span class="font-semibold">{{ __('Installation / Services') }}</span>
+                                                @endif
+                                            </p>
+                                        </td>
+                                        <td class="px-3 py-4 text-right tabular-nums text-content-secondary">{{ rtrim(rtrim(number_format($item->quantity, 2, ',', '.'), '0'), ',') }}</td>
+                                        <td class="px-3 py-4 text-content-secondary">{{ $item->unit }}</td>
+                                        <td class="px-3 py-4 text-right tabular-nums text-content-secondary">Rp {{ number_format($item->unit_price, 0, ',', '.') }}</td>
+                                        <td class="px-3 py-4 text-right tabular-nums text-content-secondary">
+                                            @if((float) $item->discount_value > 0)
+                                                {{ $item->discount_type === 'percent' ? rtrim(rtrim(number_format((float) $item->discount_value, 2, ',', '.'), '0'), ',').'%' : 'Rp '.number_format((float) $item->discount_value, 0, ',', '.') }}
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-4 text-right font-semibold tabular-nums text-content-primary">Rp {{ number_format($item->lineTotal(), 0, ',', '.') }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        @if($multiOption)
+                            <div class="flex justify-end border-b border-line px-5 py-3">
+                                <dl class="w-full max-w-sm space-y-1 text-xs">
+                                    <div class="flex items-center justify-between gap-4">
+                                        <dt class="text-content-secondary">{{ __('Disc') }}</dt>
+                                        <dd class="tabular-nums text-content-primary">Rp {{ number_format($option['discount'], 0, ',', '.') }}</dd>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-4">
+                                        <dt class="text-content-secondary">{{ __('Tax') }}</dt>
+                                        <dd class="tabular-nums text-content-primary">Rp {{ number_format($option['tax'], 0, ',', '.') }}</dd>
+                                    </div>
+                                    @if($option['shipping'] > 0)
+                                        <div class="flex items-center justify-between gap-4">
+                                            <dt class="text-content-secondary">{{ __('Shipping') }}</dt>
+                                            <dd class="tabular-nums text-content-primary">Rp {{ number_format($option['shipping'], 0, ',', '.') }}</dd>
+                                        </div>
+                                    @endif
+                                    <div class="flex items-center justify-between gap-4 border-t border-line pt-2">
+                                        <dt class="font-semibold text-content-secondary">{{ __('Grand Total') }} {{ $option['name'] }}</dt>
+                                        <dd class="font-bold tabular-nums text-content-primary">Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        @endif
+                    @endforeach
                 </div>
 
                 <div class="flex justify-end border-t border-line px-5 py-4">
@@ -134,9 +244,15 @@
                             <dd class="tabular-nums text-content-primary">Rp {{ number_format($proposal->discount, 0, ',', '.') }}</dd>
                         </div>
                         <div class="flex items-center justify-between gap-4">
-                            <dt class="text-content-secondary">{{ __('Tax') }}@if($proposal->tax_rate !== null) ({{ rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',') }}%)@endif</dt>
+                            <dt class="text-content-secondary">{{ __('Tax') }}@if($taxPercent !== null) ({{ $taxPercent }}%)@endif</dt>
                             <dd class="tabular-nums text-content-primary">Rp {{ number_format($proposal->tax, 0, ',', '.') }}</dd>
                         </div>
+                        @if($proposal->effectiveShippingCost() > 0)
+                            <div class="flex items-center justify-between gap-4">
+                                <dt class="text-content-secondary">{{ __('Shipping') }}</dt>
+                                <dd class="tabular-nums text-content-primary">Rp {{ number_format($proposal->effectiveShippingCost(), 0, ',', '.') }}</dd>
+                            </div>
+                        @endif
                         <div class="flex items-center justify-between gap-4 border-t border-line pt-3">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Grand Total') }}</dt>
                             <dd class="text-lg font-extrabold tabular-nums text-content-primary">Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</dd>
@@ -175,21 +291,23 @@
                                 <p class="mt-1 text-lg font-bold tabular-nums" style="color: {{ $profitColor }}">{{ $grossMargin === null ? '-' : number_format($grossMargin, 2) . '%' }}</p>
                             </div>
                         </div>
-                        @if($proposal->items->contains(fn ($item) => $item->unit_cost !== null))
+                        @if($proposal->items->contains(fn ($item) => $item->netBuyingPrice() !== null))
                             <details class="mt-4 border-t border-line pt-3">
                                 <summary class="cursor-pointer text-xs font-semibold text-content-secondary">{{ __('Cost per item') }}</summary>
                                 <ul class="mt-2 space-y-1 text-xs text-content-secondary">
                                     @foreach($proposal->items as $item)
                                         @php
-                                            $itemMarginAmount = $item->unit_cost !== null
-                                                ? \App\Support\Pricing::marginAmount((float) $item->unit_price, (float) $item->unit_cost, (float) $item->quantity, (float) $item->discount)
+                                            $itemNetCost = $item->netBuyingPrice();
+                                            $itemLineTotal = $item->lineTotal();
+                                            $itemMarginAmount = $itemNetCost !== null
+                                                ? round($itemLineTotal - ((float) $item->quantity * $itemNetCost), 2)
                                                 : null;
-                                            $itemMarginPercent = $item->unit_cost !== null
-                                                ? \App\Support\Pricing::marginPercent((float) $item->unit_price, (float) $item->unit_cost, (float) $item->quantity, (float) $item->discount)
+                                            $itemMarginPercent = $itemNetCost !== null && $itemLineTotal > 0
+                                                ? round(($itemMarginAmount / $itemLineTotal) * 100, 2)
                                                 : null;
                                         @endphp
                                         <li>
-                                            {{ $item->description }}: Rp {{ number_format((float) $item->unit_cost, 0, ',', '.') }} × {{ $item->quantity }}
+                                            {{ $item->description }}: Rp {{ number_format((float) $itemNetCost, 0, ',', '.') }} × {{ $item->quantity }}
                                             @if($itemMarginAmount !== null)
                                                 · {{ __('Margin') }} Rp {{ number_format($itemMarginAmount, 0, ',', '.') }}
                                                 ({{ $itemMarginPercent === null ? '-' : number_format($itemMarginPercent, 2).'%' }})
@@ -379,7 +497,7 @@
                         <x-icon-button type="submit" icon="mail" label="{{ __('Mark as Sent') }}" title="{{ __('Mark as Sent (confirmation only, does not send email)') }}" variant="solid" />
                     </form>
                 @endif
-                @if($isOwner && $proposal->status === 'ready' && ($wa = $proposal->lead->customer?->whatsapp))
+                @if($isOwner && $proposal->status === 'ready' && ($wa = $proposal->lead?->customer?->whatsapp))
                     @php
                         $waNumber = preg_replace('/\D/', '', $wa);
                         if (str_starts_with($waNumber, '0')) $waNumber = '62' . substr($waNumber, 1);
@@ -397,9 +515,9 @@
                         </svg>
                     </x-icon-button>
                 @endif
-                @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
-                    <x-icon-button icon="mail" label="{{ __('Send via Email') }}" title="{{ __('Send via Email') }}"
-                                   onclick="document.getElementById('send-email-modal').classList.remove('hidden')" />
+                @if($isOwner && $proposal->status === 'ready')
+                    <x-icon-button icon="mail" label="{{ __('Draft Email') }}" title="{{ __('Draft Email') }}"
+                                   x-on:click="$dispatch('open-modal', 'quotation-email-draft')" />
                 @endif
                 @if($isOwner && $proposal->status === 'sent')
                     <form action="{{ route('sales.proposals.viewed', $proposal) }}" method="POST" class="inline">
@@ -691,40 +809,163 @@
         </div>
     </div>
 
-    @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
-        <div id="send-email-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
-                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Send Quotation Email') }}</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('The official quotation PDF for this company is attached automatically.') }}</p>
-                <form action="{{ route('sales.proposals.send-email', $proposal) }}" method="POST" class="mt-4 space-y-3">
-                    @csrf
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-to">{{ __('Email To') }}</label>
-                        <input id="quotation-email-to" type="email" name="email" required value="{{ old('email', $emailDraft['to'] ?? '') }}"
-                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+    <x-modal name="quotation-email-draft" maxWidth="2xl" focusable>
+            <div
+                x-data="{
+                    url: @js(route('sales.proposals.email-draft', $proposal)),
+                    loading: false,
+                    loaded: false,
+                    failed: false,
+                    to: @js($proposal->contact_email ?: $proposal->lead?->customer?->email ?: ''),
+                    subject: @js('Quotation '.$proposal->proposal_number),
+                    body: '',
+                    pdfUrl: @js($proposal->pdf_path ? route('sales.proposals.pdf', $proposal) : null),
+                    copied: false,
+                    async load() {
+                        if (this.loading || this.loaded) {
+                            return;
+                        }
+
+                        this.loading = true;
+                        this.failed = false;
+
+                        try {
+                            const response = await fetch(this.url, {
+                                credentials: 'same-origin',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('failed');
+                            }
+
+                            const draft = await response.json();
+                            this.to = draft.to || this.to;
+                            this.subject = draft.subject || this.subject;
+                            this.body = draft.body || '';
+                            this.pdfUrl = draft.pdf_url || null;
+                            this.loaded = true;
+                        } catch (error) {
+                            this.failed = true;
+                        } finally {
+                            this.loading = false;
+                        }
+                    },
+                    copy() {
+                        const done = () => {
+                            this.copied = true;
+                            setTimeout(() => { this.copied = false; }, 2000);
+                        };
+
+                        if (navigator.clipboard && window.isSecureContext) {
+                            navigator.clipboard.writeText(this.body).then(done).catch(() => {});
+                            return;
+                        }
+
+                        const area = document.createElement('textarea');
+                        area.value = this.body;
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+
+                        try {
+                            document.execCommand('copy');
+                            done();
+                        } catch (error) {
+                            // Clipboard tidak tersedia: biarkan user salin manual.
+                        }
+
+                        document.body.removeChild(area);
+                    },
+                    openMailApp() {
+                        const href = 'mailto:' + this.to
+                            + '?subject=' + encodeURIComponent(this.subject)
+                            + '&body=' + encodeURIComponent(this.body);
+
+                        window.location.href = href;
+                    },
+                    async retry() {
+                        this.loaded = false;
+                        this.failed = false;
+                        await this.load();
+                    },
+                }"
+                x-on:open-modal.window="if ($event.detail === 'quotation-email-draft') load()"
+            >
+                <div class="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+                    <div class="min-w-0">
+                        <h3 class="font-outfit text-lg font-semibold text-content-primary">{{ __('Draft Email') }}</h3>
+                        <p class="mt-1 text-xs text-content-secondary">{{ __('Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.') }}</p>
                     </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-subject">{{ __('Subject') }}</label>
-                        <input id="quotation-email-subject" type="text" name="subject" maxlength="255" value="{{ old('subject', $emailDraft['subject'] ?? '') }}"
-                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                    <button type="button" x-on:click="$dispatch('close-modal', 'quotation-email-draft')"
+                            class="rounded-xl p-2 text-content-tertiary transition-colors hover:bg-surface-elevated hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
+                            title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="px-6 py-5">
+                    <div x-show="loading" x-cloak class="space-y-3" aria-hidden="true">
+                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                        <div class="h-40 animate-pulse rounded-xl bg-surface-elevated"></div>
                     </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-message">{{ __('Message') }}</label>
-                        <textarea id="quotation-email-message" name="message" rows="7"
-                                  class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('message', $emailDraft['body'] ?? '') }}</textarea>
+
+                    <div x-show="!loading && failed" x-cloak class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
+                        <p>{{ __('The email draft could not be loaded.') }}</p>
+                        <button type="button" x-on:click="retry()" class="mt-2 font-semibold underline">{{ __('Try again') }}</button>
                     </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="document.getElementById('send-email-modal').classList.add('hidden')"
-                                class="group relative overflow-hidden rounded-xl bg-accent-500 px-6 py-2.5 text-center text-sm font-medium text-white transition-all duration-300 hover:bg-accent-600 hover:brightness-110 active:scale-95">
-                            {{ __('Cancel') }}
-                            <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                        </button>
-                        <x-icon-button type="submit" icon="mail" label="{{ __('Send Email') }}" title="{{ __('Send Email') }}" />
+
+                    <div x-show="!loading && !failed" x-cloak class="space-y-4">
+                        <div>
+                            <label for="email-draft-to" class="block text-xs font-medium text-content-secondary">{{ __('Recipient') }}</label>
+                            <input id="email-draft-to" type="email" x-model="to" autocomplete="off"
+                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="email-draft-subject" class="block text-xs font-medium text-content-secondary">{{ __('Subject') }}</label>
+                            <input id="email-draft-subject" type="text" x-model="subject" autocomplete="off"
+                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="email-draft-body" class="block text-xs font-medium text-content-secondary">{{ __('Message') }}</label>
+                            <textarea id="email-draft-body" x-model="body" rows="12"
+                                      class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800"></textarea>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-elevated px-4 py-3">
+                            <template x-if="pdfUrl">
+                                <a :href="pdfUrl" class="inline-flex items-center gap-2 text-sm font-semibold text-accent-700 hover:underline dark:text-accent-300">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                    </svg>
+                                    {{ __('Download PDF') }}
+                                </a>
+                            </template>
+                            <p class="text-xs text-content-tertiary">{{ __('Attach the downloaded PDF before sending the email.') }}</p>
+                        </div>
                     </div>
-                </form>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
+                    <x-secondary-button type="button" x-on:click="copy()" x-bind:disabled="loading || failed">
+                        <span x-show="!copied">{{ __('Copy') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                    </x-secondary-button>
+                    <x-primary-button type="button" x-on:click="openMailApp()" x-bind:disabled="loading || failed">
+                        {{ __('Open Email App') }}
+                    </x-primary-button>
+                </div>
             </div>
-        </div>
-    @endif
+        </x-modal>
 
     @once
     <script>

@@ -193,6 +193,9 @@ class EstimatorRequestController extends Controller
             'presetProjectId' => $request->query('project_id'),
             'presetProposalId' => $presetProposalId,
             'prefillItems' => $prefillItems,
+            'presetProductId' => $request->query('product_id'),
+            'presetDescription' => $request->query('description'),
+            'presetQuantity' => $request->query('quantity', 1),
             'backUrl' => $backUrl,
         ]);
     }

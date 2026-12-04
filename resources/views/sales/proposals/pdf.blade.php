@@ -251,29 +251,57 @@
         </div>
     @endif
 
-    <table class="signature">
-        <tr>
-            <td style="width: 55%;">
-                @if(!empty($company['email']) || !empty($company['contact_phone']))
-                    <div class="muted" style="font-size: 8px;">
-                        Kindly submit the signed Agreement or Purchase Order to
-                        {{ $company['email'] ?? '-' }} to confirm your order.<br>
-                        Should you require additional support, please reach us at
-                        {{ $company['contact_phone'] ?? '-' }}.
-                    </div>
-                @endif
-            </td>
-            <td style="width: 45%; text-align: right;">
-                @if(!empty($company['signatory']['name']))
-                    <div style="height: 42px;"></div>
-                    <div class="line" style="margin-left: auto;">
-                        <strong>{{ $company['signatory']['name'] }}</strong><br>
-                        <span class="muted">{{ $company['signatory']['title'] ?? '' }}</span>
-                    </div>
-                @endif
-            </td>
-        </tr>
-    </table>
+    @php
+        $companySigner = $company['signatory'] ?? [];
+        $signers = collect();
+
+        if (!empty($salesSigner['name'])) {
+            $signers->push([
+                'label' => 'Sincerely,',
+                'name' => $salesSigner['name'],
+                'title' => $salesSigner['title'] ?? 'Sales',
+            ]);
+        }
+
+        // Penandatangan PT tetap tampil bila memang berbeda dari Sales.
+        if (!empty($companySigner['name']) && ($companySigner['name'] !== ($salesSigner['name'] ?? null))) {
+            $signers->push([
+                'label' => 'Approved by,',
+                'name' => $companySigner['name'],
+                'title' => $companySigner['title'] ?? '',
+            ]);
+        }
+
+        $signerWidth = $signers->count() > 1 ? 50 : 100;
+    @endphp
+
+    @if(!empty($company['email']) || !empty($company['contact_phone']))
+        <div class="muted" style="margin-top: 16px; font-size: 8px;">
+            Kindly submit the signed Agreement or Purchase Order to
+            {{ $company['email'] ?? '-' }} to confirm your order.
+            @if(!empty($company['contact_phone']))
+                Should you require additional support, please reach us at
+                {{ $company['contact_phone'] }}.
+            @endif
+        </div>
+    @endif
+
+    @if($signers->isNotEmpty())
+        <table class="signature">
+            <tr>
+                @foreach($signers as $signer)
+                    <td style="width: {{ $signerWidth }}%; text-align: {{ $loop->last ? 'right' : 'left' }};">
+                        <div class="muted" style="font-size: 8px;">{{ $signer['label'] }}</div>
+                        <div style="height: 42px;"></div>
+                        <div class="line" style="margin-left: {{ $loop->last ? 'auto' : '0' }};">
+                            <strong>{{ $signer['name'] }}</strong><br>
+                            <span class="muted">{{ $signer['title'] }}</span>
+                        </div>
+                    </td>
+                @endforeach
+            </tr>
+        </table>
+    @endif
 
     <div class="footer">
         {{ $company['name'] }}
