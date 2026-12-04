@@ -37,7 +37,7 @@ Berdasarkan hasil audit operasional dan feedback pengguna lapangan, saat ini ter
 
 ---
 
-## 2. Aturan & Konvensi Desain Website yang Wajib Dipatuhi (AGENTS.md)
+## 2. Aturan & Konvensi Desain Website yang Wajib Dipatuhi (DESIGN_SYSTEM.md)
 
 Setiap implementasi kode wajib mematuhi standar berikut tanpa kompromi:
 
@@ -47,7 +47,7 @@ Setiap implementasi kode wajib mematuhi standar berikut tanpa kompromi:
    - Tombol batal di form: `<x-secondary-button>`.
    - Tombol aksi baris/tabel/navigasi: `<x-icon-button>` (icon-only dengan `title`/`aria-label`).
    - Tombol kembali (Back): **Wajib** `<x-back-button>` (JANGAN membuat tombol kembali kustom atau icon-button panah sendiri).
-2. **Lynk Dashboard Style & Zero Filler Text (§7.1 AGENTS.md):**
+2. **Lynk Dashboard Style & Zero Filler Text (DESIGN_SYSTEM.md §4):**
    - Dilarang menulis sub-judul basa-basi/dekoratif (*"Latest figures from..."*, *"Monitor project status..."*).
    - Open header style: Judul halaman menyatu langsung dengan background, sejajar dengan tombol aksi di sebelah kanan.
    - Tipografi angka utama tegas dan menggunakan kelas `tabular-nums`.

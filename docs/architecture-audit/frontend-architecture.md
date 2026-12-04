@@ -300,7 +300,7 @@ Largest modules:
 **Finding ID:** FE-05
 
 - **Status:** Verified
-- **Description:** 80 `text-[10px]` and 190 `text-[11px]` occurrences remain, below the 12px minimum in `AGENTS.md` §7.5.
+- **Description:** 80 `text-[10px]` and 190 `text-[11px]` occurrences remain, below the 12px minimum in `DESIGN_SYSTEM.md` §5.2.
 - **Evidence:** `grep` counts; example `resources/views/layouts/partials/sidebar.blade.php:92, 138, 552`.
 - **Impact:** Small labels are hard to read, especially on low-DPI screens and in dark mode.
 - **Severity:** Medium (accessibility)

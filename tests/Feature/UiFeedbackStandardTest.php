@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Penjaga standar feedback UI (AGENTS.md §7.3):
+ * Penjaga standar feedback UI (DESIGN_SYSTEM.md §6):
  * - tidak ada confirm() bawaan browser di view;
  * - tidak ada kartu centang lama (<x-status-card> / success_card);
  * - kartu konfirmasi standar terpasang di layout.

@@ -36,7 +36,7 @@
                  selalu tampil). Hanya berlaku bila label diisi; title/aria-label
                  tetap wajib agar terbaca saat collapsed.
 
-     Aturan ikon tombol berlabel: h-4 w-4 + stroke 2.5 (ikon tidak boleh lebih
+     Aturan ikon tombol berlabel: h-4 w-4 + stroke 3.5 (ikon tidak boleh lebih
      besar dari teks text-sm). Icon-only tetap h-5 w-5 di kotak 40px.
 --}}
 @props([

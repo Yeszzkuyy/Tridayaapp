@@ -8,7 +8,7 @@
 **Baseline kode:** `main` @ `d30b32d2`
 
 > Catatan: `feature/sys-notif-center` sudah 0 commit di depan `main` (kerja sebelumnya sudah masuk).
-> Cache view/cache file wajib dirapikan setelah menjalankan test (AGENTS.md §5).
+> Cache view/cache file wajib dirapikan setelah menjalankan test (AGENTS.md §4).
 
 ---
 

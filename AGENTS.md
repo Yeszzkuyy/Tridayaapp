@@ -1,1196 +1,371 @@
-# Aturan Kerja Multi-Sesi
+# AGENTS.md — Panduan Kerja 3DY App
 
-Repo ini dikerjakan oleh lebih dari satu sesi AI/developer secara paralel.
-Sejak konsolidasi, setiap sesi punya **folder kerja (worktree) sendiri** —
-ikuti aturan berikut supaya tidak saling menimpa kerjaan.
+> **Wajib dibaca setiap sesi baru.** File ini sengaja ringkas.
+> Aturan desain/UI ada di [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+> Rencana fitur ada di `docs/plans/`. Referensi teknis ada di `docs/reference/`.
 
-## 0. Protokol Komunikasi & Konfirmasi User (WAJIB DIPATUHI AGENT)
+## 0. Komunikasi, Konfirmasi & Rencana
 
-Saat berinteraksi dengan User (Yeski), kamu **DILARANG** memberikan penjelasan
-yang terlalu panjang, bertele-tele, atau penuh istilah teknis kode (seperti
-menulis potongan kode PHP/Eloquent/SQL panjang di chat). Gunakan bahasa
-produk/operasional kantor yang sederhana, singkat, dan langsung ke inti.
+- Chat pakai Bahasa Indonesia santai dan bahasa hasil, bukan jargon kode. Sapa user dengan "bro", bukan "Pak". Maksimal 3–5 poin pendek per bagian.
+- Sebelum mengubah alur/fitur yang berdampak ke cara kerja user, konfirmasi dulu: **tujuan**, **1–2 opsi + hasil di layar**, dan **dampak ke menu lain**. Jangan bertanya dengan istilah kode.
+- Kalau user sudah bilang "kerjakan", "oke", "lanjut", atau instruksinya spesifik, langsung kerjakan. Jangan tanya ulang.
+- Saat user minta rencana, jawab ringkas: tujuan & hasil akhir, langkah bernomor, file yang disentuh, 1–2 pertanyaan konfirmasi.
+- Selesai mengerjakan: pakai format **Test & review mode** di bawah. Jangan bilang "selesai" untuk yang belum dicek di layar.
+- Berhenti setelah satu paket. Jangan lanjut ke menu/tahap berikutnya sebelum user menyatakan hasilnya sudah sesuai.
 
-### 0.1 Aturan Gaya Bahasa (Singkat, Padat, Non-Teknis)
+**Plan mode: rencana sebelum coding**
 
-- **Bahasa:** Bahasa Indonesia yang santai, jelas, dan mudah dipahami dari sudut
-  pandang pengguna website (Sales, Admin, Teknisi, Manajemen).
-- **Larangan jargon teknis di chat:** jangan menjelaskan logika dengan kalimat
-  seperti *"Saya akan mengubah `hasManyThrough` di `LeadController@pipeline`
-  baris 69"*. Ganti menjadi bahasa hasil: *"Saya akan merapikan papan Pipeline
-  agar loading-nya cepat dan tidak error saat data Customer kosong."* Sebutkan
-  nama file hanya di baris ringkas jika diperlukan.
-- **Batas panjang jawaban:** maksimal **3–5 poin pendek** per bagian atau sesuai dengan kebutuhan yang memang perlu dijelaskan. Jangan
-  menulis paragraf panjang.
+- Sebelum menulis kode apa pun, buat rencana implementasi langkah demi langkah berdasarkan PRD dan arsitektur yang sudah disepakati.
+- Aturan penyusunan rencana:
+  1. Beri nomor tiap langkah secara berurutan.
+  2. Pastikan tiap langkah cukup kecil untuk dites terpisah.
+  3. Tandai langkah yang berisiko tinggi atau masih kurang jelas, beserta alasan kenapa berisiko.
+  4. Urutkan berdasarkan dependency: fondasi dulu, fitur turunan belakangan.
+- Tunggu persetujuan eksplisit user sebelum mengerjakan Langkah 1. Jangan mulai coding pada respons yang menyampaikan rencana.
 
-### 0.2 Protokol "Interview Me" (Konfirmasi Dulu Sebelum Eksekusi)
+**Execution mode: setelah rencana disetujui**
 
-Sebelum mengubah kode, atau saat masih ada alur yang bisa berdampak ke cara kerja
-orang kantor, kamu **WAJIB berhenti dan bertanya/konfirmasi dulu** kepada User.
+- Jangan mulai Langkah 1 tanpa persetujuan eksplisit user.
+- Kerjakan langkah bernomor secara berurutan; satu langkah = satu unit kerja yang bisa dites. Jangan melompat atau menggabungkan beberapa langkah tanpa persetujuan.
+- Setelah tiap langkah, jalankan test/verifikasi yang relevan dan laporkan hasil singkat sebelum lanjut.
+- Langkah berisiko tinggi atau masih kurang jelas wajib ditandai; jelaskan risikonya sebelum dieksekusi.
+- Urutan tetap berdasarkan dependency: fondasi dulu, fitur turunan belakangan.
+- Jangan mulai coding pada respons yang hanya berisi rencana atau menunggu persetujuan.
 
-Saat bertanya, **DILARANG** memberikan pertanyaan teknis kode. Gunakan format
-pertanyaan **"Tujuan & Hasil Akhir"** berikut (maksimal 1–3 pertanyaan sekali
-tanya):
+**Test & review mode: setelah pekerjaan selesai**
 
-> ### 🤔 Konfirmasi Dulu Sebelum Dikerjakan
-> **1. Tujuan yang Mau Dicapai:**
-> - [Jelaskan 1 kalimat singkat fitur/perubahan apa yang sedang mau diselesaikan]
->
-> **2. Hal yang Perlu Kamu Putuskan:**
-> - **Pertanyaan:** [Tanyakan dengan bahasa sederhana tentang aturan kerja di kantor]
->   - **Opsi A (Rekomendasi):** [Apa yang terjadi] → **Hasilnya nanti di layar:** [Gambaran jelas tampilan/alurnya bagi user]
->   - **Opsi B:** [Alternatif lain] → **Hasilnya nanti di layar:** [Gambaran jelas tampilan/alurnya bagi user]
->
-> **3. Dampak ke Rencana Berikutnya:**
-> - [1 kalimat tentang bagaimana pilihan ini memengaruhi menu lain ke depannya, misal ke menu Sales, Admin, atau Teknisi]
+Laporan wajib memakai format ini:
+1. Ringkasan perubahan dalam bahasa sederhana.
+2. Daftar file yang tersentuh/berubah.
+3. Langkah tes manual yang spesifik: klik/jalankan apa, dan hasil yang seharusnya muncul.
+4. Fitur lain yang berisiko ikut rusak, ditandai eksplisit sebelum user mulai tes.
 
-Tunggu sampai User menjawab "Oke opsi A" atau memberi arahan sebelum kamu
-mengeksekusi perubahan file.
+- Sertakan status test otomatis yang dijalankan.
+- Jangan lanjut ke langkah berikutnya atau menandai selesai sebelum user mengonfirmasi hasil tes.
 
-**Pengecualian:** kalau User sudah menulis "kerjakan", "oke", "lanjut", atau
-instruksi sudah spesifik, konfirmasi dianggap selesai. Jangan bertanya ulang
-hanya karena protokol ini.
+**Security & debugging review mode**
 
-### 0.3 Format Standar Saat Melaporkan Rencana Kerja (Plan Mode)
+Saat diminta review kode sebelum production atau menelusuri bug:
+1. Audit keamanan dasar: input validation, secret/API key terbuka, SQL/NoSQL injection, gap authentication/authorization, dan data sensitif yang ter-log atau ter-expose ke client.
+2. Urutkan temuan berdasarkan severity: kritis, sedang, rendah.
+3. Format temuan: tabel `severity | lokasi/file | deskripsi | rekomendasi fix`.
+4. Untuk bug: tulis gejala, langkah reproduksi, dan error message; telusuri akar masalah bertahap sebelum memberi fix. Jangan menebak.
+5. Kalau informasi kurang untuk menentukan akar masalah, tanya balik dulu sebelum memberi fix.
+6. Jangan mengubah kode saat review; sampaikan temuan dulu dan tunggu keputusan user.
 
-Jika User meminta rencana perbaikan/fitur, jawab **HANYA** dengan struktur
-ringkas ini:
+## 1. Tech Stack
 
-> ### 📋 Rencana Perubahan Singkat
-> **🎯 Tujuan & Hasil Akhir:**
-> - [1-2 kalimat: Setelah ini selesai, tampilan/fitur di menu X akan menjadi seperti apa]
->
-> **🛠️ Apa Saja yang Akan Dilakukan:**
-> - [Poin 1 - bahasa non-teknis]
-> - [Poin 2 - bahasa non-teknis]
-> *(File yang disentuh: `nama_file_1`, `nama_file_2`)*
->
-> **❓ Butuh Konfirmasi Darimu:**
-> - [Tanyakan 1-2 hal penting sesuai protokol "Interview Me", atau tanyakan: *"Apakah hasil akhirnya sudah sesuai harapanmu untuk langsung aku kerjakan?"*]
+3DY App adalah aplikasi internal multi-PT: **Laravel 13 / PHP 8.3** dengan **PostgreSQL**, **Blade + Livewire 4**, **Tailwind CSS 3 + Vite 8**, serta **Alpine.js 3** dan **React 19** untuk interaksi tertentu. Role & permission memakai **Spatie Laravel Permission**, realtime memakai **Laravel Reverb + WebPush**, PDF memakai **DomPDF**, Excel memakai **PhpSpreadsheet**, dan kalender memakai **FullCalendar**. Test: **PHPUnit 12** (SQLite in-memory) dan `node --test` untuk JS. Build aset: `npm run build`.
 
-### 0.4 Format Standar Setelah Selesai Mengerjakan Tugas (Build Mode)
-
-Setiap kali kamu selesai mengubah kode dan menjalankan test, laporkan hasilnya
-dengan format di bawah ini. Tujuannya agar User bisa langsung mencocokkan
-perubahan dengan layar yang dilihatnya, tanpa menebak bagian mana yang berubah.
-
-> ### ✅ Ringkasan Pekerjaan Selesai
-> **1. Perubahan per Menu:**
-> - **Menu [Nama Menu] → [Sub-menu/Halaman]:**
->   - Bagian yang berubah: [field/tombol/alur yang diubah]
->   - Hasil sekarang: [tampilan atau perilaku baru yang terlihat user]
-> - *(ulangi untuk setiap menu yang disentuh, satu poin per menu)*
->
-> **2. Cara Testing di Website:**
-> - **Login sebagai:** [role/user, mis. Sales NTI / Audi]
-> - **Buka menu:** [Menu → Sub-menu]
-> - **Langkah:** [1-3 langkah singkat]
-> - **Hasil yang diharapkan:** [apa yang harus terlihat atau terjadi]
-> - *(ulangi untuk skenario utama lainnya, termasuk sisi Management/Admin bila terkena dampak)*
->
-> **3. Status & Konfirmasi:**
-> - Test otomatis: [jumlah lulus/gagal]
-> - Build/merge: [sudah/belum]
-> - **Berhenti di sini. Jangan lanjut ke tahap atau menu berikutnya sebelum User menyatakan hasilnya sudah sesuai.**
-> - Jika ada yang belum sesuai, tanyakan bagian mana yang perlu diperbaiki dan perbaiki dulu; jangan menumpuk perubahan baru.
-
-**Aturan tambahan:**
-
-- Setiap menu yang berubah wajib punya minimal satu langkah testing.
-- Skenario testing wajib menyebut **user/role**, **menu**, **langkah**, dan
-  **hasil yang diharapkan**.
-- Jika belum ada user/role yang cocok untuk testing, tulis **"belum bisa
-  dites"** beserta alasannya. Jangan mengarang langkah testing.
-- Jangan menulis "sudah selesai" untuk bagian yang belum diverifikasi di layar.
-- Kalau User menemukan hasil yang belum sesuai, perbaiki bagian itu dulu dan
-  ulangi langkah testing. Jangan mulai mengerjakan tahap berikutnya.
-
-Contoh singkat:
+## 2. Struktur Folder
 
 ```text
-Menu Sales → Customer
-- Bagian yang berubah: daftar customer dibatasi ke pemiliknya.
-- Hasil sekarang: Sales hanya melihat customer dari lead/project miliknya.
-
-Testing:
-- Login sebagai Sales NTI.
-- Buka menu Customer.
-- Hasil yang diharapkan: customer milik Sales lain tidak muncul dan detailnya
-  tidak bisa dibuka lewat URL.
+3dyapp/
+├── app/
+│   ├── Http/Controllers/       # controller per divisi
+│   ├── Http/Requests/          # validasi form
+│   ├── Http/Middleware/
+│   ├── Livewire/               # komponen interaktif
+│   ├── Models/                 # Eloquent
+│   ├── Policies/               # otorisasi per objek/PT
+│   ├── Services/               # logika bisnis
+│   ├── Support/                # helper lintas modul
+│   ├── Enums/                  # status, tipe, kategori
+│   ├── Notifications/          # database, email, webpush
+│   └── ...
+├── resources/
+│   ├── views/
+│   │   ├── layouts/            # app, guest, partials
+│   │   ├── components/         # x-* (tombol, dropdown, toast, dll)
+│   │   ├── partials/           # partial halaman & motion
+│   │   └── <divisi>/           # marketing, sales, teknisi, admin, dll
+│   ├── css/                    # token & tema accent
+│   └── js/                     # interaksi, toast, confirm, dropdown
+├── routes/
+│   ├── web.php
+│   ├── auth.php
+│   ├── marketing.php
+│   ├── teknisi.php
+│   ├── admin.php
+│   ├── admin-panel.php
+│   ├── monitoring.php
+│   └── api.php
+├── database/{migrations,seeders,factories}
+├── tests/{Feature,Unit}
+├── docs/{plans,reference,panduan,audit}
+├── scripts/                    # squash-wip, setup-hooks, backup
+├── .githooks/                  # commit-msg & pre-commit
+└── .opencode/skills/           # skill aktif (3dy-* + umum terpilih)
 ```
 
-### 0.5 Batasan
+Aturan:
 
-- Protokol ini mengatur gaya komunikasi di chat, bukan kualitas kode.
-- Aturan teknis di §7, §7.1, §7.2, §8, dan §9 tetap wajib dipatuhi.
-- Laporan WhatsApp ke Senior tetap mengikuti §13, bukan format §0.4.
+- Satu divisi = satu folder view/route/controller. Jangan mencampur logika divisi.
+- Logika bisnis di `app/Services` atau `app/Support`. Controller tipis, Blade tanpa query.
+- `/var/www/3dyapp` adalah **main** dan yang dilayani website. Jangan kerja fitur di sini.
+- Fitur dikerjakan di worktree masing-masing. Satu worktree = satu branch (§3.6).
+- File sementara di `storage/` atau `/tmp`; jangan taruh di root repo.
 
-### 0.6 Mekanisme Proteksi Konteks (Self-Correction)
+## 3. Konvensi Kode & Kerja
 
-- Sebelum kamu mengirimkan respons chat ke User (Yeski), kamu WAJIB melakukan validasi mandiri: *"Apakah jawaban saya mengandung istilah teknis kode seperti nama method, framework logic, atau query SQL di luar tanda kurung ringkas?"*
-- Jika YA, kamu WAJIB menulis ulang jawaban tersebut ke dalam bahasa operasional kantor (Sales/Admin/Teknisi) sesuai aturan §0.1 sebelum tombol kirim ditekan.
+### 3.1 Penamaan
 
+- Class `PascalCase`; method `camelCase`; tabel `snake_case` plural; route `divisi.menu.aksi`.
+- Contoh: `LeadController`, `QuotationService`, `LeadPolicy`, `StoreLeadRequest`, `LeadTable`.
+- View: `resources/views/<divisi>/<menu>/<aksi>.blade.php` (`index`, `create`, `edit`, `show`).
+- Permission: `manage-<divisi>` untuk tulis, `view-<divisi>` untuk baca.
+- Teks kode (variabel, komentar) Inggris. Teks UI lewat `__('...')`, default Inggris, terjemahan di `lang/id.json`.
+- Status/tipe pakai enum di `app/Enums`; jangan string liar yang tersebar.
 
-## 1. Satu sesi = satu folder = satu branch
+### 3.2 Penempatan Logika
+
+| Kebutuhan | Tempat |
+|---|---|
+| Validasi form | `app/Http/Requests` (FormRequest) |
+| Otorisasi | `app/Policies` atau gate; jangan `if role == ...` di Blade |
+| Query kompleks / transaksi | `app/Services` |
+| Helper format / agregasi | `app/Support` |
+| Komponen UI | `resources/views/components` |
+| Perilaku JS | `resources/js` |
+| Notifikasi | `app/Notifications` |
+
+- Jangan menaruh query di Blade, `@php` panjang, atau `DB::` di view.
+- Jangan memanggil service dari view. View hanya menerima data siap tampil.
+
+### 3.3 Blade & UI
+
+- Pakai komponen `x-*` yang sudah ada sebelum membuat baru.
+- Tombol, CTA, back, dropdown, toast, dan konfirmasi **wajib** mengikuti [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md). Jangan menulis ulang class tombol; panggil komponennya.
+- Semua teks UI lewat `__()`; jangan hardcode Indonesia/Inggris di view.
+- Ikon-only wajib punya `title`/`aria-label`. Fokus keyboard harus terlihat.
+- Dark mode pakai token; jangan `dark:bg-[#...]` atau `bg-white` untuk background tombol.
+- Setiap kelas Tailwind baru: build dari main (§4).
+
+### 3.4 Route, Permission & Multi-PT
+
+- Route per divisi di file masing-masing; jangan menumpuk semua di `web.php`.
+- Mutasi selalu di belakang `manage-*`; baca di belakang `view-*`. Menambah `view-*` tidak boleh membuka aksi tulis.
+- Cek kepemilikan/PT di Policy, bukan hanya di UI. Jangan percaya ID dari request.
+- Multi-PT: query wajib dibatasi PT/ownership yang berhak.
+- `super-admin` bypass; role lain mengikuti `RoleAndPermissionSeeder`.
+
+| Role | Inti |
+|---|---|
+| `super-admin` | semua |
+| `management` | `manage-sales-leads` + semua `view-*` + `monitor-marketing` |
+| `lead-marketing` | `manage-marketing`, `view-marketing`, `monitor-marketing`, `view-technician` |
+| `marketing` / `sales` / `admin` / `technician` | `manage`/`view` divisinya; `sales` += `view-admin`; `admin` += `view-sales` |
+| `lead-technician` | teknisi + `monitor-technical`, `view-sales`, `view-admin` |
+| `inside-sales` | `manage-inside-sales` |
+| `prakerin-technician` / `prakerin-admin` | `view-technician` / `view-admin` |
+| `ceo` | semua `view-*` |
+
+- Multi-role didukung. Sidebar menampilkan menu kerja penuh untuk divisi yang punya `manage-*`, recap untuk divisi lain.
+- Pre-sales memakai role `sales`; purchasing memakai `view-admin`/`manage-admin`.
+
+### 3.5 Database & Migrasi
+
+- Migrasi baru selalu `php artisan make:migration`; jangan buat file manual.
+- Jangan edit migrasi yang sudah merge ke `main`; buat migrasi alter baru.
+- Setelah `git pull` dari main: `php artisan migrate`.
+- Enum/status jelas; FK diberi index; transaksi untuk operasi multi-tabel.
+- Hindari N+1 (`with`, `load`); query di dalam loop dilarang.
+- `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, dan `DROP TABLE` dilarang tanpa persetujuan eksplisit user (§5).
+
+### 3.6 Git, Branch & Worktree
+
+- Branch dari `main` terbaru: `feature/<divisi>-<topik>`.
+- Satu worktree = satu branch. **Dilarang pindah branch di worktree milik sesi lain.**
+- Alur satu arah: fitur di worktree → merge ke `main` → semua worktree `git pull`.
+- Sebelum merge: `php artisan test` lulus. Jangan merge saat konflik belum selesai.
+- Jangan cherry-pick antar branch divisi. Butuh perubahan bersama: merge `main` ke branch-mu.
+- Selama revisi: commit `wip(<divisi>/<menu>): ...` dan push ke branch. Setelah user setuju: squash jadi satu commit paket (`scripts/squash-wip.sh`).
+- Format commit: `<tipe>(<divisi>/<menu>): <ringkasan>`.
+  - Tipe: `feat`, `fix`, `style`, `refactor`, `perf`, `revert`, `test`, `chore`, `docs`, `wip`.
+  - Divisi: `mkt`, `tek`, `user`, `mon`, `cus`, `dash`, `mng`, `sec`, `sales`, `auth`, `trash`, `panel`, `i18n`, `sys`.
+  - Header maksimal 90 karakter (target 72), tanpa titik di akhir.
+- Body wajib untuk `feat`, `fix`, `style`, `refactor`, `perf`: apa yang berubah, kenapa, dan `Diverifikasi: ...` (2–6 baris, wrap ~72 karakter).
+- Satu commit = satu jenis pekerjaan + satu divisi. Jangan campur 2 divisi. Target diff ≤200 baris; >15 file pecah per sub-fitur.
+- Sebelum commit: stage selektif (`git add -p` atau path spesifik), review `git diff --staged`, test lulus, tidak ada `dd()/dump()/console.log`, `.bak`, atau screenshot debug.
+- Setiap commit harus deployable: tidak ada route tanpa view, import mati, atau fitur setengah jadi.
+- Jangan menempelkan prompt/tool log ke body commit. Default tanpa trailer AI (`Co-Authored-By`/`Assisted-by`).
+- Breaking change: header pakai `!` + baris `BREAKING-CHANGE:` di body.
+- `wip(...)` dilarang di `main`. Jangan commit `.env`, `backups/`, log, atau file debug.
+- Dilarang commit otomatis tanpa permintaan eksplisit user. Jangan ubah `user.name`/`user.email`.
+- `--no-verify` hanya dengan persetujuan user.
+- Branch i18n hanya `feature/i18n-english`; dilarang membuat `feature/i18n-<modul>` baru.
+
+**Daftar worktree/topik** (buat saat mulai; cek yang aktif dengan `git worktree list`):
 
 | Folder | Branch | Topik |
 |---|---|---|
-| `/var/www/3dyapp` | `main` | **Integrasi + yang dilayani website.** Jangan kerja fitur di sini |
+| `/var/www/3dyapp` | `main` | Integrasi + website |
 | `/var/www/3dyapp-mkt` | `feature/div-marketing` | Lead, partner |
 | `/var/www/3dyapp-tek` | `feature/div-teknisi` | Dashboard/jadwal teknisi |
 | `/var/www/3dyapp-user` | `feature/user-management-avatar` | User, role, menu, avatar |
-| `/var/www/3dyapp-mon` | `feature/div-mon` | Monitoring (progress per customer) |
+| `/var/www/3dyapp-mon` | `feature/div-mon` | Monitoring per customer |
 | `/var/www/3dyapp-cus` | `feature/div-cus` | Customer |
 | `/var/www/3dyapp-dash` | `feature/general-dashboard` | Dashboard umum |
-| `/home/yeski/3dyapp-management` | `feature/management` | Management (Activity Log, assign lead) |
+| `/home/yeski/3dyapp-management` | `feature/management` | Activity Log, assign lead |
 | `/var/www/3dyapp-sec` | `feature/security-hardening` | Security hardening |
-| `/var/www/3dyapp-sales` | `feature/sales-flow` | Sales (dashboard, my-leads, meeting, follow-up) |
-| `/home/raafi/3dyapp-sales` | `feature/sales-workspace` | Sales workspace (My Leads, Follow Up, DAR) |
-| `/home/yeski/3dyapp-inside` | `feature/sales-inside` | Inside Sales (dashboard, quotation, PDF per PT) |
-| `/var/www/3dyapp-notif` | `feature/sys-notif-center` | Notification Center (kartu, realtime Reverb, bell semua role) |
-| `/home/raafi/3dyapp-notifpop` | `feature/sys-notif-popup` | Pop up notifikasi pojok layar (gaya toast 21st.dev) |
-| `/home/raafi/3dyapp-i18n` | `feature/i18n-english` | i18n (konsistensi bahasa semua menu) + tampilan settings |
-| `/home/raafi/3dyapp-price` | `feature/sales-price-sync` | Price Request sales+teknisi satu tabel (sementara, hapus setelah merge) |
-| `/home/yeski/3dyapp-panel` | `feature/div-panel` | Admin Panel (invoice, PO, payment) |
-| `/home/raafi/3dyapp-contacts` | `feature/cus-contact-source` | Satu sumber kontak customer (PIC) |
-| `/home/raafi/3dyapp-doc` | `feature/sys-document-center` | Document Center lintas modul + tab Dokumen Customer |
-| `/home/raafi/3dyapp-price-chat` | `feature/sales-price-chat` | Diskusi Price Request (Enter kirim, Shift+Enter baris baru) |
-| `/home/raafi/3dyapp-tekflow` | `feature/tek-project-workflow` | Integrasi workflow project + engineer (survey, sizing, price request, instalasi, BAST) |
-| `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown standar (lintas divisi) |
-| `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist (margin, filter, bulk price) |
-| `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer 5 sub-menu + papan Pekerjaan |
+| `/var/www/3dyapp-sales` | `feature/sales-flow` | Dashboard, my-leads, meeting, follow-up |
+| `/home/raafi/3dyapp-sales` | `feature/sales-workspace` | Sales workspace |
+| `/home/yeski/3dyapp-inside` | `feature/sales-inside` | Inside Sales, quotation, PDF per PT |
+| `/var/www/3dyapp-notif` | `feature/sys-notif-center` | Notification Center |
+| `/home/raafi/3dyapp-notifpop` | `feature/sys-notif-popup` | Pop up notifikasi |
+| `/home/raafi/3dyapp-i18n` | `feature/i18n-english` | i18n + settings |
+| `/home/raafi/3dyapp-price` | `feature/sales-price-sync` | Price Request sales+teknisi |
+| `/home/yeski/3dyapp-panel` | `feature/div-panel` | Admin Panel |
+| `/home/raafi/3dyapp-contacts` | `feature/cus-contact-source` | Satu sumber kontak customer |
+| `/home/raafi/3dyapp-doc` | `feature/sys-document-center` | Document Center |
+| `/home/raafi/3dyapp-price-chat` | `feature/sales-price-chat` | Diskusi Price Request |
+| `/home/raafi/3dyapp-tekflow` | `feature/tek-project-workflow` | Workflow project + engineer |
+| `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown |
+| `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist |
+| `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer + papan Pekerjaan |
 
-Worktree baru juga butuh: `composer install`, symlink `.env`, dan
-`ln -s /var/www/3dyapp/public/build /var/www/3dyapp-<nama>/public/build`.
-Catatan: `/var/www` sekarang hanya bisa ditulis root — worktree baru boleh
-ditaruh di `/home/<user>/3dyapp-<nama>` bila tidak bisa membuat folder di
-`/var/www` (lihat entry i18n di atas).
+- Worktree baru butuh `composer install`, `npm install`, symlink `.env`, dan symlink `public/build` (§4).
+- Maksimal **9 worktree aktif**. Worktree non-aktif > 7 hari: hapus `vendor/` + `node_modules/` saja, jangan hapus branch.
+- Setelah menghapus worktree: `git worktree prune`.
+- Sebelum hapus worktree yang `ahead`: cek `git log main..<branch> --oneline`; merge yang relevan, discard sisanya.
+- Branch eksperimen maksimal 1 aktif, umur maksimal 7 hari. Branch yang sudah merge dihapus maksimal 1 minggu.
+- Cek bulanan: `git worktree list` + `git branch --merged main`. Jangan buat worktree baru tanpa entry di tabel.
 
-Rencana pembagian berikutnya (buat worktree-nya saat mulai dikerjakan):
-`feature/div-trash` (Trash), `feature/div-panel` (Admin Panel).
+### 3.7 Dokumen, Papan & Laporan
 
-Butuh folder untuk topik baru?
+**Rencana fitur**
 
-```bash
-git worktree add /var/www/3dyapp-<nama> feature/<branch>
-ln -sf /var/www/3dyapp/.env /var/www/3dyapp-<nama>/.env
-```
+- Semua rencana di `docs/plans/<divisi>/PLAN-<MENU>-<FITUR>.md`. Satu file = satu rencana.
+- Header wajib: `Status Pengerjaan`, `Work`, `PIC`, `Menu`, `Branch`, `Terakhir diperbarui`.
+- Status hanya: `Belum Dikerjakan`, `Siap Dikerjakan`, `Selesai`.
+- Isi minimal: tujuan & hasil akhir, ruang lingkup (termasuk yang tidak dikerjakan), langkah, kriteria selesai/verifikasi, dependensi.
+- Jangan memakai nama bebas seperti `plan.md`, `rencana.md`, atau `todo.md`.
+- Audit/referensi teknis di `docs/audit/` atau `docs/reference/`; bukan PLAN.
 
-**DILARANG pindah branch di dalam worktree milik sesi lain.**
-Satu worktree = satu branch sampai fitur selesai.
+**Papan Plane**
 
-## 2. Alur kerja (satu arah)
+- Workspace `TridayaApp`, project `Progres Website 3DY` (`WEB`).
+- Status kartu: mulai kerja → `Dikerjakan`; commit paket merge ke main → `Cek User`; user menyatakan sesuai → `Selesai`; ditunda → `Ditunda`.
+- `Cek User` bukan `Selesai`. Jangan pindahkan ke `Selesai` atas inisiatif sendiri.
+- Judul: `<Menu> - <hasil yang terlihat user>`, maksimal 80 karakter, tanpa file/hash.
+- Deskripsi: `Divisi`, `PIC`, `Branch`, `Rencana`.
+- Label: satu label orang, satu label divisi, `Prioritas Tinggi` bila mendesak.
+- Hash commit, tautan, kendala ditulis di komentar kartu.
+- PIC = pemilik worktree/manusia, bukan AI.
+- Jangan menulis nama customer lengkap di judul/deskripsi; pakai kode atau nama PT.
 
-```
-fitur (di worktree divisi)  →  merge ke main  →  semua worktree git pull
-```
+**Laporan progres 2-harian**
 
-- Sebelum mulai: `git pull origin <branch-mu>`
-- Sebelum merge ke `main`: pastikan `php artisan test` lulus
-- Setelah `main` berubah: kembali `git pull` di worktree masing-masing
-- Jangan cherry-pick antar branch divisi — kalau butuh perubahan bersama,
-  merge `main` ke branch-mu
+- Bahasa Indonesia semi-formal. Laporan formal ke Senior memakai sapaan **"Pak"**; chat langsung dengan user memakai **"bro"**. Sapaan waktu mengikuti jam WIB (pagi/siang/sore/malam).
+- Struktur: pembuka → `📋 Sudah dikerjakan:` per menu → `🎯 Yang Akan Kami Kerjakan Berikutnya:`.
+- Tanpa hash commit, nama branch, path file, blok kendala, atau watermark AI.
+- Jangan mengarang kendala/target/nama orang.
 
-## 3. Checkpoint WIP, commit final satu paket
+### 3.8 Skill AI
 
-Commit + push = backup, tapi backup-nya berupa **branch**, bukan tumpukan
-commit kecil di `main`.
+- Sebelum mengubah kode, muat **1–3 skill paling relevan**. Jangan bertanya "mau pakai skill apa" bila pemicunya jelas.
+- Urutan prioritas: skill proyek `3dy-*` dulu, lalu skill umum pendamping.
+- `AGENTS.md` menang bila isi skill berbeda.
+- Jangan memuat skill yang tidak relevan. Jangan menempelkan isi skill ke chat.
+- Skill proyek: `3dy-architecture`, `3dy-security`, `3dy-crm-workflow`, `3dy-testing`.
+- Skill umum aktif: `debugging-investigator`, `security-auditor`, `production-code-review`, `test-first-developer`, `feature-to-production`.
+- Skill baru hanya dibuat bila fungsinya belum tercakup, dengan persetujuan user dan folder `.opencode/skills/<id>/SKILL.md`.
+- Sebelum membuat skill baru, cek ID yang sudah ada di `.opencode/skills/` dan `~/.config/opencode/skills/`.
+- Skill yang jarang dipakai diarsipkan di luar repo (`~/.config/opencode/skills-archive/`), bukan ditumpuk di `.opencode/skills/`.
 
-- Selama perubahan masih bolak-balik ("belum pas" → ubah → cek ulang), simpan
-  progres dengan `wip(<divisi>/<menu>): ...`.
-- Begitu perubahan sudah sesuai maksud user (user sudah cek dan bilang sesuai),
-  **squash** semua `wip` jadi **satu commit paket** dengan penjelasan utuh
-  (`scripts/squash-wip.sh`). Aturan lengkap di §9.
-- `main` hanya boleh berisi commit paket — `wip(...)` dilarang masuk `main`.
-
-## 4. Pindah branch hanya dengan tree bersih
-
-Commit dulu atau `git stash push -m "pesan jelas"`.
-**Dilarang keras `git reset --hard` selama sesi lain masih aktif.**
-
-## 5. Website dilayani dari `main`
-
-Folder utama (`/var/www/3dyapp`) harus selalu berada di branch `main`.
-Setelah merge ke main: `git pull`, lalu `npm run build` jika ada perubahan CSS/JS.
-
-**Selalu `npm run build` dari `/var/www/3dyapp` (main), JANGAN dari worktree
-divisi.** `public/build` tiap worktree di-symlink ke `public/build` main,
-sehingga build dari worktree basi menimpa CSS/JS website dengan hasil sisiran
-Tailwind atas view lama — kelas yang cuma dipakai view baru ikut terbuang
-dan halaman live berantakan.
-
-**Cache view & user web server:** setelah menjalankan `php artisan test` atau
-perintah artisan lain di folder main sebagai user selain `www-data`, file cache
-view ikut dimiliki user tersebut. Web server (`www-data`) lalu gagal `touch`
-saat Blade memperbarui cache → **seluruh halaman 500**. Setelah menjalankan
-test/artisan di main, bersihkan cache view sebagai pemilik web server:
+## 4. Perintah
 
 ```bash
+# Setup awal
+composer install
+npm install
+cp .env.example .env && php artisan key:generate
+php artisan migrate
+
+# Harian
+php artisan serve
+npm run dev
+composer dev        # server + queue + log + vite
+
+# Test
+php artisan test
+php artisan test --filter=UiFeedbackStandardTest
+npm run test:js
+
+# Build (HANYA dari /var/www/3dyapp setelah merge ke main)
+npm run build
+
+# Setelah test/artisan di main: rapikan cache milik www-data
 sudo -u www-data php artisan view:clear
-```
-
-**Cache file juga ikut:** perintah artisan/test sebagai user lain membuat
-`storage/framework/cache/data/**` milik user tersebut (mode 644), sehingga
-proses lain yang bukan pemiliknya gagal menulis cache dan halaman bisa
-**500** (gejala: `/teknisi/dashboard` & `/teknisi/jadwal` error
-`file_put_contents` / `fopen ... Permission denied`). Setelah menjalankan
-artisan/test di main, rapikan juga izin cache:
-
-```bash
 sudo chmod -R g+rwX storage/framework/cache storage/framework/views \
      storage/framework/sessions storage/app storage/logs
-```
 
-## 6. Jangan commit
-
-- Folder `backups/` (sudah di-gitignore)
-- Kredensial / `.env`
-- File hasil eksperimen tanpa persetujuan
-
-## 7. Tombol (konvensi UI)
-
-Semua tombol di aplikasi ini wajib konsisten dalam bentuk, sudut lengkung (**wajib `rounded-xl`**),
-ukuran, feedback interaktif, dan warna agar tidak ada tombol yang terasa belang.
-
-### Peta Aksi Standar:
-
-| Aksi | Pola standar / Komponen | Detail Style |
-|---|---|---|
-| Simpan / Submit utama (Save) | `<x-primary-button>` | `group relative overflow-hidden rounded-xl bg-accent-600 hover:bg-accent-700 text-white px-6 py-2.5 text-sm font-medium` + shine + `hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95` |
-| Batal (Cancel, di form/modal) | `<x-secondary-button>` | `group relative overflow-hidden rounded-xl bg-accent-500 hover:bg-accent-600 text-white px-6 py-2.5 text-sm font-medium text-center active:scale-95` + shine |
-| Aksi tabel/baris/filter/navigasi | `<x-icon-button>` | `rounded-xl` — idle putih + border tipis + **ikon berwarna per aksi**, hover fill warna aksi solid + ikon putih + shine + `hover:scale-110 active:scale-95` |
-| **CTA utama tunggal per halaman** (New Request, Add Meeting, Add Follow Up, Add Survey, dst.) | `<x-icon-button variant="solid">` | `rounded-xl h-10 bg-accent-600 text-white` + `shadow-accent-500/20` + shine + `active:scale-95`. Ikon `h-4 w-4` stroke 3.5. Animasi `reveal` **opsional** (lihat bawah). |
-| **CTA utama dengan efek "flow"** (pill→kotak + lingkaran membesar, mis. Field Work → Add Survey / Add Installation) | `<x-flow-button>` | Port template 21st.dev `flow-button` dengan warna `accent` (varian `neutral` tersedia) + ikon kontekstual (`icon="clipboard-check"`). `h-10 px-8`, `rounded-[100px] hover:rounded-xl`, `border-[1.5px] accent-600/40`, lingkaran `group-hover:w-[220px]` accent, panah keluar kanan. **Maksimal 2 aksi berdampingan**. |
-| **Navigasi kembali (Back)** — **STANDAR** | `<x-back-button>` | `rounded-xl`. Idle: surface `bg-[var(--card-bg)]` (JANGAN `bg-white` — override dark-mode `!important` mematikan hover), panah accent. Hover: **panel accent-600 meluncur dari kiri** (`-translate-x-full → 0`, 500ms), teks/panah jadi putih, panah geser kiri dengan bayangan panah tertinggal (delay 100ms). `h-10 pr-4 text-sm font-semibold`, `active:scale-95`, `motion-reduce` dihormati. |
-| Hapus / destructive (icon-only) | `<x-icon-button icon="delete">` | `rounded-xl` — idle putih + ikon merah, hover background merah solid + ikon putih |
-| Konfirmasi hapus (tombol teks modal) | `<x-danger-button>` | `rounded-xl border border-red-200 text-red-600`, hover background merah solid + teks putih + shine + `active:scale-95` |
-
-**Aturan Bentuk, Radius & Ukuran (Wajib Seragam):**
-- **Sudut Lengkung Wajib `rounded-xl`:** Seluruh tombol (`primary-button`, `secondary-button`, `danger-button`, `icon-button`, `add-button`) wajib menggunakan `rounded-xl` (12px). Dilarang keras mencampur `rounded-lg` atau `rounded-md`.
-- **Tinggi Elemen:** Tombol teks standar (`primary`, `secondary`, `danger`) memakai `px-6 py-2.5 text-sm font-medium` (tinggi ~40px). Tombol icon-only standar (`<x-icon-button>`) memakai `h-10 w-10` (`size="md"`), dan tombol icon dengan teks (`label="..."`) memakai `h-10 px-4 text-sm font-medium gap-2`. Seluruhnya sejajar 1:1 dengan tinggi field input form (`h-10`).
-- **Ukuran ikon tombol berlabel (WAJIB):** ikon memakai **`h-4 w-4` (16px) + `stroke-width="3.5"`** agar sejajar dengan teks `text-sm` (14px) dan terasa tegas. **Dilarang** memakai ikon `h-5 w-5` di tombol berlabel karena membuat ikon terlihat lebih besar dari teksnya. Icon-only tetap `h-5 w-5` + stroke 2.
-  - **Rumus ketebalan tampil:** `stroke-width × (ukuran ikon / 24)`. Contoh: 3.5 pada 16px ≈ **2.33px** (tegas); 2.5 pada 20px ≈ 2.08px; 2 pada 20px ≈ 1.67px (terlalu tipis). Saat mengecilkan ikon, naikkan `stroke-width` agar ketebalan tampil tidak ikut menipis.
-  - Varian label di `<x-add-button>` wajib ikut aturan ini (`h-4 w-4` + stroke 3.5).
-- **Animasi `reveal` (opsional, bukan default):** `<x-icon-button variant="solid" reveal>` meringkas tombol jadi icon-only (`px-2.5`) lalu melebarkan label saat hover (`max-w-0 → max-w-44`, ikon `rotate-90`, 500ms). Pakai hanya bila tombol aksi itu memang berdiri sendiri di header halaman; menu lain cukup varian statis (label selalu tampil). Wajib tetap isi `title`/`aria-label` supaya terbaca saat collapsed, dan `motion-reduce:transition-none` sudah otomatis.
-- **Hierarki CTA (WAJIB):** **satu CTA primer per halaman** (`variant="solid"` atau `<x-flow-button>`). Aksi sekunder, baris tabel, filter, dan navigasi wajib icon-only. Jangan menaruh dua CTA primer yang bersaing di header yang sama.
-- **Sumber ikon (WAJIB):** nama ikon harus ada di `<x-icon>`. `<x-icon-button>` otomatis fallback ke `<x-icon>` bila nama tidak ada di peta lokalnya, sehingga tombol tidak pernah tampil kosong — tetap cek `title`/`aria-label` tetap terisi.
-- **Tombol Back (WAJIB):** semua navigasi kembali memakai **`<x-back-button>`** (label default "Back"), **bukan** `<x-icon-button icon="back" />` atau tombol teks buatan sendiri. Bila satu baris punya CTA + Back (mis. `Edit Customer` + `Back`), pasangkan `<x-flow-button>`/`<x-icon-button variant="solid">` untuk CTA dan `<x-back-button>` untuk Back.
-- **Flow button:** `<x-flow-button>` (pill → kotak + lingkaran membesar) maksimal **2 tombol berdampingan**; warna mengikuti `variant` (`accent` default, `neutral` opsional) dan ikon aksi masuk dari kiri saat hover. Ikon `h-4 w-4` stroke 2.5.
-- **Feedback Interaktif:** Seluruh tombol wajib memiliki respon sentuhan instan `active:scale-95` dan transisi halus `transition-all duration-300` ditambah efek kilau (*shine effect*).
-
-**Warna per ikon** (tiap ikon punya identitas warna sendiri — biar tombol
-berjajar tidak menyatu/monoton) — otomatis dari `icon=` di `x-icon-button`:
-
-| Ikon | Idle | Hover |
-|---|---|---|
-| `view` | ikon indigo-600 | bg indigo-600 + ikon putih |
-| `customer` | ikon sky-600 | bg sky-600 + ikon putih |
-| `project` | ikon violet-600 | bg violet-600 + ikon putih |
-| `edit` | ikon amber-600 | bg amber-600 + ikon putih |
-| `delete` | ikon red-600 | bg red-600 + ikon putih |
-| `add`, `sparkles` (positif) | ikon green-600 | bg green-600 + ikon putih |
-| `whatsapp` | ikon emerald-600 | bg emerald-600 + ikon putih |
-| `mail` | ikon cyan-600 | bg cyan-600 + ikon putih |
-| `download`, `upload`, `import`, `print` | ikon teal-600 | bg teal-600 + ikon putih |
-| `reset`, `more` | ikon slate-500 | bg slate-600 + ikon putih |
-| lainnya (filter/back/search/...) | ikon accent theme | bg accent + ikon putih |
-
-Varian dark mode sudah otomatis di komponen (`dark:bg-slate-800`,
-`dark:border-slate-700`, hover warna solid) — jangan tulis ulang di
-view. **Semua warna tombol wajib solid** — dilarang warna transparan
-(`/15`, `/25`, `bg-white/50`) di light maupun dark mode.
-Tooltip pill gelap hanya muncul bila prop `tooltip` diisi eksplisit
-(tanpa itu cukup `title` bawaan browser — jangan pasang tooltip di semua
-tombol baris tabel, nanti menyala bareng saat satu tombol di-hover).
-
-Efek standar tombol teks (Save/Cancel/konfirmasi): `group relative overflow-hidden` + span shine
-(`pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r
-from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out
-group-hover:translate-x-full`) + `transition-all duration-300 hover:shadow-xl
-hover:shadow-accent-500/50 hover:brightness-110 active:scale-95`.
-
-**Bentuk tombol (wajib):** hanya **Save** (submit utama) dan **Cancel**
-(batal di form) yang boleh berupa tombol teks. Semua aksi lain **wajib
-icon-only** via `<x-icon-button>` (pakai `label` bila teksnya perlu tetap
-terlihat) — jangan tulis ulang, cukup `as`/`icon`/`title` (`href` bila link,
-`type="submit"` bila submit):
-
-```blade
-<x-icon-button icon="filter" type="submit" title="Filter" />
-<x-icon-button as="a" icon="reset" href="..." title="Reset" />
-<x-icon-button as="a" icon="view" href="..." title="View" />
-<x-icon-button as="a" icon="edit" href="..." title="Edit" />
-<x-icon-button icon="delete" type="submit" title="Delete" />
-<x-icon-button as="a" icon="add" href="..." label="Add Schedule" title="Add Schedule" />
-```
-
-Ikon bawaan komponen: `filter reset leads add import back sparkles view edit
-customer project delete search download upload print mail whatsapp more` —
-ikon lain pakai slot SVG sendiri.
-
-Aksi baris tabel (view/edit/delete/WA) juga icon-only: `<x-icon-button>` +
-`title` (contoh: `title="View details"`). Dilarang tombol teks
-macam "Cari", "Lihat", "+ Catat ..." — ganti icon-only.
-
-**Bahasa tombol (wajib):** default **Inggris** via `__('...')`
-(`title="Filter"` bukan "Saring", `title="Reset"` bukan "Atur Ulang",
-`title="Back"` bukan "Kembali"). Teks Indonesia hanya lewat file
-terjemahan, jangan hardcode di view. View lama yang masih Indonesia
-dirapikan bertahap setiap menyentuh file itu.
-
-**Larangan:** jangan pakai `bg-slate-*`, `bg-gray-*`, atau `bg-white` sebagai
-background tombol — CSS dark-mode global mengoverride kelas tersebut sehingga
-tombol menyatu dengan background.
-
-Setiap menambah **kelas Tailwind baru**: jalankan ulang `npm run build` setelah
-merge ke main, kalau tidak kelasnya tidak akan ter-compile.
-
-## 7.1 Standar Desain UI/UX ("Lynk Dashboard Style") & Aturan Anti-Filler
-
-Seluruh halaman (terutama Dashboard, Monitoring, KPI, dan List/Detail) wajib mengikuti standar bahasa desain **"Lynk Dashboard Style"** agar tampilan aplikasi konsisten, modern, luwes, kaya grafis fungsional, dan bebas dari teks sampah (*filler text*):
-
-1. **Aturan Global "No Filler Text" & Open Header Style:**
-   - **DILARANG** menulis sub-judul dekoratif/basa-basi di bawah judul halaman atau di bawah judul kartu (seperti *"Latest figures from..."*, *"Monitor project status..."*, *"4 indicators"*, *"Summary of your agenda"*).
-   - **Open Header Style:** Jangan membungkus sapaan halaman (`"Welcome back, [Name] 👋"`) atau judul utama halaman di dalam kotak/card ber-border. Biarkan menyatu langsung dengan background halaman di sisi kiri, dan letakkan pill tanggal (`rounded-full border px-4 py-2 text-xs font-semibold`) serta tombol aksi utama di sisi kanan sejajar dengan judul.
-   - **Topbar Breadcrumb:** Dilarang menduplikasi nama grup/halaman di topbar (gunakan format ringkas `[Icon Grup] / Sub-menu`, dan jangan tampilkan tanggal ganda di topbar kanan).
-
-2. **Anatomi Standar Kartu KPI (Lynk KPI Card):**
-   - **Bagian Atas:** Letakkan **Icon Box** (`h-11 w-11 rounded-xl` dengan warna translucent lembut) di **sebelah kiri**, berdampingan langsung (`flex items-center gap-3.5`) dengan Label (`text-[12px] font-medium text-content-secondary`) di atas dan Angka Utama (`text-2xl sm:text-3xl font-extrabold tabular-nums`) di bawahnya.
-   - **Bagian Tengah (Trend Text):** **DILARANG** memasang garis pembatas horizontal (`border-t`/`hr`) di tengah kartu KPI dan dilarang memasang ikon chevron `>`. Tampilkan sub-metrik sebagai teks bersih dengan panah tren (`↗ +X new this month` atau rincian ringkas `X Open · Y On Progress`).
-   - **Ambient Corner Light:** Tambahkan pendaran cahaya lembut (*ambient glow*) di pojok kanan atas kartu (`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-<color>-500/15 blur-2xl dark:bg-<color>-500/20`) sesuai warna aksen kartu.
-   - **Bagian Bawah (Data-Driven SVG Sparkline — Wajib Berbasis Data Riil):**
-     - Gunakan helper `App\Support\SparklineBuilder::fromSeries($monthlySeries, $currentValue)` yang menarik data agregat historis 6 bulan ke belakang dari database (`SparklineBuilder::monthlyCounts(...)`).
-     - **Aturan Kejujuran Data (Zero/Flat Rule):** Jika nilai metrik saat ini `0` atau seluruh data historis bernilai `0`/datar, `SparklineBuilder` **wajib** merender **garis lurus mendatar (`M0,43 L240,43`)** — dilarang keras merender kurva naik palsu pada metrik bernilai `0`. Jika tren riil naik/turun, kurva Cubic Bezier otomatis mengikuti titik data riil tersebut.
-
-3. **Distribusi Status (Side-by-Side Donut Chart & 100% Complete Legend):**
-   - Untuk widget distribusi status (seperti *Project Status Breakdown*, *Work Progress*, *Lead Pipeline*), gunakan layout **2 kolom berdampingan di dalam kartu** (`flex flex-col sm:flex-row items-center justify-between gap-6`):
-     - **Kiri:** `<x-donut-chart :size="176" :strokeWidth="24">` dengan angka total di tengah lubang cincin.
-     - **Kanan:** Daftar Legend vertikal yang menampilkan **seluruh status aktif (`count > 0`)** lengkap dengan dot warna, nama status, dan `jumlah (persentase%)` sehingga total segmen Donut dan Legend selalu genap **100%** tanpa celah.
-
-4. **Clean Lists (No Nested Card Borders), Date Block & System Avatar:**
-   - **DILARANG** membungkus setiap baris item di dalam kartu list (*Agenda*, *Recent Activity*, *Latest Projects*, *Company Board*) dengan border kotak bersarang (*nested boxes*). Gunakan baris list bersih dengan hover halus (`rounded-xl p-2.5 transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35`).
-   - Gunakan **Date Block Box** bergaya kalender (`h-11 w-11 rounded-xl` berisi tanggal besar `03` di atas dan bulan 3 huruf `NOV` di bawah) atau **Soft Colored Icon Box** di sisi kiri item, serta **mini progress bar** (`w-16 h-1.5 rounded-full`) + pill status di sisi kanan.
-   - Untuk aktivitas yang dilakukan oleh `System` (`user === null`), `<x-user-avatar>` wajib merender **ikon SVG Sparkles** di dalam lingkaran indigo lembut, bukan tanda tanya `?`.
-
-5. **Standar Animasi & Interaktivitas (`partials/lynk-dashboard-motion.blade.php`):**
-   - **Staggered Fade-In Up (`.lynk-enter`):** Durasi `650ms` dengan easing `cubic-bezier(0.22, 1, 0.36, 1)` dan delay berurutan (`0ms` header, `100ms–340ms` kartu KPI, `420ms–500ms` baris tengah, `580ms–660ms` baris bawah).
-   - **Smooth Count-Up (`data-countup`):** Durasi **`1800ms` (1.8 detik)** dengan *easeOutExpo* (`1 - Math.pow(2, -10 * p)`) agar pergerakan angka dari `0` menuju nilai akhir terlihat jelas dan halus.
-   - **SVG Line Draw & Progress Fill:** Garis sparkline menggambar dari kiri ke kanan (`.lynk-spark-line` dengan `pathLength="100"`, durasi `1400ms`), area fill muncul halus (`.lynk-spark-area`, delay `300ms`, durasi `1000ms`), cincin Donut Chart berputar (`1200ms`), dan mini progress bar memanjang (`.lynk-progress-bar`, durasi `1000ms`). Seluruh animasi wajib menghormati `prefers-reduced-motion: reduce`.
-   - **Card Container Styling:** Gunakan `rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90` dengan hover `-translate-y-1 transition-all duration-300 hover:shadow-lg` pada kartu KPI.
-   - **Larangan Warna HEX Acak Dark Mode:** Jangan gunakan `dark:bg-[#232b3e]` atau `dark:border-[#334070]`; gunakan token Tailwind slate konsisten (`dark:bg-slate-800/90`, `dark:border-slate-800/60`, `dark:text-slate-100`).
-
-## 7.2 Aturan Anti-Slop (Adopsi "design-taste-frontend")
-
-Diadaptasi dari skill Anti-Slop `design-taste-frontend` (tasteskill). Skill aslinya
-untuk landing page/portfolio, jadi yang dipakai di sini hanya prinsip yang relevan
-untuk aplikasi internal (dashboard, list, detail, form, modal). Aturan hero, logo
-wall, bento, scroll-stacking, dan scroll cue **tidak berlaku** di repo ini. §7
-(tombol) dan §7.1 (Lynk) tetap menang bila terjadi benturan.
-
-### A. Baca konteks sebelum menulis UI
-
-1. Tentukan jenis layar (dashboard / list / detail / form / modal) dan role pemakainya.
-2. Cek komponen & token yang sudah ada: `x-icon-button`, `x-flow-button`,
-   `x-back-button`, `x-donut-chart`, `SparklineBuilder`, `lynk-*`. Jangan bikin pola
-   baru bila komponen yang ada sudah cukup.
-3. Untuk pekerjaan UI baru atau redesign, tulis satu baris **"Reading this as: ..."**
-   di rencana sebelum coding. Kalau brief benar-benar ambigu, tanya **satu**
-   pertanyaan; jangan mengarang arah desain.
-4. Redesign: audit layar lama dulu, pertahankan yang sudah sesuai §7/§7.1, ubah
-   hanya bagian yang diminta.
-
-### B. Anti-Default (DILARANG sebagai default)
-
-- Gradient ungu/biru ala "AI", neon glow, dan glassmorphism generik.
-- Tiga kartu fitur identik berjajar sebagai pengganti struktur konten. Kartu KPI
-  dashboard tetap mengikuti §7.1.
-- Animasi infinite di semua elemen, atau motion tanpa alasan yang jelas.
-- Font Inter sebagai default (repo memakai Plus Jakarta Sans + Outfit).
-- Emoji sebagai ikon; ikon dekoratif yang tidak menyampaikan makna.
-- Data palsu yang terlihat rapi: `99.99%`, `1234567`, nama "John Doe"/"Acme",
-  "Lorem ipsum", testimoni atau logo klien fiktif.
-- Label mikro-meta: `01 / 04`, `Stage 1`, `v1.4.2`, `last sync 4s ago`,
-  `Scroll to explore`.
-- Em-dash (`—`) dan en-dash (`–`) di teks yang dilihat user; pakai hyphen biasa.
-  Teks lama dirapikan bertahap saat file itu disentuh.
-- Teks dekoratif di bawah judul ("Latest figures from...", "4 indicators") —
-  sudah dilarang di §7.1.
-
-### C. Tipografi & warna
-
-- Maksimal 2 keluarga font. Hierarki lewat weight + warna, bukan H1 raksasa.
-- Body `max-w-[65ch]` + `leading-relaxed`; jangan center teks panjang.
-- Italic di display wajib `leading-[1.1]` + ruang descender.
-- Satu accent per halaman (token `accent-*`). Dilarang hex acak, `bg-slate-*`/
-  `bg-gray-*` untuk tombol (§7), dan mencampur warm/cool gray.
-- Kontras WCAG AA: teks 4.5:1, teks besar 3:1. Placeholder, helper, dan focus ring
-  ikut dicek.
-- Dark mode memakai token yang sama; jangan mengubah tema per section.
-- Standar rinci tipografi dan warna ada di §7.5 dan
-  `docs/reference/TYPOGRAPHY-COLOR-STANDARD.md`. Aturan §7.5 menang bila
-  contoh ukuran atau warna di §7.1/§7.2 berbeda. Penerapan massal belum
-  dilakukan; aturan ini wajib dipakai untuk file baru atau file yang sedang
-  disentuh.
-
-### D. Layout & material
-
-- Kartu hanya bila elevation menyampaikan hierarki; selain itu pakai `divide-y`,
-  border tipis, atau whitespace.
-- Radius konsisten: tombol `rounded-xl`, kartu `rounded-2xl`. Jangan campur
-  `rounded-md`/`rounded-lg` (§7).
-- Dilarang kartu bersarang di dalam kartu list (§7.1).
-- Shadow diberi tint warna background, bukan hitam pekat.
-- Setiap grid multi-kolom wajib punya perilaku mobile eksplisit
-  (`grid-cols-1 sm:grid-cols-2 ...`), bukan asumsi "Tailwind sudah urus".
-- Satu tema per halaman: jangan menyisipkan section terang di halaman gelap
-  (atau sebaliknya).
-- Jangan menaruh paragraf penjelas kecil melayang di pojok kanan header section;
-  taruh di bawah judul atau susun 2 kolom yang sejajar.
-
-### E. State & interaksi
-
-- Wajib ada state: loading, empty, error, success.
-- Utamakan skeleton yang mengikuti bentuk konten; spinner generik hanya untuk aksi
-  singkat.
-- Empty state menjelaskan cara mengisi data, bukan sekadar "No data".
-- Form: label di atas input, helper opsional, error di bawah input. Placeholder
-  bukan pengganti label.
-- Tombol wajib punya `active:scale-95`, focus ring, dan teks yang tidak wrap di
-  desktop.
-- Satu intent = satu label CTA. Jangan "Simpan" + "Submit" untuk aksi yang sama di
-  satu halaman.
-
-### F. Copy & data
-
-- Semua teks UI lewat `__('...')`; default Inggris, Indonesia lewat `lang/id.json`
-  (§7).
-- Dilarang filler/AI-copy: "Elevate", "Seamless", "Unleash", "Next-Gen",
-  "Revolutionize", atau kalimat mock-puitis.
-- Angka harus berasal dari data riil atau diberi label contoh. Dilarang angka
-  presisi palsu.
-- Data demo/test memakai nama & konteks Indonesia yang wajar, bukan "John Doe".
-- Baca ulang semua string sebelum selesai: judul, label, tombol, error, alt text.
-  Ganti kalimat yang ambigu atau terasa seperti terjemahan mesin.
-
-### G. Aksesibilitas & performa
-
-- Fokus keyboard terlihat di semua elemen interaktif; jangan `outline-none` tanpa
-  pengganti.
-- Ikon-only wajib punya `title`/`aria-label` (§7).
-- Hormati `prefers-reduced-motion`; animasi hanya untuk hierarki, feedback, atau
-  transisi state.
-- Jangan menambah dependency UI/animasi baru tanpa persetujuan; satu sistem desain
-  per proyek.
-
-### H. Pre-Flight Check (sebelum bilang "selesai")
-
-1. Buka halaman di light & dark mode, desktop & mobile.
-2. Cek kontras teks, tombol, placeholder, dan focus ring.
-3. Cek state: loading, empty, error, sukses.
-4. Cek keyboard: Tab, Enter, Esc, dan focus ring.
-5. Cek tidak ada teks filler, em-dash, angka palsu, atau nama generik.
-6. Cek tombol mengikuti §7 (radius, ikon, hierarki CTA).
-7. Cek tidak ada kartu bersarang, 3 kartu identik, atau section theme flip.
-8. Jalankan `npm run build` dari `/var/www/3dyapp` bila ada kelas Tailwind baru.
-
-## 7.3 Standar Feedback Aksi: Toast & Kartu Konfirmasi
-
-Satu sistem feedback untuk seluruh aplikasi. Tujuannya: setiap aksi user
-langsung terlihat hasilnya, dan setiap aksi berisiko selalu minta persetujuan
-dengan tampilan yang sama.
-
-### A. Toast (pop up pojok kanan bawah)
-
-1. **Satu antrean, satu tampilan.** Semua pesan aksi memakai
-   `resources/js/toast-store.js` + `ToastViewport` + `NotificationToast`
-   (dipasang lewat Notification Center di header). Dilarang membuat pop up
-   sendiri, `alert()`, atau kotak pesan hijau/merah di atas halaman untuk
-   konfirmasi aksi.
-2. **Sumber pesan yang sah:**
-   - `session('success' | 'warning' | 'error')` dari controller.
-   - Middleware `FlashActionToast` untuk aksi mutasi yang belum punya pesan
-     (otomatis: "Saved successfully.", "Deleted successfully.", dst.).
-   - `window.toast(message, ok, action)` untuk respons AJAX.
-   - Notifikasi baru & pengingat dari server (kartu yang sama, ikon berwarna
-     sesuai jenis, klik membuka halaman terkait).
-3. **Isi kartu:** ikon dalam kotak `h-10 w-10 rounded-xl` berwarna lembut,
-   judul tebal per jenis (Berhasil / Gagal / Peringatan / Informasi),
-   keterangan maksimal 3 baris, tombol aksi opsional, tombol silang.
-4. **Perilaku & durasi:** maksimal 3 kartu menumpuk ala Sonner, hover
-   mengembang dan menghentikan hitungan hilang. Toast hasil aksi
-   (simpan/konfirmasi berhasil dan gagal/error) tampil **3 detik**. Toast
-   notifikasi baru dan pengingat tampil **8 detik**. Hormati
-   `prefers-reduced-motion`.
-5. **Gaya kartu wajib selaras panel lonceng:** `rounded-2xl`, border slate,
-   `shadow-2xl`, mode gelap `zinc-900`. Jangan memakai warna border tebal
-   berbeda-beda per jenis; warna cukup pada ikon/judul.
-
-### B. Kartu konfirmasi (pengganti `confirm()`)
-
-1. Semua aksi yang butuh persetujuan (hapus, batal, tolak, terima, kirim,
-   arsip, pindah ke Trash, ubah status) **wajib** memakai
-   `<x-confirm-dialog>` yang dipasang sekali di `layouts/app.blade.php`.
-2. **Dilarang** memakai `window.confirm()`, `confirm()`, atau
-   `onclick="return confirm(...)"` di view mana pun. Interceptor global ada di
-   `resources/js/confirm-dialog.js`.
-3. **Cara pakai:** beri atribut pada `<form>`, `<a>`, atau tombol ber-aksi:
-
-   ```blade
-   <form action="..." method="POST"
-         data-confirm="{{ __('The accepted price is locked and will be used in the quotation.') }}"
-         data-confirm-title="{{ __('Accept this price as final?') }}"
-         data-confirm-tone="success"
-         data-confirm-label="{{ __('Yes, accept price') }}"
-         data-confirm-details="{{ json_encode([
-             ['label' => __('Customer'), 'value' => $customer->name],
-             ['label' => __('Request'), 'value' => '#'.$request->id],
-         ], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}">
-   ```
-
-   | Atribut | Isi |
-   |---|---|
-   | `data-confirm` | penjelasan akibat aksi (wajib) |
-   | `data-confirm-title` | judul singkat, biasanya pertanyaan |
-   | `data-confirm-tone` | `success` (terima), `danger` (hapus/batal/tolak), `warning` (arsip/pindah), `info` |
-   | `data-confirm-label` | label tombol aksi, mis. "Yes, accept price" |
-   | `data-confirm-cancel` | label tombol batal (opsional) |
-   | `data-confirm-details` | JSON baris rincian data penting |
-
-4. **Isi wajib:** judul singkat, penjelasan akibat, rincian data penting
-   (customer, nomor request, nominal) bila ada, dan label tombol yang
-   menyebut aksinya, bukan "OK".
-5. **Perilaku wajib:** fokus awal di tombol batal, Esc & klik latar = batal,
-   Tab terkunci di dua tombol, anti dobel-submit, dan setelah disetujui aksi
-   berjalan seperti biasa (submit loader tetap tampil).
-6. **Verifikasi:** `php artisan test --filter=UiFeedbackStandardTest` menolak
-   view yang masih memakai `confirm()` atau `x-status-card`.
-
-## 7.4 Standar Dropdown & Menu Aksi (WAJIB)
-
-Berlaku untuk semua dropdown pilihan (form, filter, sort) dan menu aksi
-(tombol tiga titik). Gaya baku ini sudah disetujui user; jangan mengubah
-warna, ukuran, atau animasinya per halaman.
-
-### A. Komponen wajib
-
-| Kebutuhan | Komponen |
-|---|---|
-| Pilih satu nilai di form, filter, atau sort | `<x-glide-select>` |
-| Menu aksi baris (View/Edit/Hapus/dll) | `<x-dropdown>` + `<x-dropdown-link>` |
-| Menu aksi beranimasi khusus (mis. template BAST) | `<x-dropdown>` + pill accent yang sudah ada |
-
-Dilarang membuat dropdown baru dari `div absolute` + `x-show`. Dilarang
-memakai `<select>` native untuk dropdown baru; pilihan native lama dimigrasi
-bertahap setiap file itu disentuh.
-
-### B. Spesifikasi visual baku
-
-| Bagian | Token | Light | Dark |
-|---|---|---|---|
-| Trigger normal | `--input-bg` | `#f1f5f9` | `#1e2640` |
-| Trigger hover/terbuka | `--input-bg-hover` | `#e2e8f0` | `#2a3350` |
-| Permukaan menu | `--card-bg` | `#ffffff` | `#232b3e` |
-| Garis menu | `--card-border` | `#e2e8f0` | `#334070` |
-| Sorotan baris | `--menu-hover-bg` | `#eef2f7` | `#2f3a58` |
-| Teks utama | `--text-primary` | `#0f172a` | `#f1f5f9` |
-| Item terpilih | `--accent-*` | accent tema | accent tema |
-
-- Tinggi trigger mengikuti size komponen: `md` 32px (bawaan) dan `field` 40px
-  agar sejajar input `h-10`.
-- Menu radius 10px, padding 4px, lebar bawaan 176px (`menuWidth` bisa diubah),
-  jarak antar baris 1px.
-- Baris opsi: tinggi 30px (`md`), font 13px, radius 6px, padding kiri-kanan.
-- Sorotan baris **wajib** memakai `--menu-hover-bg`. Dilarang `#f8fafc`,
-  `--card-bg-hover`, `hover:bg-gray-100`, atau `hover:bg-slate-50` karena
-  menyatu dengan kartu putih.
-- Item terpilih memakai latar accent lembut + ikon centang accent; sorotan
-  hover hanya menandai posisi kursor/keyboard.
-
-### C. Perilaku & aksesibilitas
-
-1. Klik trigger membuka menu; klik luar, Esc, scroll, atau resize menutup.
-2. Panel di-teleport ke `body` dan diposisikan `fixed` supaya tidak terpotong
-   tabel/overflow; posisi digeser agar tidak keluar viewport (jarak 8px).
-3. Keyboard `<x-glide-select>`: panah atas/bawah, Home/End, Enter/Space
-   memilih, Esc/Tab menutup, dan huruf pertama untuk lompat (type-ahead).
-4. Focus ring wajib terlihat. Trigger memakai `<button type="button">`, bukan
-   `div` yang bisa diklik.
-5. Hormati `prefers-reduced-motion`: animasi pill/panel dimatikan.
-6. Aksi destruktif di menu memakai warna merah dan wajib lewat
-   `<x-confirm-dialog>` (§7.3), bukan langsung dijalankan.
-
-### D. Contoh pemakaian
-
-```blade
-{{-- Dropdown pilihan --}}
-<x-glide-select name="status" :options="$statuses" :value="request('status')"
-    :empty-label="__('All Stages')" autosubmit />
-
-{{-- Menu aksi --}}
-<x-dropdown align="right" width="w-60">
-    <x-slot name="trigger">
-        <x-icon-button icon="more" title="{{ __('More actions') }}" />
-    </x-slot>
-    <x-slot name="content">
-        <x-dropdown-link :href="route('sales.follow-ups.show', $fu)">{{ __('View') }}</x-dropdown-link>
-    </x-slot>
-</x-dropdown>
-```
-
-### E. Checklist sebelum merge
-
-1. Light & dark: baris hover terlihat, tidak menyatu; trigger terasa aktif.
-2. Keyboard dan Esc jalan; klik luar menutup.
-3. Tidak ada `<select>` native baru atau dropdown buatan sendiri.
-4. `php artisan test --filter=UiFeedbackStandardTest` lulus.
-5. `npm run build` dari `/var/www/3dyapp` setelah merge ke `main`.
-
-## 7.5 Standar Tipografi & Warna (WAJIB)
-
-Sumber lengkap: `docs/reference/TYPOGRAPHY-COLOR-STANDARD.md`.
-Status: **aturan resmi**. Pilot tiga halaman sudah selesai; halaman lain
-menyusul bertahap. Aturan ini wajib dipakai untuk file baru atau file yang
-sedang disentuh.
-
-### A. Tipografi
-
-1. Ukuran teks minimum **12px**. Dilarang `text-[10px]`, `text-[11px]`,
-   `font-size: 10px`, atau `font-size: 11px`.
-2. Skala Tailwind `xs` sudah di-set 12px (px, bukan rem), jadi `text-xs`
-   tetap 12px meski root 90%. Ukuran lain mengikuti skala pilot di poin 5.
-   Jangan mengecilkan teks agar muat; perbaiki layout.
-3. Font hanya **Plus Jakarta Sans** dan **Outfit**. Outfit hanya untuk judul
-   atau penegas. `Exo 2` dan `Urbanist` adalah warisan dan tidak boleh dipakai
-   untuk komponen baru.
-4. Label form dan metadata memakai weight **500**. Body 400/500. Judul kartu
-   600. Angka KPI weight **800**. Angka uang dan metrik wajib
-   `tabular-nums`.
-5. Skala pilot yang dipakai: 12, 13, 14, 16, 18, 22, dan 27px untuk KPI.
-   Target body 14px ditunda agar teks tidak terlalu besar. Tidak ada ukuran
-   lain tanpa persetujuan.
-
-### B. Warna Teks
-
-1. Tiga tingkat teks: `--text-primary`, `--text-secondary`,
-   `--text-tertiary`. Token lama `--text-muted` dipetakan ke tertiary.
-2. Label form memakai secondary, bukan tertiary. Metadata dan hint memakai
-   tertiary. Informasi kritis tidak boleh memakai tertiary/disabled.
-3. Dilarang memakai `opacity` atau alpha pada teks untuk membuatnya redup.
-   Dilarang `text-white/60`, `text-slate-500`, `text-gray-400`, atau warna
-   mentah sejenis pada pekerjaan baru. Gunakan token.
-4. Warna status wajib memakai token `--success`, `--warning`, `--danger`,
-   atau `--info` dan disertai ikon atau teks. Jangan mengandalkan warna saja.
-5. Nilai target token light/dark, tema aksen, dan pemetaan token lama ada di
-   dokumen rujukan. Jangan mengganti token massal tanpa pekerjaan terpisah.
-
-### C. Kontras & Verifikasi
-
-1. Semua pasangan teks/latar wajib lolos WCAG AA: 4,5:1 untuk teks biasa,
-   3:1 untuk teks besar dan border/focus ring penting.
-2. Setiap perubahan yang menyentuh token atau komponen wajib memeriksa light
-   dan dark mode, serta tema aksen yang terdampak.
-3. Jalankan audit Bagian 8 pada dokumen rujukan sebelum menyatakan selesai.
-4. Jangan menurunkan ambang kontras untuk meloloskan token. Sesuaikan token
-   atau layout.
-
-## 8. Database Safety Rules
-
-1. NEVER run:
-   - php artisan migrate:fresh
-   - php artisan migrate:refresh
-   - php artisan db:wipe
-   - DROP DATABASE
-   - DROP TABLE
-
-2. These commands are destructive and require explicit user approval.
-
-3. Before running any destructive database command:
-   - Explain exactly what will be deleted.
-   - Ask for confirmation.
-   - Do not execute until the user explicitly says yes.
-
-4. Normal development migrations are allowed:
-   - php artisan migrate
-   - php artisan migrate:status
-   - php artisan make:migration
-
-5. Never assume that resetting the database is acceptable just because
-   migrations or tests are failing.
-
-6. If a migration problem occurs, investigate the cause first instead
-   of using migrate:fresh as a shortcut.
-
-## 9. Format commit & branch (wajib, biar `git log` gampang dibaca)
-
-Format commit: `<tipe>(<divisi>/<menu>): <perubahan singkat>`
-
-| Bagian | Pilihan |
-|---|---|
-| `<tipe>` | `feat` (fitur baru), `fix` (perbaikan), `style` (tampilan UI), `refactor` (restrukturisasi tanpa ubah perilaku), `perf` (performa), `revert` (batalkan commit lain), `test`, `chore`, `docs`, `wip` (checkpoint, **dilarang di `main`**) |
-| `<divisi>` | `mkt \| tek \| user \| mon \| cus \| dash \| mng \| sec \| sales \| auth \| trash \| panel \| i18n \| sys` |
-| `<menu>` | nama menu huruf kecil, misal `leads`, `jadwal`, `avatar`, `monitoring`. Boleh dikosongkan untuk `i18n`/`sys` |
-
-Contoh benar:
-
-```text
-feat(mkt/leads): tambah filter status + tombol WA per baris
-fix(tek/jadwal): kalender full Inggris + locale aware
-style(auth/login): kecilkan card, ilustrasi dulu di mobile
-feat(i18n): terjemahkan modul customer ke Inggris
-chore(sys): rotate laravel.log + hapus .bak lama
-```
-
-Larangan commit:
-
-- Tanpa scope: `update`, `fix bug`, `wip` (tanpa scope), `tes`, `asdasd`
-- Satu commit campur 2 divisi — pecah jadi 2 commit
-- Satu commit > 15 file tanpa alasan — pecah per menu
-
-### Satu commit = satu paket perubahan
-
-**Definisi paket:** satu perubahan yang dirasakan user, dalam satu menu.
-Bukan satu file, bukan satu baris, dan bukan satu iterasi.
-
-**Kapan commit:** hanya setelah (a) kamu cek sendiri di UI/test, dan (b) user
-bilang sudah sesuai. Sebelum itu → `wip(...)`.
-
-**Body wajib untuk `feat`, `fix`, `style`, `refactor`, `perf`** (2–6 baris,
-wrap ~72 karakter): apa yang berubah, kenapa/maksud user, dan cara
-verifikasinya.
-
-```text
-feat(sales/meeting): form Add Meeting dengan mode Online/Offline + foto bukti
-
-- Form Add Meeting punya pilihan mode Online/Offline yang tersimpan dan tampil
-  di detail meeting.
-- Foto bukti bisa diunggah sampai 5 foto, bertahap, maksimal 1MB per foto.
-- Diverifikasi: Meeting > Add Meeting, simpan 3 foto + mode Online, detail
-  meeting menampilkan keduanya dengan benar.
-```
-
-`chore`, `docs`, `test` boleh judul saja.
-
-**Larangan commit paket:**
-
-- Commit lanjutan berjudul "sesuaikan", "revisi", "lanjutan", "perbaiki typo",
-  atau "update" untuk perubahan yang masih satu paket — squash ke commit paketnya.
-- Commit sebelum user menyatakan perubahan sudah sesuai.
-- `wip(...)` di branch `main`.
-- Satu commit paket > 15 file; pecah per sub-fitur (tetap satu tema per commit).
-
-**Definition of Done sebelum commit:**
-
-1. Perubahan sesuai permintaan user (sudah dicek ulang, bukan asumsi).
-2. Tidak ada `dd()`, `dump()`, `console.log`, atau kode mati/komentar eksperimen.
-3. `php artisan test` (atau test terkait) lulus bila menyentuh logika.
-4. `npm run build` dari `/var/www/3dyapp` bila menambah kelas Tailwind baru.
-5. Tidak ada file sisa: `.bak`, screenshot debug, `backups/`, file log.
-6. Pesan commit pakai format di atas + body penjelasan.
-
-**Alur squash:**
-
-```bash
-git log --oneline main..HEAD          # lihat tumpukan wip
+# Worktree baru
+git worktree add /var/www/3dyapp-<nama> feature/<branch>
+ln -sf /var/www/3dyapp/.env /var/www/3dyapp-<nama>/.env
+ln -s /var/www/3dyapp/public/build /var/www/3dyapp-<nama>/public/build
+composer install && npm install
+
+# Hook & squash
+scripts/setup-hooks.sh
 scripts/squash-wip.sh -m "feat(sales/meeting): ..."
 ```
 
-Hook `.githooks/commit-msg` menegakkan format, panjang header, body wajib,
-deklarasi breaking change, dan larangan `wip` di `main`. Aktifkan sekali dengan
-`scripts/setup-hooks.sh`. Bypass darurat: `git commit --no-verify` (hanya dengan
-persetujuan user).
-
-Nama branch: `feature/<divisi>-<topik-singkat>` (contoh:
-`feature/mkt-filter-lead`, `feature/tek-jadwal-inggris`).
-Satu-satunya branch i18n adalah `feature/i18n-english` —
-dilarang membuat `feature/i18n-<modul>` baru.
-
-### 9.1 Disiplin commit (adopsi atomic-commits)
-
-Aturan ini melengkapi §9, bukan menggantikan. Sumber: `atomic-commits-plugin`
-(thoughtbot) dan `conventional-commits-framework`, disesuaikan dengan format repo.
-
-**Satu commit = satu jenis pekerjaan**
-
-- `refactor` tidak boleh mengubah perilaku; pisahkan dari `feat`/`fix`.
-- `feat`/`fix` tidak boleh menyelipkan refactor besar atau cleanup kode mati.
-- Kalau satu commit punya dua tujuan yang tidak saling bergantung, pecah.
-  Kata "+" masih boleh untuk beberapa perubahan dalam satu paket user.
-
-**Setiap commit harus deployable**
-
-- Test/lint/build lulus di commit itu, bukan hanya di commit terakhir.
-- Tidak ada fitur setengah jadi, route tanpa view, import mati, atau dead code.
-
-**Rencanakan sebelum coding**
-
-- Urutan: refactor → fitur → cleanup.
-- Stage selektif (`git add -p` atau path spesifik), lalu review `git diff --staged`.
-- Commit body multi-baris lewat `git commit -F - <<'EOF'` agar aman dari quoting.
-
-**Ukuran & format**
-
-- Header maksimal **90 karakter** (target 72); ringkasan tanpa titik di akhir.
-- Body 2–6 baris, wrap ~72 karakter.
-- Target diff **≤200 baris**; kalau lebih, cari seam yang bisa dipisah.
-
-**Breaking change**
-
-- Header pakai `!`: `feat(panel/invoice)!: format nomor invoice baru`
-- Body wajib punya baris `BREAKING-CHANGE: <apa yang rusak + cara migrasi>`.
-- Hook `.githooks/commit-msg` menolak `!` tanpa deklarasi ini.
-
-**Atribusi & larangan**
-
-- Identitas git tetap user; jangan mengubah `user.name`/`user.email`.
-- Default tanpa trailer AI (`Co-Authored-By`/`Assisted-by`). Kalau nanti
-  diputuskan dipakai, satu format tetap untuk seluruh repo.
-- Dilarang commit otomatis tanpa permintaan eksplisit user.
-- `--no-verify` hanya dengan persetujuan user.
-- Dilarang menempelkan prompt/tool log ke body commit.
-
-**Kartu papan:** setiap commit paket wajib punya kartu di papan Plane dan
-statusnya ikut diperbarui (§17).
-
-## 10. Kebersihan storage & worktree (anti-30GB)
-
-Kenapa bengkak: tiap worktree menduplikat `vendor/` (~390MB) +
-`node_modules/` (~620MB) ≈ 1GB. 30 worktree ≈ 30GB.
-
-1. Maks **9 worktree aktif** sesuai tabel §1 (+ `trash` + `panel` saat
-   dikerjakan). Lebih dari itu: hapus dulu sebelum bikin baru.
-2. **Dilarang** folder `*.bak` di `/var/www/` — backup cukup via
-   `git push`, bukan copy folder.
-3. Worktree non-aktif > 7 hari: hapus `vendor/` + `node_modules/`-nya
-   saja (hemat ~1GB/worktree, bisa `composer install` /
-   `npm install` lagi). Jangan hapus branch-nya.
-4. `laravel.log` > 10MB wajib truncate (`: > storage/logs/laravel.log`).
-   Dilarang commit file log.
-5. Setiap selesai hapus worktree: wajib `git worktree prune`.
-6. Cek bulanan: `git worktree list` +
-   `git branch --merged main` — yang sudah merge langsung hapus.
-
-Cek cepat:
-
-```bash
-git worktree list --verbose
-du -sh /var/www/3dyapp-*/vendor /var/www/3dyapp-*/node_modules 2>/dev/null | sort -rh | head
-ls -lh storage/logs/laravel.log
-```
-
-## 11. Siklus hidup branch (kapan bikin, kapan hapus)
-
-1. Bikin branch hanya dari `main` yang sudah `git pull` terbaru.
-2. Branch eksperimen (login/sidebar/profile/notif): maksimal **1 aktif**,
-   umur max **7 hari**.
-3. Sudah merge ke `main` → hapus max 1 minggu:
-   `git branch -d <branch> && git push origin --delete <branch>`.
-4. Worktree `ahead` (punya commit belum di-merge): cek isi dulu
-   (`git log main..<branch> --oneline`), merge yang relevan,
-   discard sisanya — baru hapus worktree-nya.
-5. Dilarang bikin worktree baru tanpa entry di tabel §1.
-
-## 12. Matriks role (acuan: `RoleAndPermissionSeeder.php`)
-
-| Role | Permission inti | Catatan |
-|---|---|---|
-| `super-admin` | semua | Bypass semua gate |
-| `management` | `manage-sales-leads` + semua `view-*` + `monitor-marketing` | Satu-satunya hub management; sidebar hanya recap divisi |
-| `lead-marketing` | `manage-marketing`, `view-marketing`, `monitor-marketing`, `view-technician` | + read-only teknisi (dok. instalasi) |
-| `marketing` / `sales` / `admin` / `technician` | `manage/view-*` divisinya | `sales` += `view-admin`, `admin` += `view-sales` (saling read-only) |
-| `lead-technician` | teknisi + `monitor-technical`, `view-sales`, `view-admin` | Koordinasi + cek progres divisi lain |
-| `inside-sales` | `manage-inside-sales` | Hanya task sendiri; anakan sales |
-| `prakerin-technician` / `prakerin-admin` | `view-technician` / `view-admin` | Read-only divisinya |
-| `ceo` | semua `view-*` | Read-only, tanpa manage |
-
-Aturan: mutasi selalu di belakang `manage-*`, baca di belakang `view-*`
-— menambah `view-*` ke role tidak pernah membuka aksi tulis.
-**Multi-role didukung**: user boleh pegang 2+ role (mis. management+sales).
-Sidebar tampilkan menu kerja penuh di divisi yang ada `manage-*`-nya,
-recap saja di divisi lain (lihat `$tekRecap/$mktRecap/$salesRecap` di
-`sidebar.blade.php`). Pre-sales = pakai role `sales`, tanpa role baru.
-Purchasing (nanti): route `admin.purchasing.*`, baca `view-admin`,
-tulis `manage-admin` — sales/prakerin-admin otomatis read-only.
-
-## 13. Format Laporan Progres Kerja (Update 2-Harian ke Senior)
-
-Aturan bagi AI dan developer (Yeski & Raafi) saat membuat laporan update progres
-website untuk Senior via WhatsApp setiap 2 hari sekali. Pelaksananya: skill
-`report-update-progress-web` (`~/.config/opencode/skills/`, global).
-
-1. **Gaya Bahasa & Nada Bicara**:
-   - Wajib **semi-formal terstruktur**, luwes, dan **100% terasa alami ditulis manusia** (programmer ke senior).
-   - Selalu gunakan sapaan **"Pak"** (bukan "Mas", "Kak", atau lainnya).
-   - Sapaan pembuka mengikuti jam WIB: 00–10 "Selamat pagi", 11–13 "Selamat siang", 14–17 "Selamat sore", 18–23 "Selamat malam".
-   - Dilarang keras memakai bahasa robotik atau menyertakan watermark/footer mesin (seperti *"Generated by AI/Bot"*, *"Dibuat otomatis oleh sistem"*).
-
-2. **Struktur Pesan WhatsApp**:
-   - **Pembuka**: `Selamat <waktu> Pak, izin update progres website N hari terakhir :` — **tanpa** menyebut nama pelapor.
-   - **📋 Sudah dikerjakan**: dikelompokkan per **sub-judul Menu** (mis. `Menu Sales & Quotation`, `Menu Admin / Panel`, `Login System`), lalu bullet `-` berisi kalimat utuh: perubahan **dan** dampaknya.
-   - **🎯 Yang Akan Kami Kerjakan Berikutnya**: langkah konkret berikutnya.
-   - **Tidak ada** blok bukti/screenshot, blok kendala, maupun penutup "Mohon arahan…". Bila memang perlu ditambahkan, taruh setelah blok 📋 tanpa mengubah bagian lain.
-
-3. **Format Standar Acuan (Salin & Sesuaikan)**:
-
-```text
-Selamat sore Pak, izin update progres website 2 hari terakhir :
-
-📋 Sudah dikerjakan:
-Menu Sales & Quotation
-- Penambahan tampilan KPI personal dan target di dashboard sales.
-- Alur quotation sekarang jadi satu pintu. Lead tidak bisa lagi di-convert langsung ke proyek — harus lewat quotation yang sudah accepted.
-Menu Admin / Panel
-- Penambahan modal Purchasing dan Finance di menu Admin.
-Login System
-- Ditambahkan fitur login lewat Google yang otomatis terauthorize.
-
-🎯 Yang Akan Kami Kerjakan Berikutnya:
-- Melanjutkan tautan Price Request ke Quotation yang belum selesai.
-- Melakukan full testing sistem termasuk menu admin.
-```
-
-4. **Larangan**: menempelkan hash commit, nama branch, atau path file; melaporkan
-   commit `chore`/`docs`/`ci` internal; mengarang kendala, target, atau nama orang.
-
-## 14. Format Dokumen Rencana (PLAN-*.md)
-
-Semua rencana perubahan website disimpan di `docs/plans/`. Satu file = satu rencana.
-
-### 14.1 Nama file
-
-`docs/plans/<divisi>/PLAN-[MENU_UTAMA]-[SUB_MENU_ATAU_FITUR].md`
-
-- Huruf kapital, pemisah hyphen, tanpa spasi.
-- Folder divisi: `sales`, `estimator`, `inside-sales`, `admin`, `teknisi`,
-  `marketing`, `management`, `customer`, `dashboard`, `sistem`.
-- `MENU_UTAMA` mengikuti divisi/branch:
-
-| Divisi / branch | Prefix file |
-|---|---|
-| Marketing | `PLAN-MARKETING-*` |
-| Sales | `PLAN-SALES-*` |
-| Estimator | `PLAN-ESTIMATOR-*` |
-| Inside Sales | `PLAN-INSIDE-SALES-*` |
-| Admin / Panel | `PLAN-ADMIN-*` |
-| Teknisi | `PLAN-TEKNISI-*` |
-| Customer | `PLAN-CUSTOMER-*` |
-| Management | `PLAN-MANAGEMENT-*` |
-| Dashboard | `PLAN-DASHBOARD-*` |
-| Lintas sistem / notifikasi | `PLAN-SISTEM-*` |
-
-- Contoh: `docs/plans/sales/PLAN-SALES-QUOTATION.md`,
-  `docs/plans/admin/PLAN-ADMIN-INVOICE.md`,
-  `docs/plans/teknisi/PLAN-TEKNISI-JADWAL.md`.
-- Untuk satu paket pekerjaan lintas divisi, tambahkan penanda work yang sama
-  di nama file, mis. `PLAN-SALES-INTERVIEW-USERSALES.md`, dan buat index di
-  `docs/plans/00-<WORK>-INDEX.md`.
-- Dilarang mencampur dua divisi dalam satu file; pecah per divisi.
-
-### 14.2 Header wajib
-
-Setiap file diawali:
-
-```md
-# PLAN-SALES-QUOTATION: Judul Rencana
-
-**Status Pengerjaan:** Belum Dikerjakan
-**Work:** INTERVIEW-USERSALES
-**PIC:** Raafi
-**Menu:** Sales / Quotation
-**Branch:** feature/sales-quotation
-**Terakhir diperbarui:** 2026-11-08
-```
-
-`Work` dan `PIC` wajib diisi bila satu pekerjaan dibagi ke beberapa divisi
-dan/atau beberapa PIC, supaya file plan mudah dikenali sebagai satu paket.
-
-Nilai `Status Pengerjaan` hanya: `Belum Dikerjakan`, `Siap Dikerjakan`,
-`Selesai`.
-
-### 14.3 Isi minimal
-
-- Tujuan & hasil akhir (bahasa user, bukan bahasa kode).
-- Ruang lingkup, termasuk yang **tidak** dikerjakan.
-- Langkah pengerjaan.
-- Kriteria selesai / cara verifikasi.
-- Dependensi ke menu atau divisi lain.
-
-### 14.4 Aturan status
-
-- `Belum Dikerjakan`: belum ada kode sama sekali.
-- `Siap Dikerjakan`: scope dan keputusan sudah jelas, siap dieksekusi.
-- `Selesai`: sudah di-merge ke `main` dan sudah dicek user.
-- Status diperbarui pada commit `docs(...)` yang sama dengan perubahan rencana.
-- Rencana `Selesai` tetap disimpan; jangan hapus tanpa persetujuan user.
-
-### 14.5 Larangan
-
-- Jangan menaruh rencana di root repo atau folder lain; semua di
-  `docs/plans/<divisi>/`.
-- Jangan memakai nama bebas seperti `plan.md`, `rencana.md`, atau `todo.md`.
-- Catatan audit dan referensi teknis bukan PLAN; taruh di `docs/audit/` atau
-  `docs/reference/`.
-- Folder `docs/rencana-kerja/` sudah dihapus; jangan dibuat lagi.
-
-## 15. Penanganan Konflik Database & Migrasi
-
-Setiap sesi AI/Developer yang membuat file migrasi database baru WAJIB mematuhi aturan berikut:
-- **Gunakan Timestamp Unik:** Jangan membuat file migrasi secara manual dengan menebak urutan waktu. Selalu gunakan perintah `php artisan make:migration`.
-- **Dilarang Mengubah Migrasi yang Sudah Di-merge ke `main`:** Jika ada perubahan struktur tabel setelah file di-merge ke `main`, buat file migrasi baru (rollback/alter), JANGAN mengedit file migrasi lama.
-- **Sinkronisasi Schema:** Setelah melakukan `git pull` dari `main` di worktree divisi Anda, segera jalankan `php artisan migrate` untuk memastikan state database lokal selaras dengan versi terbaru.
-
-## 16. Skill Proyek 3DY & Pemilihan Otomatis
-
-OpenCode menemukan skill dari `.opencode/skills/` (proyek),
-`~/.config/opencode/skills/` (global), serta folder kompatibilitas
-`.agents/skills` dan `.claude/skills`. Skill proyek 3DY memakai ID `3dy-*`
-dan **wajib dipilih serta dimuat otomatis** berdasarkan konteks tugas, tanpa
-menunggu user menyebut namanya.
-
-### 16.1 Peta pemicu
-
-| Konteks tugas | Skill yang dimuat |
-|---|---|
-| Struktur menu/modul, alur data, penempatan kode, worktree, migration | `3dy-architecture` |
-| Route/controller/policy/permission, 403, menu hilang, akses PT, data sensitif, upload, webhook | `3dy-security` |
-| Lead, follow-up, meeting, quotation, PO, convert project, delivery, instalasi, BAST, invoice, payment | `3dy-crm-workflow` |
-| Menulis/menjalankan test, bug fix, verifikasi sebelum merge | `3dy-testing` |
-| Logika Laravel/PHP umum | `laravel-development` |
-| Review diff/PR sebelum merge | `code-review-and-quality` |
-| Desain halaman/komponen UI | `ui-ux-pro-max` |
-| Landing page/portfolio (bukan dashboard internal) | `design-taste-frontend` |
-| Audit keamanan menyeluruh | `security-audit` + `3dy-security` |
-| Performa/query lambat | `performance-optimization` |
-| Spec/rencana fitur baru | `spec-driven-development` + `docs/plans/<divisi>/PLAN-*.md` |
-| Requirement masih ambigu | `interview-me` |
-| Fitur/tiket baru dari brief sampai siap rilis | `feature-to-production` |
-| Bug/error yang penyebabnya belum diketahui | `debugging-investigator` |
-| Review diff/PR sebelum merge | `production-code-review` |
-| Audit keamanan kode yang sudah berjalan | `security-auditor` + `3dy-security` |
-| Desain fitur sensitif (upload, share link, isolasi PT) | `threat-modeler` + `3dy-security` |
-| Review pipeline deploy, Dockerfile, urutan migration | `deploy-pipeline-reviewer` |
-| Insiden produksi aktif (situs down, 5xx, error rate naik) | `incident-responder` |
-| Review UI/a11y komponen sebelum rilis | `frontend-ui-reviewer` |
-| Peta arsitektur repo yang belum dikenal | `repo-architect` |
-| Review desain sistem sebelum dibangun | `system-design-reviewer` |
-| Spec teknis + pecah tugas dari tiket disetujui | `spec-and-plan` |
-| Pilih teknologi/vendor (build vs buy) | `research-to-decision` |
-| PRD/MVP untuk ide fitur yang masih kabur | `product-manager` |
-| Analisis data tabular/prediksi | `data-scientist` |
-
-Skill pendamping `feature-to-production`, `production-code-review`,
-`debugging-investigator`, `security-auditor`, dan sejenisnya berasal dari paket
-`production-agent-skills` (MIT, `.opencode/skills/`). Skill ini hanya
-pendamping: bila langkahnya berbenturan dengan `3dy-*`, §7 (tombol), §8
-(database), §9 (commit), atau aturan repo lain, aturan repo yang menang.
-
-### 16.2 Aturan pemuatan
-
-1. Muat **1-3 skill paling relevan** sebelum mengubah kode. Jangan bertanya
-   "mau pakai skill apa" bila pemicunya sudah jelas.
-2. **Urutan prioritas:** skill 3DY lebih dulu, lalu skill umum pendamping.
-   `AGENTS.md` selalu menang bila isi skill berbeda.
-3. Jangan memuat skill yang tidak relevan hanya karena tersedia. Skill yang
-   butuh tool tidak tersedia (mis. Chrome DevTools MCP) boleh dilewati.
-4. Skill `3dy-*` adalah skill internal yang dipercaya dan sudah diizinkan di
-   `.opencode/opencode.json`. Tidak perlu minta izin user untuk memuatnya.
-5. Skill bukan izin istimewa: §7 (tombol), §8 (database), §9 (commit), dan
-   §15 (migration) tetap berlaku penuh.
-6. Jangan menempelkan isi skill ke chat. Terapkan langkahnya dan laporkan
-   hasilnya sesuai §0.4.
-
-### 16.3 ID unik & kepemilikan skill
-
-- Sebelum membuat skill baru, cek ID yang sudah ada di
-  `.opencode/skills/`, `~/.config/opencode/skills/`, `.agents/skills/`, dan
-  `.claude/skills/`. Skill proyek menimpa skill global dengan ID sama.
-- Jangan membuat ID duplikat. Jangan menyalin skill global ke proyek.
-- Jangan mengubah, menghapus, atau memindahkan skill global/pihak ketiga.
-- Skill baru hanya dibuat bila fungsinya benar-benar belum tercakup, dengan
-  persetujuan user, deskripsi pemicu yang jelas, dan folder
-  `.opencode/skills/<id>/SKILL.md`.
-- Jika skill gagal dimuat, periksa path, nama file `SKILL.md`, ID, dan
-  permission. Jangan langsung membuat skill baru sebagai pengganti.
-
-## 17. Pencatatan Pekerjaan ke Papan Plane (WAJIB)
-
-Setiap pekerjaan Yeski/Raafi wajib punya jejak di papan Plane, bukan hanya di
-git. Papan: workspace **TridayaApp**, project **Progres Website 3DY** (`WEB`).
-Akses lewat MCP `plane`; kalau MCP belum tersambung, catat manual di
-`app.plane.so` dengan aturan yang sama.
-
-### 17.1 Kapan kartu dibuat dan diubah
-
-| Momen | Status kartu | Diubah oleh |
-|---|---|---|
-| Mulai mengerjakan, commit `wip(...)` sudah di-push | `Dikerjakan` | yang mengerjakan |
-| Commit paket selesai, di-push, dan di-merge ke `main` | `Cek User` | yang mengerjakan |
-| Yeski/Raafi menyatakan hasilnya sudah sesuai | `Selesai` | Yeski/Raafi |
-| Pekerjaan ditunda atau dibatalkan | `Ditunda` | yang mengerjakan, sebutkan alasannya |
-
-- `Cek User` **bukan** `Selesai`. Selama Yeski/Raafi belum menjawab atau
-  belum memutuskan "sudah sesuai", kartu tetap di `Cek User`.
-- Jangan memindahkan kartu ke `Selesai` atas inisiatif sendiri, termasuk
-  kalau test otomatis sudah lulus.
-- Satu kartu = satu paket = satu commit paket (§9). Revisi yang masih satu
-  paket memakai kartu yang sama, bukan kartu baru.
-
-### 17.2 Isi wajib kartu
-
-Judul: `<Menu> - <hasil yang terlihat user>`, maksimal 80 karakter, tanpa
-nama file dan tanpa hash commit.
-
-Deskripsi (ikut tampil di link publik senior):
-
-```text
-Divisi: Sales
-PIC: Yeski
-Branch: feature/sales-quotation
-Rencana: docs/plans/sales/PLAN-SALES-QUOTATION.md
-```
-
-Label wajib: satu label orang (`Yeski` atau `Raafi`), satu label divisi
-(`Marketing`, `Sales`, `Inside Sales`, `Estimator`, `Teknisi`, `Admin`,
-`Customer`, `Management`, `Sistem`), dan `Prioritas Tinggi` bila memang
-mendesak. Modul kartu mengikuti divisi yang sama.
-
-Hash commit, tautan, dan kendala ditulis sebagai **komentar** kartu — komentar
-tidak ikut tampil di link publik.
-
-Alat MCP yang dipakai: `workitem` (create/update/comment), `label`, `module`.
-Kalau MCP mati, jalankan `opencode mcp auth plane` lalu sambungkan ulang.
-
-### 17.3 PIC dan identitas
-
-- PIC = pemilik worktree/manusia yang mengerjakan, bukan AI. Sesi AI yang
-  bekerja di worktree Yeski mencatat `Yeski`; di worktree Raafi mencatat
-  `Raafi`.
-- Sebelum commit, pastikan `git config user.name` dan `user.email` di
-  worktree itu memang milik orang yang mengerjakan. Jangan mengubah
-  identitas git milik orang lain.
-- Pekerjaan yang dikerjakan bersama tetap memakai satu PIC (pemegang
-  worktree), detailnya disebut di komentar.
-
-### 17.4 Sinkron dengan file rencana
-
-Status papan dan status `docs/plans/**` harus sejalan:
-
-| Papan | File rencana |
-|---|---|
-| `Backlog` | `Belum Dikerjakan` |
-| `Siap Dikerjakan` | `Siap Dikerjakan` |
-| `Dikerjakan` / `Cek User` | `Siap Dikerjakan` (belum `Selesai`) |
-| `Selesai` | `Selesai` |
-
-Perubahan status rencana ikut di commit `docs(...)` yang sama.
-
-### 17.5 Larangan
-
-- Merge ke `main` tanpa kartu di papan.
-- Menandai `Selesai` sebelum di-merge atau sebelum Yeski/Raafi menyatakan
-  sesuai.
-- Menulis nama customer lengkap di judul/deskripsi; pakai kode atau nama PT.
-- Menaruh hash commit di judul/deskripsi (taruh di komentar).
-- Membuat workspace atau project baru di luar `WEB` tanpa persetujuan user.
-- Membuat kartu untuk pekerjaan internal murni (`chore`, `docs`, `ci`),
-  kecuali menyentuh aturan kerja tim atau diminta user.
-
+- `npm run build` **jangan** dari worktree divisi. `public/build` worktree di-symlink ke main; build dari worktree basi menimpa CSS/JS live.
+- Setelah menjalankan test/artisan di main sebagai user selain `www-data`, wajib `view:clear` dan rapikan izin cache. Kalau tidak, halaman bisa 500.
+- `php artisan migrate` normal. `migrate:fresh`, `migrate:refresh`, `db:wipe`, dan drop table hanya dengan persetujuan eksplisit user.
+- `laravel.log` > 10MB wajib truncate: `: > storage/logs/laravel.log`.
+- Folder `*.bak` dilarang. Backup lewat `git push`, bukan copy folder.
+
+## 5. Larangan
+
+**Database**
+
+- `php artisan migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, `DROP TABLE` tanpa persetujuan eksplisit user.
+- Mengedit migrasi yang sudah merge ke `main`.
+- Menganggap reset database boleh hanya karena test/migrasi gagal. Cari penyebabnya dulu.
+
+**Git**
+
+- `git reset --hard` saat sesi lain masih aktif.
+- Pindah branch di worktree milik sesi lain.
+- Force push ke `main`.
+- Cherry-pick antar branch divisi.
+- Commit otomatis tanpa permintaan eksplisit user.
+- `git commit --no-verify` tanpa persetujuan user.
+- Commit `.env`, kredensial, `backups/`, log, atau file eksperimen.
+
+**File & rahasia**
+
+- Menaruh kredensial/API key/token di kode, log, atau chat.
+- Menaruh folder `*.bak`, screenshot debug, atau `project.zip` di repo.
+- Meninggalkan `dd()`, `dump()`, `console.log`, atau kode mati.
+
+**UI & kode**
+
+- `window.confirm()`, `alert()`, atau pop up konfirmasi buatan sendiri.
+- Toast buatan sendiri di luar `toast-store.js` + `ToastViewport`.
+- `<select>` native untuk dropdown baru; pakai `<x-glide-select>`.
+- Menulis background tombol manual (`bg-slate-*`, `bg-gray-*`, `bg-white`); pakai komponen `x-*`.
+- Teks di bawah 12px (`text-[10px]`, `text-[11px]`).
+- Hex warna acak, gradient AI, glassmorphism generik, emoji sebagai ikon.
+- Em-dash/en-dash di teks UI; pakai hyphen biasa.
+- Data palsu (`99.99%`, "John Doe", "Acme", "Lorem ipsum") atau teks filler.
+- Menambah dependency UI/animasi baru tanpa persetujuan.
+
+**Proses**
+
+- Kerja fitur langsung di `main`.
+- Merge ke `main` tanpa kartu di papan Plane.
+- Menandai kartu `Selesai` sebelum user menyatakan hasilnya sesuai.
+- Menulis nama customer lengkap di judul/deskripsi Plane.
+- Melanjutkan ke menu/tahap berikutnya sebelum paket sekarang disetujui.
+
+## 6. Rujukan
+
+- Aturan desain/UI: [`DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md)
+- Tipografi & warna rinci: [`docs/reference/TYPOGRAPHY-COLOR-STANDARD.md`](docs/reference/TYPOGRAPHY-COLOR-STANDARD.md)
+- Dark mode & accent: [`docs/reference/DARK-MODE-SYSTEM.md`](docs/reference/DARK-MODE-SYSTEM.md)
+- Daftar rencana & audit: [`docs/README.md`](docs/README.md)
+- Skill proyek: `.opencode/skills/`
+- Hook commit: `.githooks/commit-msg`

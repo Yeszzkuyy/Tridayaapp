@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 /**
  * Memastikan aksi mutasi tanpa pesan khusus tetap mendapat pesan sukses
- * yang sesuai jenis aksinya (AGENTS.md §7.3).
+ * yang sesuai jenis aksinya (DESIGN_SYSTEM.md §6.3).
  */
 class FlashActionToastTest extends TestCase
 {

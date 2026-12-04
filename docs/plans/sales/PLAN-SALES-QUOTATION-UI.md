@@ -66,7 +66,7 @@ Items, logika bisnis status/KPI, dan penambahan fitur baru.
   di atas tint 10% dari token yang sama; dicek di mode terang dan gelap.
 - **Penyimpangan kecil yang disengaja:**
   - Placeholder nominal kosong memakai strip (`-`), bukan em dash, mengikuti
-    larangan em dash di `AGENTS.md` §7.2.
+    larangan em dash di `DESIGN_SYSTEM.md` §1.
   - Tombol Filters dihapus karena hanya menduplikasi submit + dropdown status.
   - Skeleton/error-load tidak dibuat karena halaman dirender server-side dan
     tidak memakai fetch data; navigasi memakai browser seperti sebelumnya.

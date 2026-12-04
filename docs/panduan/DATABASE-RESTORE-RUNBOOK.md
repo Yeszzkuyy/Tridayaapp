@@ -1,7 +1,7 @@
 # Database Restore Runbook
 
 Panduan backup & memulihkan database aplikasi **`tridayadb`** (PostgreSQL) dari file
-dump otomatis atau manual. Lihat juga AGENTS.md aturan 8 (Database Safety Rules).
+dump otomatis atau manual. Lihat juga AGENTS.md §3.5 dan §5 (Database Safety Rules).
 
 > **Nama DB target: `tridayadb`** (bukan `db_teknisi` yang sudah tidak ada).
 > **Folder backup: `/var/backups/dbteknisi/`** (nama folder legacy, tetap dipertahankan;

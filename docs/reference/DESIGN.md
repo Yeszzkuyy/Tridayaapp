@@ -1,6 +1,13 @@
 # Panduan Desain UI — 3DY App
 
-Dokumen ini adalah acuan tunggal untuk gaya visual, komponen, dan konvensi UI di seluruh aplikasi. Baca sebelum menambah/mengubah tampilan apa pun.
+> **Status: arsip.** Jangan memakai aturan di file ini sebagai acuan
+> pekerjaan baru. Acuan aktif: [`DESIGN_SYSTEM.md`](../../DESIGN_SYSTEM.md)
+> untuk UI/tombol/feedback/dropdown, dan
+> [`DARK-MODE-SYSTEM.md`](DARK-MODE-SYSTEM.md) untuk tema. File ini hanya
+> catatan sejarah token dan layout.
+
+Dokumen ini adalah catatan referensi token/layout. Acuan aturan aktif ada di
+`DESIGN_SYSTEM.md`.
 
 ## 1. Ringkasan & Stack
 
@@ -19,7 +26,7 @@ Dokumen ini adalah acuan tunggal untuk gaya visual, komponen, dan konvensi UI di
 
 ### Warna aksen
 - Sistem tampilan = **2 sumbu: Mode (light/dark/system) + Accent (ocean/terracotta/purple/emerald)**.
-  Detail lengkap: `docs/DARK_MODE_SYSTEM.md`.
+  Detail lengkap: [`DARK-MODE-SYSTEM.md`](DARK-MODE-SYSTEM.md).
 - Aksen dipilih pengguna di Settings; token `--accent-50..950` di
   `resources/css/themes/accent/*.css`. Default: **Ocean** (`#3b82f6`).
 - Komponen interaksi baru pakai kelas `accent-*` (`bg-accent-600`, `text-accent-600`, `ring-accent-500`).
@@ -67,7 +74,7 @@ Dark mode memakai varian hitam lebih pekat.
 
 ## 4. Dark Mode & Aksen
 
-Berjalan **satu sistem tampilan** (mode × accent). Detail lengkap: `docs/DARK_MODE_SYSTEM.md`.
+Berjalan **satu sistem tampilan** (mode × accent). Detail lengkap: [`DARK-MODE-SYSTEM.md`](DARK-MODE-SYSTEM.md).
 
 ### Kelas yang di-override `!important` (dark)
 | Kelas | Menjadi |
@@ -109,24 +116,19 @@ Berjalan **satu sistem tampilan** (mode × accent). Detail lengkap: `docs/DARK_M
 
 ## 6. Konvensi Tombol
 
-| Aksi | Kelas standar |
-|---|---|
-| Simpan / Tambah / Submit utama | `bg-blue-600 hover:bg-blue-700 text-white` |
-| Lihat / detail | `bg-indigo-50 hover:bg-indigo-100 text-indigo-700` |
-| Edit | `bg-blue-100 hover:bg-blue-200 text-blue-700` |
-| Hapus | `bg-red-100 hover:bg-red-200 text-red-700` |
-| Aksi positif (convert/approve) | `bg-green-100 hover:bg-green-200 text-green-700` |
-| Batal / Kembali | `border border-slate-300 text-slate-700 hover:bg-white dark:border-slate-600 dark:text-slate-200` |
-
-**Larangan:** `bg-slate-*`, `bg-gray-*`, `bg-white` sebagai background tombol (ter-override dark mode → tombol menyatu dengan background).
+Aturan tombol sudah dipindahkan ke
+[`DESIGN_SYSTEM.md`](../../DESIGN_SYSTEM.md) §3. Jangan memakai tabel lama di
+file ini sebagai acuan. Komponen yang wajib dipakai: `primary-button`,
+`secondary-button`, `icon-button`, `flow-button`, `back-button`, dan
+`danger-button`.
 
 ## 7. Motion & Interaksi
 
 - **Reveal on scroll**: `data-reveal` + `data-reveal-delay="1..3"` (IntersectionObserver di layout, hormati `prefers-reduced-motion`).
 - **Angka animasi**: `x-data="counter(n)" x-init="start()" x-text="display"`.
 - **Hover kartu**: lift `translateY(-3px)` + `--shadow-lift` (otomatis via CSS `main .bg-white.shadow-sm:hover`).
-- **Tombol aktif**: `scale(0.97)`.
-- **Fokus**: ring `rgba(59,130,246,.14)` pada input.
+- **Tombol aktif**: `scale(0.95)`.
+- **Fokus**: ring accent (`focus-visible:ring-accent-500/40`).
 
 ## 8. Chart (ApexCharts)
 

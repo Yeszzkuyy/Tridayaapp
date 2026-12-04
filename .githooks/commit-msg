@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tolak pesan commit yang melanggar AGENTS.md §9 (satu commit = satu paket).
+# Tolak pesan commit yang melanggar AGENTS.md §3.6 (satu commit = satu paket).
 # Dipasang lewat: scripts/setup-hooks.sh  (git config core.hooksPath .githooks)
 
 set -uo pipefail

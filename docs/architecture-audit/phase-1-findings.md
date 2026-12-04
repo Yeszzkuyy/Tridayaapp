@@ -36,7 +36,7 @@ The frontend is cohesive in its button/toast/notification systems but still carr
 | Test coverage | Broad; 182 PHP test files, 6 JS tests | `tests/` |
 | Frontend component reuse | Strong for buttons, back, empty state | 569 `x-icon-button`, 59 `x-back-button` |
 | Integration security | Mostly strong; fail-closed webhook, SSRF guard, MIME checks | `WhatsAppCenterController.php:585-654`; `PublicUrl.php`; `SecureFile.php` |
-| Repository hygiene | Weak; 17 worktrees, 96 MB tracked ZIP, orphan route files | Phase 0 report; `AGENTS.md` §10 |
+| Repository hygiene | Weak; 17 worktrees, 96 MB tracked ZIP, orphan route files | Phase 0 report; `AGENTS.md` §4 |
 
 ## 3. Severity Summary
 

@@ -113,7 +113,7 @@ class DevWorkLogService
     }
 
     /**
-     * Susun draf pesan WhatsApp sesuai format standar Section 13 AGENTS.md.
+     * Susun draf pesan WhatsApp sesuai format standar §3.7 AGENTS.md.
      *
      * @param int $days
      * @param array<string, mixed> $customFields

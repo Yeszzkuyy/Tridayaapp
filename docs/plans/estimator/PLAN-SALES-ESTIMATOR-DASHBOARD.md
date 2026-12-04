@@ -63,7 +63,7 @@ Tidak termasuk:
 - Login sebagai Estimator langsung melihat dashboard dengan antrean nyata.
 - Price request yang belum dijawab dan aging tampil benar.
 - Riwayat harga terhubung ke `product_price_logs`.
-- Semua angka dari database, bukan contoh (AGENTS.md §7.2).
+- Semua angka dari database, bukan contoh (`DESIGN_SYSTEM.md` §1).
 - Light & dark mode, mobile, empty state, dan loading state rapi.
 - `php artisan test --filter="PriceRequest|RoleMatrix|DivisionAccess"` lulus.
 

@@ -173,4 +173,4 @@ Untuk menjawab kekhawatiran bahwa berkas seharusnya berada di Customer:
 
 1. **Review dengan Senior & Tim:** Tunjukkan dokumen ini untuk menyamakan persepsi bahwa Quotation tetap dipertahankan sebagai entitas data, namun output PDF-nya terintegrasi penuh ke modul Customer.
 2. **Eksekusi Bertahap:** Mulai dari Fase 1 (labeling & UX) di branch `feature/sales-flow`.
-3. **Dokumentasikan Komponen Tombol:** Pastikan seluruh tombol baru mematuhi aturan styling di `AGENTS.md` (menggunakan `<x-icon-button>`, warna solid, tanpa transparansi).
+3. **Dokumentasikan Komponen Tombol:** Pastikan seluruh tombol baru mematuhi aturan styling di `DESIGN_SYSTEM.md` (menggunakan `<x-icon-button>`, warna solid, tanpa transparansi).

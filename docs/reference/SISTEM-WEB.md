@@ -342,7 +342,7 @@ Cek monitoring.index: rekap semua customer + aktivitas terakhir lintas divisi
 - Pengembangan pakai **git worktree** — satu divisi satu folder & branch:
   `3dyapp` (main), `3dyapp-mkt`, `3dyapp-cus`, `3dyapp-tek`, `3dyapp-user`, `3dyapp-mon`.
 - Alur: fitur di branch divisi → merge ke `main` → `git pull` semua worktree → `npm run build` jika ada perubahan CSS/JS.
-- Aturan lengkap: `AGENTS.md` (konvensi warna tombol, larangan commit `.env`, dll.).
+- Aturan kerja: `AGENTS.md`. Aturan desain/tombol: `DESIGN_SYSTEM.md`.
 
 ### Perintah penting
 ```bash
@@ -365,19 +365,17 @@ php artisan db:seed --class=RoleAndPermissionSeeder
 
 ### Dark mode
 - Mode: `class` (`tailwind.config.js`), toggle di header (`header.blade.php:35`).
-- Setiap elemen yang tampil di dark harus punya pasangan `dark:bg-*` / `dark:text-*` / `dark:border-*`.
-- Contoh pola input (sudah dipakai di `datepicker`):
-  `bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700`.
+- Surface, teks, dan input memakai token global di `resources/css/app.css`; detail di [`DARK-MODE-SYSTEM.md`](DARK-MODE-SYSTEM.md).
+- Untuk properti yang belum di-override token, tambahkan pasangan `dark:*`. Jangan menambah `dark:*` untuk properti yang sudah di-override `!important`.
+- Jangan memaksa `bg-white`/`border-slate-300` di Blade untuk input atau tombol.
+- Aturan desain lengkap: [`DESIGN_SYSTEM.md`](../../DESIGN_SYSTEM.md) §5.
 
-### Konvensi warna tombol (AGENTS.md bagian 7)
-| Aksi | Kelas |
-|---|---|
-| Simpan / Tambah / Submit | `bg-blue-600 hover:bg-blue-700 text-white` |
-| Lihat / detail | `bg-indigo-50 hover:bg-indigo-100 text-indigo-700` |
-| Edit | `bg-blue-100 hover:bg-blue-200 text-blue-700` |
-| Hapus | `bg-red-100 hover:bg-red-200 text-red-700` |
-| Aksi positif (convert/approve) | `bg-green-100 hover:bg-green-200 text-green-700` |
-| Batal / Kembali / Reset | `bg-blue-500 hover:bg-blue-600 text-white` |
+### Konvensi warna tombol
+
+Aturan tombol aktif ada di [`DESIGN_SYSTEM.md`](../../DESIGN_SYSTEM.md) §3.
+Ringkasnya: pakai komponen `x-primary-button`, `x-secondary-button`,
+`x-icon-button`, `x-flow-button`, `x-back-button`, dan `x-danger-button`.
+Jangan menulis ulang class tombol lama (`bg-blue-600`, `bg-indigo-50`, dst.).
 
 **Larangan**: jangan pakai `bg-slate-*`/`bg-gray-*`/`bg-white` sebagai background tombol (override dark-mode membuat tombol menyatu).
 
@@ -402,7 +400,7 @@ lost:       bg-red-100 text-red-800         dark:bg-red-900/40 dark:text-red-300
 | Skema DB & ERD | `docs/database-v1.md`, `docs/erd-v1.md` |
 | Desain sistem | `docs/system-design-v1.md` |
 | Frontend & wireframe | `docs/Frontend_Plan_Wireframe.md` |
-| Sistem dark mode | `docs/DARK_MODE_SYSTEM.md` |
+| Sistem dark mode | `docs/reference/DARK-MODE-SYSTEM.md` |
 | Google Calendar | `docs/GOOGLE_CALENDAR.md` |
 | Serah terima antar sesi | `docs/HANDOVER.md` |
 

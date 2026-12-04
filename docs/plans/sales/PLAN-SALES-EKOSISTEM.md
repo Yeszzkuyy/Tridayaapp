@@ -655,7 +655,7 @@ Sales melihat tracker status (tanpa nominal supplier)
 - [ ] Project jasa/instalasi bisa closing sesuai aturan.
 - [ ] `SalesService` dipakai 5 controller; sales-PT scoping benar.
 - [ ] Semua test hijau.
-- [ ] `AGENTS.md` §12 diperbarui jika matriks role berubah.
+- [ ] `AGENTS.md` §3.4 diperbarui jika matriks role berubah.
 
 ---
 

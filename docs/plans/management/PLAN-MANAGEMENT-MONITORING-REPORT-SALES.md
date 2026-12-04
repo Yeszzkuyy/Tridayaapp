@@ -65,7 +65,7 @@ Alasan:
    yang saat ini belum ada.
 
 Kalau User ingin nama menu yang lebih jelas, ganti label sidebar menjadi
-**"Team Activity"** atau **"Activity & Report"** (default Inggris sesuai AGENTS.md §7).
+**"Team Activity"** atau **"Activity & Report"** (default Inggris sesuai `DESIGN_SYSTEM.md` §3.5).
 
 ## 5. Langkah pengerjaan
 
@@ -92,7 +92,7 @@ Kalau User ingin nama menu yang lebih jelas, ganti label sidebar menjadi
 - Sales B belum mengirim -> tampil `missing` beserta jumlah pending.
 - Filter tanggal menampilkan data hari yang dipilih.
 - Menu Management menampilkan link Team Activity dan bisa dibuka.
-- Light & dark mode rapi; tidak ada kartu bersarang (AGENTS.md §7.1/§7.2).
+- Light & dark mode rapi; tidak ada kartu bersarang (`DESIGN_SYSTEM.md` §1 dan §4).
 - `php artisan test --filter="SalesUxImprovement|SalesKpiTarget|ManageSales"` lulus.
 
 ## 7. Dependensi

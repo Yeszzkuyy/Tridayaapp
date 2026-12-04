@@ -14,14 +14,14 @@
 
 ## INSTRUKSI WAJIB UNTUK AI AGENT
 
-1. **Satu branch = satu worktree.** Dilarang pindah branch di worktree milik sesi lain (AGENTS.md §1).
-2. **Migrasi wajib** dibuat dengan `php artisan make:migration`. Dilarang mengedit migrasi yang sudah di-merge ke `main` (AGENTS.md §15).
+1. **Satu branch = satu worktree.** Dilarang pindah branch di worktree milik sesi lain (AGENTS.md §3.6).
+2. **Migrasi wajib** dibuat dengan `php artisan make:migration`. Dilarang mengedit migrasi yang sudah di-merge ke `main` (AGENTS.md §3.5).
 3. **Dilarang membuat modul/tabel baru** bila tabel yang sama sudah ada. Gunakan migrasi aditif dan manfaatkan `proposals`, `proposal_items`, `follow_ups`, `lead_tasks`, `projects`, `purchase_orders`, `invoices`.
-4. **Satu commit = satu paket perubahan.** Selama masih bolak-balik pakai `wip(...)`. Commit paket hanya setelah User menyatakan hasilnya sesuai (AGENTS.md §9).
+4. **Satu commit = satu paket perubahan.** Selama masih bolak-balik pakai `wip(...)`. Commit paket hanya setelah User menyatakan hasilnya sesuai (AGENTS.md §3.6).
 5. **Test wajib hijau** di akhir tiap tahap. Bila menyentuh logika, `php artisan test` harus lulus.
-6. **Build Tailwind hanya dari `/var/www/3dyapp`** setelah merge ke `main` (AGENTS.md §5).
+6. **Build Tailwind hanya dari `/var/www/3dyapp`** setelah merge ke `main` (AGENTS.md §4).
 7. **Working tree `main` saat ini kotor** (pekerjaan preview dokumen + notifikasi popup). Dilarang menjalankan build atau commit dari `main` sampai pekerjaan itu selesai.
-8. **Aturan UI** mengikuti AGENTS.md §7, §7.1, §7.2. Tidak ada teks filler, tidak ada em-dash, tidak ada angka palsu.
+8. **Aturan UI** mengikuti `DESIGN_SYSTEM.md` §1 dan §4. Tidak ada teks filler, tidak ada em-dash, tidak ada angka palsu.
 9. **Harga modal** (`cost_price`, `total_cost`, `gross_margin`) tidak boleh muncul di cetakan/preview customer.
 10. **Semua angka dashboard** berasal dari query database riil, bukan contoh.
 
@@ -40,7 +40,7 @@
 | G | `feature/div-panel` | belum ada, usul `/home/raafi/3dyapp-panel` | 124 | buat worktree + `git merge main` |
 | H | `feature/sales-inside-estimator` (baru) | usul `/home/raafi/3dyapp-inside` | - | menunggu persetujuan User |
 
-Setelah `git merge main` di tiap worktree: `php artisan migrate` (AGENTS.md §15).
+Setelah `git merge main` di tiap worktree: `php artisan migrate` (AGENTS.md §3.5).
 
 ---
 

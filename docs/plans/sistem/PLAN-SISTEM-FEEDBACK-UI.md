@@ -30,7 +30,7 @@ Termasuk:
   di 43 halaman.
 - Notifikasi & pengingat: tampil lebih lama (12 detik), warna ikon lengkap
   untuk semua jenis.
-- Aturan standar di AGENTS.md §7.3 + pengujian penjaga standar.
+- Aturan standar di `DESIGN_SYSTEM.md` §6 + pengujian penjaga standar.
 
 Tidak termasuk:
 
@@ -48,7 +48,7 @@ Tidak termasuk:
    layout, lalu ganti seluruh `confirm()` di view.
 5. Lengkapi rincian data pada aksi berisiko (Accept/Cancel Price, proposal,
    estimator).
-6. Tambah terjemahan `lang/id.json`, aturan AGENTS.md, dan test penjaga.
+6. Tambah terjemahan `lang/id.json`, aturan `DESIGN_SYSTEM.md`, dan test penjaga.
 
 ## Kriteria Selesai / Verifikasi
 

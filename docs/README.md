@@ -114,7 +114,8 @@ Paket kerja aktif: [INTERVIEW-USERSALES](plans/00-INTERVIEW-USERSALES-INDEX.md)
 
 ## Referensi
 
-- `reference/DESIGN.md`
+- [`DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) — aturan desain/UI aktif
+- `reference/DESIGN.md` — arsip token/layout; aturan tombol sudah pindah ke `DESIGN_SYSTEM.md`
 - `reference/DARK-MODE-SYSTEM.md`
 - `reference/DARK-THEME-PALETTE.md`
 - `reference/LOGIN-PAGE-SPEC.md`

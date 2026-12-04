@@ -31,7 +31,7 @@ Termasuk:
 Tidak termasuk:
 
 - Perubahan isi kartu motivasi / KPI (data tetap dari `ManageSalesController`).
-- Desain ulang kartu (sudah mengikuti Lynk, AGENTS.md §7.1).
+- Desain ulang kartu (sudah mengikuti Lynk, `DESIGN_SYSTEM.md` §4).
 - Halaman Meeting (dibahas di `PLAN-SALES-REPORT-MEETING.md`).
 
 ## 3. Temuan kondisi sekarang
@@ -88,7 +88,7 @@ String Indonesia yang masih hardcode:
 - Dengan locale `en` semua label berbahasa Inggris; dengan locale `id` tetap Indonesia.
 - Tidak ada `__()` yang menghasilkan key mentah (key harus ada di dua file bahasa).
 - `php artisan test --filter="SalesKpi|Dashboard"` lulus.
-- Setelah merge ke `main`, jalankan `npm run build` dari `/var/www/3dyapp` (AGENTS.md §5).
+- Setelah merge ke `main`, jalankan `npm run build` dari `/var/www/3dyapp` (AGENTS.md §4).
 
 ## 6. Dependensi
 

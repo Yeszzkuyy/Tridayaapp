@@ -54,7 +54,7 @@ Tidak termasuk:
 
 ### Tahap 1 - Skema lead mandiri
 
-1. Buat migrasi baru (dilarang mengedit migrasi lama, AGENTS.md §15):
+1. Buat migrasi baru (dilarang mengedit migrasi lama, AGENTS.md §3.5):
    - `leads.customer_id` -> nullable, `nullOnDelete`.
    - Tambah kolom snapshot: `company_name`, `contact_name`, `contact_position`,
      `contact_phone`, `contact_whatsapp`, `contact_email`, `address`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Gabungkan tumpukan commit (wip) di branch jadi SATU commit paket.
-# Aturan: AGENTS.md §3 & §9.
+# Aturan: AGENTS.md §3.6 (wip → squash satu paket).
 #
 # Pemakaian:
 #   scripts/squash-wip.sh -m "feat(sales/meeting): ringkasan paket

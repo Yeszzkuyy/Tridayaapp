@@ -142,7 +142,7 @@ Super Admin memiliki bypass penuh melalui `Gate::before` di `AppServiceProvider`
 
 #### Ringkasan Aset & Standar Desain UI/UX:
 - **Total Blade Views:** **270 file** di direktori `resources/views/`.
-- **Standar Tombol Wajib (`AGENTS.md §7`):**
+- **Standar Tombol Wajib (`DESIGN_SYSTEM.md §3`):**
   - Seluruh tombol wajib sudut lengkung **`rounded-xl`** (12px), feedback instan `active:scale-95`, dan efek kilau (*shine effect*).
   - Satu CTA primer per halaman menggunakan `<x-icon-button variant="solid">` atau animasi `<x-flow-button>` (port 21st.dev).
   - Navigasi kembali terstandarisasi menggunakan `<x-back-button>` (animasi panel aksen meluncur dari kiri).
@@ -555,7 +555,7 @@ Berdasarkan perbandingan dengan temuan awal audit 15 Oktober 2026:
   - Google Calendar: Kredensial tersimpan terenkripsi di database (`google_app_credentials`).
   - WhatsApp: Kredensial instance gateway tersimpan terenkripsi di tabel `whatsapp_accounts`.
   - Web Push: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
-- **Aturan Build Aset Frontend (`AGENTS.md §5`):**
+- **Aturan Build Aset Frontend (`AGENTS.md §4`):**
   - Kompilasi aset CSS/JS (`npm run build`) **wajib dijalankan dari folder utama `/var/www/3dyapp` (branch `main`)**.
   - Folder `public/build` pada worktree divisi lain merupakan symlink ke `main`. Menjalankan build dari worktree lama dapat menghapus kelas Tailwind baru dari bundle produksi.
 - **Izin Berkas Cache Web Server:**
