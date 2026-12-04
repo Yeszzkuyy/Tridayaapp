@@ -85,7 +85,7 @@ class TechnicianScheduleController extends Controller
             $initialDate = null;
         }
         $openScheduleId = $request->integer('open') ?: null;
-        $backToTasks = $request->query('from') === 'tasks';
+        $backToTasks = in_array($request->query('from'), ['tasks', 'work'], true);
 
         return view('teknisi.jadwal', compact(
             'technicians',

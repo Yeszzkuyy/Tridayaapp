@@ -182,14 +182,25 @@ class TechnicalRequestController extends Controller
         return auth()->user()?->hasAnyRole(['lead-technician', 'super-admin']) ?? false;
     }
 
+    private function isTechnicalStaff(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return $user->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician', 'super-admin'])
+            || $user->can('manage-technician');
+    }
+
     private function authorizeView(TechnicalRequest $request): void
     {
         $user = auth()->user();
 
-        // Koordinator teknis boleh memonitor semua request. Engineer utama
-        // dan support hanya boleh membuka request yang ditugaskan kepadanya
-        // atau yang ia buat sendiri.
+        // Koordinator teknis boleh memonitor semua request. Semua engineer
+        // (termasuk prakerin) boleh membaca request engineer lain; aksi
+        // mengubah tetap dijaga authorizeWork dan cek koordinator.
         if ($this->isTechnicalCoordinator()
+            || $this->isTechnicalStaff($user)
             || $request->isAssignedTo($user)
             || (int) $request->requested_by === (int) $user->id) {
             return;
@@ -719,10 +730,10 @@ class TechnicalRequestController extends Controller
     {
         $this->authorizeView($technicalRequest);
         // Sales (termasuk requester) dilarang menyentuh progres/hasil teknis.
-        // Engineer utama, support, dan super-admin boleh bekerja.
+        // Engineer utama, support, Kepala Teknisi, dan super-admin boleh bekerja.
         abort_unless(
             $technicalRequest->isAssignedTo(auth()->user())
-                || (auth()->user()?->hasRole('super-admin') ?? false),
+                || (auth()->user()?->hasAnyRole(['lead-technician', 'super-admin']) ?? false),
             403
         );
     }

@@ -218,7 +218,7 @@ class TechnicalRequestSupportEngineerTest extends TestCase
         $this->assertCount(0, $request->fresh()->supportUsers);
     }
 
-    public function test_support_engineer_sees_task_and_inbox_but_other_engineers_do_not(): void
+    public function test_support_engineer_sees_task_on_work_board_and_others_are_read_only(): void
     {
         Notification::fake();
 
@@ -243,19 +243,19 @@ class TechnicalRequestSupportEngineerTest extends TestCase
             ->assertOk();
 
         $tasksHtml = $this->actingAs($support)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($request->title, $tasksHtml);
-        $this->assertStringContainsString(__('Support Technicians'), $tasksHtml);
         $this->assertStringContainsString(e($support->name), $tasksHtml);
+        $this->assertStringContainsString(e($main->name), $tasksHtml);
 
+        // Pekerjaan yang sudah di-assign ada di tab Dikerjakan.
         $inboxHtml = $this->actingAs($support)
-            ->get(route('teknisi.requests.index', ['tab' => 'engineer']))
+            ->get(route('teknisi.work.index', ['tab' => 'active']))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($request->title, $inboxHtml);
-        $this->assertStringContainsString(__('Support Technicians'), $inboxHtml);
         $this->assertStringContainsString(e($support->name), $inboxHtml);
 
         // Sales melihat support pada daftar Request Tim Engineer.
@@ -266,8 +266,12 @@ class TechnicalRequestSupportEngineerTest extends TestCase
         $this->assertStringContainsString(__('Support Technicians'), $salesHtml);
         $this->assertStringContainsString(e($support->name), $salesHtml);
 
+        // Opsi B: engineer lain boleh melihat, tetapi tidak boleh mengubah.
         $this->actingAs($outsider)
             ->get(route('teknisi.tasks.show', $request))
+            ->assertOk();
+        $this->actingAs($outsider)
+            ->post(route('sales.technical-requests.progress', $request), ['notes' => 'Coba ubah.'])
             ->assertForbidden();
     }
 

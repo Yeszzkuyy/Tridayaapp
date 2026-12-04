@@ -7,6 +7,7 @@ use App\Models\AccountManager;
 use App\Models\Customer;
 use App\Models\Project;
 use App\Models\ProjectStatus;
+use App\Models\SizingProject;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Rules\ActiveCustomer;
@@ -84,9 +85,14 @@ class ProjectController extends Controller
         $statusBadgeColors = ProjectStatus::BADGE_COLORS;
         $statuses = ProjectStatus::orderBy('sort_order')->get();
 
+        $sizingCount = $user->can('view-technician')
+            ? SizingProject::count()
+            : 0;
+
         return view('projects.index', compact(
             'projects', 'totalProjects', 'activeProjects', 'statusBadgeColors',
-            'statuses', 'statusFilter', 'tab', 'isTech', 'isManager', 'isLeadTech'
+            'statuses', 'statusFilter', 'tab', 'isTech', 'isManager', 'isLeadTech',
+            'sizingCount'
         ));
     }
 

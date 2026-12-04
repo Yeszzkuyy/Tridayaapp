@@ -43,8 +43,9 @@ class SizingProjectController extends Controller
 
         $sizings = $query->paginate(15)->withQueryString();
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
+        $sizingCount = SizingProject::count();
 
-        return view('teknisi.sizing-projects.index', compact('sizings', 'projects'));
+        return view('teknisi.sizing-projects.index', compact('sizings', 'projects', 'sizingCount'));
     }
 
     public function create(Request $request)

@@ -43,19 +43,13 @@ class InstalasiController extends Controller
 
     public function index(Request $request)
     {
-        $query = Instalasi::with(['project.customer', 'customer', 'technician', 'technicalRequest'])->latest();
+        // Menu daftar Instalasi engineer kini menyatu di papan Pekerjaan.
+        $legacyStatus = (string) $request->query('status', '');
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('project_id')) {
-            $query->where('project_id', $request->project_id);
-        }
-
-        $instalasis = $query->paginate(15)->withQueryString();
-        $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
-
-        return view('teknisi.instalasis.index', compact('instalasis', 'projects'));
+        return redirect()->route('teknisi.work.index', array_filter([
+            'tab' => in_array($legacyStatus, ['completed', 'cancelled'], true) ? 'done' : 'active',
+            'type' => 'installation',
+        ]));
     }
 
     public function create(Request $request)
@@ -148,11 +142,15 @@ class InstalasiController extends Controller
     {
         $instalasi->load(['project.customer', 'customer', 'technician', 'technicalRequest.supportUsers', 'bastDocument', 'completedBy']);
 
-        return view('teknisi.instalasis.show', compact('instalasi'));
+        $canManageWork = $this->canManageWork($instalasi);
+
+        return view('teknisi.instalasis.show', compact('instalasi', 'canManageWork'));
     }
 
     public function edit(Instalasi $instalasi)
     {
+        $this->guardWork($instalasi);
+
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
@@ -162,6 +160,8 @@ class InstalasiController extends Controller
 
     public function update(Request $request, Instalasi $instalasi)
     {
+        $this->guardWork($instalasi);
+
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'location' => 'nullable|string|max:255',
@@ -347,7 +347,10 @@ class InstalasiController extends Controller
     }
 
     public function destroy(Instalasi $instalasi)
-    {        // Dokumen turunannya ikut dibersihkan supaya tidak menggantung.
+    {
+        $this->guardWork($instalasi);
+
+        // Dokumen turunannya ikut dibersihkan supaya tidak menggantung.
         DocumentRegistry::forget($instalasi);
 
         $instalasi->delete();
@@ -358,6 +361,40 @@ class InstalasiController extends Controller
 
         return redirect()->route('teknisi.instalasis.index')
             ->with('success', __('Installation deleted successfully.'));
+    }
+
+    /**
+     * Opsi A: hanya engineer pemilik, support yang ditunjuk, Kepala Teknisi,
+     * dan super-admin yang boleh mengubah instalasi.
+     */
+    private function canManageWork(Instalasi $instalasi): bool
+    {
+        $user = auth()->user();
+
+        if (! $user?->can('manage-technician')) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(['lead-technician', 'super-admin'])) {
+            return true;
+        }
+
+        if ((int) $instalasi->technician_user_id === (int) $user->id) {
+            return true;
+        }
+
+        if ($instalasi->technicalRequest?->isAssignedTo($user)) {
+            return true;
+        }
+
+        // Instalasi lama tanpa PIC tetap boleh dirapikan engineer.
+        return blank($instalasi->technician_user_id)
+            && ! $instalasi->technical_request_id;
+    }
+
+    private function guardWork(Instalasi $instalasi): void
+    {
+        abort_unless($this->canManageWork($instalasi), 403);
     }
 
     /**

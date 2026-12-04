@@ -16,45 +16,37 @@
 @endphp
 
 <div class="px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Sizing Projects') }}</h1>
-            <p class="text-slate-500 dark:text-slate-400 mt-1">{{ __('Manage sizing results / proposed solutions per project') }}</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{{ __('Sizing') }}</h1>
+            <span class="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                {{ $sizings->total() }} {{ __('sizing') }}
+            </span>
         </div>
         @can('manage-technician')
             <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create') }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
         @endcan
     </div>
 
+    <div class="mt-5">
+        <x-project-section-tabs active="sizing" :sizing-count="$sizingCount ?? 0" />
+    </div>
+
     {{-- Filter --}}
     <form method="GET" action="{{ route('teknisi.sizing-projects.index') }}"
-          class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4 mb-4 flex flex-wrap items-end gap-3">
-        <div>
+          class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4 mt-4 mb-4 flex flex-wrap items-end gap-3">
+        <div class="w-full sm:w-48">
             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Status') }}</label>
-            <select name="status"
-                    class="rounded-xl border-slate-300 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100 text-sm focus:border-accent-500 focus:ring-accent-500">
-                <option value="">{{ __('All Statuses') }}</option>
-                @foreach ($statuses as $value => $label)
-                    <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
+            <x-glide-select name="status" size="field" :options="$statuses" :value="request('status', '')"
+                            :empty-label="__('All Statuses')" autosubmit />
         </div>
 
-        <div>
+        <div class="w-full sm:w-64">
             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Project') }}</label>
-            <select name="project_id"
-                    class="rounded-xl border-slate-300 dark:bg-slate-900 dark:border-slate-600 dark:text-slate-100 text-sm focus:border-accent-500 focus:ring-accent-500">
-                <option value="">{{ __('All Projects') }}</option>
-                @foreach ($projects as $project)
-                    <option value="{{ $project->id }}" @selected(request('project_id') == $project->id)>
-                        {{ $project->project_name }}
-                        @if ($project->customer) — {{ $project->customer->name }} @endif
-                    </option>
-                @endforeach
-            </select>
+            <x-glide-select name="project_id" size="field"
+                            :options="$projects->mapWithKeys(fn ($p) => [$p->id => $p->project_name.($p->customer ? ' - '.$p->customer->name : '')])"
+                            :value="request('project_id', '')" :empty-label="__('All Projects')" autosubmit />
         </div>
-
-        <x-icon-button icon="filter" type="submit" title="{{ __('Filter') }}" />
 
         @if (request()->filled('status') || request()->filled('project_id'))
             <x-icon-button as="a" icon="reset" href="{{ route('teknisi.sizing-projects.index') }}" title="{{ __('Reset') }}" />
@@ -79,16 +71,16 @@
                     @forelse ($sizings as $sizing)
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/50">
                             <td class="px-4 py-3 text-sm text-slate-800 dark:text-slate-100">
-                                {{ $sizing->project->project_name ?? '—' }}
+                                {{ $sizing->project->project_name ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                {{ $sizing->project?->customer?->name ?? '—' }}
+                                {{ $sizing->project?->customer?->name ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                {{ $sizing->sales_pic ?? '—' }}
+                                {{ $sizing->sales_pic ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                {{ $sizing->quantity ?? '—' }}
+                                {{ $sizing->quantity ?? '-' }}
                             </td>
                             <td class="px-4 py-3">
                                 <x-status-badge color="{{ $statusColors[$sizing->status] ?? 'slate' }}">
@@ -111,7 +103,13 @@
                     @empty
                         <tr>
                             <td colspan="6">
-                                <x-empty-state label="{{ __('sizing project') }}" description="{{ __('No sizing data yet.') }}" />
+                                <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
+                                    <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300" aria-hidden="true">
+                                        <x-icon name="tools" class="h-7 w-7" />
+                                    </span>
+                                    <p class="mt-4 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('No sizing yet') }}</p>
+                                    <p class="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">{{ __('Add sizing from a project to see it here.') }}</p>
+                                </div>
                             </td>
                         </tr>
                     @endforelse

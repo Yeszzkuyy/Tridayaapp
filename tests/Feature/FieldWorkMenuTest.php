@@ -69,15 +69,21 @@ class FieldWorkMenuTest extends TestCase
         foreach (['technician', 'lead-technician', 'prakerin-technician'] as $role) {
             $viewer = $this->userWithRole($role);
 
+            // Instalasi selesai ada di tab Selesai.
             $this->actingAs($viewer)
-                ->get(route('teknisi.field-work.index'))
+                ->get(route('teknisi.work.index', ['tab' => 'done', 'type' => 'installation']))
                 ->assertOk()
-                ->assertSee('Project PT Field Work')
+                ->assertSee('Project PT Field Work');
+
+            // Survey terjadwal ada di tab Dikerjakan.
+            $this->actingAs($viewer)
+                ->get(route('teknisi.work.index', ['tab' => 'active', 'type' => 'survey']))
+                ->assertOk()
                 ->assertSee('Survey Genset');
         }
     }
 
-    public function test_tab_and_search_filters_work(): void
+    public function test_type_and_search_filters_work(): void
     {
         $technician = $this->userWithRole('technician');
         $project = $this->makeProject();
@@ -97,13 +103,13 @@ class FieldWorkMenuTest extends TestCase
         ]);
 
         $this->actingAs($technician)
-            ->get(route('teknisi.field-work.index', ['tab' => 'survey']))
+            ->get(route('teknisi.work.index', ['type' => 'survey']))
             ->assertOk()
             ->assertSee('Survey Bandung')
             ->assertDontSee('>Installation</span>', false);
 
         $this->actingAs($technician)
-            ->get(route('teknisi.field-work.index', ['q' => 'Bandung', 'tab' => 'installation']))
+            ->get(route('teknisi.work.index', ['q' => 'Bandung', 'type' => 'installation']))
             ->assertOk()
             ->assertSee('Bandung');
     }
@@ -114,13 +120,13 @@ class FieldWorkMenuTest extends TestCase
         $readOnly = $this->userWithRole('prakerin-technician');
 
         $this->actingAs($manager)
-            ->get(route('teknisi.field-work.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertSee('Add Survey')
             ->assertSee('Add Installation');
 
         $this->actingAs($readOnly)
-            ->get(route('teknisi.field-work.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertDontSee('Add Survey')
             ->assertDontSee('Add Installation');
@@ -140,7 +146,7 @@ class FieldWorkMenuTest extends TestCase
         ]);
 
         $this->actingAs($technician)
-            ->get(route('teknisi.field-work.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertSee('Survey Tanpa Instalasi');
     }
@@ -157,7 +163,7 @@ class FieldWorkMenuTest extends TestCase
         ]);
 
         $this->actingAs($technician)
-            ->get(route('teknisi.field-work.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertSee('Surabaya');
     }
@@ -167,7 +173,7 @@ class FieldWorkMenuTest extends TestCase
         $sales = $this->userWithRole('sales');
 
         $this->actingAs($sales)
-            ->get(route('teknisi.field-work.index'))
+            ->get(route('teknisi.work.index'))
             ->assertForbidden();
     }
 }

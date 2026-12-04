@@ -21,6 +21,19 @@ class SurveyController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+
+        // Menu daftar Survey engineer kini menyatu di papan Pekerjaan.
+        // Sales tetap memakai daftar ini (read-only miliknya sendiri).
+        if ($user?->can('view-technician')) {
+            $legacyStatus = (string) $request->query('status', '');
+
+            return redirect()->route('teknisi.work.index', array_filter([
+                'tab' => in_array($legacyStatus, ['completed', 'cancelled'], true) ? 'done' : 'active',
+                'type' => 'survey',
+                'q' => is_string($request->query('q')) ? $request->query('q') : null,
+            ]));
+        }
+
         $query = Survey::with(['customer:id,name', 'sales:id,name', 'project:id,project_name'])->latest();
 
         // Sales (tanpa izin teknisi) hanya melihat survey miliknya (read-only).
@@ -182,11 +195,15 @@ class SurveyController extends Controller
 
         $survey->load(['customer:id,name', 'sales:id,name', 'project:id,project_name', 'technicalRequest.supportUsers']);
 
-        return view('teknisi.surveys.show', compact('survey'));
+        $canManageWork = $this->canManageWork($survey);
+
+        return view('teknisi.surveys.show', compact('survey', 'canManageWork'));
     }
 
     public function edit(Survey $survey)
     {
+        $this->guardWork($survey);
+
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
         $customers = Customer::selectable($survey->customer_id)->orderBy('name')->limit(200)->get(['id', 'name']);
         $salesUsers = User::whereHas('roles', fn ($q) => $q->where('name', 'sales')->orWhere('name', 'like', 'sales-%'))
@@ -199,6 +216,8 @@ class SurveyController extends Controller
 
     public function update(Request $request, Survey $survey)
     {
+        $this->guardWork($survey);
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'customer_id' => ['nullable', new ActiveCustomer($survey->customer_id)],
@@ -244,6 +263,8 @@ class SurveyController extends Controller
 
     public function destroy(Survey $survey)
     {
+        $this->guardWork($survey);
+
         // Dokumen turunannya ikut dibersihkan supaya tidak menggantung
         // di menu dokumen lain.
         DocumentRegistry::forget($survey);
@@ -264,6 +285,7 @@ class SurveyController extends Controller
     public function uploadReport(Request $request, Survey $survey)
     {
         abort_unless($request->user()?->can('manage-technician'), 403);
+        $this->guardWork($survey);
 
         // Konsistensi data: laporan baru menutup survey bila rumahnya sudah jelas
         // (punya customer atau project) — supaya survey tidak "hilang" dari
@@ -412,6 +434,40 @@ class SurveyController extends Controller
      * miliknya (surveys.sales_user_id = user), dengan fallback data lama
      * lewat project pemiliknya. Read-only.
      */
+    /**
+     * Opsi A: hanya engineer pemilik, support yang ditunjuk, Kepala Teknisi,
+     * dan super-admin yang boleh mengubah survey/isi laporan.
+     */
+    private function canManageWork(Survey $survey): bool
+    {
+        $user = auth()->user();
+
+        if (! $user?->can('manage-technician')) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(['lead-technician', 'super-admin'])) {
+            return true;
+        }
+
+        if ((int) $survey->technician_user_id === (int) $user->id) {
+            return true;
+        }
+
+        if ($survey->technicalRequest?->isAssignedTo($user)) {
+            return true;
+        }
+
+        // Survey lama tanpa PIC tetap boleh dirapikan engineer.
+        return blank($survey->technician_user_id)
+            && ! $survey->technical_request_id;
+    }
+
+    private function guardWork(Survey $survey): void
+    {
+        abort_unless($this->canManageWork($survey), 403);
+    }
+
     private function guardRead(?User $user, Survey $survey): void
     {
         abort_unless($user !== null, 401);

@@ -13,6 +13,7 @@ use App\Http\Controllers\DevWorkLogController;
 use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\DocumentCenterController;
 use App\Http\Controllers\DocumentRepositoryController;
+use App\Http\Controllers\EngineerWorkController;
 use App\Http\Controllers\EstimatorRequestController;
 use App\Http\Controllers\FieldWorkController;
 use App\Http\Controllers\FollowUpController;
@@ -489,6 +490,8 @@ Route::middleware('auth')->group(function () {
     // TEKNISI — Technical Workflow (Survey, Sizing, Request Harga, Instalasi, Document)
     // ============================================
     Route::middleware('permission:view-technician|manage-technician')->prefix('teknisi')->name('teknisi.')->group(function () {
+        // Papan kerja engineer: satu daftar untuk semua pekerjaan lapangan.
+        Route::get('/work', [EngineerWorkController::class, 'index'])->name('work.index');
         // Inbox permintaan masuk dari sales (Request Harga + Request Tim Engineer).
         Route::get('/requests', [TeknisiRequestController::class, 'index'])->name('requests.index');
         // Tugas Saya: hanya request yang ditugaskan ke teknisi yang login.

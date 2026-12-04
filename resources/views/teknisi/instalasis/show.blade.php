@@ -7,10 +7,10 @@
         </div>
         <div class="flex gap-2">
             @include('teknisi.instalasis._bast-dropdown')
-            @can('manage-technician')
+            @if($canManageWork)
             <x-icon-button as="a" icon="edit" href="{{ route('teknisi.instalasis.edit', $instalasi) }}" title="{{ __('Edit') }}" />
-            @endcan
-            <x-icon-button as="a" icon="back" href="{{ auth()->user()->can('view-technician') ? route('teknisi.instalasis.index') : route('admin.bast.index') }}" title="{{ __('Back') }}" />
+            @endif
+            <x-back-button href="{{ auth()->user()->can('view-technician') ? route('teknisi.work.index') : route('admin.bast.index') }}" />
         </div>
     </div>
 

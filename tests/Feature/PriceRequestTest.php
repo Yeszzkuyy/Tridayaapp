@@ -351,12 +351,14 @@ class PriceRequestTest extends TestCase
             'status' => 'waiting_lead',
         ]);
 
-        $this->actingAs($leadTech)->get(route('teknisi.requests.index'))
+        $this->actingAs($leadTech)
+            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
             ->assertOk()
             ->assertSee('PT Inbox Harga')
             ->assertDontSee('Survey Inbox');
 
-        $this->actingAs($leadTech)->get(route('teknisi.requests.index', ['tab' => 'engineer']))
+        $this->actingAs($leadTech)
+            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'request']))
             ->assertOk()
             ->assertSee('Survey Inbox')
             ->assertDontSee('PT Inbox Harga');
@@ -366,20 +368,21 @@ class PriceRequestTest extends TestCase
     {
         $sales = $this->userWithRole('sales');
 
-        $this->actingAs($sales)->get(route('teknisi.requests.index'))->assertForbidden();
+        $this->actingAs($sales)->get(route('teknisi.work.index'))->assertForbidden();
     }
 
-    public function test_technician_menu_shows_request_sales(): void
+    public function test_technician_menu_shows_work_board(): void
     {
         $leadTech = $this->userWithRole('lead-technician');
         $sales = $this->userWithRole('sales');
         $request = $this->makePriceRequest($sales);
 
-        $html = $this->actingAs($leadTech)->get(route('teknisi.requests.index'))
+        $html = $this->actingAs($leadTech)
+            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
             ->assertOk()->getContent();
 
-        $this->assertStringContainsString(route('teknisi.requests.index'), $html);
-        $this->assertStringContainsString('Request Sales', $html);
+        $this->assertStringContainsString(route('teknisi.work.index'), $html);
+        $this->assertStringContainsString(__('Work'), $html);
         $this->assertStringContainsString(__('New Installation Price'), $html);
         $this->assertStringContainsString(e($sales->name), $html);
         $this->assertStringContainsString(route('sales.price-requests.create'), $html);
@@ -689,7 +692,7 @@ class PriceRequestTest extends TestCase
     {
         $leadTech = $this->userWithRole('lead-technician');
 
-        $html = $this->actingAs($leadTech)->get(route('teknisi.requests.index', ['tab' => 'price']))
+        $html = $this->actingAs($leadTech)->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
             ->assertOk()->getContent();
 
         // Tombol menjelaskan bahwa teknisi membuat request harga.
@@ -754,7 +757,7 @@ class PriceRequestTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString(route('teknisi.requests.index'), $html);
+        $this->assertStringContainsString(route('teknisi.work.index'), $html);
         $this->assertStringContainsString('aria-current="page"', $html);
     }
 
