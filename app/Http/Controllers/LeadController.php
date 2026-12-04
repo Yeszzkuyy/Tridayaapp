@@ -520,7 +520,7 @@ class LeadController extends Controller
             $customer = Customer::create([
                 'created_by' => $request->user()->id,
                 'name' => $validated['customer_name'],
-                'company' => $validated['customer_company'] ?? $validated['customer_name'],
+                'company' => Customer::normalizeCompany($validated['customer_company'] ?? null, $validated['customer_name']),
                 'pt_group' => $validated['pt_group'],
                 'email' => $validated['customer_email'] ?? null,
                 'phone' => $validated['customer_phone'] ?? null,
@@ -728,7 +728,7 @@ class LeadController extends Controller
             $customer = Customer::create([
                 'created_by' => $request->user()->id,
                 'name' => $validated['customer_name'],
-                'company' => $validated['customer_company'] ?? $validated['customer_name'],
+                'company' => Customer::normalizeCompany($validated['customer_company'] ?? null, $validated['customer_name']),
                 'pt_group' => $validated['pt_group'],
                 'email' => $validated['customer_email'] ?? null,
                 'phone' => $validated['customer_phone'] ?? null,
@@ -1216,7 +1216,7 @@ class LeadController extends Controller
             'sales' => $data['sales'] ?? $data['assigned_to'] ?? null,
             'customer_attrs' => [
                 'name' => $companyName,
-                'company' => $companyName,
+                'company' => null,
                 'pt_group' => $ptGroup,
                 'address' => $data['alamat'] ?? $data['address'] ?? null,
                 'phone' => $data['telp'] ?? $data['phone'] ?? $data['telepon'] ?? null,

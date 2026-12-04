@@ -199,7 +199,7 @@
                             <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Customer') }}</p>
                             <p class="mt-1 font-semibold text-slate-800 dark:text-slate-100">{{ $customer->name }}</p>
                         </div>
-                        @if($customer->company)
+                        @if($customer->company && $customer->company !== $customer->name)
                             <div>
                                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Company') }}</p>
                                 <p class="mt-1 font-medium text-slate-800 dark:text-slate-100">{{ $customer->company }}</p>

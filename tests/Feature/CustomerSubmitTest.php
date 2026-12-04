@@ -85,4 +85,65 @@ class CustomerSubmitTest extends TestCase
 
         $this->assertSame('MGK', $customer->fresh()->pt_group);
     }
+
+    public function test_store_does_not_copy_name_into_company(): void
+    {
+        $this->actingAs($this->user())
+            ->post(route('customers.store'), [
+                'name' => 'PT Satu Nama',
+                'pt_group' => 'NTI',
+            ])
+            ->assertRedirect(route('customers.index'));
+
+        $customer = Customer::where('name', 'PT Satu Nama')->firstOrFail();
+
+        $this->assertNull($customer->company);
+    }
+
+    public function test_store_keeps_company_when_it_differs_from_name(): void
+    {
+        $this->actingAs($this->user())
+            ->post(route('customers.store'), [
+                'name' => 'PT Nama Tampilan',
+                'company' => 'PT Nama Badan Hukum',
+                'pt_group' => 'NTI',
+            ])
+            ->assertRedirect(route('customers.index'));
+
+        $customer = Customer::where('name', 'PT Nama Tampilan')->firstOrFail();
+
+        $this->assertSame('PT Nama Badan Hukum', $customer->company);
+    }
+
+    public function test_update_does_not_copy_name_into_company(): void
+    {
+        $customer = Customer::create(['name' => 'PT Lama', 'pt_group' => 'NTI']);
+
+        $this->actingAs($this->user())
+            ->put(route('customers.update', $customer), [
+                'name' => 'PT Baru',
+                'pt_group' => 'NTI',
+            ])
+            ->assertRedirect(route('customers.index'));
+
+        $this->assertNull($customer->fresh()->company);
+    }
+
+    public function test_update_keeps_existing_company_when_field_not_submitted(): void
+    {
+        $customer = Customer::create([
+            'name' => 'PT Tampilan',
+            'company' => 'PT Badan Hukum',
+            'pt_group' => 'NTI',
+        ]);
+
+        $this->actingAs($this->user())
+            ->put(route('customers.update', $customer), [
+                'name' => 'PT Tampilan Baru',
+                'pt_group' => 'NTI',
+            ])
+            ->assertRedirect(route('customers.index'));
+
+        $this->assertSame('PT Badan Hukum', $customer->fresh()->company);
+    }
 }

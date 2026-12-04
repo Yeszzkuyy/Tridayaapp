@@ -281,14 +281,16 @@ class WhatsAppCenterController extends Controller
             $dbName = $company !== '' ? $company : $contactName;
             $customer = Customer::create([
                 'name' => $dbName,
-                'company' => $company !== '' ? $company : $contactName,
+                'company' => null,
                 'whatsapp' => $number,
                 'whatsapp_account_id' => $account->id,
                 'address' => $validated['address'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]);
         } else {
-            $dbName = $company !== '' ? $company : ($customer->company ?: $contactName);
+            // Nama customer tidak boleh turun jadi nama orang hanya karena
+            // kolom company kosong; pakai name yang sudah tersimpan.
+            $dbName = $company !== '' ? $company : $customer->name;
 
             // Nomor perusahaan lain tidak ditimpa nomor PIC; nomor yang sama
             // tetap dinormalisasi (08xx -> 62xx).
@@ -299,7 +301,7 @@ class WhatsAppCenterController extends Controller
 
             $customer->update([
                 'name' => $dbName,
-                'company' => $company !== '' ? $company : $customer->company,
+                'company' => Customer::normalizeCompany($customer->company, $dbName),
                 'whatsapp' => $waForUpdate,
                 'whatsapp_account_id' => $customer->whatsapp_account_id ?? $account->id,
                 'address' => filled($validated['address'] ?? null) ? $validated['address'] : $customer->address,
@@ -466,7 +468,7 @@ class WhatsAppCenterController extends Controller
         if (! $customer) {
             $customer = Customer::create([
                 'name' => $validated['customer_name'],
-                'company' => $validated['customer_name'],
+                'company' => null,
                 'whatsapp' => $number,
                 'whatsapp_account_id' => $account->id,
                 'address' => $validated['customer_address'] ?? null,
@@ -1133,7 +1135,7 @@ class WhatsAppCenterController extends Controller
             'id' => $customer->id,
             'name' => $customer->name,
             'contact_person' => $customer->picName(),
-            'company' => $customer->company,
+            'company' => $customer->company ?: $customer->name,
             'whatsapp' => $customer->whatsapp ?? $customer->phone,
             'address' => $customer->address,
             'notes' => $customer->notes,

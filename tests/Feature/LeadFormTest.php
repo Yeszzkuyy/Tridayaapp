@@ -169,6 +169,25 @@ class LeadFormTest extends TestCase
         $this->assertSame('lead', $lead->customer->status);
     }
 
+    public function test_store_does_not_copy_customer_name_into_company(): void
+    {
+        $this->actingAs($this->marketingUser())
+            ->post(route('leads.store'), [
+                'customer_mode' => 'new',
+                'customer_name' => 'PT Tanpa Duplikat',
+                'pt_group' => 'NTI',
+                'segment' => 'system_integrator',
+                'kebutuhan' => 'Instalasi jaringan',
+                'need_type' => 'network',
+                'incoming_date' => '2026-08-24',
+            ])
+            ->assertRedirect(route('leads.index'));
+
+        $customer = Customer::where('name', 'PT Tanpa Duplikat')->firstOrFail();
+
+        $this->assertNull($customer->company);
+    }
+
     public function test_sales_can_promote_lead_customer_manually(): void
     {
         $this->marketingUser();
