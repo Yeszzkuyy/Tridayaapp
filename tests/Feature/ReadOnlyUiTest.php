@@ -110,7 +110,7 @@ class ReadOnlyUiTest extends TestCase
         $ceo = $this->makeUserWithRole([], 'ceo');
 
         $this->actingAs($ceo)
-            ->get(route('teknisi.requests.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertDontSee(route('sales.price-requests.create'), false);
 
@@ -118,11 +118,6 @@ class ReadOnlyUiTest extends TestCase
             ->get(route('teknisi.sizing-projects.index'))
             ->assertOk()
             ->assertDontSee(route('teknisi.sizing-projects.create'), false);
-
-        $this->actingAs($ceo)
-            ->get(route('teknisi.field-work.index'))
-            ->assertOk()
-            ->assertDontSee(__('Create BAST Document'));
     }
 
     public function test_technician_still_sees_technician_write_actions(): void
@@ -132,7 +127,7 @@ class ReadOnlyUiTest extends TestCase
         $technician = $this->makeUserWithRole([], 'technician');
 
         $this->actingAs($technician)
-            ->get(route('teknisi.requests.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->assertSee(route('sales.price-requests.create'), false);
 
@@ -140,11 +135,6 @@ class ReadOnlyUiTest extends TestCase
             ->get(route('teknisi.sizing-projects.index'))
             ->assertOk()
             ->assertSee(route('teknisi.sizing-projects.create'), false);
-
-        $this->actingAs($technician)
-            ->get(route('teknisi.field-work.index'))
-            ->assertOk()
-            ->assertSee(__('Create BAST Document'));
     }
 
     public function test_ceo_does_not_see_meeting_create_actions(): void

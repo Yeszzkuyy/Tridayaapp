@@ -66,7 +66,7 @@ class TechnicianTaskTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
-    public function test_assigned_technician_only_sees_own_tasks(): void
+    public function test_engineer_sees_every_task_but_not_price_estimates(): void
     {
         $sales = $this->userWithRole('sales');
         $techA = $this->userWithRole('technician');
@@ -89,19 +89,27 @@ class TechnicianTaskTest extends TestCase
         ]);
 
         $html = $this->actingAs($techA)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
 
         $this->assertStringContainsString($ownTask->title, $html);
+        $this->assertStringContainsString($otherTask->title, $html);
         $this->assertStringContainsString($lead->customer->name, $html);
         $this->assertStringContainsString('Gudang Blok A', $html);
         $this->assertStringContainsString(TechnicalRequest::statusLabel('assigned'), $html);
-        $this->assertStringNotContainsString($otherTask->title, $html);
         $this->assertStringNotContainsString($estimate->title, $html);
+
+        // Tombol cepat "My work" menyaring hanya tugas milik engineer ini.
+        $mine = $this->actingAs($techA)
+            ->get(route('teknisi.work.index', ['scope' => 'mine']))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString($ownTask->title, $mine);
+        $this->assertStringNotContainsString($otherTask->title, $mine);
     }
 
-    public function test_other_technician_cannot_open_task_or_attachment(): void
+    public function test_other_technician_can_view_task_but_cannot_work_on_it(): void
     {
         Storage::fake('private');
 
@@ -113,21 +121,31 @@ class TechnicianTaskTest extends TestCase
             'assigned_technician_id' => $techA->id,
             'attachment_path' => 'tech-requests/1/berkas.pdf',
         ]);
+        Storage::disk('private')->put($request->attachment_path, 'isi berkas');
 
-        $this->actingAs($techB)
+        // Opsi B: semua engineer boleh membuka pekerjaan engineer lain.
+        $html = $this->actingAs($techB)
             ->get(route('teknisi.tasks.show', $request))
-            ->assertForbidden();
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString(__('Read-only task view'), $html);
 
         $this->actingAs($techB)
             ->get(route('teknisi.technical-requests.show', $request))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($techB)
             ->get(route('teknisi.technical-requests.attachment', $request))
+            ->assertOk();
+
+        // Opsi A: hanya pemilik/support/kepala teknisi yang boleh mengubah.
+        $this->actingAs($techB)
+            ->post(route('sales.technical-requests.progress', $request), ['notes' => 'Coba ubah.'])
             ->assertForbidden();
+        $this->assertSame('assigned', $request->refresh()->status);
     }
 
-    public function test_reassignment_revokes_old_technician_access(): void
+    public function test_reassignment_keeps_view_access_but_moves_work_rights(): void
     {
         $sales = $this->userWithRole('sales');
         $leadTech = $this->userWithRole('lead-technician');
@@ -149,10 +167,15 @@ class TechnicianTaskTest extends TestCase
             'technician_id' => $techB->id,
         ])->assertRedirect();
 
-        $this->actingAs($techA)->get(route('teknisi.tasks.show', $request))->assertForbidden();
+        // Engineer lama tetap bisa melihat (read-only), tetapi tidak bisa
+        // lagi mengubah progres.
+        $this->actingAs($techA)->get(route('teknisi.tasks.show', $request))->assertOk();
+        $this->actingAs($techA)
+            ->post(route('sales.technical-requests.progress', $request), ['notes' => 'Masih ikut.'])
+            ->assertForbidden();
         $this->actingAs($techB)->get(route('teknisi.tasks.show', $request))->assertOk();
 
-        $html = $this->actingAs($techB)->get(route('teknisi.tasks.index'))->assertOk()->getContent();
+        $html = $this->actingAs($techB)->get(route('teknisi.work.index'))->assertOk()->getContent();
         $this->assertStringContainsString($request->title, $html);
     }
 
@@ -254,7 +277,7 @@ class TechnicianTaskTest extends TestCase
         $this->assertSame('assigned', $assigned->refresh()->status);
     }
 
-    public function test_plain_technician_inbox_is_scoped_to_own_requests(): void
+    public function test_plain_technician_sees_all_work_and_incoming_requests(): void
     {
         $sales = $this->userWithRole('sales');
         $leadTech = $this->userWithRole('lead-technician');
@@ -276,22 +299,28 @@ class TechnicianTaskTest extends TestCase
             'assigned_technician_id' => null,
         ]);
 
+        // Opsi B: engineer biasa melihat pekerjaan engineer lain juga.
         $html = $this->actingAs($techA)
-            ->get(route('teknisi.requests.index', ['tab' => 'engineer']))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($own->title, $html);
-        $this->assertStringNotContainsString($other->title, $html);
-        $this->assertStringNotContainsString($unassigned->title, $html);
+        $this->assertStringContainsString($other->title, $html);
 
-        // Koordinator teknis tetap melihat inbox penuh (regression).
+        $incoming = $this->actingAs($techA)
+            ->get(route('teknisi.work.index', ['tab' => 'incoming']))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString($unassigned->title, $incoming);
+        $this->assertStringNotContainsString($own->title, $incoming);
+
+        // Koordinator teknis melihat hal yang sama.
         $leadHtml = $this->actingAs($leadTech)
-            ->get(route('teknisi.requests.index', ['tab' => 'engineer']))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($own->title, $leadHtml);
         $this->assertStringContainsString($other->title, $leadHtml);
-        $this->assertStringContainsString($unassigned->title, $leadHtml);
     }
 
     public function test_lead_technician_can_view_all_tasks_and_filter_by_engineer(): void
@@ -314,15 +343,15 @@ class TechnicianTaskTest extends TestCase
         // Lead Technician adalah koordinator teknis: boleh melihat semua
         // tugas dan memfilter per engineer.
         $html = $this->actingAs($leadTech)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
-        $this->assertStringContainsString(__('Technician Tasks'), $html);
+        $this->assertStringContainsString(__('Work'), $html);
         $this->assertStringContainsString($taskA->title, $html);
         $this->assertStringContainsString($taskB->title, $html);
 
         $filtered = $this->actingAs($leadTech)
-            ->get(route('teknisi.tasks.index', ['technician_id' => $techA->id]))
+            ->get(route('teknisi.work.index', ['technician_id' => $techA->id]))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($taskA->title, $filtered);
@@ -372,22 +401,30 @@ class TechnicianTaskTest extends TestCase
         ]);
 
         $html = $this->actingAs($superAdmin)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString(__('Technician Tasks'), $html);
+        $this->assertStringContainsString(__('Work'), $html);
         $this->assertStringContainsString($taskA->title, $html);
         $this->assertStringContainsString($taskB->title, $html);
-        $this->assertStringContainsString($unassigned->title, $html);
         $this->assertStringContainsString(e($techA->name), $html);
         $this->assertStringContainsString(e($techB->name), $html);
-        $this->assertStringContainsString(__('All technicians'), $html);
+        $this->assertStringContainsString(__('All engineers'), $html);
         $this->assertStringNotContainsString($estimate->title, $html);
+
+        // Request yang belum di-assign ada di tab Masuk, bukan Dikerjakan.
+        $incomingHtml = $this->actingAs($superAdmin)
+            ->get(route('teknisi.work.index', ['tab' => 'incoming']))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString($unassigned->title, $incomingHtml);
+        $this->assertStringNotContainsString($taskA->title, $incomingHtml);
+        $this->assertStringNotContainsString($taskB->title, $incomingHtml);
 
         // Filter per teknisi.
         $filtered = $this->actingAs($superAdmin)
-            ->get(route('teknisi.tasks.index', ['technician_id' => $techA->id]))
+            ->get(route('teknisi.work.index', ['technician_id' => $techA->id]))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($taskA->title, $filtered);
@@ -396,7 +433,7 @@ class TechnicianTaskTest extends TestCase
 
         // Filter khusus tugas yang belum di-assign.
         $unassignedHtml = $this->actingAs($superAdmin)
-            ->get(route('teknisi.tasks.index', ['technician_id' => 'unassigned']))
+            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'technician_id' => 'unassigned']))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($unassigned->title, $unassignedHtml);
@@ -405,7 +442,7 @@ class TechnicianTaskTest extends TestCase
 
         // Input filter tidak valid (array) tidak boleh membuat halaman error.
         $invalid = $this->actingAs($superAdmin)
-            ->get(route('teknisi.tasks.index', ['technician_id' => [$techA->id]]))
+            ->get(route('teknisi.work.index', ['technician_id' => [$techA->id]]))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($taskA->title, $invalid);
@@ -557,26 +594,33 @@ class TechnicianTaskTest extends TestCase
         $schedule->technicians()->attach($tech->id);
 
         $html = $this->actingAs($tech)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
 
         $this->assertStringContainsString($schedule->title, $html);
         $this->assertStringContainsString($customer->name, $html);
-        $this->assertStringContainsString(__('Jadwal'), $html);
+        $this->assertStringContainsString(__('Schedule'), $html);
         $this->assertStringContainsString('Gudang Timur', $html);
         $this->assertStringContainsString(TechnicianSchedule::STATUSES['scheduled'], $html);
         $this->assertStringContainsString(
-            'teknisi/jadwal?date='.$schedule->start_at->setTimezone('Asia/Jakarta')->toDateString().'&amp;open='.$schedule->id.'&amp;from=tasks',
+            'teknisi/jadwal?date='.$schedule->start_at->setTimezone('Asia/Jakarta')->toDateString().'&amp;open='.$schedule->id.'&amp;from=work',
             $html
         );
 
-        // Engineer lain tidak melihat jadwal ini.
+        // Engineer lain boleh melihat (Opsi B), tetapi jadwal ini tidak
+        // muncul saat scope "My work".
         $otherHtml = $this->actingAs($other)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
-        $this->assertStringNotContainsString($schedule->title, $otherHtml);
+        $this->assertStringContainsString($schedule->title, $otherHtml);
+
+        $mineHtml = $this->actingAs($other)
+            ->get(route('teknisi.work.index', ['scope' => 'mine']))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString($schedule->title, $mineHtml);
     }
 
     public function test_support_engineer_sees_manual_schedule_and_coordinator_can_filter_it(): void
@@ -606,7 +650,7 @@ class TechnicianTaskTest extends TestCase
 
         // Engineer pendukung melihat jadwal yang sama di daftar tugasnya.
         $supportHtml = $this->actingAs($support)
-            ->get(route('teknisi.tasks.index'))
+            ->get(route('teknisi.work.index'))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($schedule->title, $supportHtml);
@@ -614,7 +658,7 @@ class TechnicianTaskTest extends TestCase
 
         // Koordinator bisa memfilter berdasarkan engineer pendukung.
         $filtered = $this->actingAs($lead)
-            ->get(route('teknisi.tasks.index', ['technician_id' => $support->id]))
+            ->get(route('teknisi.work.index', ['technician_id' => $support->id]))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($schedule->title, $filtered);
@@ -623,7 +667,7 @@ class TechnicianTaskTest extends TestCase
         // Filter engineer lain tidak menampilkan jadwal ini.
         $other = $this->userWithRole('technician');
         $otherHtml = $this->actingAs($lead)
-            ->get(route('teknisi.tasks.index', ['technician_id' => $other->id]))
+            ->get(route('teknisi.work.index', ['technician_id' => $other->id]))
             ->assertOk()
             ->getContent();
         $this->assertStringNotContainsString($schedule->title, $otherHtml);
@@ -665,14 +709,21 @@ class TechnicianTaskTest extends TestCase
         $done->technicians()->attach($tech->id);
 
         $scheduled = $this->actingAs($lead)
-            ->get(route('teknisi.tasks.index', ['status' => 'scheduled']))
+            ->get(route('teknisi.work.index', ['tab' => 'active']))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($active->title, $scheduled);
         $this->assertStringNotContainsString($done->title, $scheduled);
 
+        $completed = $this->actingAs($lead)
+            ->get(route('teknisi.work.index', ['tab' => 'done']))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString($done->title, $completed);
+        $this->assertStringNotContainsString($active->title, $completed);
+
         $search = $this->actingAs($lead)
-            ->get(route('teknisi.tasks.index', ['q' => 'Cari Jadwal']))
+            ->get(route('teknisi.work.index', ['q' => 'Cari Jadwal']))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($customer->name, $search);
@@ -692,13 +743,13 @@ class TechnicianTaskTest extends TestCase
         ]);
 
         $html = $this->actingAs($lead)
-            ->get(route('teknisi.tasks.index', ['technician_id' => 'unassigned']))
+            ->get(route('teknisi.work.index', ['technician_id' => 'unassigned']))
             ->assertOk()
             ->getContent();
         $this->assertStringContainsString($schedule->title, $html);
     }
 
-    public function test_lead_technician_sees_engineer_tasks_menu_in_sidebar(): void
+    public function test_lead_technician_sees_engineer_work_menu_in_sidebar(): void
     {
         $lead = $this->userWithRole('lead-technician');
 
@@ -707,7 +758,7 @@ class TechnicianTaskTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString(route('teknisi.tasks.index'), $html);
-        $this->assertStringContainsString(__('Technician Tasks'), $html);
+        $this->assertStringContainsString(route('teknisi.work.index'), $html);
+        $this->assertStringContainsString(__('Work'), $html);
     }
 }

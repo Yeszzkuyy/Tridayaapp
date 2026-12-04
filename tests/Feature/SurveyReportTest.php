@@ -205,58 +205,34 @@ class SurveyReportTest extends TestCase
         Storage::disk('private')->assertExists($oldPath);
     }
 
-    public function test_index_empty_state_guides_to_upload(): void
+    public function test_engineer_survey_list_redirects_to_work_board(): void
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
 
-        $html = $this->actingAs($technician)->get(route('teknisi.surveys.index'))->assertOk()->getContent();
+        $this->actingAs($technician)
+            ->get(route('teknisi.surveys.index'))
+            ->assertRedirect(route('teknisi.work.index', ['tab' => 'active', 'type' => 'survey']));
 
-        $this->assertStringContainsString('No survey data yet.', $html);
-        $this->assertStringContainsString('Create a survey first, then upload the PDF report from its row.', $html);
-        // Upload dipicu dari baris/detail agar Survey selalu sudah diketahui.
-        $this->assertStringNotContainsString('report-upload-open', $html);
-        // Tombol template laporan survey tetap tampil di header daftar (bukan hilang).
-        $this->assertStringContainsString(config('services.survey-report-template'), $html);
+        $this->actingAs($technician)
+            ->get(route('teknisi.surveys.index', ['status' => 'completed']))
+            ->assertRedirect(route('teknisi.work.index', ['tab' => 'done', 'type' => 'survey']));
     }
 
-    public function test_index_header_shows_template_and_labeled_add_buttons(): void
+    public function test_work_board_provides_add_survey_and_template_entry(): void
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
-        $survey = $this->makeSurvey(['location' => 'Bandung']);
+        $survey = $this->makeSurvey();
 
-        $html = $this->actingAs($technician)->get(route('teknisi.surveys.index'))->assertOk()->getContent();
+        $html = $this->actingAs($technician)->get(route('teknisi.work.index'))->assertOk()->getContent();
 
-        // Tombol template report (ikon + label) ada di header daftar survey.
-        $this->assertStringContainsString(config('services.survey-report-template'), $html);
-        $this->assertStringContainsString('>Template</span>', $html);
-        // Tombol tambah survey kini icon + label "Add Survey", bukan icon saja.
-        $this->assertStringContainsString('>Add Survey</span>', $html);
-        // Tetap ada akses ke halaman buat survey.
         $this->assertStringContainsString(route('teknisi.surveys.create'), $html);
-    }
+        $this->assertStringContainsString('>Add Survey</a>', $html);
 
-    public function test_index_has_no_report_actions_in_rows(): void
-    {
-        Storage::fake('private');
-        $technician = $this->userWithRole('technician');
-
-        $without = $this->makeSurvey(['location' => 'Bandung']);
-        $with = $this->makeSurvey(['location' => 'Surabaya']);
-        Storage::disk('private')->put('surveys/2/reports/y.pdf', 'pdf');
-        $with->update(['report_file' => 'surveys/2/reports/y.pdf', 'status' => 'completed']);
-
-        $html = $this->actingAs($technician)->get(route('teknisi.surveys.index'))->assertOk()->getContent();
-
-        // Aksi laporan hanya di halaman detail, bukan di baris daftar.
-        $this->assertStringNotContainsString(route('teknisi.surveys.report.view', $with), $html);
-        $this->assertStringNotContainsString(route('teknisi.surveys.report.download', $with), $html);
-        $this->assertStringNotContainsString(route('teknisi.surveys.report.view', $without), $html);
-        $this->assertStringNotContainsString("new CustomEvent('report-upload'", $html);
-        // Menu baris tetap ada (view/edit/delete) dan modal tetap dirender.
-        $this->assertStringContainsString('View details', $html);
-        $this->assertStringContainsString('data-report-upload-form', $html);
+        // Template laporan survey tetap tersedia dari halaman detail survey.
+        $showHtml = $this->actingAs($technician)->get(route('teknisi.surveys.show', $survey))->assertOk()->getContent();
+        $this->assertStringContainsString(config('services.survey-report-template'), $showHtml);
     }
 
     public function test_show_lists_report_actions(): void
@@ -303,7 +279,7 @@ class SurveyReportTest extends TestCase
         $technician = $this->userWithRole('technician');
         $survey = $this->makeSurvey();
 
-        $this->actingAs($technician)->get(route('teknisi.surveys.index'))->assertOk();
+        $this->actingAs($technician)->get(route('teknisi.surveys.index'))->assertRedirect();
         $this->actingAs($technician)->get(route('teknisi.surveys.show', $survey))->assertOk();
         $this->actingAs($technician)->get(route('teknisi.surveys.create'))->assertOk();
         $this->actingAs($technician)->get(route('teknisi.surveys.edit', $survey))->assertOk();
@@ -469,7 +445,7 @@ class SurveyReportTest extends TestCase
         $this->get(route('teknisi.surveys.show', $theirs))->assertForbidden();
     }
 
-    public function test_index_searches_by_title(): void
+    public function test_work_board_searches_surveys_by_title(): void
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
@@ -477,7 +453,7 @@ class SurveyReportTest extends TestCase
         Survey::create(['title' => 'Survey Kebutuhan Jaringan', 'sales_user_id' => $technician->id]);
 
         $html = $this->actingAs($technician)
-            ->get(route('teknisi.surveys.index', ['q' => 'CCTV']))
+            ->get(route('teknisi.work.index', ['q' => 'CCTV', 'type' => 'survey']))
             ->assertOk()->getContent();
 
         $this->assertStringContainsString('Survey Kebutuhan CCTV', $html);

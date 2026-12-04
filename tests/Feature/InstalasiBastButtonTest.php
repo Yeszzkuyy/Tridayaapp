@@ -64,12 +64,13 @@ class InstalasiBastButtonTest extends TestCase
         config(['services.bast-templates' => array_merge(self::TEMPLATES, $overrides)]);
     }
 
-    public function test_index_shows_bast_dropdown_with_four_company_templates(): void
+    public function test_show_page_shows_bast_dropdown_with_four_company_templates(): void
     {
         $this->useTemplates();
         $technician = $this->userWithRole('technician');
+        $instalasi = $this->makeInstalasi();
 
-        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.index'))->assertOk()->getContent();
+        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.show', $instalasi))->assertOk()->getContent();
 
         $this->assertStringContainsString('Create BAST Document', $html);
         foreach (self::TEMPLATES as $company => $url) {
@@ -84,27 +85,27 @@ class InstalasiBastButtonTest extends TestCase
         $this->assertStringContainsString('cubic-bezier(0.34, 1.35, 0.64, 1)', $html);
     }
 
-    public function test_show_page_shows_bast_dropdown_with_four_company_templates(): void
+    public function test_installation_list_redirects_to_work_board(): void
     {
         $this->useTemplates();
         $technician = $this->userWithRole('technician');
-        $instalasi = $this->makeInstalasi();
 
-        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.show', $instalasi))->assertOk()->getContent();
+        $this->actingAs($technician)
+            ->get(route('teknisi.instalasis.index'))
+            ->assertRedirect(route('teknisi.work.index', ['tab' => 'active', 'type' => 'installation']));
 
-        $this->assertStringContainsString('Create BAST Document', $html);
-        foreach (self::TEMPLATES as $company => $url) {
-            $this->assertStringContainsString($url, $html);
-            $this->assertStringContainsString('>'.$company.'</a>', $html);
-        }
+        $this->actingAs($technician)
+            ->get(route('teknisi.instalasis.index', ['status' => 'completed']))
+            ->assertRedirect(route('teknisi.work.index', ['tab' => 'done', 'type' => 'installation']));
     }
 
     public function test_template_without_link_is_hidden(): void
     {
         $this->useTemplates(['TPS' => null]);
         $technician = $this->userWithRole('technician');
+        $instalasi = $this->makeInstalasi();
 
-        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.index'))->assertOk()->getContent();
+        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.show', $instalasi))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('>TPS</a>', $html);
         $this->assertStringContainsString('>MGK</a>', $html);
@@ -118,8 +119,9 @@ class InstalasiBastButtonTest extends TestCase
             'MGK' => null, 'NTI' => null, 'TPS' => null, 'WANI' => null,
         ]]);
         $technician = $this->userWithRole('technician');
+        $instalasi = $this->makeInstalasi();
 
-        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.index'))->assertOk()->getContent();
+        $html = $this->actingAs($technician)->get(route('teknisi.instalasis.show', $instalasi))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('Create BAST Document', $html);
     }

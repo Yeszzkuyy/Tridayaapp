@@ -7,7 +7,7 @@
         $isTechnicianArea = $user?->can('view-technician') ?? false;
         $isCoordinator = $user?->hasAnyRole(['lead-technician', 'super-admin']) ?? false;
         $backUrl = $fromTasks
-            ? route('teknisi.tasks.index')
+            ? route('teknisi.work.index')
             : ($isTechnicianArea
                 ? route('teknisi.requests.index', ['tab' => 'engineer'])
                 : route('sales.requests.index', ['tab' => 'engineer']));
@@ -30,7 +30,7 @@
         ];
         $canReview = $isCoordinator && $technicalRequest->status === 'waiting_lead';
         $canAssign = $isCoordinator && in_array($technicalRequest->status, ['accepted', 'assigned'], true);
-        $canWork = ($isSuperAdmin || $technicalRequest->isAssignedTo($user))
+        $canWork = ($isSuperAdmin || $isCoordinator || $technicalRequest->isAssignedTo($user))
             && in_array($technicalRequest->status, ['assigned', 'in_progress'], true);
         $canCancel = !in_array($technicalRequest->status, ['completed', 'cancelled'], true)
             && ((int) $technicalRequest->requested_by === (int) $user?->id || $user?->can('manage-sales-leads'));

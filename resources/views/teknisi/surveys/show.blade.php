@@ -6,7 +6,9 @@
             <p class="text-slate-500 mt-1 max-w-[560px] truncate" title="{{ $survey->title ?? '' }}">{{ $survey->title ?? '-' }}</p>
         </div>
         <div class="flex gap-2">
-            <x-icon-button as="a" icon="edit" href="{{ route('teknisi.surveys.edit', $survey) }}" title="{{ __('Edit') }}" />
+            @if($canManageWork)
+                <x-icon-button as="a" icon="edit" href="{{ route('teknisi.surveys.edit', $survey) }}" title="{{ __('Edit') }}" />
+            @endif
             <x-icon-button as="a" icon="back" href="{{ route('teknisi.surveys.index') }}" title="{{ __('Back') }}" />
         </div>
     </div>
@@ -134,19 +136,19 @@
                                             label="{{ __('View') }}" />
                             <x-icon-button as="a" icon="download" href="{{ route('teknisi.surveys.report.download', $survey) }}"
                                            title="{{ __('Download') }}" label="{{ __('Download') }}" />
-                            @can('manage-technician')
+                            @if($canManageWork)
                                 <x-icon-button icon="edit" title="{{ __('Replace') }}" label="{{ __('Replace') }}"
                                                onclick="(function(){var c=document.querySelector('[data-survey-report-modal]'),r=c&&c.querySelector('.fixed.inset-0.z-50'),h=c&&c.querySelector('[data-report-survey-id]'),f=c&&c.querySelector('[data-report-upload-form]'),id='{{ $survey->id }}';if(!c||!r)return;if(h)h.value=id;if(f)f.action=c.dataset.uploadUrl.replace('__SURVEY__',id);r.style.display='block';r.querySelectorAll('[x-show]').forEach(function(e){e.style.display='block'});window.dispatchEvent(new CustomEvent('report-upload',{detail:{id:id}}))})()" />
-                            @endcan
+                            @endif
                         @else
                             <x-icon-button as="a" href="{{ config('services.survey-report-template') }}" target="_blank" rel="noopener"
                                            title="{{ __('Create') }}" label="{{ __('Create') }}">
                                 <x-icon name="file-text" class="h-4 w-4" />
                             </x-icon-button>
-                            @can('manage-technician')
+                            @if($canManageWork)
                                 <x-icon-button icon="upload" title="{{ __('Upload') }}" label="{{ __('Upload') }}"
                                                onclick="(function(){var c=document.querySelector('[data-survey-report-modal]'),r=c&&c.querySelector('.fixed.inset-0.z-50'),h=c&&c.querySelector('[data-report-survey-id]'),f=c&&c.querySelector('[data-report-upload-form]'),id='{{ $survey->id }}';if(!c||!r)return;if(h)h.value=id;if(f)f.action=c.dataset.uploadUrl.replace('__SURVEY__',id);r.style.display='block';r.querySelectorAll('[x-show]').forEach(function(e){e.style.display='block'});window.dispatchEvent(new CustomEvent('report-upload',{detail:{id:id}}))})()" />
-                            @endcan
+                            @endif
                         @endif
                     </div>
                 </div>

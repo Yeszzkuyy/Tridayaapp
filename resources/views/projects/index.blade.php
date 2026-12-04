@@ -1,10 +1,12 @@
 <x-app-layout>
 <div class="w-full space-y-8">
     {{-- Header --}}
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Project List') }}</h1>
-            <p class="text-slate-500 dark:text-slate-400 mt-1">{{ __('All projects, including completed or on-hold ones.') }}</p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100">{{ __('Project') }}</h1>
+            <span class="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                {{ $totalProjects ?? 0 }} {{ __('projects') }}
+            </span>
         </div>
         <div class="flex gap-2">
             @can('manage-technician')
@@ -12,6 +14,9 @@
             @endcan
         </div>
     </div>
+
+    {{-- Section switch: Project | Sizing --}}
+    <x-project-section-tabs active="project" :sizing-count="$sizingCount ?? 0" />
 
     {{-- Tab & filter (FR-PROJ-03) --}}
     @php
@@ -40,13 +45,9 @@
         </div>
         <form method="GET" action="{{ route('projects.index') }}" class="flex items-center gap-2">
             <input type="hidden" name="tab" value="{{ $tab }}">
-            <select name="status" onchange="this.form.submit()"
-                    class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                <option value="">{{ __('All statuses') }}</option>
-                @foreach($statuses as $status)
-                    <option value="{{ $status->id }}" @selected((int) $statusFilter === (int) $status->id)>{{ $status->name }}</option>
-                @endforeach
-            </select>
+            <x-glide-select name="status" size="field" class="w-44"
+                            :options="$statuses->mapWithKeys(fn ($s) => [$s->id => $s->name])"
+                            :value="$statusFilter ?? ''" :empty-label="__('All statuses')" autosubmit />
         </form>
     </div>
 

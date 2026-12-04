@@ -3,7 +3,7 @@
         {{-- Top bar --}}
         <div class="flex items-center justify-between gap-3 mb-4">
             <div class="flex items-center gap-3 min-w-0">
-                <x-icon-button as="a" icon="back" href="{{ ($backToTasks ?? false) ? route('teknisi.tasks.index') : route('teknisi.dashboard') }}" title="{{ __('Back') }}" />
+                <x-back-button href="{{ ($backToTasks ?? false) ? route('teknisi.work.index') : route('teknisi.dashboard') }}" />
                 <div class="min-w-0">
                     <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800 dark:text-slate-100">{{ __('Technician Schedule') }}</h1>
                     <p class="text-sm text-slate-500 truncate" x-text="dayLabel"></p>
