@@ -153,49 +153,7 @@
             </tr>
         </table>
 
-        <table class="items">
-            <thead>
-                <tr>
-                    <th style="width: 4%;">No</th>
-                    <th style="width: 18.3%;">Item Name</th>
-                    <th style="width: 36.7%;">Description</th>
-                    <th style="width: 9.1%;">Estimated<br>Lead Time</th>
-                    <th style="width: 3.1%;">Qty</th>
-                    <th style="width: 12.5%;">Pricelist</th>
-                    <th style="width: 12.5%;">Total Price</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($proposal->items as $index => $item)
-                    @php
-                        $lines = preg_split('/\r\n|\r|\n/', (string) $item->description) ?: [];
-                        $title = trim((string) array_shift($lines));
-                        $leadTime = $item->lead_time ?: ($item->stock_status
-                            ? ($item->stock_status === 'indent' ? 'Indent'.($item->stock_eta ? ' '.$item->stock_eta : '') : ($item->stock_status === 'limited' ? 'Ready Limited' : 'Ready Stock'))
-                            : '-');
-                        $productName = $item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-'));
-                    @endphp
-                    <tr>
-                        <td class="no">{{ $index + 1 }}</td>
-                        <td class="product">{{ $productName }}</td>
-                        <td>
-                            @if($title !== '')
-                                <div class="desc-title">{{ $title }}</div>
-                            @endif
-                            @foreach($lines as $line)
-                                {{ $line }}<br>
-                            @endforeach
-                        </td>
-                        <td>{{ $leadTime }}</td>
-                        <td class="center">{{ $qtyText($item->quantity) }}</td>
-                        <td class="num">{{ $money($item->unit_price) }}</td>
-                        <td class="num">{{ $money($item->subtotal) }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7" class="center">-</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+        @include('sales.proposals.pdf._flex_items')
 
         <table class="totals">
             <tr class="first">
@@ -212,6 +170,20 @@
                 <td class="label">VAT{{ $taxPercent > 0 ? ' '.$taxPercent.'%' : '' }}</td>
                 <td class="value">{{ $money($proposal->tax) }}</td>
             </tr>
+            @if($proposal->effectiveShippingCost() > 0)
+                <tr>
+                    <td class="label">Shipping</td>
+                    <td class="value">{{ $money($proposal->effectiveShippingCost()) }}</td>
+                </tr>
+            @endif
+            @if($proposal->optionTotals()->count() > 1)
+                @foreach($proposal->optionTotals() as $optionRow)
+                    <tr>
+                        <td class="label">{{ $optionRow['name'] }}</td>
+                        <td class="value">{{ $money($optionRow['grand_total']) }}</td>
+                    </tr>
+                @endforeach
+            @endif
             <tr class="grand">
                 <td class="label">Total</td>
                 <td class="value">{{ $money($proposal->grand_total) }}</td>
@@ -224,6 +196,14 @@
                 @foreach($terms as $term)
                     <li>{{ $term }}</li>
                 @endforeach
+                @if($proposal->hasInstallation())
+                    <li>Installation service is included in this quotation.</li>
+                @else
+                    <li>Installation service is excluded from this quotation.</li>
+                @endif
+                @if($proposal->effectiveShippingCost() > 0)
+                    <li>Shipping / delivery cost is included in this quotation.</li>
+                @endif
             </ol>
         </div>
 

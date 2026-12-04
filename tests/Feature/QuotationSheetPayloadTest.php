@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\GoogleSheetsSetting;
+use App\Models\Proposal;
+use App\Models\ProposalItem;
+use App\Models\SalesQuotationMapping;
+use App\Models\User;
+use App\Services\GoogleSheetsService;
+use App\Services\QuotationSheetSyncService;
+use App\Support\QuotationSheetPayload;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use RuntimeException;
+use Tests\TestCase;
+
+class QuotationSheetPayloadTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
+
+    private function proposal(): Proposal
+    {
+        $sales = User::factory()->create(['name' => 'Irfan']);
+        $proposal = Proposal::create([
+            'lead_id' => null,
+            'sales_owner_id' => $sales->id,
+            'created_by' => $sales->id,
+            'proposal_number' => '109R1/NTI-IM/2026',
+            'proposal_date' => now()->toDateString(),
+            'customer' => 'PT Sheet',
+            'letterhead_pt' => 'NTI',
+            'tax_rate' => 11,
+            'shipping_cost' => 25000,
+            'include_shipping' => true,
+            'global_discount_type' => 'amount',
+            'global_discount_value' => 100000,
+            'status' => 'draft',
+        ]);
+
+        ProposalItem::create([
+            'proposal_id' => $proposal->id,
+            'description' => 'Kamera',
+            'option_group' => 'Opsi 1',
+            'quantity' => 1,
+            'unit_price' => 1000000,
+            'discount_type' => 'percent',
+            'discount_value' => 10,
+        ]);
+        ProposalItem::create([
+            'proposal_id' => $proposal->id,
+            'description' => 'Instalasi',
+            'option_group' => 'Opsi 2',
+            'item_category' => 'installation',
+            'quantity' => 1,
+            'unit_price' => 500000,
+            'discount_type' => 'amount',
+            'discount_value' => 0,
+        ]);
+        $proposal->recalculate();
+
+        return $proposal->fresh();
+    }
+
+    public function test_tab_name_replaces_slashes_like_expected(): void
+    {
+        $this->assertSame('109R1-NTI-IM-2026', QuotationSheetPayload::tabName($this->proposal()));
+        $this->assertSame('109/NTI-IM/2026', QuotationSheetPayload::rootNumber('109R1/NTI-IM/2026'));
+    }
+
+    public function test_item_header_places_disc_between_price_and_total(): void
+    {
+        $payload = QuotationSheetPayload::build($this->proposal());
+
+        $price = array_search('Price / Pricelist', $payload['item_header'], true);
+        $disc = array_search('Disc', $payload['item_header'], true);
+        $total = array_search('Total Price', $payload['item_header'], true);
+
+        $this->assertNotFalse($price);
+        $this->assertSame($price + 1, $disc);
+        $this->assertSame($disc + 1, $total);
+    }
+
+    public function test_payload_contains_multi_option_blocks_shipping_and_vat(): void
+    {
+        $payload = QuotationSheetPayload::build($this->proposal());
+        $flat = collect($payload['values'])->flatten()->map(fn ($v) => (string) $v)->implode(' | ');
+
+        $this->assertStringContainsString('OPSI 1', strtoupper($flat));
+        $this->assertStringContainsString('OPSI 2', strtoupper($flat));
+        $this->assertStringContainsString('Grand Total Opsi 1', $flat);
+        $this->assertStringContainsString('VAT/PPN 11%', $flat);
+        $this->assertStringContainsString('Shipping', $flat);
+    }
+
+    public function test_recap_values_use_six_standard_columns(): void
+    {
+        $values = QuotationSheetPayload::recapValues($this->proposal());
+
+        $this->assertCount(6, $values);
+        $this->assertSame('PT Sheet', $values[1]);
+        $this->assertSame('Irfan', $values[2]);
+        $this->assertSame('109R1/NTI-IM/2026', $values[3]);
+    }
+
+    public function test_sync_failure_returns_friendly_warning_instead_of_throwing(): void
+    {
+        $proposal = $this->proposal();
+
+        SalesQuotationMapping::create([
+            'sales_name' => 'Irfan',
+            'company_code' => 'NTI',
+            'sales_code' => 'IM',
+            'spreadsheet_title' => 'Q-IM-2026-NTI',
+            'spreadsheet_id' => '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+            'template_tab_name' => 'TEMPLATE',
+            'is_active' => true,
+        ]);
+
+        GoogleSheetsSetting::create([
+            'access_token' => 'fake-access-token',
+            'refresh_token' => 'fake-refresh-token',
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->mock(GoogleSheetsService::class, function ($mock) {
+            $mock->shouldReceive('duplicateQuotationTab')
+                ->once()
+                ->andThrow(new RuntimeException('Google is offline'));
+        });
+
+        $result = app(QuotationSheetSyncService::class)->sync($proposal);
+
+        $this->assertSame('failed', $result['status']);
+        $this->assertStringContainsString('Google is offline', (string) $result['warning']);
+        $this->assertNull($proposal->fresh()->google_sheet_tab_name);
+    }
+}

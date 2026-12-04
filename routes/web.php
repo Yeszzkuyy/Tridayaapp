@@ -261,6 +261,7 @@ Route::middleware('auth')->group(function () {
         Route::post('proposals/{proposal}/viewed', [ProposalController::class, 'markViewed'])->name('proposals.viewed');
         Route::post('proposals/{proposal}/revise', [ProposalController::class, 'revise'])->name('proposals.revise');
         Route::post('proposals/{proposal}/new-revision', [ProposalController::class, 'newRevision'])->name('proposals.new-revision');
+        Route::post('proposals/{proposal}/clone', [ProposalController::class, 'cloneQuotation'])->name('proposals.clone');
         Route::post('proposals/{proposal}/respond', [ProposalController::class, 'respond'])->name('proposals.respond');
         Route::post('proposals/{proposal}/cancel', [ProposalController::class, 'cancel'])->name('proposals.cancel');
         Route::post('proposals/{proposal}/submit-technical', [ProposalController::class, 'submitTechnical'])->name('proposals.submit-technical');
@@ -300,7 +301,7 @@ Route::middleware('auth')->group(function () {
     // ============================================
     // ESTIMATOR — permintaan harga modal produk (terpisah dari Price Request instalasi)
     // ============================================
-    Route::middleware('permission:manage-sales|manage-sales-leads')
+    Route::middleware('permission:manage-sales|manage-sales-leads|manage-inside-sales')
         ->prefix('estimator')->name('estimator.')
         ->group(function () {
             Route::get('requests/create', [EstimatorRequestController::class, 'create'])->name('requests.create');
@@ -941,11 +942,14 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/quotations', [ProposalController::class, 'index'])->name('quotations.index');
             Route::get('/quotations/create', [ProposalController::class, 'create'])->name('quotations.create-draft');
+            Route::post('/quotations/retail', [ProposalController::class, 'storeRetail'])->name('quotations.retail.store');
             Route::get('/quotations/recap', [InsideSalesRecapController::class, 'quotations'])->name('quotations.recap');
             Route::get('/quotations/{proposal}', [ProposalController::class, 'show'])->name('quotations.show');
             Route::get('/quotations/{proposal}/edit', [ProposalController::class, 'edit'])->name('quotations.edit');
+            Route::post('/quotations/{proposal}/clone', [ProposalController::class, 'cloneQuotation'])->name('quotations.clone');
 
             Route::get('/projects/documents', [InsideSalesProjectController::class, 'documents'])->name('projects.documents');
+            Route::post('/projects/retail/{proposal}/tracking', [ProposalController::class, 'updateRetailTracking'])->name('projects.retail-tracking.update');
             Route::get('/projects/archives', [InsideSalesArchiveController::class, 'index'])->name('projects.archives');
             Route::post('/projects/archives/folders', [InsideSalesArchiveController::class, 'storeFolder'])->name('projects.archives.folders.store');
             Route::put('/projects/archives/folders/{folder}', [InsideSalesArchiveController::class, 'updateFolder'])->name('projects.archives.folders.update');
@@ -1058,3 +1062,9 @@ require __DIR__.'/auth.php';
 Route::get('/api/whatsapp/webhook', [WhatsAppCenterController::class, 'verifyWebhook']);
 Route::post('/api/whatsapp/webhook', [WhatsAppCenterController::class, 'webhook'])
     ->middleware('throttle:60,1');
+
+// Gambar item quotation untuk PDF/Google Sheets. URL wajib bertanda tangan
+// dan kedaluwarsa (7 hari) agar file privat tidak bisa diakses bebas.
+Route::get('/quotations/items/{proposal}/{item}/image', [ProposalController::class, 'itemImage'])
+    ->middleware('signed')
+    ->name('quotations.item-image');

@@ -51,6 +51,7 @@ class QuotationPdfService
             'items.product',
             'lead.customer',
             'lead.assignee',
+            'salesOwner',
             'creator',
         ]);
 
@@ -158,7 +159,7 @@ class QuotationPdfService
 
     public function salesOwner(Proposal $proposal): ?User
     {
-        return $proposal->lead?->assignee ?: $proposal->creator;
+        return $proposal->salesOwner ?: $proposal->lead?->assignee ?: $proposal->creator;
     }
 
     /** @return array<string, mixed> */

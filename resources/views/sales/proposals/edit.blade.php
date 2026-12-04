@@ -23,9 +23,15 @@
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
-            <form action="{{ route('sales.proposals.update', $proposal) }}" method="POST" class="space-y-4">
+            <form action="{{ route('sales.proposals.update', $proposal) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf @method('PUT')
-                @include('sales.proposals._form', ['lead' => $proposal->lead])
+                @include('sales.proposals._form', [
+                    'lead' => $proposal->lead,
+                    'proposal' => $proposal,
+                    'retailMode' => $retailMode ?? false,
+                    'customers' => $customers ?? collect(),
+                    'salesOwners' => $salesOwners ?? collect(),
+                ])
                 <div class="flex justify-end gap-2 pt-2">
                     <a href="{{ $proposalShowRoute }}"
                        class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95 text-center">

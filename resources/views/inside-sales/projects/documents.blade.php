@@ -26,6 +26,78 @@
         @endforeach
     </div>
 
+    @if(($retailQuotations ?? collect())->isNotEmpty())
+        <div class="mb-5 overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm dark:border-amber-800/60 dark:bg-slate-800/90">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100 px-5 py-3 dark:border-amber-800/40">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Retail Order Tracking') }}</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ __('Client PO → Stock → Delivery Receipt → Finish. Installation checklist only when included.') }}</p>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-amber-50/60 text-left text-xs font-semibold uppercase tracking-wider text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+                        <tr>
+                            <th class="px-4 py-2">{{ __('Quotation') }}</th>
+                            <th class="px-4 py-2">{{ __('Client PO No.') }}</th>
+                            <th class="px-4 py-2">{{ __('Stock Status') }}</th>
+                            <th class="px-4 py-2">{{ __('Delivery Receipt / Resi') }}</th>
+                            <th class="px-4 py-2 text-center">{{ __('Installation') }}</th>
+                            <th class="px-4 py-2 text-center">{{ __('Finish') }}</th>
+                            <th class="px-4 py-2 text-right">{{ __('Save') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        @foreach($retailQuotations as $retail)
+                            <tr>
+                                <td class="px-4 py-3">
+                                    <p class="font-medium text-slate-800 dark:text-slate-100">{{ $retail->proposal_number }}</p>
+                                    <p class="text-xs text-slate-400">{{ $retail->customer }} · Rp {{ number_format($retail->grand_total, 0, ',', '.') }}</p>
+                                </td>
+                                <td class="px-4 py-3" colspan="4">
+                                    <form id="retail-track-{{ $retail->id }}" action="{{ route('inside-sales.projects.retail-tracking.update', $retail) }}" method="POST" class="grid grid-cols-1 gap-2 sm:grid-cols-4">
+                                        @csrf
+                                        <input type="text" name="client_po_number" value="{{ $retail->client_po_number }}" placeholder="{{ __('PO number') }}"
+                                               class="h-9 w-full rounded-xl border border-slate-300 px-2 text-xs dark:border-slate-600 dark:bg-slate-800">
+                                        <select name="stock_status" class="h-9 w-full rounded-xl border border-slate-300 px-2 text-xs dark:border-slate-600 dark:bg-slate-800">
+                                            <option value="">{{ __('Select') }}</option>
+                                            <option value="ready" @selected($retail->stock_status === 'ready')>{{ __('Ready') }}</option>
+                                            <option value="indent" @selected($retail->stock_status === 'indent')>{{ __('Indent') }}</option>
+                                        </select>
+                                        <input type="text" name="delivery_receipt_number" value="{{ $retail->delivery_receipt_number }}" placeholder="{{ __('Receipt / resi') }}"
+                                               class="h-9 w-full rounded-xl border border-slate-300 px-2 text-xs dark:border-slate-600 dark:bg-slate-800">
+                                        <input type="hidden" name="retail_completed" value="0">
+                                        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                                            <input type="checkbox" name="retail_completed" value="1" @checked($retail->retail_completed_at) class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                            {{ __('Finish') }}
+                                        </label>
+                                    </form>
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    @if($retail->hasInstallation())
+                                        <span class="inline-flex rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">{{ __('Required') }}</span>
+                                    @else
+                                        <span class="text-xs text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-center">
+                                    @if($retail->retail_completed_at)
+                                        <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">{{ __('Done') }}</span>
+                                    @else
+                                        <span class="text-xs text-slate-400">{{ __('Open') }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-right">
+                                    <x-icon-button icon="check-circle" type="submit" form="retail-track-{{ $retail->id }}" title="{{ __('Save tracking') }}" />
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     <form method="GET" action="{{ route('inside-sales.projects.documents') }}" class="mb-4 flex flex-wrap items-end gap-2">
         <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search project or customer...') }}"
                class="h-10 w-64 rounded-xl border border-slate-300 px-3 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">

@@ -7,11 +7,19 @@
             'unit' => $p->unit ?: 'pcs',
             'label' => $p->name.($p->sku ? ' · '.$p->sku : ''),
         ])->values()->all();
+        $presetPid = isset($presetProductId) && $presetProductId !== '' ? (string) $presetProductId : '';
+        $presetMatched = $presetPid !== '' ? collect($productOptions)->firstWhere('id', $presetPid) : null;
         $rowsSource = old('items');
         if (! is_array($rowsSource)) {
             $rowsSource = ! empty($prefillItems)
                 ? $prefillItems
-                : [['product_id' => '', 'description' => '', 'quantity' => 1, 'unit' => 'pcs', 'notes' => '']];
+                : [[
+                    'product_id' => $presetPid,
+                    'description' => $presetDescription ?? '',
+                    'quantity' => $presetQuantity ?? 1,
+                    'unit' => $presetMatched['unit'] ?? 'pcs',
+                    'notes' => '',
+                ]];
         }
 
         $initialRows = collect($rowsSource)
