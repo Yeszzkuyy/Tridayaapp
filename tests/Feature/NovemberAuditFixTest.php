@@ -106,7 +106,7 @@ class NovemberAuditFixTest extends TestCase
         $this->assertStringContainsString(__('Mark as Sent'), $html);
         $this->assertStringContainsString('wa.me/', $html);
         $this->assertStringContainsString('mailto:', $html);
-        $this->assertStringContainsString(__('Send via Email'), $html);
+        $this->assertStringContainsString(__('Draft Email'), $html);
     }
 
     public function test_assigning_technician_with_schedule_still_sends_task_notification(): void

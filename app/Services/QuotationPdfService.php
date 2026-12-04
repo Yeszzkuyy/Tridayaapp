@@ -58,6 +58,7 @@ class QuotationPdfService
             'proposal' => $proposal,
             'company' => $this->company($proposal),
             'sales' => $this->salesOwner($proposal),
+            'salesSigner' => $this->salesSigner($proposal),
             'forPdf' => $forPdf,
             'previewMode' => false,
         ];
@@ -175,5 +176,24 @@ class QuotationPdfService
                 @mkdir($directory, 0775, true);
             }
         }
+    }
+
+    /**
+     * Penandatangan quotation: Sales pemilik lead, fallback pembuat draf.
+     *
+     * @return array{name:string,title:string}|null
+     */
+    private function salesSigner(Proposal $proposal): ?array
+    {
+        $user = $proposal->lead?->assignee ?? $proposal->creator;
+
+        if (! $user || ! $user->name) {
+            return null;
+        }
+
+        return [
+            'name' => $user->name,
+            'title' => 'Sales',
+        ];
     }
 }

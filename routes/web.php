@@ -264,6 +264,7 @@ Route::middleware('auth')->group(function () {
         Route::post('proposals/{proposal}/cancel', [ProposalController::class, 'cancel'])->name('proposals.cancel');
         Route::post('proposals/{proposal}/submit-technical', [ProposalController::class, 'submitTechnical'])->name('proposals.submit-technical');
         Route::post('proposals/{proposal}/po', [ProposalController::class, 'uploadPo'])->name('proposals.upload-po');
+        Route::get('proposals/{proposal}/email-draft', [ProposalController::class, 'emailDraft'])->name('proposals.email-draft');
     });
 
     // Draf quotation: Inside Sales lewat task, Management sebagai jalur darurat.

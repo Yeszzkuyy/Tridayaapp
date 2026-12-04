@@ -397,9 +397,9 @@
                         </svg>
                     </x-icon-button>
                 @endif
-                @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
-                    <x-icon-button icon="mail" label="{{ __('Send via Email') }}" title="{{ __('Send via Email') }}"
-                                   onclick="document.getElementById('send-email-modal').classList.remove('hidden')" />
+                @if($isOwner && $proposal->status === 'ready')
+                    <x-icon-button icon="mail" label="{{ __('Draft Email') }}" title="{{ __('Draft Email') }}"
+                                   x-on:click="$dispatch('open-modal', 'quotation-email-draft')" />
                 @endif
                 @if($isOwner && $proposal->status === 'sent')
                     <form action="{{ route('sales.proposals.viewed', $proposal) }}" method="POST" class="inline">
@@ -691,40 +691,163 @@
         </div>
     </div>
 
-    @if($isOwner && in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true))
-        <div id="send-email-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-            <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
-                <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Send Quotation Email') }}</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('The official quotation PDF for this company is attached automatically.') }}</p>
-                <form action="{{ route('sales.proposals.send-email', $proposal) }}" method="POST" class="mt-4 space-y-3">
-                    @csrf
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-to">{{ __('Email To') }}</label>
-                        <input id="quotation-email-to" type="email" name="email" required value="{{ old('email', $emailDraft['to'] ?? '') }}"
-                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+    <x-modal name="quotation-email-draft" maxWidth="2xl" focusable>
+            <div
+                x-data="{
+                    url: @js(route('sales.proposals.email-draft', $proposal)),
+                    loading: false,
+                    loaded: false,
+                    failed: false,
+                    to: @js($proposal->contact_email ?: $proposal->lead->customer?->email ?: ''),
+                    subject: @js('Quotation '.$proposal->proposal_number),
+                    body: '',
+                    pdfUrl: @js($proposal->pdf_path ? route('sales.proposals.pdf', $proposal) : null),
+                    copied: false,
+                    async load() {
+                        if (this.loading || this.loaded) {
+                            return;
+                        }
+
+                        this.loading = true;
+                        this.failed = false;
+
+                        try {
+                            const response = await fetch(this.url, {
+                                credentials: 'same-origin',
+                                headers: {
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                },
+                            });
+
+                            if (!response.ok) {
+                                throw new Error('failed');
+                            }
+
+                            const draft = await response.json();
+                            this.to = draft.to || this.to;
+                            this.subject = draft.subject || this.subject;
+                            this.body = draft.body || '';
+                            this.pdfUrl = draft.pdf_url || null;
+                            this.loaded = true;
+                        } catch (error) {
+                            this.failed = true;
+                        } finally {
+                            this.loading = false;
+                        }
+                    },
+                    copy() {
+                        const done = () => {
+                            this.copied = true;
+                            setTimeout(() => { this.copied = false; }, 2000);
+                        };
+
+                        if (navigator.clipboard && window.isSecureContext) {
+                            navigator.clipboard.writeText(this.body).then(done).catch(() => {});
+                            return;
+                        }
+
+                        const area = document.createElement('textarea');
+                        area.value = this.body;
+                        area.style.position = 'fixed';
+                        area.style.opacity = '0';
+                        document.body.appendChild(area);
+                        area.select();
+
+                        try {
+                            document.execCommand('copy');
+                            done();
+                        } catch (error) {
+                            // Clipboard tidak tersedia: biarkan user salin manual.
+                        }
+
+                        document.body.removeChild(area);
+                    },
+                    openMailApp() {
+                        const href = 'mailto:' + this.to
+                            + '?subject=' + encodeURIComponent(this.subject)
+                            + '&body=' + encodeURIComponent(this.body);
+
+                        window.location.href = href;
+                    },
+                    async retry() {
+                        this.loaded = false;
+                        this.failed = false;
+                        await this.load();
+                    },
+                }"
+                x-on:open-modal.window="if ($event.detail === 'quotation-email-draft') load()"
+            >
+                <div class="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
+                    <div class="min-w-0">
+                        <h3 class="font-outfit text-lg font-semibold text-content-primary">{{ __('Draft Email') }}</h3>
+                        <p class="mt-1 text-xs text-content-secondary">{{ __('Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.') }}</p>
                     </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-subject">{{ __('Subject') }}</label>
-                        <input id="quotation-email-subject" type="text" name="subject" maxlength="255" value="{{ old('subject', $emailDraft['subject'] ?? '') }}"
-                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                    <button type="button" x-on:click="$dispatch('close-modal', 'quotation-email-draft')"
+                            class="rounded-xl p-2 text-content-tertiary transition-colors hover:bg-surface-elevated hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
+                            title="{{ __('Close') }}" aria-label="{{ __('Close') }}">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="px-6 py-5">
+                    <div x-show="loading" x-cloak class="space-y-3" aria-hidden="true">
+                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                        <div class="h-40 animate-pulse rounded-xl bg-surface-elevated"></div>
                     </div>
-                    <div>
-                        <label class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300" for="quotation-email-message">{{ __('Message') }}</label>
-                        <textarea id="quotation-email-message" name="message" rows="7"
-                                  class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('message', $emailDraft['body'] ?? '') }}</textarea>
+
+                    <div x-show="!loading && failed" x-cloak class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
+                        <p>{{ __('The email draft could not be loaded.') }}</p>
+                        <button type="button" x-on:click="retry()" class="mt-2 font-semibold underline">{{ __('Try again') }}</button>
                     </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="document.getElementById('send-email-modal').classList.add('hidden')"
-                                class="group relative overflow-hidden rounded-xl bg-accent-500 px-6 py-2.5 text-center text-sm font-medium text-white transition-all duration-300 hover:bg-accent-600 hover:brightness-110 active:scale-95">
-                            {{ __('Cancel') }}
-                            <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                        </button>
-                        <x-icon-button type="submit" icon="mail" label="{{ __('Send Email') }}" title="{{ __('Send Email') }}" />
+
+                    <div x-show="!loading && !failed" x-cloak class="space-y-4">
+                        <div>
+                            <label for="email-draft-to" class="block text-xs font-medium text-content-secondary">{{ __('Recipient') }}</label>
+                            <input id="email-draft-to" type="email" x-model="to" autocomplete="off"
+                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="email-draft-subject" class="block text-xs font-medium text-content-secondary">{{ __('Subject') }}</label>
+                            <input id="email-draft-subject" type="text" x-model="subject" autocomplete="off"
+                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                        </div>
+
+                        <div>
+                            <label for="email-draft-body" class="block text-xs font-medium text-content-secondary">{{ __('Message') }}</label>
+                            <textarea id="email-draft-body" x-model="body" rows="12"
+                                      class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800"></textarea>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-elevated px-4 py-3">
+                            <template x-if="pdfUrl">
+                                <a :href="pdfUrl" class="inline-flex items-center gap-2 text-sm font-semibold text-accent-700 hover:underline dark:text-accent-300">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                    </svg>
+                                    {{ __('Download PDF') }}
+                                </a>
+                            </template>
+                            <p class="text-xs text-content-tertiary">{{ __('Attach the downloaded PDF before sending the email.') }}</p>
+                        </div>
                     </div>
-                </form>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
+                    <x-secondary-button type="button" x-on:click="copy()" x-bind:disabled="loading || failed">
+                        <span x-show="!copied">{{ __('Copy') }}</span>
+                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                    </x-secondary-button>
+                    <x-primary-button type="button" x-on:click="openMailApp()" x-bind:disabled="loading || failed">
+                        {{ __('Open Email App') }}
+                    </x-primary-button>
+                </div>
             </div>
-        </div>
-    @endif
+        </x-modal>
 
     @once
     <script>

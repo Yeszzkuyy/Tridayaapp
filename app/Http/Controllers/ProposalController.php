@@ -26,6 +26,7 @@ use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Services\CustomerLifecycleService;
 use App\Services\Project\ProjectWorkflowService;
+use App\Services\QuotationEmailDraftService;
 use App\Services\QuotationNumberService;
 use App\Services\QuotationPdfService;
 use App\Services\QuotationRevisionService;
@@ -47,6 +48,7 @@ class ProposalController extends Controller
         private QuotationVersionService $versions,
         private QuotationPdfService $pdfService,
         private QuotationRevisionService $revisionService,
+        private QuotationEmailDraftService $emailDrafts,
     ) {}
 
     private function log(Lead $lead, string $action, array $changes = []): void
@@ -773,6 +775,17 @@ class ProposalController extends Controller
             $path,
             preg_replace('/[^A-Za-z0-9._-]/', '_', $proposal->proposal_number).'.pdf'
         );
+    }
+
+    /**
+     * Draf email quotation (JSON) untuk modal di halaman detail.
+     * Isinya hanya data yang memang dikirim ke customer.
+     */
+    public function emailDraft(Proposal $proposal)
+    {
+        $this->authorizeView($proposal);
+
+        return response()->json($this->emailDrafts->build($proposal));
     }
 
     public function edit(Proposal $proposal)
