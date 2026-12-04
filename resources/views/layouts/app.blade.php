@@ -234,7 +234,7 @@
             'userId' => auth()->id(),
             'appName' => config('app.name', 'Tridaya App'),
             'dashboardUrl' => route('dashboard', [], false),
-            'maxDesktop' => (int) config('workspace.max_tabs_desktop', 8),
+            'maxDesktop' => (int) config('workspace.max_tabs_desktop', 12),
             'maxMobile' => (int) config('workspace.max_tabs_mobile', 6),
             'initialPage' => \App\Support\PageContext::forRequest(request()),
             'i18n' => [

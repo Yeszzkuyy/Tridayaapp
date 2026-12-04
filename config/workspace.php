@@ -17,6 +17,6 @@ return [
     | Batas jumlah tab aktif (termasuk Dashboard yang dipin) agar memori
     | browser tetap ringan.
     */
-    'max_tabs_desktop' => (int) env('WORKSPACE_MAX_TABS_DESKTOP', 8),
+    'max_tabs_desktop' => (int) env('WORKSPACE_MAX_TABS_DESKTOP', 12),
     'max_tabs_mobile' => (int) env('WORKSPACE_MAX_TABS_MOBILE', 6),
 ];
