@@ -24,11 +24,18 @@ class SalesQuotationMapping extends Model
         'spreadsheet_id',
         'template_tab_name',
         'is_active',
+        'last_tested_at',
+        'last_test_status',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'last_tested_at' => 'datetime',
     ];
+
+    public const TEST_STATUS_SUCCESS = 'success';
+
+    public const TEST_STATUS_FAILED = 'failed';
 
     public function user(): BelongsTo
     {

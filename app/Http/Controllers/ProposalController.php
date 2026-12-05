@@ -99,6 +99,11 @@ class ProposalController extends Controller
             ->all();
     }
 
+    private function isSuperAdmin(): bool
+    {
+        return (bool) auth()->user()?->hasRole('super-admin');
+    }
+
     private function isOwner(Proposal $proposal): bool
     {
         return in_array(auth()->id(), array_filter([
@@ -190,7 +195,8 @@ class ProposalController extends Controller
         $user = auth()->user();
 
         abort_unless(
-            $this->isOwner($proposal)
+            $this->isSuperAdmin()
+            || $this->isOwner($proposal)
             || $this->isInsideSalesAssignee($proposal)
             || $user->can('manage-sales-leads')
             || $user->can('manage-admin')
@@ -228,9 +234,11 @@ class ProposalController extends Controller
 
     private function authorizeEdit(Proposal $proposal): void
     {
+        // Super Admin boleh menyunting draft/final quotation mana pun;
+        // hak kirim/terima tetap lewat authorizeManage.
         // Inside Sales pemilik task boleh menyunting draf revisi tanpa
         // mendapat hak kirim/terima (authorizeManage tetap milik Sales).
-        if (! $this->isInsideSalesAssignee($proposal)) {
+        if (! $this->isSuperAdmin() && ! $this->isInsideSalesAssignee($proposal)) {
             $this->authorizeManage($proposal);
         }
 
@@ -251,7 +259,12 @@ class ProposalController extends Controller
     {
         $this->authorizeView($proposal);
 
-        abort_unless($this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal), 403);
+        abort_unless(
+            $this->isSuperAdmin()
+            || $this->isOwner($proposal)
+            || $this->isInsideSalesAssignee($proposal),
+            403
+        );
     }
 
     /** Aksi tim teknis/admin: owner tidak wajib, cukup permission teknis. */
@@ -292,7 +305,8 @@ class ProposalController extends Controller
     private function authorizeQuotationDraft(Request $request): void
     {
         abort_unless(
-            $request->user()?->can('manage-inside-sales')
+            $request->user()?->hasRole('super-admin')
+            || $request->user()?->can('manage-inside-sales')
             || $request->user()?->can('manage-sales-leads'),
             403
         );
@@ -730,8 +744,10 @@ class ProposalController extends Controller
                 $query->where('customer_id', $priceRequest->customer_id);
             }
 
-            if ($user->can('manage-inside-sales')) {
+            if (! $this->isSuperAdmin() && $user->can('manage-inside-sales')) {
                 // Inside Sales memilih lead dari task yang di-assign kepadanya.
+                // Super Admin tetap melihat seluruh lead agar bisa membuat
+                // quotation dari antrean mana pun.
                 $query->whereHas('tasks', fn ($task) => $task->where('assigned_to', $user->id));
             } elseif (! $user->can('manage-sales-leads') && ! $user->can('manage-marketing')) {
                 $query->where('assigned_to', $user->id);
@@ -899,7 +915,7 @@ class ProposalController extends Controller
 
         $revisionHistory = $proposal->revisionHistory();
         $canRevise = $proposal->canBeRevised()
-            && ($this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal));
+            && ($this->isSuperAdmin() || $this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal));
 
         $workTypes = $proposal->status === 'accepted' && ! $proposal->project
             ? WorkType::active()->orderBy('name')->get(['id', 'name'])
@@ -1266,7 +1282,10 @@ class ProposalController extends Controller
 
     public function revise(Proposal $proposal)
     {
-        $this->authorizeManage($proposal);
+        if (! $this->isSuperAdmin()) {
+            $this->authorizeManage($proposal);
+        }
+
         abort_unless(in_array($proposal->status, ['sent', 'viewed']), 422);
 
         $proposal->update(['status' => 'revision']);
@@ -1629,7 +1648,7 @@ class ProposalController extends Controller
         $customers = Customer::query()
             ->orderBy('name')
             ->limit(500)
-            ->get(['id', 'name', 'pt_group', 'address', 'billing_address', 'pic_name', 'pic_email', 'pic_phone']);
+            ->get(['id', 'name', 'pt_group', 'address', 'billing_address']);
 
         $salesOwners = $this->salesOwnerOptions();
 
@@ -1747,7 +1766,9 @@ class ProposalController extends Controller
     {
         $this->authorizeView($proposal);
         abort_unless(
-            $this->isOwner($proposal) || auth()->user()?->can('manage-inside-sales'),
+            $this->isSuperAdmin()
+            || $this->isOwner($proposal)
+            || auth()->user()?->can('manage-inside-sales'),
             403
         );
 

@@ -218,6 +218,86 @@ class GoogleSheetsSettingsTest extends TestCase
 
         $response->assertRedirect();
         $response->assertSessionHas('warning');
+
+        $fresh = $mapping->fresh();
+        $this->assertSame(SalesQuotationMapping::TEST_STATUS_FAILED, $fresh->last_test_status);
+        $this->assertNotNull($fresh->last_tested_at);
+    }
+
+    public function test_test_connection_autosaves_spreadsheet_id_user_tab_and_success_status(): void
+    {
+        $superAdmin = $this->superAdmin();
+        $user = User::factory()->create(['name' => 'Irfan']);
+        $mapping = $this->mapping();
+
+        $this->mock(GoogleSheetsService::class, function ($mock) {
+            $mock->shouldReceive('testMapping')
+                ->once()
+                ->andReturn('Connected. Spreadsheet "Q-IM-2026-NTI" and tab "Januari" are accessible.');
+        });
+
+        $response = $this->actingAs($superAdmin)->post(
+            route('inside-sales.settings.spreadsheets.test', $mapping),
+            [
+                'mappings' => [
+                    $mapping->id => [
+                        'user_id' => $user->id,
+                        'spreadsheet' => 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit#gid=0',
+                        'template_tab_name' => 'Januari',
+                        'is_active' => '1',
+                    ],
+                ],
+            ]
+        );
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $fresh = $mapping->fresh();
+        $this->assertSame('1AbCdEfGhIjKlMnOpQrStUvWxYz012345', $fresh->spreadsheet_id);
+        $this->assertSame($user->id, $fresh->user_id);
+        $this->assertSame('Januari', $fresh->template_tab_name);
+        $this->assertSame(SalesQuotationMapping::TEST_STATUS_SUCCESS, $fresh->last_test_status);
+        $this->assertNotNull($fresh->last_tested_at);
+
+        $this->actingAs($superAdmin)
+            ->get(route('inside-sales.settings.spreadsheets.index'))
+            ->assertOk()
+            ->assertSee('Verified')
+            ->assertSee('Last tested');
+    }
+
+    public function test_test_connection_marks_row_failed_when_tab_check_fails(): void
+    {
+        $superAdmin = $this->superAdmin();
+        $mapping = $this->mapping();
+
+        $this->mock(GoogleSheetsService::class, function ($mock) {
+            $mock->shouldReceive('testMapping')
+                ->once()
+                ->andThrow(new \RuntimeException('Tab "Januari" was not found.'));
+        });
+
+        $response = $this->actingAs($superAdmin)->post(
+            route('inside-sales.settings.spreadsheets.test', $mapping),
+            [
+                'mappings' => [
+                    $mapping->id => [
+                        'spreadsheet' => 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/edit',
+                        'template_tab_name' => 'Januari',
+                        'is_active' => '1',
+                    ],
+                ],
+            ]
+        );
+
+        $response->assertRedirect();
+        $response->assertSessionHas('error');
+
+        $fresh = $mapping->fresh();
+        $this->assertSame('1AbCdEfGhIjKlMnOpQrStUvWxYz012345', $fresh->spreadsheet_id);
+        $this->assertSame(SalesQuotationMapping::TEST_STATUS_FAILED, $fresh->last_test_status);
+        $this->assertNotNull($fresh->last_tested_at);
     }
 
     public function test_oauth_callback_rejects_missing_state(): void

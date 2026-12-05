@@ -6039,5 +6039,8 @@
     "Cloned from :number.": "Cloned from :number.",
     "Cloned from quotation :number.": "Cloned from quotation :number.",
     "Quotation cloned as :number. Review the items before sending.": "Quotation cloned as :number. Review the items before sending.",
-    "Retail tracking updated.": "Retail tracking updated."
+    "Retail tracking updated.": "Retail tracking updated.",
+    "Not tested": "Not tested",
+    "Last tested :time": "Last tested :time",
+    "The linked user is invalid. Choose another user.": "The linked user is invalid. Choose another user."
 }

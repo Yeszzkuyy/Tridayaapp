@@ -89,6 +89,13 @@ class InsideSalesSpreadsheetSettingsController extends Controller
                 $normalized[(int) $id]['user_id'] = null;
                 $normalized[(int) $id]['template_tab_name'] = 'CURRENT_MONTH';
             }
+
+            // Target berubah berarti status verifikasi lama tidak lagi sah.
+            if ($mapping->spreadsheet_id !== $normalized[(int) $id]['spreadsheet_id']
+                || $mapping->template_tab_name !== $normalized[(int) $id]['template_tab_name']) {
+                $normalized[(int) $id]['last_test_status'] = null;
+                $normalized[(int) $id]['last_tested_at'] = null;
+            }
         }
 
         if ($errors !== []) {
@@ -111,30 +118,70 @@ class InsideSalesSpreadsheetSettingsController extends Controller
         SalesQuotationMapping $mapping,
         GoogleSheetsService $sheets,
     ): RedirectResponse {
-        // Test memakai nilai yang sedang diketik (belum disimpan) agar Admin
-        // bisa memverifikasi URL/tab sebelum menekan Save.
+        // Test memakai nilai yang sedang diketik (belum disimpan) lalu
+        // langsung menyimpannya, supaya Admin tidak perlu menekan Save dulu
+        // hanya untuk memverifikasi satu baris.
         $row = (array) $request->input('mappings.'.$mapping->id, []);
+        $isRecap = $mapping->company_code === 'ALL';
+
+        if ($isRecap) {
+            $mapping->user_id = null;
+            $mapping->template_tab_name = 'CURRENT_MONTH';
+        } elseif (array_key_exists('user_id', $row)) {
+            $userId = $row['user_id'];
+            if (filled($userId) && ! User::query()->whereKey($userId)->exists()) {
+                return back()->with('error', __('The linked user is invalid. Choose another user.'));
+            }
+            $mapping->user_id = filled($userId) ? (int) $userId : null;
+        }
+
+        if (! $isRecap && array_key_exists('template_tab_name', $row)) {
+            $tabName = trim((string) $row['template_tab_name']);
+            if ($tabName !== '') {
+                $mapping->template_tab_name = $tabName;
+            }
+        }
+
         $rawSpreadsheet = trim((string) ($row['spreadsheet'] ?? ''));
         if ($rawSpreadsheet !== '') {
             $spreadsheetId = GoogleSheetsService::extractSpreadsheetId($rawSpreadsheet);
             if ($spreadsheetId === null) {
+                $mapping->fill([
+                    'last_test_status' => SalesQuotationMapping::TEST_STATUS_FAILED,
+                    'last_tested_at' => now(),
+                ])->save();
+
                 return back()->with('error', __('Paste a valid Google Sheets URL or Spreadsheet ID.'));
             }
             $mapping->spreadsheet_id = $spreadsheetId;
         }
 
-        $tabName = trim((string) ($row['template_tab_name'] ?? ''));
-        if ($tabName !== '') {
-            $mapping->template_tab_name = $tabName;
-        }
+        // Simpan lebih dulu: ID, user, dan tab tetap tersimpan walaupun
+        // koneksi Google sedang bermasalah.
+        $mapping->save();
 
         try {
             $message = $sheets->testMapping($mapping);
 
+            $mapping->update([
+                'last_test_status' => SalesQuotationMapping::TEST_STATUS_SUCCESS,
+                'last_tested_at' => now(),
+            ]);
+
             return back()->with('success', $message);
         } catch (GoogleSheetsNotConnectedException|GoogleSheetsReconnectRequiredException $e) {
+            $mapping->update([
+                'last_test_status' => SalesQuotationMapping::TEST_STATUS_FAILED,
+                'last_tested_at' => now(),
+            ]);
+
             return back()->with('warning', $e->getMessage());
         } catch (Throwable $e) {
+            $mapping->update([
+                'last_test_status' => SalesQuotationMapping::TEST_STATUS_FAILED,
+                'last_tested_at' => now(),
+            ]);
+
             Log::warning('Google Sheets test connection failed.', [
                 'mapping_id' => $mapping->id,
                 'error' => $e->getMessage(),

@@ -455,9 +455,11 @@ class InsideSalesQuotationController extends Controller
         $user = auth()->user();
 
         abort_unless(
-            $user
-            && $user->can('manage-inside-sales')
-            && (int) $task->assigned_to === (int) $user->id,
+            $user && (
+                $user->hasRole('super-admin')
+                || ($user->can('manage-inside-sales')
+                    && (int) $task->assigned_to === (int) $user->id)
+            ),
             403
         );
     }

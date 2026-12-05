@@ -6039,5 +6039,8 @@
     "Cloned from :number.": "Duplikat dari :number.",
     "Cloned from quotation :number.": "Duplikat dari penawaran :number.",
     "Quotation cloned as :number. Review the items before sending.": "Penawaran diduplikat menjadi :number. Periksa item sebelum dikirim.",
-    "Retail tracking updated.": "Pelacakan retail diperbarui."
+    "Retail tracking updated.": "Pelacakan retail diperbarui.",
+    "Not tested": "Belum dites",
+    "Last tested :time": "Terakhir dites :time",
+    "The linked user is invalid. Choose another user.": "User yang ditautkan tidak valid. Pilih user lain."
 }

@@ -8,6 +8,7 @@ use App\Models\ProposalItem;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -45,6 +46,40 @@ class InsideSalesRetailQuotationTest extends TestCase
             ->assertSee('Create Retail Quotation')
             ->assertSee('sales_owner_id', false)
             ->assertSee('name="items[0][description]"', false);
+    }
+
+    public function test_super_admin_can_open_retail_quotation_form(): void
+    {
+        $superAdmin = $this->userWithRole('super-admin');
+
+        $this->actingAs($superAdmin)
+            ->get(route('inside-sales.quotations.create-draft'))
+            ->assertOk()
+            ->assertSee('Create Retail Quotation');
+    }
+
+    public function test_retail_form_does_not_select_removed_legacy_pic_columns(): void
+    {
+        $superAdmin = $this->userWithRole('super-admin');
+        $queries = [];
+
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+
+        $this->actingAs($superAdmin)
+            ->get(route('inside-sales.quotations.create-draft'))
+            ->assertOk();
+
+        $customerQueries = collect($queries)
+            ->filter(fn (string $sql) => str_contains($sql, 'from "customers"'));
+
+        $this->assertTrue($customerQueries->isNotEmpty());
+        $this->assertFalse($customerQueries->contains(
+            fn (string $sql) => str_contains($sql, 'pic_name')
+                || str_contains($sql, 'pic_email')
+                || str_contains($sql, 'pic_phone')
+        ));
     }
 
     public function test_inside_sales_can_create_retail_quotation_without_lead_task(): void

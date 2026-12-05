@@ -379,6 +379,74 @@ class InsideSalesWorkspaceTest extends TestCase
         );
     }
 
+    public function test_super_admin_can_open_and_store_quotation_from_any_task(): void
+    {
+        Storage::fake('private');
+        Notification::fake();
+
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $superAdmin = $this->userWithRole('super-admin');
+        $task = $this->makeTask($sales, $inside);
+        $this->makeItem($task);
+
+        $this->actingAs($superAdmin)
+            ->get(route('inside-sales.quotations.create', $task))
+            ->assertOk()
+            ->assertSee($task->title);
+
+        $this->actingAs($superAdmin)
+            ->post(route('inside-sales.quotations.store', $task), $this->quotationPayload($task))
+            ->assertRedirect(route('lead-tasks.show', $task));
+
+        $proposal = Proposal::query()->firstOrFail();
+        $this->assertSame($task->id, $proposal->lead_task_id);
+        $this->assertSame('draft', $proposal->status);
+    }
+
+    public function test_super_admin_can_edit_update_clone_and_revise_quotation(): void
+    {
+        Storage::fake('private');
+        Notification::fake();
+
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $superAdmin = $this->userWithRole('super-admin');
+        $task = $this->makeTask($sales, $inside);
+        $this->makeItem($task);
+
+        $this->actingAs($superAdmin)
+            ->post(route('inside-sales.quotations.store', $task), $this->quotationPayload($task))
+            ->assertRedirect();
+
+        $proposal = Proposal::query()->firstOrFail();
+
+        $this->actingAs($superAdmin)
+            ->get(route('inside-sales.quotations.edit', $proposal))
+            ->assertOk()
+            ->assertSee('Edit Quotation');
+
+        $this->actingAs($superAdmin)
+            ->put(route('sales.proposals.update', $proposal), [
+                'proposal_date' => today()->toDateString(),
+                'customer' => $proposal->customer,
+                'tax_rate' => 11,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($superAdmin)
+            ->post(route('inside-sales.quotations.clone', $proposal->fresh()))
+            ->assertRedirect();
+
+        $this->assertSame(2, Proposal::query()->count());
+
+        $this->actingAs($superAdmin)
+            ->post(route('inside-sales.quotations.revise', $task))
+            ->assertRedirect();
+
+        $this->assertSame(3, Proposal::query()->count());
+    }
+
     public function test_generate_quotation_copies_stock_and_warranty_snapshot(): void
     {
         Storage::fake('private');
