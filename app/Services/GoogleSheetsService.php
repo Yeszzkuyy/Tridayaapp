@@ -5,9 +5,16 @@ namespace App\Services;
 use App\Exceptions\GoogleSheetsNotConnectedException;
 use App\Exceptions\GoogleSheetsReconnectRequiredException;
 use App\Models\GoogleSheetsSetting;
+use App\Models\Proposal;
 use App\Models\SalesQuotationMapping;
+use App\Support\QuotationSheetPayload;
 use Carbon\CarbonInterface;
 use Google\Service\Sheets;
+use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
+use Google\Service\Sheets\ClearValuesRequest;
+use Google\Service\Sheets\DuplicateSheetRequest;
+use Google\Service\Sheets\Request as SheetsRequest;
+use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -129,6 +136,175 @@ class GoogleSheetsService
     {
         return $this->withSheets(fn (Sheets $sheets) => $this->recap->ensureCurrentMonthTab($sheets, $spreadsheetId, $date));
     }
+
+    /**
+     * Duplikasi tab TEMPLATE menjadi tab bernama nomor quotation.
+     * Bila tab dengan nama tersebut sudah ada (retry simpan), tab itu dipakai
+     * ulang agar tidak terjadi error "sheet already exists".
+     *
+     * @return array{id:int|null, title:string}
+     */
+    public function duplicateQuotationTab(string $spreadsheetId, string $templateTab, string $newTab): array
+    {
+        return $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $templateTab, $newTab) {
+            $info = $this->spreadsheetTabs($sheets, $spreadsheetId);
+            $existing = collect($info)->first(
+                fn (array $tab) => mb_strtolower($tab['title']) === mb_strtolower($newTab)
+            );
+
+            if ($existing) {
+                return ['id' => $existing['id'], 'title' => $existing['title']];
+            }
+
+            $template = collect($info)->first(
+                fn (array $tab) => mb_strtolower($tab['title']) === mb_strtolower($templateTab)
+            );
+
+            if (! $template) {
+                throw new RuntimeException(__('Template tab ":tab" was not found in the spreadsheet. Available tabs: :tabs.', [
+                    'tab' => $templateTab,
+                    'tabs' => implode(', ', array_column($info, 'title')) ?: __('none'),
+                ]));
+            }
+
+            $request = new SheetsRequest([
+                'duplicateSheet' => new DuplicateSheetRequest([
+                    'sourceSheetId' => $template['id'],
+                    'insertSheetIndex' => count($info),
+                    'newSheetName' => $newTab,
+                ]),
+            ]);
+
+            $response = $sheets->spreadsheets->batchUpdate(
+                $spreadsheetId,
+                new BatchUpdateSpreadsheetRequest(['requests' => [$request]])
+            );
+
+            $sheetId = null;
+            foreach ($response->getReplies() ?? [] as $reply) {
+                $properties = $reply->getDuplicateSheet()?->getProperties();
+                if ($properties) {
+                    $sheetId = (int) $properties->getSheetId();
+
+                    break;
+                }
+            }
+
+            return ['id' => $sheetId, 'title' => $newTab];
+        });
+    }
+
+    /**
+     * Tulis ulang isi tab quotation (header, item, total) dari payload yang
+     * sudah disusun. Area lama dibersihkan lebih dulu agar tidak ada sisa
+     * baris revisi sebelumnya.
+     *
+     * @param  array<int, array<int, mixed>>  $values
+     */
+    public function fillQuotationTab(string $spreadsheetId, string $tab, array $values): void
+    {
+        $rows = max(1, count($values));
+        $range = $this->a1Range($tab, 'A1:J'.$rows);
+
+        $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $tab, $range, $values) {
+            try {
+                $sheets->spreadsheets_values->clear(
+                    $spreadsheetId,
+                    $this->a1Range($tab, 'A1:J500'),
+                    new ClearValuesRequest()
+                );
+            } catch (Throwable) {
+                // Tab baru biasanya kosong; kegagalan clear tidak menghalangi isi.
+            }
+
+            $sheets->spreadsheets_values->update(
+                $spreadsheetId,
+                $range,
+                new ValueRange(['values' => array_values($values)]),
+                ['valueInputOption' => 'USER_ENTERED']
+            );
+        });
+    }
+
+    /**
+     * Tambah atau perbarui baris rekap pusat berdasarkan nomor induk.
+     * Revisi R1/R2 memakai baris yang sama dengan dokumen induknya.
+     *
+     * @param  array<int, mixed>  $values  6 kolom baku
+     */
+    public function upsertListQuotationRow(
+        string $spreadsheetId,
+        Proposal $proposal,
+        array $values,
+        ?CarbonInterface $date = null,
+    ): string {
+        return $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $proposal, $values, $date) {
+            $tab = $this->recap->ensureCurrentMonthTab($sheets, $spreadsheetId, $date);
+            $root = QuotationSheetPayload::rootNumber((string) $proposal->proposal_number);
+
+            $existing = $sheets->spreadsheets_values->get(
+                $spreadsheetId,
+                $this->a1Range($tab, 'D2:D1000')
+            )->getValues() ?? [];
+
+            $targetRow = null;
+            foreach ($existing as $index => $row) {
+                $number = trim((string) ($row[0] ?? ''));
+                if ($number === '') {
+                    continue;
+                }
+
+                if ($number === (string) $proposal->proposal_number
+                    || QuotationSheetPayload::rootNumber($number) === $root) {
+                    $targetRow = $index + 2;
+
+                    break;
+                }
+            }
+
+            if ($targetRow !== null) {
+                $sheets->spreadsheets_values->update(
+                    $spreadsheetId,
+                    $this->a1Range($tab, 'A'.$targetRow.':F'.$targetRow),
+                    new ValueRange(['values' => [array_values($values)]]),
+                    ['valueInputOption' => 'USER_ENTERED']
+                );
+
+                return $tab;
+            }
+
+            return $this->recap->appendRow($sheets, $spreadsheetId, $values, $date, $tab);
+        });
+    }
+
+    /**
+     * @return array<int, array{id:int, title:string, index:int|null}>
+     */
+    private function spreadsheetTabs(Sheets $sheets, string $spreadsheetId): array
+    {
+        $spreadsheet = $sheets->spreadsheets->get($spreadsheetId, [
+            'fields' => 'sheets.properties(sheetId,title,index)',
+        ]);
+
+        return collect($spreadsheet->getSheets() ?? [])
+            ->map(function ($sheet) {
+                $properties = $sheet->getProperties();
+
+                return [
+                    'id' => (int) $properties->getSheetId(),
+                    'title' => (string) $properties->getTitle(),
+                    'index' => $properties->getIndex(),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function a1Range(string $tabTitle, string $cells): string
+    {
+        return "'".str_replace("'", "''", $tabTitle)."'!".$cells;
+    }
+
 
     /**
      * @param  array<int, mixed>  $values  6 kolom baku List Quotation

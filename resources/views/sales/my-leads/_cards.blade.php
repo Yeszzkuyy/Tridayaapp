@@ -12,7 +12,7 @@
                 <a href="{{ route('leads.show', $lead) }}" class="font-semibold text-content-primary">{{ $lead->customer?->name ?? '-' }}</a>
                 <div class="mt-1 flex flex-wrap items-center gap-1">
                     @if($lead->pt_group)
-                        <span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700' }}">{{ $lead->pt_group }}</span>
+                        <x-pt-badge :pt="$lead->pt_group" />
                     @endif
                     @if($lead->isAssignmentOverdue())
                         <span class="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">

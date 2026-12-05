@@ -76,7 +76,7 @@
 
                         <td class="px-5 py-4 sm:px-6">
                             @if($customer->pt_group)
-                                <span class="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$customer->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }}">{{ $customer->pt_group }}</span>
+                                <x-pt-badge :pt="$customer->pt_group" />
                             @else
                                 <span class="text-content-tertiary">—</span>
                             @endif
@@ -214,7 +214,7 @@
 
                 <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                     @if($customer->pt_group)
-                        <span class="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$customer->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }}">{{ $customer->pt_group }}</span>
+                        <x-pt-badge :pt="$customer->pt_group" />
                     @endif
 
                     @if($showSalesOwner)

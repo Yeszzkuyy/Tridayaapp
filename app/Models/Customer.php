@@ -48,6 +48,23 @@ class Customer extends Model
     }
 
     /**
+     * Kolom company hanya dipakai bila memang berbeda dari nama customer.
+     * Nilai kosong atau sama dengan name disimpan sebagai null supaya data
+     * tidak tampil dobel di daftar, detail, dan Monitoring.
+     */
+    public static function normalizeCompany(?string $company, ?string $name): ?string
+    {
+        $company = trim((string) $company);
+        $name = trim((string) $name);
+
+        if ($company === '') {
+            return null;
+        }
+
+        return mb_strtolower($company) === mb_strtolower($name) ? null : $company;
+    }
+
+    /**
      * Pilihan record untuk form: hanya customer aktif, tetapi record yang
      * sedang dipakai sebuah transaksi lama tetap boleh tampil walau sudah
      * diarsipkan agar transaksi lama tidak kehilangan relasinya.

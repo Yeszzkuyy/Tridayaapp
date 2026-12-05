@@ -108,7 +108,7 @@
                                 {{ $customer->name }}
                             </a>
                             <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-                                <span class="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $customer->pt_group ?: '-' }}</span>
+                                <x-pt-badge :pt="$customer->pt_group" tone="muted" />
                                 @if($customer->contact_person)
                                     <span>{{ $customer->contact_person }}</span>
                                 @endif

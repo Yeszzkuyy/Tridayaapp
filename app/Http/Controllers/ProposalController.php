@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\QuotationMail;
 use App\Models\AppSetting;
+use App\Models\Customer;
 use App\Models\GoodsReceipt;
 use App\Models\Lead;
 use App\Models\LeadActivity;
@@ -30,7 +31,9 @@ use App\Services\QuotationEmailDraftService;
 use App\Services\QuotationNumberService;
 use App\Services\QuotationPdfService;
 use App\Services\QuotationRevisionService;
+use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
+use App\Support\QuotationCalculator;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -91,13 +94,18 @@ class ProposalController extends Controller
                 return filled($item['description'] ?? null)
                     || (float) ($item['unit_price'] ?? 0) > 0;
             })
-            ->values()
+            // Pertahankan key asli agar upload gambar per baris tetap cocok
+            // dengan nama input `items[<key>][product_image]`.
             ->all();
     }
 
     private function isOwner(Proposal $proposal): bool
     {
-        return in_array(auth()->id(), [$proposal->created_by, $proposal->lead->assigned_to]);
+        return in_array(auth()->id(), array_filter([
+            $proposal->created_by,
+            $proposal->sales_owner_id,
+            $proposal->lead?->assigned_to,
+        ]), true);
     }
 
     /**
@@ -293,14 +301,23 @@ class ProposalController extends Controller
     private function itemRules(): array
     {
         return [
-            'items' => 'nullable|array|max:50',
+            'items' => 'nullable|array|max:80',
             'items.*.product_id' => 'nullable|exists:products,id',
             'items.*.description' => 'required|string|max:255',
             'items.*.quantity' => 'required|numeric|min:0.01|max:999999',
             'items.*.unit' => 'nullable|string|max:16',
-            'items.*.unit_price' => 'required|numeric|min:0|max:999999999999',
+            'items.*.unit_price' => 'nullable|numeric|min:0|max:999999999999',
             'items.*.unit_cost' => 'nullable|numeric|min:0|max:999999999999',
-            'items.*.target_margin_percent' => 'nullable|numeric|min:0|max:99.99',
+            'items.*.buying_price' => 'nullable|numeric|min:0|max:999999999999',
+            'items.*.buying_price_tax_mode' => 'nullable|in:exclude,include',
+            'items.*.margin_percent' => 'nullable|numeric|min:0|max:999',
+            'items.*.roundup_step' => 'nullable|integer|in:-5,-4,-3,0',
+            'items.*.option_group' => 'nullable|string|max:60',
+            'items.*.item_category' => 'nullable|in:product,installation',
+            'items.*.product_image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:3072',
+            'items.*.discount_type' => 'nullable|in:percent,amount',
+            'items.*.discount_value' => 'nullable|numeric|min:0|max:999999999999',
+            'items.*.target_margin_percent' => 'nullable|numeric|min:0|max:999',
             'items.*.product_price_log_id' => 'nullable|integer|exists:product_price_logs,id',
             'items.*.scope_of_supply' => 'nullable|string|max:100',
             'items.*.lead_time' => 'nullable|string|max:100',
@@ -309,6 +326,23 @@ class ProposalController extends Controller
             'items.*.stock_eta' => 'nullable|string|max:100',
             'items.*.warranty_info' => 'nullable|string|max:255',
             'items.*.discount' => 'nullable|numeric|min:0|max:999999999999',
+        ];
+    }
+
+    /** Aturan header quotation fleksibel (ongkir, instalasi, diskon global, retail). */
+    private function quotationFlexRules(): array
+    {
+        return [
+            'sales_owner_id' => 'nullable|exists:users,id',
+            'shipping_cost' => 'nullable|numeric|min:0|max:999999999999',
+            'include_shipping' => 'nullable|boolean',
+            'include_installation' => 'nullable|boolean',
+            'global_discount_type' => 'nullable|in:percent,amount',
+            'global_discount_value' => 'nullable|numeric|min:0|max:999999999999',
+            'is_retail' => 'nullable|boolean',
+            'client_po_number' => 'nullable|string|max:100',
+            'stock_status' => 'nullable|in:ready,indent',
+            'delivery_receipt_number' => 'nullable|string|max:100',
         ];
     }
 
@@ -351,31 +385,28 @@ class ProposalController extends Controller
      *   (snapshot historis tidak berubah), item baru = snapshot produk saat
      *   dibuat. Data historis tidak pernah diisi angka perkiraan.
      */
-    private function persistItems(Proposal $proposal, array $items, bool $canManageCost): void
+    private function persistItems(Proposal $proposal, array $items, bool $canManageCost, ?Request $request = null): void
     {
         $existing = [];
         foreach ($proposal->items()->get() as $old) {
-            $key = $old->product_id ? 'p'.$old->product_id : 'd'.$old->description;
-            $existing[$key] = [
-                'unit_cost' => $old->unit_cost,
-                'product_price_log_id' => $old->product_price_log_id,
-                'stock_status' => $old->stock_status,
-                'stock_eta' => $old->stock_eta,
-                'warranty_info' => $old->warranty_info,
-                'scope_of_supply' => $old->scope_of_supply,
-                'lead_time' => $old->lead_time,
-                'section' => $old->section,
-                'target_margin_percent' => $old->target_margin_percent,
-            ];
+            $key = $this->itemIdentityKey(
+                $old->option_group ?: 'Opsi 1',
+                $old->product_id,
+                $old->description,
+            );
+            $existing[$key] ??= $old;
         }
 
         $proposal->items()->delete();
 
-        foreach ($items as $item) {
+        foreach ($items as $index => $item) {
             $qty = (float) $item['quantity'];
-            $price = (float) $item['unit_price'];
-            $disc = (float) ($item['discount'] ?? 0);
-            $key = ! empty($item['product_id']) ? 'p'.$item['product_id'] : 'd'.$item['description'];
+            $optionGroup = trim((string) ($item['option_group'] ?? '')) ?: 'Opsi 1';
+            $categoryValue = $item['item_category'] ?? 'product';
+            $category = in_array($categoryValue, ['product', 'installation'], true)
+                ? $categoryValue
+                : 'product';
+            $key = $this->itemIdentityKey($optionGroup, $item['product_id'] ?? null, $item['description']);
             $previous = $existing[$key] ?? null;
 
             $priceLog = null;
@@ -388,65 +419,191 @@ class ProposalController extends Controller
                     ->first();
             }
 
-            if ($canManageCost
+            $taxMode = in_array(($item['buying_price_tax_mode'] ?? null), ['exclude', 'include'], true)
+                ? $item['buying_price_tax_mode']
+                : ($previous?->buying_price_tax_mode ?: 'exclude');
+
+            $hasBuyingPrice = array_key_exists('buying_price', $item)
+                && $item['buying_price'] !== null && $item['buying_price'] !== '';
+
+            if ($hasBuyingPrice) {
+                $buyingPrice = round((float) $item['buying_price'], 2);
+                $netCost = QuotationCalculator::netBuyingPrice($buyingPrice, $taxMode);
+            } elseif ($canManageCost
                 && array_key_exists('unit_cost', $item)
                 && $item['unit_cost'] !== null && $item['unit_cost'] !== '') {
-                // Pembaruan eksplisit oleh yang berwenang.
-                $cost = round((float) $item['unit_cost'], 2);
+                // Form lama hanya mengirim harga modal bersih.
+                $netCost = round((float) $item['unit_cost'], 2);
+                $buyingPrice = $netCost;
+                $taxMode = 'exclude';
             } elseif ($priceLog) {
-                $cost = round((float) $priceLog->price, 2);
+                $buyingPrice = round((float) ($priceLog->price_entered ?? $priceLog->price), 2);
+                $netCost = QuotationCalculator::netBuyingPrice(
+                    $buyingPrice,
+                    ($priceLog->price_includes_tax ?? false) ? 'include' : 'exclude',
+                );
             } elseif ($previous) {
-                // Item lama: pertahankan snapshot apa adanya (termasuk null).
-                $cost = $previous['unit_cost'] === null ? null : round((float) $previous['unit_cost'], 2);
+                $buyingPrice = (float) ($previous->buying_price ?: $previous->unit_cost ?: 0);
+                $netCost = $previous->unit_cost === null ? null : (float) $previous->unit_cost;
+                $taxMode = $previous->buying_price_tax_mode ?: 'exclude';
+            } elseif (! empty($item['product_id'])) {
+                $product = Product::find($item['product_id']);
+                $buyingPrice = (float) ($product?->cost_price ?? 0);
+                $netCost = $product?->cost_price === null ? null : (float) $product->cost_price;
             } else {
-                // Item baru: snapshot harga modal produk saat ini.
-                $cost = ! empty($item['product_id'])
-                    ? (Product::find($item['product_id'])?->cost_price === null
-                        ? null
-                        : round((float) Product::find($item['product_id'])->cost_price, 2))
-                    : null;
+                $buyingPrice = 0.0;
+                $netCost = null;
             }
+
+            $margin = array_key_exists('margin_percent', $item) && $item['margin_percent'] !== null && $item['margin_percent'] !== ''
+                ? (float) $item['margin_percent']
+                : (float) ($item['target_margin_percent'] ?? $previous?->margin_percent ?? $proposal->default_margin_percent ?? 0);
+
+            $roundupStep = (int) ($item['roundup_step'] ?? $previous?->roundup_step ?? -5);
+            if (! in_array($roundupStep, QuotationCalculator::ROUNDUP_STEPS, true)) {
+                $roundupStep = -5;
+            }
+
+            $priceMissing = ! array_key_exists('unit_price', $item)
+                || $item['unit_price'] === null || $item['unit_price'] === '';
+            $price = $priceMissing
+                ? QuotationCalculator::suggestedUnitPrice((float) ($netCost ?? 0), $margin, $roundupStep)
+                : (float) $item['unit_price'];
+
+            // Dukungan form lama: `discount` nominal tanpa `discount_type`.
+            $discountType = in_array(($item['discount_type'] ?? null), ['percent', 'amount'], true)
+                ? $item['discount_type']
+                : (array_key_exists('discount', $item) && ! array_key_exists('discount_type', $item) ? 'amount' : 'percent');
+            $discountValue = array_key_exists('discount_value', $item) && $item['discount_value'] !== null && $item['discount_value'] !== ''
+                ? (float) $item['discount_value']
+                : (float) ($item['discount'] ?? 0);
+
+            $discountAmount = QuotationCalculator::lineDiscountAmount($qty, $price, $discountType, $discountValue);
+            $subtotal = QuotationCalculator::lineTotal($qty, $price, $discountType, $discountValue);
 
             $stockStatus = filled($item['stock_status'] ?? null)
                 ? $item['stock_status']
-                : ($priceLog?->stock_status ?? $previous['stock_status'] ?? null);
+                : ($priceLog?->stock_status ?? $previous?->stock_status);
             $stockEta = filled($item['stock_eta'] ?? null)
                 ? $item['stock_eta']
-                : ($priceLog?->stock_eta ?? $previous['stock_eta'] ?? null);
+                : ($priceLog?->stock_eta ?? $previous?->stock_eta);
             $warrantyInfo = filled($item['warranty_info'] ?? null)
                 ? $item['warranty_info']
-                : ($priceLog?->warranty_info ?? $previous['warranty_info'] ?? null);
+                : ($priceLog?->warranty_info ?? $previous?->warranty_info);
+
+            // Upload gambar opsional; baris lama mempertahankan gambar bila
+            // user tidak mengunggah ulang.
+            $imagePath = $previous?->product_image_path;
+            if ($request && $request->hasFile('items.'.$index.'.product_image')) {
+                $file = $request->file('items.'.$index.'.product_image');
+                $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                $imagePath = $file->storeAs(
+                    'proposals/'.$proposal->id.'/items',
+                    Str::uuid().'.'.$extension,
+                    'private'
+                );
+
+                if ($previous?->product_image_path) {
+                    // Gambar bisa dipakai bersama oleh quotation hasil clone;
+                    // jangan hapus file yang masih direferensikan baris lain.
+                    $stillUsed = ProposalItem::query()
+                        ->where('product_image_path', $previous->product_image_path)
+                        ->where('id', '!=', $previous->id)
+                        ->exists();
+
+                    if (! $stillUsed) {
+                        Storage::disk('private')->delete($previous->product_image_path);
+                    }
+                }
+            }
 
             $proposal->items()->create([
                 'product_id' => $item['product_id'] ?? null,
-                'product_price_log_id' => $priceLog?->id ?? $previous['product_price_log_id'] ?? null,
+                'product_price_log_id' => $priceLog?->id ?? $previous?->product_price_log_id,
                 'description' => $item['description'],
                 'scope_of_supply' => filled($item['scope_of_supply'] ?? null)
                     ? $item['scope_of_supply']
-                    : ($previous['scope_of_supply'] ?? null),
+                    : $previous?->scope_of_supply,
                 'lead_time' => filled($item['lead_time'] ?? null)
                     ? $item['lead_time']
-                    : ($previous['lead_time'] ?? null),
+                    : $previous?->lead_time,
                 'section' => filled($item['section'] ?? null)
                     ? $item['section']
-                    : ($previous['section'] ?? 'MATERIAL'),
+                    : ($previous?->section ?? 'MATERIAL'),
+                'option_group' => $optionGroup,
+                'item_category' => $category,
+                'product_image_path' => $imagePath,
                 'quantity' => $qty,
                 'unit' => $item['unit'] ?? 'pcs',
                 'unit_price' => $price,
-                'unit_cost' => $cost,
-                'target_margin_percent' => array_key_exists('target_margin_percent', $item)
-                    && $item['target_margin_percent'] !== null && $item['target_margin_percent'] !== ''
-                    ? (float) $item['target_margin_percent']
-                    : ($previous['target_margin_percent'] ?? $proposal->default_margin_percent),
+                'unit_cost' => $netCost,
+                'buying_price' => $buyingPrice,
+                'buying_price_tax_mode' => $taxMode,
+                'margin_percent' => $margin,
+                'roundup_step' => $roundupStep,
+                'target_margin_percent' => $margin,
                 'stock_status' => $stockStatus,
                 'stock_eta' => $stockStatus === 'indent' ? $stockEta : null,
                 'warranty_info' => $warrantyInfo,
-                'discount' => $disc,
-                'subtotal' => ProposalItem::subtotalFor($qty, $price, $disc),
+                'discount' => $discountAmount,
+                'discount_type' => $discountType,
+                'discount_value' => $discountValue,
+                'subtotal' => $subtotal,
             ]);
         }
 
         $proposal->recalculate();
+    }
+
+    private function itemIdentityKey(string $optionGroup, mixed $productId, mixed $description): string
+    {
+        $identity = ! empty($productId)
+            ? 'p'.$productId
+            : 'd'.mb_strtolower(trim((string) $description));
+
+        return mb_strtolower($optionGroup).'|'.$identity;
+    }
+
+    /** Nilai header fleksibel dari request (ongkir, diskon global, retail). */
+    private function flexibleHeaderPayload(array $validated, ?Proposal $proposal = null): array
+    {
+        $shipping = round(max(0, (float) ($validated['shipping_cost'] ?? 0)), 2);
+        $globalType = $validated['global_discount_type'] ?? null;
+        $globalValue = (float) ($validated['global_discount_value'] ?? 0);
+
+        // Kompatibilitas form lama yang hanya mengirim field `discount`.
+        if ($globalType === null && array_key_exists('discount', $validated)) {
+            $globalType = 'amount';
+            $globalValue = (float) ($validated['discount'] ?? 0);
+        }
+
+        return [
+            'sales_owner_id' => $validated['sales_owner_id'] ?? $proposal?->sales_owner_id,
+            'shipping_cost' => $shipping,
+            'include_shipping' => (bool) ($validated['include_shipping'] ?? ($shipping > 0)),
+            'include_installation' => (bool) ($validated['include_installation'] ?? false),
+            'global_discount_type' => $globalType,
+            'global_discount_value' => $globalValue,
+            'is_retail' => (bool) ($validated['is_retail'] ?? $proposal?->is_retail ?? false),
+            'client_po_number' => $validated['client_po_number'] ?? $proposal?->client_po_number,
+            'stock_status' => $validated['stock_status'] ?? $proposal?->stock_status,
+            'delivery_receipt_number' => $validated['delivery_receipt_number'] ?? $proposal?->delivery_receipt_number,
+        ];
+    }
+
+    private function syncQuotationSheet(Proposal $proposal, string $redirectMessage): \Illuminate\Http\RedirectResponse
+    {
+        $result = app(QuotationSheetSyncService::class)->sync($proposal->refresh());
+        $redirect = redirect()->route('sales.proposals.show', $proposal)
+            ->with('success', $redirectMessage);
+
+        if ($result['status'] === 'synced') {
+            $redirect->with('success', $redirectMessage.' '.__('Google Sheets tab :tab is ready.', ['tab' => $result['tab']]));
+        } elseif (! empty($result['warning'])) {
+            $redirect->with('warning', $result['warning']);
+        }
+
+        return $redirect;
     }
 
     public function index(Request $request)
@@ -533,6 +690,7 @@ class ProposalController extends Controller
         if (! $user->can('manage-sales-leads') && ! $user->can('manage-admin')) {
             $query->where(function ($q) use ($user) {
                 $q->where('created_by', $user->id)
+                    ->orWhere('sales_owner_id', $user->id)
                     ->orWhereHas('lead', fn ($l) => $l->where('assigned_to', $user->id))
                     // Inside Sales melihat quotation dari task yang di-assign
                     // kepadanya, walau pembuat quotation adalah sales lain.
@@ -546,6 +704,14 @@ class ProposalController extends Controller
     public function create(Request $request)
     {
         $this->authorizeQuotationDraft($request);
+
+        // Menu Inside Sales → Buat Quotation: default langsung mode retail.
+        // Pilih `?mode=project` untuk membuat quotation dari lead/task proyek.
+        if ($request->routeIs('inside-sales.*')
+            && ! $request->filled('lead_id')
+            && $request->query('mode') !== 'project') {
+            return $this->createRetail($request);
+        }
 
         $priceRequest = null;
         if ($request->filled('price_request_id')) {
@@ -612,12 +778,12 @@ class ProposalController extends Controller
             'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
-            'default_margin_percent' => 'nullable|numeric|min:0|max:99.99',
+            'default_margin_percent' => 'nullable|numeric|min:0|max:999',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
             'price_request_id' => 'nullable|exists:price_requests,id',
             'quotation_file' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
-        ], $this->paymentRules(), $this->itemRules()));
+        ], $this->paymentRules(), $this->itemRules(), $this->quotationFlexRules()));
 
         $items = $validated['items'] ?? [];
 
@@ -658,7 +824,7 @@ class ProposalController extends Controller
         }
 
         try {
-            $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items) {
+            $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items, $request) {
                 $proposal = Proposal::create([
                     'lead_id' => $lead->id,
                     ...$this->quotationNumberData($lead),
@@ -671,6 +837,11 @@ class ProposalController extends Controller
                     'tax' => $validated['tax'] ?? 0,
                     'tax_rate' => $validated['tax_rate'] ?? null,
                     'default_margin_percent' => $validated['default_margin_percent'] ?? AppSetting::defaultMarginPercent(),
+                    'status' => 'draft',
+                    ...$this->flexibleHeaderPayload($validated),
+                ]);
+
+                $proposal->update([
                     'notes' => $validated['notes'] ?? null,
                     'internal_notes' => $validated['internal_notes'] ?? null,
                     'payment_scheme' => $validated['payment_scheme'] ?? null,
@@ -679,11 +850,10 @@ class ProposalController extends Controller
                     'payment_terms' => $validated['payment_terms'] ?? null,
                     'delivery_terms' => $validated['delivery_terms'] ?? null,
                     'warranty_terms' => $validated['warranty_terms'] ?? null,
-                    'status' => 'draft',
                 ]);
 
                 if ($items !== []) {
-                    $this->persistItems($proposal, $items, $canManageCost);
+                    $this->persistItems($proposal, $items, $canManageCost, $request);
                 }
 
                 if (array_key_exists('tax_rate', $validated)
@@ -716,8 +886,10 @@ class ProposalController extends Controller
             report($e);
         }
 
-        return redirect()->route('sales.proposals.show', $proposal)
-            ->with('success', __('Proposal draft created successfully.'));
+        return $this->syncQuotationSheet(
+            $proposal,
+            __('Proposal draft :number created successfully.', ['number' => $proposal->proposal_number]),
+        );
     }
 
     public function show(Proposal $proposal)
@@ -793,7 +965,12 @@ class ProposalController extends Controller
         $proposal->load('items');
         $this->authorizeEdit($proposal);
 
-        return view('sales.proposals.edit', compact('proposal'));
+        return view('sales.proposals.edit', [
+            'proposal' => $proposal,
+            'retailMode' => (bool) $proposal->is_retail,
+            'customers' => Customer::orderBy('name')->limit(500)->get(['id', 'name', 'address', 'billing_address', 'pt_group']),
+            'salesOwners' => $this->salesOwnerOptions(),
+        ]);
     }
 
     public function update(Request $request, Proposal $proposal)
@@ -807,11 +984,17 @@ class ProposalController extends Controller
             'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
-            'default_margin_percent' => 'nullable|numeric|min:0|max:99.99',
+            'default_margin_percent' => 'nullable|numeric|min:0|max:999',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'customer' => 'nullable|string|max:255',
+            'customer_address' => 'nullable|string|max:2000',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:50',
+            'project_description' => 'nullable|string|max:3000',
             'quotation_file' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
-        ], $this->paymentRules(), $this->itemRules()));
+        ], $this->paymentRules(), $this->itemRules(), $this->quotationFlexRules()));
 
         $canManageCost = Gate::allows('updateCost', Proposal::class);
         $items = $validated['items'] ?? [];
@@ -819,7 +1002,7 @@ class ProposalController extends Controller
 
         $totalBefore = (float) $proposal->grand_total;
 
-        DB::transaction(function () use ($proposal, $validated, $canManageCost, $items) {
+        DB::transaction(function () use ($proposal, $validated, $canManageCost, $items, $request) {
             $updates = [
                 'proposal_date' => $validated['proposal_date'],
                 'valid_until' => $validated['valid_until'] ?? null,
@@ -832,6 +1015,12 @@ class ProposalController extends Controller
                 'delivery_terms' => $validated['delivery_terms'] ?? null,
                 'warranty_terms' => $validated['warranty_terms'] ?? null,
             ];
+
+            foreach (['customer', 'customer_address', 'contact_name', 'contact_email', 'contact_phone', 'project_description'] as $field) {
+                if (array_key_exists($field, $validated) && $validated[$field] !== null) {
+                    $updates[$field] = $validated[$field];
+                }
+            }
 
             if (array_key_exists('discount', $validated)) {
                 $updates['discount'] = $validated['discount'] ?? 0;
@@ -848,17 +1037,12 @@ class ProposalController extends Controller
                 $updates['default_margin_percent'] = (float) $validated['default_margin_percent'];
             }
 
+            $updates = array_merge($updates, $this->flexibleHeaderPayload($validated, $proposal));
+
             $proposal->update($updates);
 
             if ($items !== []) {
-                $this->persistItems($proposal, $items, $canManageCost);
-            }
-
-            if (array_key_exists('tax_rate', $validated)
-                && $validated['tax_rate'] !== null && $validated['tax_rate'] !== '') {
-                $proposal->forceFill([
-                    'tax' => round($proposal->netSales() * ((float) $validated['tax_rate'] / 100), 2),
-                ])->save();
+                $this->persistItems($proposal, $items, $canManageCost, $request);
             }
 
             $proposal->recalculate();
@@ -875,8 +1059,7 @@ class ProposalController extends Controller
             report($e);
         }
 
-        return redirect()->route('sales.proposals.show', $proposal)
-            ->with('success', __('Proposal updated successfully.'));
+        return $this->syncQuotationSheet($proposal, __('Proposal updated successfully.'));
     }
 
     public function markReady(Proposal $proposal)
@@ -1129,11 +1312,18 @@ class ProposalController extends Controller
             report($e);
         }
 
-        return redirect()
+        $redirect = redirect()
             ->route('sales.proposals.edit', $revision)
             ->with('success', __('Revision :number created. The previous version is kept in history.', [
                 'number' => $revision->proposal_number,
             ]));
+
+        $sync = app(QuotationSheetSyncService::class)->sync($revision->refresh());
+        if (! empty($sync['warning'])) {
+            $redirect->with('warning', $sync['warning']);
+        }
+
+        return $redirect;
     }
 
     public function respond(Request $request, Proposal $proposal)
@@ -1152,7 +1342,7 @@ class ProposalController extends Controller
             $this->log($proposal->lead, 'proposal_'.$validated['decision'], ['number' => $proposal->proposal_number]);
 
             // Proposal diterima = lead WON (ikuti konvensi pipeline: closed_at + acknowledged).
-            if ($validated['decision'] === 'accepted' && $proposal->lead->status !== 'won') {
+            if ($validated['decision'] === 'accepted' && $proposal->lead && $proposal->lead->status !== 'won') {
                 $leadPayload = ['status' => 'won', 'closed_at' => now()];
                 if ($proposal->lead->acknowledged_at === null) {
                     $leadPayload['acknowledged_at'] = now();
@@ -1162,11 +1352,11 @@ class ProposalController extends Controller
             }
         });
 
-        if ($validated['decision'] === 'accepted') {
+        if ($validated['decision'] === 'accepted' && $proposal->lead) {
             app(CustomerLifecycleService::class)->promoteFromLead($proposal->lead);
         }
 
-        $assignee = $proposal->lead->assignee;
+        $assignee = $proposal->lead?->assignee;
         if ($assignee && (int) $assignee->id !== (int) auth()->id()) {
             $assignee->notify(new ProposalStatusNotification($proposal, $validated['decision']));
         }
@@ -1257,7 +1447,9 @@ class ProposalController extends Controller
 
         $proposal->update($payload);
 
-        app(CustomerLifecycleService::class)->promoteFromLead($proposal->lead);
+        if ($proposal->lead) {
+            app(CustomerLifecycleService::class)->promoteFromLead($proposal->lead);
+        }
 
         $this->notifyAdminHandoff($proposal->fresh(), PurchasingHandoffNotification::STAGE_PO_RECEIVED);
 
@@ -1424,5 +1616,279 @@ class ProposalController extends Controller
         }
 
         return $redirect;
+    }
+
+    /**
+     * Form retail / direct order: quotation tanpa lead task proyek.
+     * Dipakai halaman Inside Sales → Buat Quotation.
+     */
+    public function createRetail(Request $request)
+    {
+        $this->authorizeQuotationDraft($request);
+
+        $customers = Customer::query()
+            ->orderBy('name')
+            ->limit(500)
+            ->get(['id', 'name', 'pt_group', 'address', 'billing_address', 'pic_name', 'pic_email', 'pic_phone']);
+
+        $salesOwners = $this->salesOwnerOptions();
+
+        return view('inside-sales.quotations.retail-create', [
+            'customers' => $customers,
+            'salesOwners' => $salesOwners,
+            'companies' => array_keys(config('companies')),
+            'taxRate' => AppSetting::vatRate(),
+            'defaultMargin' => AppSetting::defaultMarginPercent(),
+            'selectedCustomerId' => $request->integer('customer_id') ?: null,
+            'presetPt' => strtoupper((string) $request->get('pt', 'NTI')),
+        ]);
+    }
+
+    public function storeRetail(Request $request)
+    {
+        $this->authorizeQuotationDraft($request);
+        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
+
+        $companies = array_keys(config('companies'));
+
+        $validated = $request->validate(array_merge([
+            'customer_id' => 'nullable|exists:customers,id',
+            'customer' => 'required|string|max:255',
+            'customer_address' => 'nullable|string|max:2000',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:50',
+            'project_description' => 'nullable|string|max:3000',
+            'proposal_date' => 'required|date',
+            'valid_until' => 'nullable|date|after_or_equal:proposal_date',
+            'letterhead_pt' => 'required|in:'.implode(',', $companies),
+            'sales_owner_id' => 'required|exists:users,id',
+            'tax_rate' => 'nullable|numeric|min:0|max:100',
+            'default_margin_percent' => 'nullable|numeric|min:0|max:999',
+            'notes' => 'nullable|string',
+            'internal_notes' => 'nullable|string',
+        ], $this->paymentRules(), $this->itemRules(), $this->quotationFlexRules()));
+
+        $items = $validated['items'] ?? [];
+        abort_if(empty($items), 422, __('Please fill at least one item.'));
+
+        $customer = ! empty($validated['customer_id'])
+            ? Customer::find($validated['customer_id'])
+            : null;
+        $salesOwner = User::findOrFail($validated['sales_owner_id']);
+        $canManageCost = Gate::allows('updateCost', Proposal::class);
+        $this->assertNoCostTampering($items, $canManageCost);
+
+        $pt = $validated['letterhead_pt'];
+        $number = $this->numbers->next($pt, $salesOwner);
+        $taxRate = $validated['tax_rate'] ?? AppSetting::vatRate();
+        $proposal = DB::transaction(function () use ($customer, $salesOwner, $validated, $number, $items, $canManageCost, $taxRate, $request) {
+            $proposal = Proposal::create([
+                'lead_id' => null,
+                'lead_task_id' => null,
+                'sales_owner_id' => $salesOwner->id,
+                ...$number,
+                'created_by' => auth()->id(),
+                'proposal_date' => $validated['proposal_date'],
+                'valid_until' => $validated['valid_until'] ?? null,
+                'customer' => $customer?->name ?? $validated['customer'],
+                'customer_address' => $validated['customer_address'] ?? $customer?->billingAddress(),
+                'contact_name' => $validated['contact_name'] ?? $customer?->picName(),
+                'contact_email' => $validated['contact_email'] ?? $customer?->picEmail(),
+                'contact_phone' => $validated['contact_phone'] ?? $customer?->picPhone(),
+                'project_description' => $validated['project_description'] ?? null,
+                'payment_terms_text' => $validated['payment_terms_text'] ?? null,
+                'delivery_terms' => $validated['delivery_terms'] ?? null,
+                'warranty_terms' => $validated['warranty_terms'] ?? null,
+                'letterhead_pt' => $validated['letterhead_pt'],
+                'tax_rate' => $taxRate,
+                'default_margin_percent' => $validated['default_margin_percent'] ?? AppSetting::defaultMarginPercent(),
+                'notes' => $validated['notes'] ?? null,
+                'internal_notes' => $validated['internal_notes'] ?? __('Direct retail quotation.'),
+                'status' => 'draft',
+                ...$this->flexibleHeaderPayload(array_merge($validated, ['is_retail' => $validated['is_retail'] ?? true])),
+            ]);
+
+            $proposal->update([
+                'payment_scheme' => $validated['payment_scheme'] ?? null,
+                'dp_percent' => $validated['dp_percent'] ?? null,
+                'term_days' => $validated['term_days'] ?? null,
+                'payment_terms' => $validated['payment_terms'] ?? null,
+            ]);
+
+            $this->persistItems($proposal, $items, $canManageCost, $request);
+            $proposal->recalculate();
+
+            return $proposal;
+        });
+
+        $this->versions->record($proposal, null, __('Initial retail quotation'));
+
+        try {
+            $this->pdfService->generate($proposal->refresh());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $redirect = redirect()
+            ->route('inside-sales.quotations.show', $proposal)
+            ->with('success', __('Retail quotation :number created successfully.', ['number' => $proposal->proposal_number]));
+
+        $sync = app(QuotationSheetSyncService::class)->sync($proposal->refresh());
+        if (! empty($sync['warning'])) {
+            $redirect->with('warning', $sync['warning']);
+        }
+
+        return $redirect;
+    }
+
+    /** Duplikat seluruh quotation (header, item, margin, opsi, gambar) menjadi nomor baru. */
+    public function cloneQuotation(Proposal $proposal)
+    {
+        $this->authorizeView($proposal);
+        abort_unless(
+            $this->isOwner($proposal) || auth()->user()?->can('manage-inside-sales'),
+            403
+        );
+
+        $proposal->load('items');
+        $owner = $proposal->ownerUser();
+        $pt = strtoupper((string) ($proposal->company_code ?: $proposal->letterhead_pt ?: 'WANI'));
+        $number = $this->numbers->next($pt, $owner);
+
+        $clone = DB::transaction(function () use ($proposal, $number, $owner) {
+            $clone = Proposal::create([
+                'lead_id' => $proposal->lead_id,
+                'lead_task_id' => null,
+                'sales_owner_id' => $proposal->sales_owner_id ?: $owner?->id,
+                ...$number,
+                'created_by' => auth()->id(),
+                'proposal_date' => today(),
+                'valid_until' => null,
+                'customer' => $proposal->customer,
+                'customer_address' => $proposal->customer_address,
+                'contact_name' => $proposal->contact_name,
+                'contact_email' => $proposal->contact_email,
+                'contact_phone' => $proposal->contact_phone,
+                'project_description' => $proposal->project_description,
+                'payment_terms_text' => $proposal->payment_terms_text,
+                'delivery_terms' => $proposal->delivery_terms,
+                'warranty_terms' => $proposal->warranty_terms,
+                'letterhead_pt' => $proposal->letterhead_pt,
+                'payment_scheme' => $proposal->payment_scheme,
+                'dp_percent' => $proposal->dp_percent,
+                'term_days' => $proposal->term_days,
+                'payment_terms' => $proposal->payment_terms,
+                'tax_rate' => $proposal->tax_rate,
+                'default_margin_percent' => $proposal->default_margin_percent,
+                'shipping_cost' => $proposal->shipping_cost,
+                'include_shipping' => $proposal->include_shipping,
+                'include_installation' => $proposal->include_installation,
+                'global_discount_type' => $proposal->global_discount_type,
+                'global_discount_value' => $proposal->global_discount_value,
+                'is_retail' => $proposal->is_retail,
+                'stock_status' => $proposal->stock_status,
+                'notes' => $proposal->notes,
+                'internal_notes' => trim(__('Cloned from :number.', ['number' => $proposal->proposal_number]).' '.($proposal->internal_notes ?? '')),
+                'status' => 'draft',
+            ]);
+
+            foreach ($proposal->items as $item) {
+                $itemData = $item->only([
+                    'product_id', 'product_price_log_id', 'description', 'scope_of_supply', 'lead_time',
+                    'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'item_category',
+                    'product_image_path', 'quantity', 'unit', 'unit_price', 'unit_cost', 'buying_price',
+                    'buying_price_tax_mode', 'margin_percent', 'roundup_step', 'target_margin_percent',
+                    'discount', 'discount_type', 'discount_value', 'subtotal',
+                ]);
+
+                // Salin file gambar agar clone tidak bergantung pada quotation asal.
+                if (filled($item->product_image_path)
+                    && Storage::disk('private')->exists($item->product_image_path)) {
+                    $extension = pathinfo($item->product_image_path, PATHINFO_EXTENSION) ?: 'jpg';
+                    $newPath = 'proposals/'.$clone->id.'/items/'.Str::uuid().'.'.$extension;
+                    Storage::disk('private')->copy($item->product_image_path, $newPath);
+                    $itemData['product_image_path'] = $newPath;
+                }
+
+                $clone->items()->create($itemData);
+            }
+
+            $clone->recalculate();
+
+            return $clone;
+        });
+
+        $this->versions->record($clone, null, __('Cloned from quotation :number.', ['number' => $proposal->proposal_number]));
+
+        try {
+            $this->pdfService->generate($clone->refresh());
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        $showRoute = request()->routeIs('inside-sales.*')
+            ? route('inside-sales.quotations.edit', $clone)
+            : route('sales.proposals.edit', $clone);
+
+        $redirect = redirect()->to($showRoute)
+            ->with('success', __('Quotation cloned as :number. Review the items before sending.', ['number' => $clone->proposal_number]));
+
+        $sync = app(QuotationSheetSyncService::class)->sync($clone->refresh());
+        if (! empty($sync['warning'])) {
+            $redirect->with('warning', $sync['warning']);
+        }
+
+        return $redirect;
+    }
+
+    /** Update tracking pasca-PO retail dari halaman Rekap Dokumen Projek. */
+    public function updateRetailTracking(Request $request, Proposal $proposal)
+    {
+        abort_unless($request->user()?->can('manage-inside-sales'), 403);
+        abort_unless($proposal->is_retail, 404);
+
+        $validated = $request->validate([
+            'client_po_number' => 'nullable|string|max:100',
+            'stock_status' => 'nullable|in:ready,indent',
+            'delivery_receipt_number' => 'nullable|string|max:100',
+            'retail_completed' => 'nullable|boolean',
+        ]);
+
+        $completed = (bool) ($validated['retail_completed'] ?? false);
+
+        $proposal->update([
+            'client_po_number' => $validated['client_po_number'] ?? null,
+            'stock_status' => $validated['stock_status'] ?? null,
+            'delivery_receipt_number' => $validated['delivery_receipt_number'] ?? null,
+            'retail_completed_at' => $completed ? ($proposal->retail_completed_at ?: now()) : null,
+        ]);
+
+        return back()->with('success', __('Retail tracking updated.'));
+    }
+
+    /** Sajikan gambar item lewat URL bertanda tangan (dipakai PDF/Sheets). */
+    public function itemImage(Proposal $proposal, ProposalItem $item)
+    {
+        abort_unless((int) $item->proposal_id === (int) $proposal->id, 404);
+        abort_unless(filled($item->product_image_path), 404);
+        abort_unless(Storage::disk('private')->exists($item->product_image_path), 404);
+
+        return response()->file(
+            Storage::disk('private')->path($item->product_image_path),
+            ['Content-Disposition' => 'inline; filename="'.basename($item->product_image_path).'"']
+        );
+    }
+
+    /** Pilihan Sales Owner untuk retail / direct order. */
+    private function salesOwnerOptions()
+    {
+        return User::query()
+            ->whereHas('roles', function ($query) {
+                $query->whereIn('name', ['sales', 'inside-sales', 'super-admin'])
+                    ->orWhere('name', 'like', 'sales-%');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 }

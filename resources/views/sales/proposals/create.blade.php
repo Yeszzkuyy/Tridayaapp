@@ -33,6 +33,7 @@
                     'lead' => $lead,
                     'proposal' => null,
                     'itemsRequired' => false,
+                    'retailMode' => false,
                 ])
 
                 <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-600">

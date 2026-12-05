@@ -471,7 +471,7 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             @foreach($dealPoMonth ?? [] as $pt => $row)
                 <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
-                    <span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$pt] ?? 'bg-indigo-50 text-indigo-700' }} text-[11px] font-semibold">{{ $pt }}</span>
+                    <x-pt-badge :pt="$pt" />
                     <p class="mt-1.5 text-sm font-bold text-slate-800 tabular-nums dark:text-slate-100">Rp {{ number_format((float) ($row['value'] ?? 0), 0, ',', '.') }}</p>
                     <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($row['count'] ?? 0) }} PO</p>
                 </div>

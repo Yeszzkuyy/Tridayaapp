@@ -150,7 +150,7 @@
                             <td class="px-4 py-3">
                                 <div>
                                     <p class="font-medium text-slate-900 dark:text-slate-100">{{ $customer->name }}</p>
-                                    @if($customer->company)
+                                    @if($customer->company && $customer->company !== $customer->name)
                                         <p class="text-xs text-slate-500 dark:text-slate-400">{{ $customer->company }}</p>
                                     @endif
                                 </div>

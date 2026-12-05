@@ -37,7 +37,7 @@
                         </a>
                         <div class="mt-1 flex flex-wrap items-center gap-1">
                             @if($lead->pt_group)
-                                <span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700' }}">{{ $lead->pt_group }}</span>
+                                <x-pt-badge :pt="$lead->pt_group" />
                             @endif
                             @if($lead->acknowledged_at === null)
                                 <span class="inline-flex px-1.5 py-0.5 rounded text-xs font-semibold bg-accent-100 text-accent-700 dark:bg-accent-900/40 dark:text-accent-300">{{ __('New') }}</span>

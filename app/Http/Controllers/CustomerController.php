@@ -177,8 +177,10 @@ class CustomerController extends Controller
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
         ]);
 
-        // Form customer hanya punya satu kolom nama; company = name supaya tampilan Lead/Monitoring konsisten
-        $validated['company'] ??= $validated['name'];
+        // Form customer hanya punya satu kolom nama. Kolom company hanya
+        // diisi bila memang berbeda dari nama customer; jangan disalin dari
+        // name supaya data tidak tampil dobel.
+        $validated['company'] = Customer::normalizeCompany($validated['company'] ?? null, $validated['name']);
 
         // Customer yang dibuat manual dari menu Customer adalah customer
         // resmi. Lead dari Marketing tetap berstatus `lead` dan tidak
@@ -567,7 +569,9 @@ class CustomerController extends Controller
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
         ]);
 
-        $validated['company'] ??= $validated['name'];
+        if (array_key_exists('company', $validated)) {
+            $validated['company'] = Customer::normalizeCompany($validated['company'], $validated['name']);
+        }
 
         // `contact_person` bukan lagi sumber tulis independen: arahkan ke
         // kontak primary supaya halaman Lead/Manage Sales tidak basi.

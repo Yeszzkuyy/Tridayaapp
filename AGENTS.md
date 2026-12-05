@@ -208,21 +208,22 @@ Aturan:
 | `/var/www/3dyapp-dash` | `feature/general-dashboard` | Dashboard umum |
 | `/home/yeski/3dyapp-management` | `feature/management` | Activity Log, assign lead |
 | `/var/www/3dyapp-sec` | `feature/security-hardening` | Security hardening |
-| `/var/www/3dyapp-sales` | `feature/sales-flow` | Dashboard, my-leads, meeting, follow-up |
-| `/home/raafi/3dyapp-sales` | `feature/sales-workspace` | Sales workspace |
-| `/home/yeski/3dyapp-inside` | `feature/sales-inside` | Inside Sales, quotation, PDF per PT |
-| `/var/www/3dyapp-notif` | `feature/sys-notif-center` | Notification Center |
-| `/home/raafi/3dyapp-notifpop` | `feature/sys-notif-popup` | Pop up notifikasi |
-| `/home/raafi/3dyapp-i18n` | `feature/i18n-english` | i18n + settings |
-| `/home/raafi/3dyapp-price` | `feature/sales-price-sync` | Price Request sales+teknisi |
-| `/home/yeski/3dyapp-panel` | `feature/div-panel` | Admin Panel |
-| `/home/raafi/3dyapp-contacts` | `feature/cus-contact-source` | Satu sumber kontak customer |
-| `/home/raafi/3dyapp-doc` | `feature/sys-document-center` | Document Center |
-| `/home/raafi/3dyapp-price-chat` | `feature/sales-price-chat` | Diskusi Price Request |
-| `/home/raafi/3dyapp-tekflow` | `feature/tek-project-workflow` | Workflow project + engineer |
-| `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown |
-| `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist |
-| `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer + papan Pekerjaan |
+| `/var/www/3dyapp-sales` | `feature/sales-flow` | Sales (dashboard, my-leads, meeting, follow-up) |
+| `/home/raafi/3dyapp-sales` | `feature/sales-workspace` | Sales workspace (My Leads, Follow Up, DAR) |
+| `/home/yeski/3dyapp-inside` | `feature/sales-inside` | Inside Sales (dashboard, quotation, PDF per PT) |
+| `/var/www/3dyapp-notif` | `feature/sys-notif-center` | Notification Center (kartu, realtime Reverb, bell semua role) |
+| `/home/raafi/3dyapp-notifpop` | `feature/sys-notif-popup` | Pop up notifikasi pojok layar (gaya toast 21st.dev) |
+| `/home/raafi/3dyapp-i18n` | `feature/i18n-english` | i18n (konsistensi bahasa semua menu) + tampilan settings |
+| `/home/raafi/3dyapp-price` | `feature/sales-price-sync` | Price Request sales+teknisi satu tabel (sementara, hapus setelah merge) |
+| `/home/yeski/3dyapp-panel` | `feature/div-panel` | Admin Panel (invoice, PO, payment) |
+| `/home/raafi/3dyapp-contacts` | `feature/cus-contact-source` | Satu sumber kontak customer (PIC) |
+| `/home/raafi/3dyapp-doc` | `feature/sys-document-center` | Document Center lintas modul + tab Dokumen Customer |
+| `/home/raafi/3dyapp-price-chat` | `feature/sales-price-chat` | Diskusi Price Request (Enter kirim, Shift+Enter baris baru) |
+| `/home/raafi/3dyapp-tekflow` | `feature/tek-project-workflow` | Integrasi workflow project + engineer (survey, sizing, price request, instalasi, BAST) |
+| `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown standar (lintas divisi) |
+| `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist (margin, filter, bulk price) |
+| `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer 5 sub-menu + papan Pekerjaan |
+| `/home/raafi/3dyapp-cus-company` | `feature/cus-company-dedup` | Customer: hapus duplikasi Name dan Company |
 
 - Worktree baru butuh `composer install`, `npm install`, symlink `.env`, dan symlink `public/build` (§4).
 - Maksimal **9 worktree aktif**. Worktree non-aktif > 7 hari: hapus `vendor/` + `node_modules/` saja, jangan hapus branch.

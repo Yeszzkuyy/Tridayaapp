@@ -61,7 +61,7 @@
                             <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $customer?->name ?? '-' }}</span>
                             <div class="mt-1 flex items-center gap-1">
                                 @if($lead?->pt_group)
-                                    <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700' }}">{{ $lead->pt_group }}</span>
+                                    <x-pt-badge :pt="$lead->pt_group" />
                                 @endif
                                 @if($fu->type)
                                     <span class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">{{ \App\Models\FollowUp::typeLabel($fu->type) }}</span>

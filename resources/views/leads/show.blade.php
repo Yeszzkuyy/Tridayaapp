@@ -526,7 +526,7 @@
                     </div>
                     <div>
                         <dt class="text-xs font-semibold text-content-tertiary uppercase tracking-wide">{{ __('Company') }}</dt>
-                        <dd class="mt-1 text-sm font-medium text-content-primary">{{ $lead->customer?->company ?? $lead->customer?->name ?? '-' }}</dd>
+                        <dd class="mt-1 text-sm font-medium text-content-primary">{{ $lead->customer?->company && $lead->customer->company !== $lead->customer->name ? $lead->customer->company : ($lead->customer?->name ?? '-') }}</dd>
                     </div>
                     <div>
                         <dt class="text-xs font-semibold text-content-tertiary uppercase tracking-wide">{{ __('Created on') }}</dt>

@@ -161,6 +161,8 @@ class WhatsAppCenterTest extends TestCase
 
         $this->assertDatabaseHas('customers', [
             'whatsapp' => '6281234567890',
+            'name' => 'Rina Putri',
+            'company' => null,
             'address' => 'Jl. Merdeka No. 10, Bandung',
         ]);
     }
@@ -1095,7 +1097,7 @@ class WhatsAppCenterTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'whatsapp' => '6281234567890',
             'name' => 'PT Budi Corp',
-            'company' => 'PT Budi Corp',
+            'company' => null,
             'contact_person' => 'Budi',
         ]);
     }
@@ -1151,7 +1153,7 @@ class WhatsAppCenterTest extends TestCase
         $user = $this->marketingUser($account->id);
         $customer = Customer::create([
             'name' => 'PT Ada Dulu',
-            'company' => 'PT Ada Dulu',
+            'company' => 'PT Grup Berbeda',
             'contact_person' => 'Rina',
             'whatsapp' => '6281234567890',
         ]);
@@ -1167,7 +1169,7 @@ class WhatsAppCenterTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'id' => $customer->id,
             'name' => 'PT Ada Dulu',
-            'company' => 'PT Ada Dulu',
+            'company' => 'PT Grup Berbeda',
             'contact_person' => 'Budi',
         ]);
     }
@@ -1435,7 +1437,7 @@ class WhatsAppCenterTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'whatsapp' => '6281234567890',
             'name' => 'PT ABC',
-            'company' => 'PT ABC',
+            'company' => null,
             'contact_person' => 'Budi',
         ]);
     }
