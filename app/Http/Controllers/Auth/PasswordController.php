@@ -24,11 +24,11 @@ class PasswordController extends Controller
 
         $user = $request->user();
 
-        $user->update([
+        $user->forceFill([
             'password' => Hash::make($validated['password']),
             'password_changed_at' => now(),
             'remember_token' => Str::random(60),
-        ]);
+        ])->save();
 
         // Keep this browser signed in, revoke every other device.
         SessionRevoker::othersFor($user, $request->session()->getId());
