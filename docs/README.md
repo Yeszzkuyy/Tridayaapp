@@ -115,6 +115,7 @@ Paket kerja aktif: [INTERVIEW-USERSALES](plans/00-INTERVIEW-USERSALES-INDEX.md)
 ## Referensi
 
 - [`DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) — aturan desain/UI aktif
+- [`reference/anti-slop-upstream/SOURCE.md`](reference/anti-slop-upstream/SOURCE.md) — salinan resmi skill anti-slop untuk audit
 - `reference/DESIGN.md` — arsip token/layout; aturan tombol sudah pindah ke `DESIGN_SYSTEM.md`
 - `reference/DARK-MODE-SYSTEM.md`
 - `reference/DARK-THEME-PALETTE.md`

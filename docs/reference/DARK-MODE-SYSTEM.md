@@ -154,7 +154,7 @@ Setelah sistem token live, seluruh UI aplikasi dimigrasi dari `blue-*`/`indigo-*
 **KEEP (sengaja tetap `blue-*`/`indigo-*`):**
 - Badge status semantik (`status-badge` 'blue', status survey 'scheduled', status lead 'new', `*_COLORS`)
 - Warna avatar data (`user-avatar` palette) & chip kategori
-- Pair stat-card dekoratif di dashboard (biru+indigo, merah, hijau, dll) supaya kartunya berbeda-beda
+- Warna ikon/ambient KPI dashboard mengikuti `DESIGN_SYSTEM.md` §4.1; `stat-card` lama tidak dipakai untuk komponen baru
 - Blob/glow aurora dekoratif + bullet dot sidebar
 - Rule CSS `.peer-checked\:bg-blue-600` di `app.blade.php:113` (nama dev tetap, nilainya sudah `--accent-600`)
 

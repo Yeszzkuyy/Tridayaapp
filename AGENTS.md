@@ -267,8 +267,9 @@ Aturan:
 - Urutan prioritas: skill proyek `3dy-*` dulu, lalu skill umum pendamping.
 - `AGENTS.md` menang bila isi skill berbeda.
 - Jangan memuat skill yang tidak relevan. Jangan menempelkan isi skill ke chat.
-- Skill proyek: `3dy-architecture`, `3dy-security`, `3dy-crm-workflow`, `3dy-testing`.
+- Skill proyek: `3dy-architecture`, `3dy-security`, `3dy-crm-workflow`, `3dy-testing`, `3dy-ui-anti-slop`.
 - Skill umum aktif: `debugging-investigator`, `security-auditor`, `production-code-review`, `test-first-developer`, `feature-to-production`.
+- Untuk pekerjaan UI, muat `3dy-ui-anti-slop` setelah `DESIGN_SYSTEM.md`. Skill itu filter; `DESIGN_SYSTEM.md` tetap sumber arah visual.
 - Skill baru hanya dibuat bila fungsinya belum tercakup, dengan persetujuan user dan folder `.opencode/skills/<id>/SKILL.md`.
 - Sebelum membuat skill baru, cek ID yang sudah ada di `.opencode/skills/` dan `~/.config/opencode/skills/`.
 - Skill yang jarang dipakai diarsipkan di luar repo (`~/.config/opencode/skills-archive/`), bukan ditumpuk di `.opencode/skills/`.

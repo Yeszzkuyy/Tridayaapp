@@ -9,7 +9,8 @@
     { "action": "skill", "resource": "3dy-architecture", "effect": "allow" },
     { "action": "skill", "resource": "3dy-security", "effect": "allow" },
     { "action": "skill", "resource": "3dy-crm-workflow", "effect": "allow" },
-    { "action": "skill", "resource": "3dy-testing", "effect": "allow" }
+    { "action": "skill", "resource": "3dy-testing", "effect": "allow" },
+    { "action": "skill", "resource": "3dy-ui-anti-slop", "effect": "allow" }
   ],
   "mcp": {
     "servers": {

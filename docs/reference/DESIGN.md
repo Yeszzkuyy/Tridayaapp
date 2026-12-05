@@ -63,8 +63,8 @@ Dark mode memakai varian hitam lebih pekat.
 ### Radius & spacing
 - Kartu & section: `rounded-2xl`
 - Tombol, badge, input: `rounded-xl` / `rounded-full`
-- Container dashboard: `max-w-[1400px] mx-auto space-y-6`
-- Padding main: `px-4 sm:px-6 lg:px-8`
+- Container dashboard: full-width, tanpa `max-w-*` global
+- Padding main: `px-4 sm:px-6 lg:px-8 pb-8`
 
 ## 3. Layout
 
@@ -140,7 +140,7 @@ file ini sebagai acuan. Komponen yang wajib dipakai: `primary-button`,
 ## 9. Aturan Kontribusi UI
 
 1. **Pakai komponen yang ada** sebelum bikin baru.
-2. Konsisten: 1 view = 1 wrapper (`max-w-[1400px] mx-auto space-y-6` untuk dashboard).
+2. Konsisten: 1 view = 1 wrapper. Container dashboard mengikuti `DESIGN_SYSTEM.md` §2.1.
 3. **Setiap class Tailwind baru**: jalankan `npm run build` setelah merge ke `main`.
 4. Setiap tambahan status baru: tambah warnanya di `STATUS_BADGE_COLORS` + `STATUS_BAR_COLORS` + palet `status-badge.blade.php`.
 5. Hormati `prefers-reduced-motion`.
