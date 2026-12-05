@@ -103,7 +103,7 @@
                             <td class="px-2.5 py-3.5 text-content-secondary">
                                 <p class="truncate" title="{{ $proposal->customer }}">{{ $proposal->customer }}</p>
                                 @if($proposal->lead?->pt_group)
-                                    <span class="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-content-secondary dark:bg-slate-700">{{ $proposal->lead->pt_group }}</span>
+                                    <x-pt-badge :pt="$proposal->lead->pt_group" tone="muted" class="mt-0.5" />
                                 @endif
                             </td>
                             <td class="hidden px-2.5 py-3.5 text-content-secondary xl:table-cell">

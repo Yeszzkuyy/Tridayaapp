@@ -76,7 +76,7 @@
                                     @if($lead->customer->company && $lead->customer->company !== $lead->customer->name)
                                         <span>{{ $lead->customer->company }}</span>
                                     @endif
-                                    @if($lead->pt_group)<span class="inline-flex px-1.5 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-xs font-semibold mr-1">{{ $lead->pt_group }}</span>@endif
+                                    @if($lead->pt_group)<x-pt-badge :pt="$lead->pt_group" class="mr-1" />@endif
                                     {{ $lead->customer?->picName() ? 'PIC: '.$lead->customer->picName() : '' }}
                                 </div>
                             </td>

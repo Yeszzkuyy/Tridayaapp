@@ -17,7 +17,7 @@
             <div>
                 <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">{{ __('Lead from PT') }}</div>
                 @if($lead->pt_group)
-                    <span class="inline-flex px-2 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-xs font-semibold mt-1">{{ $lead->pt_group }}</span>
+                    <x-pt-badge :pt="$lead->pt_group" class="mt-1" />
                 @else
                     <span class="text-slate-400">-</span>
                 @endif
@@ -81,7 +81,7 @@
                         <x-info-tip tip="{{ __('PT follows the customer data. Change it from the Lead menu.') }}" />
                     </span>
                     @if($lead->pt_group)
-                        <span class="inline-flex px-2 py-0.5 rounded {{ \App\Models\Lead::PT_COLORS[$lead->pt_group] ?? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' }} text-xs font-semibold">{{ $lead->pt_group }}</span>
+                        <x-pt-badge :pt="$lead->pt_group" />
                     @else
                         <span class="text-sm text-slate-400 dark:text-slate-500">—</span>
                     @endif

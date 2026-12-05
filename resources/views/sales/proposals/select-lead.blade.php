@@ -39,7 +39,7 @@
                                 <td class="px-5 py-4">
                                     <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $lead->customer?->name ?? '-' }}</span>
                                     @if($lead->pt_group)
-                                        <span class="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $lead->pt_group }}</span>
+                                        <x-pt-badge :pt="$lead->pt_group" tone="muted" class="mt-1" />
                                     @endif
                                 </td>
                                 <td class="px-5 py-4">
