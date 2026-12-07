@@ -1,8 +1,8 @@
 # Aturan Kerja Multi-Sesi
 
 Repo ini dikerjakan oleh lebih dari satu sesi AI/developer secara paralel.
-Sejak konsolidasi, setiap sesi punya **folder kerja (worktree) sendiri** —
-ikuti aturan berikut supaya tidak saling menimpa kerjaan.
+Setiap divisi punya **folder kerja (worktree) bersama** yang dipakai bergantian.
+Ikuti aturan berikut supaya pekerjaan tidak saling menimpa.
 
 Alur bisnis website dari lead masuk sampai pembayaran lunas ada di **§18**.
 Baca bagian itu sebelum mengubah status, gate, atau handoff antar divisi.
@@ -134,7 +134,7 @@ Testing:
 - Jika YA, kamu WAJIB menulis ulang jawaban tersebut ke dalam bahasa operasional kantor (Sales/Admin/Teknisi) sesuai aturan §0.1 sebelum tombol kirim ditekan.
 
 
-## 1. Satu sesi = satu folder = satu branch
+## 1. Satu divisi = satu folder bersama = satu branch
 
 ### 1.1 Folder utama
 
@@ -142,73 +142,129 @@ Testing:
 |---|---|---|
 | `/var/www/3dyapp` | `main` | Integrasi dan website yang dilayani. Jangan kerja fitur di sini. |
 
-### 1.2 Slot folder per divisi (maksimal 9 aktif, belum termasuk folder utama)
+### 1.2 Folder kerja per divisi (maksimal 9 aktif, belum termasuk folder utama)
+
+Satu divisi punya satu folder kerja bersama. Folder dipakai bergantian oleh
+siapa pun yang sedang mengerjakan divisi itu. Database di dalam folder juga
+dipakai bersama untuk divisi tersebut.
 
 | Divisi | Folder | Branch | Status |
 |---|---|---|---|
-| Marketing | `/home/<user>/worktrees/mkt-<topik>` | `feature/mkt-<topik>` | kosong |
-| Sales | `/home/<user>/worktrees/sales-<topik>` | `feature/sales-<topik>` | kosong |
-| Inside Sales | `/home/<user>/worktrees/inside-<topik>` | `feature/inside-<topik>` | kosong |
-| Estimator | `/home/<user>/worktrees/estimator-<topik>` | `feature/estimator-<topik>` | kosong |
-| Teknisi / Engineer | `/home/<user>/worktrees/tek-<topik>` | `feature/tek-<topik>` | kosong |
+| Marketing | `/var/www/3dyapp-mkt` | `feature/div-mkt` | kosong |
+| Sales | `/var/www/3dyapp-sales` | `feature/div-sales` | kosong |
+| Inside Sales | `/var/www/3dyapp-inside` | `feature/div-inside` | kosong |
+| Estimator | `/var/www/3dyapp-estimator` | `feature/div-estimator` | kosong |
+| Teknisi / Engineer | `/var/www/3dyapp-tek` | `feature/div-tek` | kosong |
 | Admin | `/home/yeski/worktrees/admin-sales` | `feature/admin-sales` | aktif - Yeski |
-| Customer | `/home/<user>/worktrees/cus-<topik>` | `feature/cus-<topik>` | kosong |
-| Management | `/home/<user>/worktrees/mng-<topik>` | `feature/mng-<topik>` | kosong |
-| Sistem / UI / Security | `/home/<user>/worktrees/sys-<topik>` | `feature/sys-<topik>` | kosong |
+| Customer | `/var/www/3dyapp-cus` | `feature/div-cus` | kosong |
+| Management | `/var/www/3dyapp-mng` | `feature/div-mng` | kosong |
+| Sistem / UI / Security | `/var/www/3dyapp-sys` | `feature/div-sys` | kosong |
 
 Aturan tabel ini:
 
-- Baris **kosong** adalah slot, bukan folder yang sudah ada. Folder hanya
-  dibuat saat pekerjaan benar-benar dimulai.
-- **Satu divisi satu folder aktif.** Pekerjaan paralel dalam satu divisi harus
-  disetujui dan tetap masuk batas 9 folder.
+- **Satu divisi satu folder aktif.** Folder hanya dibuat saat pekerjaan
+  benar-benar dimulai; baris `kosong` adalah slot, bukan folder yang sudah ada.
+- **Folder dipakai bergantian, satu orang pada satu waktu.** Sebelum
+  menyerahkan folder ke orang lain: commit + push. Orang berikutnya wajib
+  `git pull` dulu sebelum lanjut.
+- **Satu folder memegang satu branch divisi.** Branch mengikuti divisi
+  (`feature/div-<divisi>`) dan dipakai terus selama divisi aktif. Selesaikan
+  atau merge pekerjaan lama dulu sebelum memakai folder untuk topik baru.
+- **Kalau dua orang harus bekerja bersamaan di divisi yang sama**, buat folder
+  kedua dengan akhiran topik (mis. `/var/www/3dyapp-sales-quotation`) dan
+  branch `feature/div-sales-quotation`. Tetap dalam batas 9 folder dan
+  disetujui kedua pihak.
 - Folder Admin yang sedang aktif tetap memakai nama lama sampai pekerjaan
   selesai. Folder baru mengikuti pola di tabel.
-- Setelah merge ke `main`: hapus folder dan branch dalam **7 hari**, lalu
-  kosongkan statusnya di tabel ini.
+- Setelah divisi selesai dan semua pekerjaannya sudah merge ke `main`:
+  hapus folder dan branch dalam **7 hari**, lalu kosongkan statusnya.
 - Branch yang belum merge tetapi tidak punya folder aktif wajib dicatat di
   papan Plane, bukan dibiarkan tanpa pemilik.
 
-### 1.3 Membuat folder baru
+### 1.3 Membuat folder divisi
+
+Sekali per divisi, buat foldernya di `/var/www` dengan akses root:
 
 ```bash
-git worktree add /home/<user>/worktrees/<divisi>-<topik> -b feature/<divisi>-<topik>
-ln -sf /var/www/3dyapp/.env /home/<user>/worktrees/<divisi>-<topik>/.env
-ln -s /var/www/3dyapp/public/build /home/<user>/worktrees/<divisi>-<topik>/public/build
-cd /home/<user>/worktrees/<divisi>-<topik> && composer install
+sudo mkdir -p /var/www/3dyapp-<divisi>
+sudo chown <user>:www-data /var/www/3dyapp-<divisi>
+sudo chmod 2775 /var/www/3dyapp-<divisi>
 ```
 
-Kalau branch sudah ada di origin, hilangkan `-b`:
+Lalu dari folder utama jalankan:
 
 ```bash
-git worktree add /home/<user>/worktrees/<divisi>-<topik> feature/<divisi>-<topik>
+scripts/worktree-divisi.sh <divisi>
 ```
 
-### 1.4 Menutup folder setelah merge
-
-Pastikan tidak ada perubahan yang belum di-commit, lalu:
+Script menyiapkan branch `feature/div-<divisi>`, `.env` lokal (SQLite),
+database divisi, symlink build, `composer install`, dan seed awal. Tambahkan
+`--ringan` bila ingin membuat folder tanpa `composer install` dan seed (hemat
+disk). Saat divisi mulai kerja, lengkapi dengan:
 
 ```bash
-git worktree remove /home/<user>/worktrees/<divisi>-<topik>
-git branch -d feature/<divisi>-<topik>
-git push origin --delete feature/<divisi>-<topik>
+cd /var/www/3dyapp-<divisi>
+composer install
+php artisan key:generate
+php artisan migrate --seed
+```
+
+Langkah manualnya kalau tidak memakai script:
+
+```bash
+git worktree add /var/www/3dyapp-<divisi> -b feature/div-<divisi> origin/main
+cp /var/www/3dyapp/.env.example /var/www/3dyapp-<divisi>/.env
+touch /var/www/3dyapp-<divisi>/database/database.sqlite
+ln -s /var/www/3dyapp/public/build /var/www/3dyapp-<divisi>/public/build
+cd /var/www/3dyapp-<divisi>
+composer install
+php artisan key:generate
+php artisan migrate --seed
+```
+
+**Penting:** folder divisi memakai **database lokal (SQLite) di dalam folder
+itu**, bukan database production. Database ini dipakai bersama oleh semua
+orang di divisi tersebut. Jangan pernah menyalin atau mengarahkan `.env`
+production ke folder divisi.
+
+### 1.4 Serah terima dan menutup folder
+
+**Serah terima antar orang di divisi yang sama:**
+
+1. Yang selesai bekerja: commit + push branch divisi. Saat pertama kali branch
+   dibuat, pakai `git push -u origin feature/div-<divisi>`.
+2. Yang lanjut: `git pull` di folder divisi, baru mulai kerja.
+3. Jangan meninggalkan folder dalam keadaan berubah tetapi belum di-commit.
+
+**Menutup folder setelah divisi selesai** (semua pekerjaan sudah merge dan
+folder tidak dipakai lagi):
+
+```bash
+git worktree remove /var/www/3dyapp-<divisi>
+git branch -d feature/div-<divisi>
+git push origin --delete feature/div-<divisi>
 git worktree prune
 ```
 
-**DILARANG pindah branch di dalam worktree milik sesi lain.**
-Satu worktree = satu branch sampai fitur selesai.
+Folder yang masih dipakai untuk pekerjaan berikutnya **jangan dihapus**;
+cukup tarik `main` terbaru ke branch divisi.
+
+**DILARANG memakai folder milik divisi lain tanpa izin pemiliknya.**
+Satu folder = satu divisi = satu branch sampai divisi itu selesai.
 
 ## 2. Alur kerja (satu arah)
 
-```
-fitur (di worktree divisi)  →  merge ke main  →  semua worktree git pull
+```text
+fitur (di folder divisi)  →  merge ke main  →  semua folder divisi git pull
 ```
 
-- Sebelum mulai: `git pull origin <branch-mu>`
+- Sebelum mulai: `git pull` bila branch divisi sudah ada di origin; kalau
+  branch baru, mulai dari `main` terbaru.
 - Sebelum merge ke `main`: pastikan `php artisan test` lulus
-- Setelah `main` berubah: kembali `git pull` di worktree masing-masing
+- Setelah `main` berubah: tarik `main` ke branch divisi (`git merge main` bila
+  branch belum punya upstream, atau `git pull` bila sudah).
 - Jangan cherry-pick antar branch divisi — kalau butuh perubahan bersama,
-  merge `main` ke branch-mu
+  merge `main` ke branch divisi
 
 ## 3. Checkpoint WIP, commit final satu paket
 
@@ -818,8 +874,13 @@ deklarasi breaking change, dan larangan `wip` di `main`. Aktifkan sekali dengan
 `scripts/setup-hooks.sh`. Bypass darurat: `git commit --no-verify` (hanya dengan
 persetujuan user).
 
-Nama branch: `feature/<divisi>-<topik-singkat>` (contoh:
-`feature/mkt-filter-lead`, `feature/tek-jadwal-inggris`).
+Nama branch:
+
+- Branch divisi (dipakai terus selama divisi aktif): `feature/div-<divisi>`
+  (contoh `feature/div-sales`).
+- Branch topik/fitur: `feature/<divisi>-<topik-singkat>` (contoh
+  `feature/mkt-filter-lead`, `feature/tek-jadwal-inggris`).
+
 Satu-satunya branch i18n adalah `feature/i18n-english` —
 dilarang membuat `feature/i18n-<modul>` baru.
 
@@ -876,8 +937,7 @@ Kenapa bengkak: tiap worktree menduplikat `vendor/` (~390MB) +
 `node_modules/` (~620MB) ≈ 1GB. 30 worktree ≈ 30GB.
 
 1. Maks **9 folder kerja divisi aktif**, belum termasuk folder utama
-   `/var/www/3dyapp`. `trash` dan `panel` masuk hitungan itu, bukan tambahan.
-   Lebih dari itu: hapus dulu sebelum bikin baru.
+   `/var/www/3dyapp`. Lebih dari itu: hapus dulu sebelum bikin baru.
 2. **Dilarang** folder `*.bak` di `/var/www/` — backup cukup via
    `git push`, bukan copy folder.
 3. Worktree non-aktif > 7 hari: hapus `vendor/` + `node_modules/`-nya
@@ -1182,14 +1242,14 @@ Kalau MCP mati, jalankan `opencode mcp auth plane` lalu sambungkan ulang.
 
 ### 17.3 PIC dan identitas
 
-- PIC = pemilik worktree/manusia yang mengerjakan, bukan AI. Sesi AI yang
-  bekerja di worktree Yeski mencatat `Yeski`; di worktree Raafi mencatat
-  `Raafi`.
-- Sebelum commit, pastikan `git config user.name` dan `user.email` di
-  worktree itu memang milik orang yang mengerjakan. Jangan mengubah
-  identitas git milik orang lain.
-- Pekerjaan yang dikerjakan bersama tetap memakai satu PIC (pemegang
-  worktree), detailnya disebut di komentar.
+- PIC = orang yang sedang mengerjakan, bukan AI dan bukan pemilik folder.
+  Folder divisi dipakai bergantian, jadi PIC ditentukan oleh user yang
+  benar-benar mengerjakan saat itu.
+- Sebelum commit, pastikan `git config user.name` dan `user.email` di folder
+  divisi memang milik orang yang mengerjakan. Jangan mengubah identitas git
+  milik orang lain.
+- Pekerjaan yang dikerjakan bersama tetap memakai satu PIC (yang memegang
+  folder saat itu), detailnya disebut di komentar.
 
 ### 17.4 Sinkron dengan file rencana
 
@@ -1332,4 +1392,3 @@ Test terkait: `SalesFlowTest`, `InvoiceHandoffTest`, `InvoiceSnapshotTest`,
 
 Kalau ada dokumen lama yang menyebut lead bisa langsung menjadi project, aturan
 di bagian ini yang dipakai.
-

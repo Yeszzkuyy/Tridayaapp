@@ -50,8 +50,11 @@ terjadi benturan. Semua path di bawah relatif terhadap root repo
 
 - `/var/www/3dyapp` adalah worktree `main` dan satu-satunya yang melayani
   website.
-- Setiap divisi punya worktree dan branch sendiri (lihat tabel §1 `AGENTS.md`).
-- Satu worktree = satu branch. Dilarang pindah branch di worktree sesi lain.
+- Setiap divisi punya satu folder kerja bersama dan branch divisi sendiri
+  (lihat tabel §1 `AGENTS.md`). Folder dipakai bergantian oleh orang di divisi
+  itu, bukan dibuat per orang.
+- Satu folder divisi = satu branch. Commit + push sebelum serah terima ke
+  orang lain; yang lanjut `git pull` dulu.
 - `npm run build` hanya dari `main`, bukan dari worktree divisi.
 - `.agents/` bersifat lokal dan di-gitignore. Skill proyek yang dibagikan
   disimpan di `.opencode/skills/`.
