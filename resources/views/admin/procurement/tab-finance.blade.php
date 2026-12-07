@@ -233,7 +233,7 @@
                             </td>
                             <td class="px-3 py-3.5 text-center">
                                 @if($pay->proof_file)
-                                    @can('manage-admin')
+                                    @can('view-payment-proofs')
                                         <a href="{{ route('admin.payments.proof', $pay) }}" target="_blank"
                                            class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-content-secondary transition hover:bg-accent-100 dark:bg-slate-700 dark:hover:bg-accent-950">
                                             <svg class="h-3.5 w-3.5 text-accent-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

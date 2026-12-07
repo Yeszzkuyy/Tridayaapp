@@ -71,14 +71,23 @@
                                 @endif
 
                                 @if($hasPoDoc)
-                                    <a href="{{ route('sales.proposals.download-po', $proposal) }}" target="_blank"
-                                       class="{{ $docPill }} {{ $docReady }}"
-                                       title="{{ __('Unduh PO Resmi Klien') }}">
-                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-                                        </svg>
-                                        PO
-                                    </a>
+                                    @canany(['view-sales', 'manage-sales'])
+                                        <a href="{{ route('sales.proposals.download-po', $proposal) }}" target="_blank"
+                                           class="{{ $docPill }} {{ $docReady }}"
+                                           title="{{ __('Unduh PO Resmi Klien') }}">
+                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                            PO
+                                        </a>
+                                    @else
+                                        <span class="{{ $docPill }} {{ $docReady }}" title="{{ __('Client PO available') }}">
+                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                            </svg>
+                                            PO
+                                        </span>
+                                    @endcanany
                                 @else
                                     <span class="{{ $docPill }} {{ $docMissing }}" title="{{ __('Belum Diunggah') }}">PO</span>
                                 @endif

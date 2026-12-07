@@ -66,7 +66,11 @@
                     <dt class="text-xs text-content-tertiary">{{ __('Quotation') }}</dt>
                     <dd class="font-medium text-content-primary">
                         @if($invoice->proposal)
-                            <a href="{{ route('sales.proposals.show', $invoice->proposal) }}" class="text-accent-600 dark:text-accent-400 hover:underline">{{ $invoice->proposal->proposal_number }}</a>
+                            @canany(['view-sales', 'manage-sales'])
+                                <a href="{{ route('sales.proposals.show', $invoice->proposal) }}" class="text-accent-600 dark:text-accent-400 hover:underline">{{ $invoice->proposal->proposal_number }}</a>
+                            @else
+                                <span class="text-content-primary">{{ $invoice->proposal->proposal_number }}</span>
+                            @endcanany
                         @else
                             <span class="text-content-tertiary">{{ __('No quotation linked') }}</span>
                         @endif
@@ -151,9 +155,13 @@
                         </div>
                         <div class="flex gap-2">
                             @if($payment->proof_file)
-                                <x-file-preview :url="route('admin.payments.proof', $payment)"
-                                                :name="basename($payment->proof_file)" />
-                                <x-icon-button as="a" icon="download" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" title="{{ __('Proof') }}" />
+                                @can('view-payment-proofs')
+                                    <x-file-preview :url="route('admin.payments.proof', $payment)"
+                                                    :name="basename($payment->proof_file)" />
+                                    <x-icon-button as="a" icon="download" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" title="{{ __('Proof') }}" />
+                                @else
+                                    <span class="text-xs text-content-tertiary">{{ __('Proof available') }}</span>
+                                @endcan
                             @endif
                             <x-icon-button as="a" icon="view" href="{{ route('admin.payments.show', $payment) }}" title="{{ __('Detail') }}" />
                         </div>

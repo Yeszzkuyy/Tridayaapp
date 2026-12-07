@@ -5,9 +5,11 @@
             <h3 class="text-base font-semibold text-content-secondary">
                 {{ __('Antrean Request Harga Teknisi') }}
             </h3>
+            @canany(['view-technician', 'manage-technician'])
             <a href="{{ route('teknisi.request-hargas.index') }}" class="text-xs font-semibold text-accent-600 dark:text-accent-400 hover:underline">
                 {{ __('Lihat Semua Request Harga') }} →
             </a>
+            @endcanany
         </div>
 
         <div class="min-w-0">
@@ -74,7 +76,9 @@
                             </td>
                             <td class="px-3 py-3.5 text-right">
                                 <div class="flex flex-wrap items-center justify-end gap-1.5">
-                                    <x-icon-button as="a" icon="view" href="{{ route('teknisi.request-hargas.show', $rh) }}" title="{{ __('Lihat Detail Request') }}" />
+                                    @canany(['view-technician', 'manage-technician'])
+                                        <x-icon-button as="a" icon="view" href="{{ route('teknisi.request-hargas.show', $rh) }}" title="{{ __('Lihat Detail Request') }}" />
+                                    @endcanany
                                     @can('manage-admin')
                                         <x-icon-button as="a" icon="add" href="{{ route('admin.supplier-pos.create', ['project_id' => $rh->project_id]) }}" title="{{ __('Buat PO dari Request Ini') }}" />
                                     @endcan

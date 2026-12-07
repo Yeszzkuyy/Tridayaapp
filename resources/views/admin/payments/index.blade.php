@@ -30,7 +30,11 @@
                             <td class="px-4 py-3 text-right font-mono text-content-primary">Rp {{ number_format($pm->amount, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 text-center">
                                 @if($pm->proof_file)
-                                    <x-icon-button as="a" icon="download" href="{{ route('admin.payments.proof', $pm) }}" target="_blank" title="{{ __('View') }}" />
+                                    @can('view-payment-proofs')
+                                        <x-icon-button as="a" icon="download" href="{{ route('admin.payments.proof', $pm) }}" target="_blank" title="{{ __('View') }}" />
+                                    @else
+                                        <span class="text-content-tertiary text-xs">{{ __('Proof available') }}</span>
+                                    @endcan
                                 @else
                                     <span class="text-content-tertiary text-xs">-</span>
                                 @endif
