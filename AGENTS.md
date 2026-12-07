@@ -136,49 +136,63 @@ Testing:
 
 ## 1. Satu sesi = satu folder = satu branch
 
-| Folder | Branch | Topik |
+### 1.1 Folder utama
+
+| Folder | Branch | Fungsi |
 |---|---|---|
-| `/var/www/3dyapp` | `main` | **Integrasi + yang dilayani website.** Jangan kerja fitur di sini |
-| `/var/www/3dyapp-mkt` | `feature/div-marketing` | Lead, partner |
-| `/var/www/3dyapp-tek` | `feature/div-teknisi` | Dashboard/jadwal teknisi |
-| `/var/www/3dyapp-user` | `feature/user-management-avatar` | User, role, menu, avatar |
-| `/var/www/3dyapp-mon` | `feature/div-mon` | Monitoring (progress per customer) |
-| `/var/www/3dyapp-cus` | `feature/div-cus` | Customer |
-| `/var/www/3dyapp-dash` | `feature/general-dashboard` | Dashboard umum |
-| `/home/yeski/3dyapp-management` | `feature/management` | Management (Activity Log, assign lead) |
-| `/var/www/3dyapp-sec` | `feature/security-hardening` | Security hardening |
-| `/var/www/3dyapp-sales` | `feature/sales-flow` | Sales (dashboard, my-leads, meeting, follow-up) |
-| `/home/raafi/3dyapp-sales` | `feature/sales-workspace` | Sales workspace (My Leads, Follow Up, DAR) |
-| `/home/yeski/3dyapp-inside` | `feature/sales-inside` | Inside Sales (dashboard, quotation, PDF per PT) |
-| `/var/www/3dyapp-notif` | `feature/sys-notif-center` | Notification Center (kartu, realtime Reverb, bell semua role) |
-| `/home/raafi/3dyapp-notifpop` | `feature/sys-notif-popup` | Pop up notifikasi pojok layar (gaya toast 21st.dev) |
-| `/home/raafi/3dyapp-i18n` | `feature/i18n-english` | i18n (konsistensi bahasa semua menu) + tampilan settings |
-| `/home/raafi/3dyapp-price` | `feature/sales-price-sync` | Price Request sales+teknisi satu tabel (sementara, hapus setelah merge) |
-| `/home/yeski/3dyapp-panel` | `feature/div-panel` | Admin Panel (invoice, PO, payment) |
-| `/home/raafi/3dyapp-contacts` | `feature/cus-contact-source` | Satu sumber kontak customer (PIC) |
-| `/home/raafi/3dyapp-doc` | `feature/sys-document-center` | Document Center lintas modul + tab Dokumen Customer |
-| `/home/raafi/3dyapp-price-chat` | `feature/sales-price-chat` | Diskusi Price Request (Enter kirim, Shift+Enter baris baru) |
-| `/home/raafi/3dyapp-tekflow` | `feature/tek-project-workflow` | Integrasi workflow project + engineer (survey, sizing, price request, instalasi, BAST) |
-| `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown standar (lintas divisi) |
-| `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist (margin, filter, bulk price) |
-| `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer 5 sub-menu + papan Pekerjaan |
-| `/home/raafi/3dyapp-worktype` | `feature/tek-work-field` | Work: pisahkan pekerjaan per bidang teknis (Work Type) |
-| `/home/raafi/3dyapp-cus-company` | `feature/cus-company-dedup` | Customer: hapus duplikasi Name dan Company |
+| `/var/www/3dyapp` | `main` | Integrasi dan website yang dilayani. Jangan kerja fitur di sini. |
 
-Worktree baru juga butuh: `composer install`, symlink `.env`, dan
-`ln -s /var/www/3dyapp/public/build /var/www/3dyapp-<nama>/public/build`.
-Catatan: `/var/www` sekarang hanya bisa ditulis root — worktree baru boleh
-ditaruh di `/home/<user>/3dyapp-<nama>` bila tidak bisa membuat folder di
-`/var/www` (lihat entry i18n di atas).
+### 1.2 Slot folder per divisi (maksimal 9 aktif, belum termasuk folder utama)
 
-Rencana pembagian berikutnya (buat worktree-nya saat mulai dikerjakan):
-`feature/div-trash` (Trash), `feature/div-panel` (Admin Panel).
+| Divisi | Folder | Branch | Status |
+|---|---|---|---|
+| Marketing | `/home/<user>/worktrees/mkt-<topik>` | `feature/mkt-<topik>` | kosong |
+| Sales | `/home/<user>/worktrees/sales-<topik>` | `feature/sales-<topik>` | kosong |
+| Inside Sales | `/home/<user>/worktrees/inside-<topik>` | `feature/inside-<topik>` | kosong |
+| Estimator | `/home/<user>/worktrees/estimator-<topik>` | `feature/estimator-<topik>` | kosong |
+| Teknisi / Engineer | `/home/<user>/worktrees/tek-<topik>` | `feature/tek-<topik>` | kosong |
+| Admin | `/home/yeski/worktrees/admin-sales` | `feature/admin-sales` | aktif - Yeski |
+| Customer | `/home/<user>/worktrees/cus-<topik>` | `feature/cus-<topik>` | kosong |
+| Management | `/home/<user>/worktrees/mng-<topik>` | `feature/mng-<topik>` | kosong |
+| Sistem / UI / Security | `/home/<user>/worktrees/sys-<topik>` | `feature/sys-<topik>` | kosong |
 
-Butuh folder untuk topik baru?
+Aturan tabel ini:
+
+- Baris **kosong** adalah slot, bukan folder yang sudah ada. Folder hanya
+  dibuat saat pekerjaan benar-benar dimulai.
+- **Satu divisi satu folder aktif.** Pekerjaan paralel dalam satu divisi harus
+  disetujui dan tetap masuk batas 9 folder.
+- Folder Admin yang sedang aktif tetap memakai nama lama sampai pekerjaan
+  selesai. Folder baru mengikuti pola di tabel.
+- Setelah merge ke `main`: hapus folder dan branch dalam **7 hari**, lalu
+  kosongkan statusnya di tabel ini.
+- Branch yang belum merge tetapi tidak punya folder aktif wajib dicatat di
+  papan Plane, bukan dibiarkan tanpa pemilik.
+
+### 1.3 Membuat folder baru
 
 ```bash
-git worktree add /var/www/3dyapp-<nama> feature/<branch>
-ln -sf /var/www/3dyapp/.env /var/www/3dyapp-<nama>/.env
+git worktree add /home/<user>/worktrees/<divisi>-<topik> -b feature/<divisi>-<topik>
+ln -sf /var/www/3dyapp/.env /home/<user>/worktrees/<divisi>-<topik>/.env
+ln -s /var/www/3dyapp/public/build /home/<user>/worktrees/<divisi>-<topik>/public/build
+cd /home/<user>/worktrees/<divisi>-<topik> && composer install
+```
+
+Kalau branch sudah ada di origin, hilangkan `-b`:
+
+```bash
+git worktree add /home/<user>/worktrees/<divisi>-<topik> feature/<divisi>-<topik>
+```
+
+### 1.4 Menutup folder setelah merge
+
+Pastikan tidak ada perubahan yang belum di-commit, lalu:
+
+```bash
+git worktree remove /home/<user>/worktrees/<divisi>-<topik>
+git branch -d feature/<divisi>-<topik>
+git push origin --delete feature/<divisi>-<topik>
+git worktree prune
 ```
 
 **DILARANG pindah branch di dalam worktree milik sesi lain.**
@@ -861,8 +875,9 @@ statusnya ikut diperbarui (§17).
 Kenapa bengkak: tiap worktree menduplikat `vendor/` (~390MB) +
 `node_modules/` (~620MB) ≈ 1GB. 30 worktree ≈ 30GB.
 
-1. Maks **9 worktree aktif** sesuai tabel §1 (+ `trash` + `panel` saat
-   dikerjakan). Lebih dari itu: hapus dulu sebelum bikin baru.
+1. Maks **9 folder kerja divisi aktif**, belum termasuk folder utama
+   `/var/www/3dyapp`. `trash` dan `panel` masuk hitungan itu, bukan tambahan.
+   Lebih dari itu: hapus dulu sebelum bikin baru.
 2. **Dilarang** folder `*.bak` di `/var/www/` — backup cukup via
    `git push`, bukan copy folder.
 3. Worktree non-aktif > 7 hari: hapus `vendor/` + `node_modules/`-nya
@@ -872,7 +887,8 @@ Kenapa bengkak: tiap worktree menduplikat `vendor/` (~390MB) +
    Dilarang commit file log.
 5. Setiap selesai hapus worktree: wajib `git worktree prune`.
 6. Cek bulanan: `git worktree list` +
-   `git branch --merged main` — yang sudah merge langsung hapus.
+   `git branch --merged main` — yang sudah merge langsung hapus, termasuk
+   branch di origin (`git push origin --delete <branch>`).
 
 Cek cepat:
 
