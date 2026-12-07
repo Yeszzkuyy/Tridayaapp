@@ -40,6 +40,15 @@ class SupplierPaymentController extends Controller
             ]);
         }
 
+        // PO supplier yang dibatalkan tidak boleh lagi mengeluarkan uang,
+        // meskipun invoice-nya terlanjur tercatat sebelum pembatalan.
+        $purchaseOrder = $supplierInvoice->purchaseOrder;
+        if ($purchaseOrder && $purchaseOrder->status === 'cancelled') {
+            throw ValidationException::withMessages([
+                'amount' => __('The related purchase order is cancelled. Cancel or reverse this supplier invoice before recording payments.'),
+            ]);
+        }
+
         $remaining = $supplierInvoice->remainingAmount();
         if ((float) $validated['amount'] > $remaining + 0.0001) {
             throw ValidationException::withMessages([

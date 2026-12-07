@@ -214,6 +214,18 @@ class SupplierPurchaseOrderController extends Controller
     {
         abort_unless(in_array($supplierPurchaseOrder->status, ['draft', 'ordered']), 422);
 
+        // PO yang masih punya invoice supplier aktif tidak boleh dibatalkan
+        // diam-diam — batalkan/koreksi invoice-nya lebih dulu agar hutang
+        // tidak menggantung di laporan AP.
+        $activeInvoices = $supplierPurchaseOrder->supplierInvoices()
+            ->where('status', '!=', 'cancelled')
+            ->count();
+        abort_if(
+            $activeInvoices > 0,
+            422,
+            __('Cancel the related supplier invoices before cancelling this purchase order.')
+        );
+
         $supplierPurchaseOrder->update(['status' => 'cancelled']);
 
         return back()->with('success', __('Purchase order cancelled.'));

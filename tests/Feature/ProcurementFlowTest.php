@@ -275,6 +275,84 @@ class ProcurementFlowTest extends TestCase
         $this->assertNotNull($project->fresh()->commercial_closed_at);
     }
 
+    public function test_commercial_closing_reopens_when_payment_is_deleted(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $project = $this->makeProject(null, [
+            'requires_survey' => false,
+            'requires_sizing' => false,
+        ]);
+
+        PriceRequest::create([
+            'customer_id' => $project->customer_id,
+            'project_id' => $project->id,
+            'requested_by' => $admin->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        Instalasi::create([
+            'project_id' => $project->id,
+            'status' => 'completed',
+            'report_file' => 'instalasis/reports/reopen-bast.pdf',
+            'report_file_name' => 'reopen-bast.pdf',
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.goods-deliveries.store'), [
+            'project_id' => $project->id,
+            'delivery_date' => now()->toDateString(),
+            'recipient_name' => 'Pak Penerima',
+            'items' => [
+                ['item_name' => 'Cisco Router', 'quantity' => 1, 'unit' => 'unit', 'serial_numbers_text' => 'SN-REOPEN-1'],
+            ],
+        ])->assertRedirect();
+        $this->actingAs($admin)
+            ->post(route('admin.goods-deliveries.status', GoodsDelivery::firstOrFail()), ['status' => 'delivered'])
+            ->assertRedirect();
+
+        $this->actingAs($admin)->put(route('admin.bast.update', $project), [
+            'bast_number' => 'BAST-REOPEN-1',
+            'bast_date' => now()->toDateString(),
+            'bast_file' => UploadedFile::fake()->create('bast.pdf', 100, 'application/pdf'),
+            'requires_installation' => 1,
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->post(route('admin.invoices.store'), [
+            'customer_id' => $project->customer_id,
+            'project_id' => $project->id,
+            'amount' => 5000000,
+            'invoice_type' => 'full',
+            'status' => 'unpaid',
+            'issue_date' => now()->toDateString(),
+        ])->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+
+        $this->actingAs($admin)->post(route('admin.payments.store'), [
+            'invoice_id' => $invoice->id,
+            'amount' => 5000000,
+            'payment_date' => now()->toDateString(),
+            'payment_method' => 'Transfer',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ])->assertRedirect();
+
+        $this->assertNotNull($project->fresh()->commercial_closed_at);
+
+        // Pembayaran dihapus -> invoice kembali unpaid dan proyek yang
+        // sudah closed harus terbuka lagi (KPI/antrean tidak boleh salah).
+        $payment = $invoice->payments()->firstOrFail();
+        $this->actingAs($admin)
+            ->delete(route('admin.payments.destroy', $payment))
+            ->assertRedirect();
+
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+        $this->assertNull($project->fresh()->commercial_closed_at);
+
+        // Jejak aktivitas reopening tercatat.
+        $this->assertDatabaseHas('project_activities', [
+            'project_id' => $project->id,
+            'title' => 'Commercial Closing Reopened',
+        ]);
+    }
+
     // ============================================================
     // TAHAP 4 — SUPPLIER INVOICE & PAYMENT
     // ============================================================
@@ -384,6 +462,67 @@ class ProcurementFlowTest extends TestCase
         ])->assertStatus(422);
 
         $this->assertSame(0, SupplierInvoice::count());
+    }
+
+    public function test_supplier_payment_is_rejected_for_invoice_of_cancelled_purchase_order(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $order = $this->makeOrder($this->makeProject(), $this->makeSupplier(), $this->makeProduct(false), 1);
+        $invoice = SupplierInvoice::create([
+            'internal_ref_number' => 'SINV-TEST-CANCEL-PAY',
+            'supplier_id' => $order->supplier_id,
+            'supplier_purchase_order_id' => $order->id,
+            'supplier_invoice_number' => 'SUP-CANCEL-PAY-1',
+            'invoice_type' => 'dp',
+            'amount' => 1000000,
+            'status' => 'unpaid',
+            'issue_date' => now()->toDateString(),
+            'created_by' => $admin->id,
+        ]);
+
+        // PO dibatalkan setelah invoice terlanjur tercatat (data legacy /
+        // race): pembayaran keluar tetap tidak boleh menembus PO cancelled.
+        $order->update(['status' => 'cancelled']);
+
+        $this->actingAs($admin)->post(route('admin.supplier-invoices.payments.store', $invoice), [
+            'amount' => 500000,
+            'payment_date' => now()->toDateString(),
+        ])->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, $invoice->payments()->count());
+    }
+
+    public function test_cancelling_purchase_order_with_active_invoice_is_rejected(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $order = $this->makeOrder($this->makeProject(), $this->makeSupplier(), $this->makeProduct(false), 1);
+        $order->update(['status' => 'ordered']);
+        SupplierInvoice::create([
+            'internal_ref_number' => 'SINV-TEST-ACTIVE',
+            'supplier_id' => $order->supplier_id,
+            'supplier_purchase_order_id' => $order->id,
+            'supplier_invoice_number' => 'SUP-ACTIVE-1',
+            'invoice_type' => 'full',
+            'amount' => 1000000,
+            'status' => 'unpaid',
+            'issue_date' => now()->toDateString(),
+            'created_by' => $admin->id,
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.supplier-pos.cancel', $order))
+            ->assertStatus(422);
+
+        $this->assertSame('ordered', $order->fresh()->status);
+
+        // Setelah invoice-nya dibatalkan, PO baru boleh ikut dibatalkan.
+        $order->supplierInvoices()->first()->update(['status' => 'cancelled']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.supplier-pos.cancel', $order))
+            ->assertRedirect();
+
+        $this->assertSame('cancelled', $order->fresh()->status);
     }
 
     // ============================================================
