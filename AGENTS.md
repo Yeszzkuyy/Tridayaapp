@@ -4,6 +4,9 @@ Repo ini dikerjakan oleh lebih dari satu sesi AI/developer secara paralel.
 Sejak konsolidasi, setiap sesi punya **folder kerja (worktree) sendiri** —
 ikuti aturan berikut supaya tidak saling menimpa kerjaan.
 
+Alur bisnis website dari lead masuk sampai pembayaran lunas ada di **§18**.
+Baca bagian itu sebelum mengubah status, gate, atau handoff antar divisi.
+
 ## 0. Protokol Komunikasi & Konfirmasi User (WAJIB DIPATUHI AGENT)
 
 Saat berinteraksi dengan User (Yeski), kamu **DILARANG** memberikan penjelasan
@@ -1195,4 +1198,122 @@ Perubahan status rencana ikut di commit `docs(...)` yang sama.
 - Membuat workspace atau project baru di luar `WEB` tanpa persetujuan user.
 - Membuat kartu untuk pekerjaan internal murni (`chore`, `docs`, `ci`),
   kecuali menyentuh aturan kerja tim atau diminta user.
+
+## 18. Alur Sistem Website (Lead sampai Payment)
+
+Bagian ini adalah urutan bisnis resmi dari lead masuk sampai pembayaran lunas.
+Semua divisi wajib memakai urutan ini. Aturan rinci per tahap ada di
+`.opencode/skills/3dy-crm-workflow/SKILL.md`.
+
+### 18.1 Alur singkat
+
+```text
+Marketing        lead masuk -> kualifikasi (follow-up, meeting)
+Sales / Inside   quotation (bila perlu harga dari Estimator)
+Sales            quotation accepted -> lead WON, customer jadi deal
+Sales            unggah PO customer
+Admin            verifikasi PO customer
+Sales / Admin    convert to project
+Admin / Teknisi  delivery, survey, sizing, instalasi
+Teknisi / Admin  BAST siap dan ditandatangani
+Admin            invoice (DP, termin, pelunasan)
+Admin / Finance  pembayaran masuk -> invoice lunas
+Management       rekap monitoring + dokumen di Document Center
+```
+
+**Satu pintu:** lead tidak boleh langsung menjadi project. Project hanya dibuat
+dari quotation `accepted` yang PO-nya sudah diverifikasi.
+
+### 18.2 Tahap demi tahap
+
+| # | Tahap | Divisi | Yang terjadi | Penjaga |
+|---|---|---|---|---|
+| 1 | Lead masuk | Marketing | Lead baru dibuat bersama customer berstatus `lead`. Status awal `cool` dan tampil sebagai "New". BOQ bisa dilampirkan. | `manage-marketing` |
+| 2 | Kualifikasi | Sales | Follow-up dan meeting (Online/Offline + foto bukti). Pipeline naik ke `warm` atau `hot`; customer otomatis menjadi `deal`. | Lead milik sendiri atau yang di-assign |
+| 3 | Task & diskusi | Inside Sales | Task lead, item pekerjaan, komentar, dan chat internal. | `manage-inside-sales` atau divisi terkait |
+| 4 | Price request | Sales/Teknisi ke Estimator | Permintaan harga, diskusi, revisi, lalu harga dipakai di quotation. | `manage-price-requests` |
+| 5 | Quotation | Sales | Draft, kirim, dilihat customer, revisi, lalu accepted atau rejected. | `manage-sales` + pemilik lead |
+| 6 | PO customer | Sales | Unggah file PO, isi nomor PO, tanggal PO, cara bayar, deadline, dan alamat kirim. | Quotation harus `accepted` |
+| 7 | Verifikasi PO | Admin | Admin memverifikasi atau mengembalikan PO dengan alasan. | `manage-admin` atau `ceo` |
+| 8 | Convert project | Sales/Admin | Item, nilai, nomor quotation, PO, dan deadline disalin ke project. | `accepted` + PO verified + belum pernah convert |
+| 9 | Delivery | Admin/gudang | Barang disiapkan, dikirim, lalu diterima. Goods receipt diverifikasi Admin. | `manage-admin` |
+| 10 | Survey, sizing, instalasi | Teknisi | Technical request dari Sales, dokumen teknis, work result, progres project, dan jadwal teknisi. | `manage-technician` |
+| 11 | BAST | Teknisi/Admin | BAST disiapkan, ditandatangani 3DY dan customer, lalu masuk Document Center. | Pekerjaan selesai |
+| 12 | Invoice | Admin | Invoice DP, termin, atau pelunasan. Status `unpaid` -> `partial` -> `paid`. | `manage-admin` |
+| 13 | Payment | Admin/finance | Nominal dan bukti bayar dicatat. Bukti hanya untuk yang berhak. | `view-payment-proofs` |
+| 14 | Monitoring | Management | Rekap per customer, aktivitas terakhir, dan status akhir lintas divisi. | `view-*` |
+
+### 18.3 Gate yang tidak boleh dilanggar
+
+1. **Quotation accepted = lead WON.** Status lead berubah lewat alur quotation
+   resmi, bukan diubah manual di form lain.
+2. **Convert hanya dari quotation.** Sales tidak boleh membuat project langsung
+   dari lead. Admin dan teknisi masih boleh membuat project non-quotation
+   sesuai alur lama.
+3. **PO wajib lengkap sebelum convert:** file PO, nomor PO, tanggal PO, cara
+   bayar, deadline, alamat kirim, sudah diverifikasi, dan tidak sedang
+   dikembalikan.
+4. **Convert hanya sekali.** Quotation yang sudah punya project tidak bisa
+   dikonversi ulang, termasuk project yang sudah di-soft-delete.
+5. **Quotation accepted wajib punya item tagihan.** Jangan menerima quotation
+   kosong.
+6. **Project wajib punya customer dan sales owner.** Jangan membuat project
+   tanpa keduanya.
+7. **Customer `lead` tidak tampil di daftar Customer default.** Yang tampil
+   hanya `deal`; prospek dilihat lewat filter status. Customer berubah menjadi
+   `deal` saat lead masuk `warm`/`hot`/`won` atau quotation accepted.
+8. **Perubahan status penting wajib punya jejak.** Tulis aktivitas dan kirim
+   notifikasi ke pihak terkait.
+9. **Pelanggaran aturan bisnis memakai pesan 422 yang jelas**, bukan error 500.
+10. **Dokumen transaksi bukan dokumen project.** Invoice, PO customer, dan bukti
+    bayar dikelola di modul Admin.
+
+### 18.4 Status resmi
+
+| Entitas | Status |
+|---|---|
+| Lead | `cool` (tampil New), `warm`, `hot`, `won`, `lost` |
+| Customer | `lead`, `deal` |
+| Proposal (quotation) | `draft`, `pending_technical`, `ready`, `sent`, `viewed`, `revision`, `accepted`, `rejected`, `expired`, `cancelled` |
+| Price request | `waiting_lead`, `accepted`, `assigned`, `in_progress`, `waiting_sales_review`, `revision`, `completed`, `rejected`, `cancelled` |
+| Technical request | `waiting_lead`, `accepted`, `rejected`, `assigned`, `in_progress`, `completed`, `cancelled` |
+| Project | `Open`, `On Progress`, `Done`, `Cancelled` |
+| Goods delivery | `prepared`, `shipped`, `delivered` |
+| Goods receipt | `draft`, `verified` |
+| Invoice | `unpaid`, `partial`, `paid`, `cancelled` |
+| Lead task | `todo`, `in_progress`, `review`, `done` |
+
+Jangan mengarang status baru. Tambah konstanta, label, badge, dan test lebih dulu.
+
+### 18.5 Cara cek alur
+
+Urutan manual satu putaran:
+
+```text
+Marketing buat lead -> Sales follow-up -> quotation accepted
+-> Sales unggah PO -> Admin verifikasi PO -> Sales convert project
+-> Teknisi instalasi -> BAST -> Admin invoice -> Payment masuk
+```
+
+Yang harus terbukti:
+
+- Project tidak bisa dibuat dari quotation yang belum accepted.
+- Project tidak bisa dibuat dari PO yang belum verified atau sedang dikembalikan.
+- Convert kedua kali ditolak.
+- Customer baru tampil di daftar Customer default setelah menjadi `deal`.
+
+Test terkait: `SalesFlowTest`, `InvoiceHandoffTest`, `InvoiceSnapshotTest`,
+`BastWorkflowTest`, `ProcurementFlowTest`, dan `PriceRequest*Test`.
+
+### 18.6 Yang bukan bagian alur ini
+
+- **Procurement supplier:** PO supplier, goods receipt, invoice supplier, dan
+  payment supplier. Modulnya terpisah dari invoice customer.
+- **Admin Panel:** user, role, permission, dan data master.
+- **Trash:** restore dan hapus permanen.
+- **Document Center:** menyimpan hasil mirror dokumen, bukan mengganti alur
+  transaksi.
+
+Kalau ada dokumen lama yang menyebut lead bisa langsung menjadi project, aturan
+di bagian ini yang dipakai.
 
