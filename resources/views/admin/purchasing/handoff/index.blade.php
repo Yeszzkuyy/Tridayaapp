@@ -6,7 +6,8 @@
             'po_received' => __('PO Received'),
             'in_purchasing' => __('In Purchasing'),
             'project_created' => __('Project Created'),
-            'bast_closed' => __('BAST & Closed'),
+            'bast' => __('BAST'),
+            'closed' => __('Closed'),
         ];
         $resetUrl = route('admin.purchasing.index').($stage !== 'all' ? '?stage='.$stage : '');
         $tabUrl = function (string $key) use ($filters) {

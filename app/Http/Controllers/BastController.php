@@ -118,6 +118,10 @@ class BastController extends Controller
             ],
             'requires_installation' => 'nullable|boolean',
             'delivery_deadline' => 'nullable|date',
+            'bast_signed_3dy_name' => 'nullable|string|max:100',
+            'bast_signed_3dy_at' => 'nullable|date',
+            'bast_signed_customer_name' => 'nullable|string|max:100',
+            'bast_signed_customer_at' => 'nullable|date',
         ]);
 
         $file = $request->file('bast_file');
@@ -129,6 +133,10 @@ class BastController extends Controller
             'bast_date',
             'bast_document_id',
             'bast_ready_at',
+            'bast_signed_3dy_name',
+            'bast_signed_3dy_at',
+            'bast_signed_customer_name',
+            'bast_signed_customer_at',
         ]);
 
         if ($file) {
@@ -161,6 +169,10 @@ class BastController extends Controller
                 'bast_date',
                 'bast_document_id',
                 'bast_ready_at',
+                'bast_signed_3dy_name',
+                'bast_signed_3dy_at',
+                'bast_signed_customer_name',
+                'bast_signed_customer_at',
             ]),
             __('BAST file updated'),
             ['project_id' => $project->id],

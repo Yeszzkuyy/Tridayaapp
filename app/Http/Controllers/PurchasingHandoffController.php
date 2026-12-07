@@ -24,7 +24,7 @@ use Illuminate\Validation\ValidationException;
 class PurchasingHandoffController extends Controller
 {
     /** Daftar tahap handoff yang bisa difilter lewat tab. */
-    public const STAGE_FILTERS = ['all', 'waiting_po', 'po_received', 'in_purchasing', 'project_created', 'bast_closed'];
+    public const STAGE_FILTERS = ['all', 'waiting_po', 'po_received', 'in_purchasing', 'project_created', 'bast', 'closed'];
 
     public function index(Request $request)
     {
@@ -104,7 +104,12 @@ class PurchasingHandoffController extends Controller
                 ->whereHas('supplierPurchaseOrders')
                 ->whereDoesntHave('project'),
             'project_created' => $query->whereHas('project', fn ($project) => $project->whereNull('bast_ready_at')),
-            'bast_closed' => $query->whereHas('project', fn ($project) => $project->whereNotNull('bast_ready_at')),
+            // Selaras dengan Proposal::handoffStage(): "bast" = BAST siap
+            // menunggu tanda tangan, "closed" = tanda tangan customer tercatat.
+            'bast' => $query->whereHas('project', fn ($project) => $project
+                ->whereNotNull('bast_ready_at')
+                ->whereNull('bast_signed_customer_at')),
+            'closed' => $query->whereHas('project', fn ($project) => $project->whereNotNull('bast_signed_customer_at')),
             default => $query,
         };
     }

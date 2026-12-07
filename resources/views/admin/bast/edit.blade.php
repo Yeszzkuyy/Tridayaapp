@@ -74,6 +74,41 @@
                     <p class="mt-1 text-xs text-content-tertiary">{{ __('The signed BAST is a physical document. Admin uploads the file; the system marks BAST complete when the file is saved. The file can be replaced at any time.') }}</p>
                 </div>
 
+                {{-- Tanda tangan BAST: dicatat Admin dari dokumen fisik.
+                     Tanda tangan customer menandai tahap handoff "Closed". --}}
+                <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 space-y-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-content-primary">{{ __('BAST Signatures') }}</h3>
+                        <p class="mt-1 text-xs text-content-tertiary">{{ __('Record who signed the physical BAST and when. The customer signature marks the handoff as Closed for Sales and Admin.') }}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Signed by 3DY (name)') }}</label>
+                            <input type="text" name="bast_signed_3dy_name" maxlength="100"
+                                   value="{{ old('bast_signed_3dy_name', $project->bast_signed_3dy_name) }}"
+                                   placeholder="{{ __('e.g. Budi Santoso, Project Manager') }}"
+                                   class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-content-primary">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('3DY signature date') }}</label>
+                            <x-datepicker name="bast_signed_3dy_at" value="{{ old('bast_signed_3dy_at', $project->bast_signed_3dy_at?->format('Y-m-d')) }}" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Signed by Customer (name)') }}</label>
+                            <input type="text" name="bast_signed_customer_name" maxlength="100"
+                                   value="{{ old('bast_signed_customer_name', $project->bast_signed_customer_name) }}"
+                                   placeholder="{{ __('e.g. Joko Susilo, IT Manager') }}"
+                                   class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-content-primary">
+                            @error('bast_signed_customer_name') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Customer signature date') }}</label>
+                            <x-datepicker name="bast_signed_customer_at" value="{{ old('bast_signed_customer_at', $project->bast_signed_customer_at?->format('Y-m-d')) }}" />
+                            @error('bast_signed_customer_at') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Delivery Deadline') }}</label>
                     <x-datepicker name="delivery_deadline" value="{{ old('delivery_deadline', $project->delivery_deadline?->format('Y-m-d')) }}" />
@@ -169,12 +204,14 @@
                         @endif
                         <div class="flex items-center gap-1.5">
                             @if($instalasi->hasReport())
-                                <x-file-preview :url="route('teknisi.instalasis.report.view', $instalasi)"
-                                                :download="route('teknisi.instalasis.report.download', $instalasi)"
+                                {{-- Route admin.instalasi-bast.* = padanan halaman ini agar
+                                     admin/finance/purchasing tidak 403 ke route teknisi. --}}
+                                <x-file-preview :url="route('admin.instalasi-bast.report', $instalasi)"
+                                                :download="route('admin.instalasi-bast.report.download', $instalasi)"
                                                 :name="$instalasi->report_file_name ?: basename((string) $instalasi->report_file)" />
-                                <x-icon-button as="a" icon="download" href="{{ route('teknisi.instalasis.report.download', $instalasi) }}" title="{{ __('Download report') }}" />
+                                <x-icon-button as="a" icon="download" href="{{ route('admin.instalasi-bast.report.download', $instalasi) }}" title="{{ __('Download report') }}" />
                             @endif
-                            <x-icon-button as="a" icon="view" href="{{ route('teknisi.instalasis.show', $instalasi) }}" title="{{ __('Installation detail') }}" />
+                            <x-icon-button as="a" icon="view" href="{{ route('admin.instalasi-bast.show', $instalasi) }}" title="{{ __('Installation detail') }}" />
                         </div>
                     </div>
                 @empty
