@@ -657,7 +657,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/payments/{payment}', [AdminController::class, 'paymentsShow'])->name('payments.show');
 
         // Tahap 4 — laporan pengadaan (unbilled receipt, PO pending, AP).
-        Route::get('/purchasing/reports', [PurchasingReportController::class, 'index'])->name('purchasing.reports');
+        // Isinya nominal & hutang supplier, jadi dikunci ke pemegang izin
+        // baca invoice supplier — bukan view-admin umum (dipegang juga oleh
+        // lead-technician/prakerin-admin yang read-only lintas divisi).
+        Route::get('/purchasing/reports', [PurchasingReportController::class, 'index'])
+            ->middleware('permission:view-supplier-invoices|manage-admin')
+            ->name('purchasing.reports');
 
         // Handoff Sales → Purchasing (read-only). Syarat antrean: quotation
         // accepted + customer PO terunggah. Tidak ada tulis/duplikasi data.

@@ -117,6 +117,7 @@ class AdminReadPermissionTest extends TestCase
             'payment_proof' => route('admin.payments.proof', $f['payment']),
             'goods_receipt' => route('admin.goods-receipts.index'),
             'goods_receipt_detail' => route('admin.goods-receipts.show', $f['receipt']),
+            'purchasing_reports' => route('admin.purchasing.reports'),
             'admin_hub' => route('admin.hub'),
             'manage_hub' => route('manage.admin.index'),
         ];
@@ -124,7 +125,7 @@ class AdminReadPermissionTest extends TestCase
         $allowed = [
             'super-admin' => array_keys($pages),
             'admin' => array_keys($pages),
-            'purchasing' => ['supplier_master', 'supplier_po', 'supplier_po_detail', 'supplier_invoice', 'supplier_invoice_detail', 'goods_receipt', 'goods_receipt_detail', 'admin_hub', 'manage_hub'],
+            'purchasing' => ['supplier_master', 'supplier_po', 'supplier_po_detail', 'supplier_invoice', 'supplier_invoice_detail', 'goods_receipt', 'goods_receipt_detail', 'purchasing_reports', 'admin_hub', 'manage_hub'],
             'finance' => array_keys($pages),
             'management' => array_keys($pages),
             'ceo' => array_keys($pages),
