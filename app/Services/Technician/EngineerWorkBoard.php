@@ -6,30 +6,29 @@ use App\Models\Instalasi;
 use App\Models\PriceRequest;
 use App\Models\Survey;
 use App\Models\TechnicalRequest;
-use App\Models\TechnicianSchedule;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Papan kerja engineer: satu daftar untuk permintaan Sales, jadwal manual,
- * survey, instalasi, dan request harga.
+ * Papan kerja engineer: satu daftar untuk permintaan Sales, survey, instalasi,
+ * dan request harga.
  *
- * Hanya survey/instalasi/jadwal yang tidak lahir dari Technical Request yang
- * ditampilkan sebagai baris sendiri supaya satu pekerjaan tidak muncul dua
- * kali. Baris request induk tetap menjadi wakil pekerjaan tersebut.
+ * Jadwal manual tidak ikut di papan ini: jadwal hanya tampil di kalender
+ * Schedule. Hanya survey/instalasi yang tidak lahir dari Technical Request
+ * yang ditampilkan sebagai baris sendiri supaya satu pekerjaan tidak muncul
+ * dua kali. Baris request induk tetap menjadi wakil pekerjaan tersebut.
  */
 class EngineerWorkBoard
 {
     public const STAGES = ['all', 'incoming', 'active', 'done'];
 
-    public const SOURCES = ['request', 'schedule', 'survey', 'installation', 'price'];
+    public const SOURCES = ['request', 'survey', 'installation', 'price'];
 
     /** @return Collection<int, array<string, mixed>> */
     public function rows(User $user): Collection
     {
         return collect()
             ->concat($this->requestRows($user))
-            ->concat($this->scheduleRows($user))
             ->concat($this->surveyRows($user))
             ->concat($this->installationRows($user))
             ->concat($this->priceRows($user))
@@ -83,51 +82,6 @@ class EngineerWorkBoard
                 'url' => route('teknisi.tasks.show', $request),
                 'sort_at' => $request->created_at ?? $request->updated_at,
                 'stage' => $this->requestStage($request->status),
-            ];
-        });
-    }
-
-    /** @return Collection<int, array<string, mixed>> */
-    private function scheduleRows(User $user): Collection
-    {
-        $schedules = TechnicianSchedule::with(['customer', 'project.customer', 'workType', 'technician', 'technicians'])
-            ->whereNull('technical_request_id')
-            ->latest('id')
-            ->get();
-
-        return $schedules->map(function (TechnicianSchedule $schedule) use ($user) {
-            $customer = $schedule->displayCustomer();
-            $date = $schedule->start_at?->setTimezone('Asia/Jakarta');
-            $technicians = $schedule->technicianList();
-            $technicianIds = $technicians->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
-
-            return [
-                'key' => 'schedule-'.$schedule->id,
-                'source' => 'schedule',
-                'source_label' => __('Schedule'),
-                'title' => $schedule->title ?: __('Schedule'),
-                'type_label' => __('Schedule'),
-                'customer' => $customer?->name,
-                'project' => $schedule->project?->project_name,
-                'work_type_id' => $schedule->work_type_id,
-                'work_type_name' => $schedule->workType?->name,
-                'location' => $schedule->location ?: $customer?->address,
-                'date' => $date,
-                'time' => $date?->format('H:i'),
-                'status' => $schedule->status,
-                'status_label' => __(TechnicianSchedule::STATUSES[$schedule->status] ?? $schedule->status),
-                'status_color' => $this->scheduleColor($schedule->status),
-                'is_urgent' => false,
-                'technician_names' => $technicians->pluck('name')->implode(', ') ?: null,
-                'technician_ids' => $technicianIds,
-                'is_mine' => in_array((int) $user->id, $technicianIds, true),
-                'url' => route('teknisi.jadwal', [
-                    'date' => $date?->toDateString(),
-                    'open' => $schedule->id,
-                    'from' => 'work',
-                ]),
-                'sort_at' => $schedule->created_at ?? $schedule->updated_at,
-                'stage' => $this->scheduleStage($schedule->status),
             ];
         });
     }
@@ -259,14 +213,6 @@ class EngineerWorkBoard
         };
     }
 
-    private function scheduleStage(string $status): string
-    {
-        return match ($status) {
-            'completed', 'cancelled' => 'done',
-            default => 'active',
-        };
-    }
-
     private function surveyStage(string $status): string
     {
         return $status === Survey::STATUS_COMPLETED ? 'done' : 'active';
@@ -298,17 +244,6 @@ class EngineerWorkBoard
             'in_progress' => 'yellow',
             'completed' => 'green',
             'rejected', 'cancelled' => 'red',
-            default => 'slate',
-        };
-    }
-
-    private function scheduleColor(string $status): string
-    {
-        return match ($status) {
-            'scheduled' => 'blue',
-            'on_progress' => 'yellow',
-            'completed' => 'green',
-            'cancelled' => 'red',
             default => 'slate',
         };
     }

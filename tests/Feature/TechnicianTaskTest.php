@@ -567,10 +567,9 @@ class TechnicianTaskTest extends TestCase
             ->assertOk();
     }
 
-    public function test_manual_schedule_appears_in_assigned_engineers_tasks(): void
+    public function test_manual_schedule_stays_out_of_work_board(): void
     {
         $tech = $this->userWithRole('technician');
-        $other = $this->userWithRole('technician');
 
         $customer = Customer::create([
             'name' => 'PT Jadwal Manual',
@@ -593,160 +592,17 @@ class TechnicianTaskTest extends TestCase
         ]);
         $schedule->technicians()->attach($tech->id);
 
-        $html = $this->actingAs($tech)
+        // Jadwal hanya ada di kalender Schedule, bukan baris pekerjaan di Work.
+        $this->actingAs($tech)
             ->get(route('teknisi.work.index'))
             ->assertOk()
-            ->getContent();
+            ->assertDontSee($schedule->title);
 
-        $this->assertStringContainsString($schedule->title, $html);
-        $this->assertStringContainsString($customer->name, $html);
-        $this->assertStringContainsString(__('Schedule'), $html);
-        $this->assertStringContainsString('Gudang Timur', $html);
-        $this->assertStringContainsString(TechnicianSchedule::STATUSES['scheduled'], $html);
-        $this->assertStringContainsString(
-            'teknisi/jadwal?date='.$schedule->start_at->setTimezone('Asia/Jakarta')->toDateString().'&amp;open='.$schedule->id.'&amp;from=work',
-            $html
-        );
-
-        // Engineer lain boleh melihat (Opsi B), tetapi jadwal ini tidak
-        // muncul saat scope "My work".
-        $otherHtml = $this->actingAs($other)
-            ->get(route('teknisi.work.index'))
+        // Kalender tetap memuat jadwal lewat feed JSON.
+        $this->actingAs($tech)
+            ->getJson(route('teknisi.schedules.api', ['date' => $schedule->start_at->toDateString()]))
             ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($schedule->title, $otherHtml);
-
-        $mineHtml = $this->actingAs($other)
-            ->get(route('teknisi.work.index', ['scope' => 'mine']))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringNotContainsString($schedule->title, $mineHtml);
-    }
-
-    public function test_support_engineer_sees_manual_schedule_and_coordinator_can_filter_it(): void
-    {
-        $lead = $this->userWithRole('lead-technician');
-        $main = $this->userWithRole('technician');
-        $support = $this->userWithRole('technician');
-
-        $customer = Customer::create([
-            'name' => 'PT Support Jadwal',
-            'company' => 'Tridaya Group',
-            'address' => 'Jl. Support No. 8',
-            'contact_person' => 'Pak Support',
-            'phone' => '081200002222',
-        ]);
-
-        $schedule = TechnicianSchedule::create([
-            'user_id' => $lead->id,
-            'customer_id' => $customer->id,
-            'technician_user_id' => $main->id,
-            'title' => 'Instalasi Jaringan Support',
-            'start_at' => now()->addDay()->setTime(13, 0),
-            'end_at' => now()->addDay()->setTime(15, 0),
-            'status' => 'scheduled',
-        ]);
-        $schedule->technicians()->sync([$main->id, $support->id]);
-
-        // Engineer pendukung melihat jadwal yang sama di daftar tugasnya.
-        $supportHtml = $this->actingAs($support)
-            ->get(route('teknisi.work.index'))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($schedule->title, $supportHtml);
-        $this->assertStringContainsString($main->name, $supportHtml);
-
-        // Koordinator bisa memfilter berdasarkan engineer pendukung.
-        $filtered = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['technician_id' => $support->id]))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($schedule->title, $filtered);
-        $this->assertStringContainsString($customer->name, $filtered);
-
-        // Filter engineer lain tidak menampilkan jadwal ini.
-        $other = $this->userWithRole('technician');
-        $otherHtml = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['technician_id' => $other->id]))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringNotContainsString($schedule->title, $otherHtml);
-    }
-
-    public function test_schedule_status_and_search_filter_apply_to_schedule_tasks(): void
-    {
-        $lead = $this->userWithRole('lead-technician');
-        $tech = $this->userWithRole('technician');
-
-        $customer = Customer::create([
-            'name' => 'PT Cari Jadwal',
-            'company' => 'Tridaya Group',
-            'address' => 'Jl. Cari No. 9',
-            'contact_person' => 'Pak Cari',
-            'phone' => '081200003333',
-        ]);
-
-        $active = TechnicianSchedule::create([
-            'user_id' => $lead->id,
-            'customer_id' => $customer->id,
-            'technician_user_id' => $tech->id,
-            'title' => 'Survey Lokasi Cari',
-            'start_at' => now()->addDay()->setTime(9, 0),
-            'end_at' => now()->addDay()->setTime(11, 0),
-            'status' => 'scheduled',
-        ]);
-        $active->technicians()->attach($tech->id);
-
-        $done = TechnicianSchedule::create([
-            'user_id' => $lead->id,
-            'customer_id' => $customer->id,
-            'technician_user_id' => $tech->id,
-            'title' => 'Jadwal Sudah Selesai',
-            'start_at' => now()->subDay()->setTime(9, 0),
-            'end_at' => now()->subDay()->setTime(11, 0),
-            'status' => 'completed',
-        ]);
-        $done->technicians()->attach($tech->id);
-
-        $scheduled = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['tab' => 'active']))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($active->title, $scheduled);
-        $this->assertStringNotContainsString($done->title, $scheduled);
-
-        $completed = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['tab' => 'done']))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($done->title, $completed);
-        $this->assertStringNotContainsString($active->title, $completed);
-
-        $search = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['q' => 'Cari Jadwal']))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($customer->name, $search);
-        $this->assertStringContainsString($active->title, $search);
-    }
-
-    public function test_unassigned_filter_includes_schedule_without_engineer(): void
-    {
-        $lead = $this->userWithRole('lead-technician');
-
-        $schedule = TechnicianSchedule::create([
-            'user_id' => $lead->id,
-            'title' => 'Jadwal Belum Ada Engineer',
-            'start_at' => now()->addDay()->setTime(9, 0),
-            'end_at' => now()->addDay()->setTime(11, 0),
-            'status' => 'scheduled',
-        ]);
-
-        $html = $this->actingAs($lead)
-            ->get(route('teknisi.work.index', ['technician_id' => 'unassigned']))
-            ->assertOk()
-            ->getContent();
-        $this->assertStringContainsString($schedule->title, $html);
+            ->assertJsonFragment(['title' => $schedule->title]);
     }
 
     public function test_lead_technician_sees_engineer_work_menu_in_sidebar(): void

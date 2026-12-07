@@ -5,7 +5,7 @@
 **PIC:** Raafi
 **Menu:** Teknisi / Work
 **Branch:** feature/tek-work-field
-**Terakhir diperbarui:** 2026-12-07
+**Terakhir diperbarui:** 2026-12-08
 
 ## Tujuan & hasil akhir
 
@@ -18,9 +18,13 @@ baris daftar, dan daftar bisa disaring per bidang.
 
 Dikerjakan:
 
-- Master bidang memakai **Work Type** yang sudah ada di Admin Panel.
-- Request Sales, Jadwal, Survey, Instalasi, dan Request Harga masing-masing
-  punya pilihan bidang saat dibuat atau diubah.
+- Master bidang memakai **Work Type** yang sudah ada di Admin Panel, dengan
+  kategori `field` (bidang teknologi) dan `stage` (tahapan seperti Survey,
+  Instalasi, POC). Pemilih bidang hanya memakai kategori `field`.
+- Request Sales, Survey, Instalasi, dan Request Harga masing-masing punya
+  pilihan bidang saat dibuat atau diubah.
+- Jadwal manual **tidak** memakai bidang dan tidak tampil sebagai baris di
+  papan Work; jadwal hanya ada di kalender Schedule.
 - Baris di halaman Work menampilkan label bidang.
 - Filter bidang di halaman Work, termasuk filter "Tanpa bidang teknis" untuk
   data lama.
@@ -35,10 +39,10 @@ Tidak dikerjakan:
 
 ## Langkah pengerjaan
 
-1. Tambah kolom bidang (nullable) pada lima tabel pekerjaan lewat migration.
+1. Tambah kolom bidang (nullable) pada tabel pekerjaan lewat migration.
 2. Hubungkan model pekerjaan ke master Work Type.
-3. Tambah pilihan bidang di form buat/ubah Survey, Instalasi, Jadwal,
-   Request Sales, dan Request Harga (komponen dropdown standar).
+3. Tambah pilihan bidang di form buat/ubah Survey, Instalasi, Request Sales,
+   dan Request Harga (komponen dropdown standar).
 4. Tampilkan bidang di papan Work dan sediakan filter per bidang.
 5. Test: filter bidang, simpan bidang, dan tolak bidang nonaktif.
 
@@ -52,4 +56,4 @@ Tidak dikerjakan:
 ## Dependensi
 
 - Admin Panel → Work Type (master bidang).
-- Form Survey, Instalasi, Jadwal, Request Sales, dan Request Harga.
+- Form Survey, Instalasi, Request Sales, dan Request Harga.

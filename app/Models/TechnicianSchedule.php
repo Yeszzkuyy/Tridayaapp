@@ -14,7 +14,6 @@ class TechnicianSchedule extends Model
     protected $fillable = [
         'user_id',
         'project_id',
-        'work_type_id',
         'customer_id',
         'technical_request_id',
         'technician_user_id',
@@ -139,11 +138,6 @@ class TechnicianSchedule extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
-    }
-
-    public function workType()
-    {
-        return $this->belongsTo(WorkType::class);
     }
 
     /**

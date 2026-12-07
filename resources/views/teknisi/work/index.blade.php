@@ -19,7 +19,6 @@
 
         $typeOptions = [
             'request' => __('Sales Request'),
-            'schedule' => __('Schedule'),
             'survey' => __('Survey'),
             'installation' => __('Installation'),
             'price' => __('Installation Price'),

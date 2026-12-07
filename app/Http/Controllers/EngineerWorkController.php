@@ -10,9 +10,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
- * Pekerjaan Engineer: satu papan kerja untuk permintaan Sales, jadwal,
- * survey, instalasi, dan request harga. Tiga tahap: Masuk, Dikerjakan,
- * Selesai.
+ * Pekerjaan Engineer: satu papan kerja untuk permintaan Sales, survey,
+ * instalasi, dan request harga. Jadwal manual hanya ada di kalender Schedule.
+ * Tiga tahap: Masuk, Dikerjakan, Selesai.
  */
 class EngineerWorkController extends Controller
 {

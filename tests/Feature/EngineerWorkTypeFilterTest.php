@@ -124,18 +124,6 @@ class EngineerWorkTypeFilterTest extends TestCase
         $this->assertDatabaseMissing('surveys', ['title' => 'Survey Bidang Lama']);
     }
 
-    public function test_schedule_page_has_work_type_field(): void
-    {
-        $technician = $this->userWithRole('technician');
-        WorkType::create(['name' => 'UPS & Power']);
-
-        $this->actingAs($technician)
-            ->get(route('teknisi.jadwal'))
-            ->assertOk()
-            ->assertSee(__('Technical Field'))
-            ->assertSee('UPS &amp; Power', false);
-    }
-
     public function test_installation_and_price_request_store_save_work_type(): void
     {
         $technician = $this->userWithRole('technician');
@@ -171,29 +159,6 @@ class EngineerWorkTypeFilterTest extends TestCase
 
         $this->assertDatabaseHas('price_requests', [
             'customer_id' => $customer->id,
-            'work_type_id' => $workType->id,
-        ]);
-    }
-
-    public function test_schedule_store_saves_work_type(): void
-    {
-        $technician = $this->userWithRole('technician');
-        $workType = WorkType::create(['name' => 'Networking / Firewall']);
-
-        $this->actingAs($technician)
-            ->post(route('teknisi.schedules.store'), [
-                'title' => 'Survey Networking',
-                'technician_user_id' => $technician->id,
-                'work_type_id' => $workType->id,
-                'date' => '2026-12-10',
-                'start_time' => '09:00',
-                'end_time' => '11:00',
-                'status' => 'scheduled',
-            ])
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseHas('technician_schedules', [
-            'title' => 'Survey Networking',
             'work_type_id' => $workType->id,
         ]);
     }
