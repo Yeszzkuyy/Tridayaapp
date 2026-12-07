@@ -51,7 +51,7 @@
                     <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Quotation Type') }}</label>
                     <x-glide-select name="is_retail" size="field"
                         :options="[['value' => '0', 'label' => __('Project')], ['value' => '1', 'label' => __('Retail / Direct Order')]]"
-                        :value="old('is_retail', '0')" />
+                        :value="old('is_retail', !empty($prefill['is_retail']) ? '1' : '0')" />
                 </div>
                 <div>
                     <label for="customer" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Organization') }} <span class="text-rose-500">*</span></label>

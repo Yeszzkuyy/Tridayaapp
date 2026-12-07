@@ -69,6 +69,17 @@
                     :value="old('segment', '')"
                     :placeholder="__('Select Segmentation')" :error="$errors->first('segment')" />
             </div>
+
+            <div>
+                <label for="opportunity_type" class="flex items-center gap-1.5 text-sm font-medium text-content-secondary mb-1">
+                    {{ __('Opportunity Type') }} <span class="text-red-500">*</span>
+                    <x-info-tip tip="{{ __('Retail goes straight to the Inside Sales queue. Project goes to field Sales.') }}" />
+                </label>
+                <x-glide-select name="opportunity_type" :label="__('Opportunity Type')" required
+                    :options="collect(\App\Models\Lead::OPPORTUNITY_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\Lead::opportunityTypeLabel($type)])->all()"
+                    :value="old('opportunity_type', 'project')"
+                    :placeholder="__('Select Opportunity Type')" :error="$errors->first('opportunity_type')" />
+            </div>
         </section>
 
         {{-- Data Customer --}}

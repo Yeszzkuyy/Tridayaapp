@@ -23,6 +23,14 @@
                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('description', $task->description) }}</textarea>
             </div>
 
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Opportunity Type') }}</label>
+                <x-glide-select name="opportunity_type" size="field"
+                    :options="collect(\App\Models\LeadTask::OPPORTUNITY_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\LeadTask::opportunityTypeLabel($type)])->all()"
+                    :value="old('opportunity_type', $task->opportunity_type ?: ($task->lead?->opportunity_type ?? 'project'))" />
+                @error('opportunity_type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Assign to Inside Sales') }} <span class="text-red-500">*</span></label>

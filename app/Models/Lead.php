@@ -17,8 +17,25 @@ class Lead extends Model
 
     public const PROCUREMENT_STATUSES = ['new', 'replacement'];
 
+    /** Kategori peluang: retail masuk antrean Inside Sales, project ke Sales lapangan. */
+    public const OPPORTUNITY_TYPES = ['retail', 'project'];
+
     /** Warna penanda lead (null = default). */
     public const COLOR_TAGS = ['red', 'yellow', 'green'];
+
+    public static function opportunityTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'retail' => __('Retail'),
+            'project' => __('Project'),
+            default => __('Project'),
+        };
+    }
+
+    public function isRetailOpportunity(): bool
+    {
+        return $this->opportunity_type === 'retail';
+    }
 
     public static function needTypeLabel(?string $needType): string
     {
@@ -171,6 +188,7 @@ class Lead extends Model
         'whatsapp_account_id',
         'pt_group',
         'segment',
+        'opportunity_type',
         'status',
         'color_tag',
         'source',

@@ -13,10 +13,14 @@ class LeadTask extends Model
 
     public const PRIORITIES = ['low', 'medium', 'high'];
 
+    /** Kategori peluang yang diwarisi dari lead saat task dibuat. */
+    public const OPPORTUNITY_TYPES = ['retail', 'project'];
+
     protected $fillable = [
         'lead_id',
         'title',
         'description',
+        'opportunity_type',
         'assigned_to',
         'due_date',
         'priority',
@@ -80,5 +84,15 @@ class LeadTask extends Model
             'done' => __('Done'),
             default => __('Todo'),
         };
+    }
+
+    public function isRetail(): bool
+    {
+        return $this->opportunity_type === 'retail';
+    }
+
+    public static function opportunityTypeLabel(?string $type): string
+    {
+        return Lead::opportunityTypeLabel($type);
     }
 }

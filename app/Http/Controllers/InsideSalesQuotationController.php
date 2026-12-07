@@ -11,10 +11,13 @@ use App\Notifications\QuotationGeneratedNotification;
 use App\Services\QuotationNumberService;
 use App\Services\QuotationPdfService;
 use App\Services\QuotationRevisionService;
+use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
+use App\Support\QuotationCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class InsideSalesQuotationController extends Controller
 {
@@ -23,6 +26,7 @@ class InsideSalesQuotationController extends Controller
         private QuotationVersionService $versions,
         private QuotationRevisionService $revisions,
     ) {}
+
     public function create(LeadTask $leadTask)
     {
         $this->authorizeTask($leadTask);
@@ -60,6 +64,7 @@ class InsideSalesQuotationController extends Controller
                 $quantityWarnings[] = __(':item from Estimator is not in the task items.', [
                     'item' => $estimatorItem->description,
                 ]);
+
                 continue;
             }
 
@@ -89,10 +94,11 @@ class InsideSalesQuotationController extends Controller
                 'contact_email' => $customer?->picEmail(),
                 'contact_phone' => $customer?->picPhone(),
                 'project_description' => $leadTask->lead?->kebutuhan ?: $leadTask->description,
-                'payment_terms_text' => '',
+                'payment_terms_text' => 'TT in Advance',
                 'delivery_terms' => $deliveryTerms,
                 'warranty_terms' => $warrantyTerms,
                 'letterhead_pt' => $previewPt,
+                'is_retail' => $leadTask->isRetail() || (bool) $leadTask->lead?->isRetailOpportunity(),
             ],
         ]);
     }
@@ -110,6 +116,7 @@ class InsideSalesQuotationController extends Controller
         foreach ($leadTask->items as $item) {
             if (! $item->product_id) {
                 $missing++;
+
                 continue;
             }
 
@@ -131,6 +138,7 @@ class InsideSalesQuotationController extends Controller
 
             if (! $log) {
                 $missing++;
+
                 continue;
             }
 
@@ -209,7 +217,9 @@ class InsideSalesQuotationController extends Controller
         $taxRate = AppSetting::vatRate();
         $defaultMargin = AppSetting::defaultMarginPercent();
         $postedItems = $request->input('items', []);
-        $isRetail = (bool) ($validated['is_retail'] ?? false);
+        $isRetail = array_key_exists('is_retail', $validated)
+            ? (bool) $validated['is_retail']
+            : ($leadTask->isRetail() || (bool) $leadTask->lead?->isRetailOpportunity());
         $includeInstallation = (bool) ($validated['include_installation'] ?? false);
         $shipping = round(max(0, (float) ($validated['shipping_cost'] ?? 0)), 2);
         $globalDiscountType = $validated['global_discount_type'] ?? null;
@@ -229,7 +239,7 @@ class InsideSalesQuotationController extends Controller
                 'contact_email' => $validated['contact_email'] ?? null,
                 'contact_phone' => $validated['contact_phone'] ?? null,
                 'project_description' => $validated['project_description'] ?? null,
-                'payment_terms_text' => $validated['payment_terms_text'] ?? null,
+                'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
                 'delivery_terms' => $deliveryTerms,
                 'warranty_terms' => $warrantyTerms,
                 'letterhead_pt' => $validated['letterhead_pt'],
@@ -250,7 +260,7 @@ class InsideSalesQuotationController extends Controller
                 $hasPostedPricing = $posted !== [];
                 $margin = (float) ($posted['margin_percent'] ?? $item->target_margin_percent ?? $defaultMargin);
                 $roundupStep = (int) ($posted['roundup_step'] ?? -5);
-                if (! in_array($roundupStep, \App\Support\QuotationCalculator::ROUNDUP_STEPS, true)) {
+                if (! in_array($roundupStep, QuotationCalculator::ROUNDUP_STEPS, true)) {
                     $roundupStep = -5;
                 }
 
@@ -258,7 +268,7 @@ class InsideSalesQuotationController extends Controller
                 $taxModeValue = $posted['buying_price_tax_mode'] ?? 'exclude';
                 $taxMode = in_array($taxModeValue, ['exclude', 'include'], true)
                     ? $taxModeValue : 'exclude';
-                $netCost = \App\Support\QuotationCalculator::netBuyingPrice($buyingPrice, $taxMode);
+                $netCost = QuotationCalculator::netBuyingPrice($buyingPrice, $taxMode);
 
                 if (array_key_exists('unit_price', $posted) && $posted['unit_price'] !== null && $posted['unit_price'] !== '') {
                     $unitPrice = (float) $posted['unit_price'];
@@ -266,7 +276,7 @@ class InsideSalesQuotationController extends Controller
                     // Tombol Generate tanpa mengubah harga: pertahankan harga task.
                     $unitPrice = (float) $item->unit_price;
                 } else {
-                    $unitPrice = \App\Support\QuotationCalculator::suggestedUnitPrice($netCost, $margin, $roundupStep);
+                    $unitPrice = QuotationCalculator::suggestedUnitPrice($netCost, $margin, $roundupStep);
                 }
 
                 if (array_key_exists('discount_type', $posted)) {
@@ -280,7 +290,7 @@ class InsideSalesQuotationController extends Controller
                 $discountValue = array_key_exists('discount_value', $posted)
                     ? (float) ($posted['discount_value'] ?? 0)
                     : (float) ($item->discount ?? 0);
-                $discountAmount = \App\Support\QuotationCalculator::lineDiscountAmount(
+                $discountAmount = QuotationCalculator::lineDiscountAmount(
                     (float) $item->quantity,
                     $unitPrice,
                     $discountType,
@@ -292,7 +302,7 @@ class InsideSalesQuotationController extends Controller
                     $file = $request->file('items.'.$item->id.'.product_image');
                     $imagePath = $file->storeAs(
                         'proposals/'.$proposal->id.'/items',
-                        \Illuminate\Support\Str::uuid().'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg'),
+                        Str::uuid().'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg'),
                         'private'
                     );
                 }
@@ -323,7 +333,7 @@ class InsideSalesQuotationController extends Controller
                     'discount' => $discountAmount,
                     'discount_type' => $discountType,
                     'discount_value' => $discountValue,
-                    'subtotal' => \App\Support\QuotationCalculator::lineTotal(
+                    'subtotal' => QuotationCalculator::lineTotal(
                         (float) $item->quantity,
                         $unitPrice,
                         $discountType,
@@ -355,7 +365,7 @@ class InsideSalesQuotationController extends Controller
             ->route('lead-tasks.show', $leadTask)
             ->with('success', __('Quotation :number and PDF created successfully.', ['number' => $proposal->proposal_number]));
 
-        $sync = app(\App\Services\QuotationSheetSyncService::class)->sync($proposal->refresh());
+        $sync = app(QuotationSheetSyncService::class)->sync($proposal->refresh());
         if (! empty($sync['warning'])) {
             $redirect->with('warning', $sync['warning']);
         }
@@ -403,7 +413,7 @@ class InsideSalesQuotationController extends Controller
                 'number' => $revision->proposal_number,
             ]));
 
-        $sync = app(\App\Services\QuotationSheetSyncService::class)->sync($revision->refresh());
+        $sync = app(QuotationSheetSyncService::class)->sync($revision->refresh());
         if (! empty($sync['warning'])) {
             $redirect->with('warning', $sync['warning']);
         }

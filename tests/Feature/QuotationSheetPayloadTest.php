@@ -68,9 +68,9 @@ class QuotationSheetPayloadTest extends TestCase
         return $proposal->fresh();
     }
 
-    public function test_tab_name_replaces_slashes_like_expected(): void
+    public function test_tab_name_uses_sequence_product_and_customer(): void
     {
-        $this->assertSame('109R1-NTI-IM-2026', QuotationSheetPayload::tabName($this->proposal()));
+        $this->assertSame('109-Kamera-PT Sheet', QuotationSheetPayload::tabName($this->proposal()));
         $this->assertSame('109/NTI-IM/2026', QuotationSheetPayload::rootNumber('109R1/NTI-IM/2026'));
     }
 

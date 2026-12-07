@@ -47,6 +47,15 @@
             </div>
 
             <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Opportunity Type') }}</label>
+                <x-glide-select name="opportunity_type" size="field"
+                    :options="collect(\App\Models\LeadTask::OPPORTUNITY_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\LeadTask::opportunityTypeLabel($type)])->all()"
+                    :value="old('opportunity_type', $lead->opportunity_type ?? 'project')" />
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Inherited from the lead. Retail goes through the fast Inside Sales lane.') }}</p>
+                @error('opportunity_type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
                 <div class="mb-2 flex flex-wrap items-center gap-2">
                     <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Supporting Attachments') }}</span>
                     <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{{ __('Optional') }}</span>

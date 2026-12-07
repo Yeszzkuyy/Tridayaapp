@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\Proposal;
 use App\Models\User;
@@ -41,7 +42,7 @@ class ProposalNumberingRevisionTest extends TestCase
             'assigned_to' => $sales->id,
         ]);
 
-        \App\Models\FollowUp::create([
+        FollowUp::create([
             'customer_id' => $customer->id,
             'lead_id' => $lead->id,
             'description' => 'Follow up awal.',
@@ -77,7 +78,7 @@ class ProposalNumberingRevisionTest extends TestCase
             ->assertRedirect();
 
         $proposal = Proposal::firstOrFail();
-        $this->assertSame('001/MGK-AS/'.now()->year, $proposal->proposal_number);
+        $this->assertSame('001-MGK-AS/'.now()->year, $proposal->proposal_number);
         $this->assertSame('MGK', $proposal->letterhead_pt);
     }
 
@@ -94,8 +95,8 @@ class ProposalNumberingRevisionTest extends TestCase
         $this->actingAs($management)->post(route('sales.proposals.store'), $this->storePayload($lead2));
 
         $numbers = Proposal::orderBy('id')->pluck('proposal_number')->all();
-        $this->assertStringContainsString('001/MGK-', $numbers[0]);
-        $this->assertStringContainsString('002/MGK-', $numbers[1]);
+        $this->assertStringContainsString('001-MGK-', $numbers[0]);
+        $this->assertStringContainsString('002-MGK-', $numbers[1]);
     }
 
     public function test_revision_creates_version_history(): void
@@ -151,19 +152,19 @@ class ProposalNumberingRevisionTest extends TestCase
         $this->assertSame(1, Proposal::count());
     }
 
-    public function test_sales_cannot_create_quotation_directly(): void
+    public function test_sales_can_create_quotation_directly(): void
     {
         $sales = $this->salesUser();
         $lead = $this->makeLead($sales);
 
         $this->actingAs($sales)
             ->get(route('sales.proposals.create', ['lead_id' => $lead->id]))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($sales)
             ->post(route('sales.proposals.store'), $this->storePayload($lead))
-            ->assertForbidden();
+            ->assertRedirect();
 
-        $this->assertSame(0, Proposal::count());
+        $this->assertSame(1, Proposal::query()->count());
     }
 }

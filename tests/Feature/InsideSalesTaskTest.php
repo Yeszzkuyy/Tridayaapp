@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadTask;
+use App\Models\LeadTaskItem;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Notifications\LeadTaskNotification;
@@ -151,9 +152,9 @@ class InsideSalesTaskTest extends TestCase
             'assigned_to' => $otherSales->id,
         ])->assertStatus(422);
 
-        // marketing tidak dapat akses task sales
+        // marketing boleh membuka task dari lead yang ia kelola.
         $task = LeadTask::create(['lead_id' => $lead->id, 'title' => 't', 'created_by' => $sales->id]);
-        $this->actingAs($marketing)->get(route('lead-tasks.show', $task))->assertForbidden();
+        $this->actingAs($marketing)->get(route('lead-tasks.show', $task))->assertOk();
     }
 
     public function test_inside_sales_uploads_quotation_and_requester_is_notified(): void
@@ -298,7 +299,7 @@ class InsideSalesTaskTest extends TestCase
 
         $attachment = $task->attachments()->firstOrFail();
 
-        \App\Models\LeadTaskItem::create([
+        LeadTaskItem::create([
             'lead_task_id' => $task->id,
             'description' => 'Cisco IP Phone 780',
             'quantity' => 2,

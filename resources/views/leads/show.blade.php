@@ -14,6 +14,9 @@
                 @endcanany
             </h1>
             <p class="text-content-secondary mt-1">{{ __('Complete lead / opportunity information') }}</p>
+            <span class="mt-2 inline-flex items-center rounded-full border border-accent-200 bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 dark:border-accent-800 dark:bg-accent-900/30 dark:text-accent-200">
+                {{ __('Opportunity Type') }}: {{ \App\Models\Lead::opportunityTypeLabel($lead->opportunity_type) }}
+            </span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @php

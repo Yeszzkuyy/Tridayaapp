@@ -51,8 +51,8 @@ use App\Http\Controllers\PurchasingHandoffController;
 use App\Http\Controllers\PurchasingReportController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RequestHargaController;
-use App\Http\Controllers\SalesFinanceController;
 use App\Http\Controllers\SalesDarController;
+use App\Http\Controllers\SalesFinanceController;
 use App\Http\Controllers\SalesMeetingController;
 use App\Http\Controllers\SalesRequestHubController;
 use App\Http\Controllers\SalesScheduleController;
@@ -269,9 +269,10 @@ Route::middleware('auth')->group(function () {
         Route::get('proposals/{proposal}/email-draft', [ProposalController::class, 'emailDraft'])->name('proposals.email-draft');
     });
 
-    // Draf quotation: Inside Sales lewat task, Management sebagai jalur darurat.
-    // Sales lapangan tidak membuat quotation langsung (wawancara Adi Santosa).
-    Route::middleware('permission:manage-inside-sales|manage-sales-leads')->prefix('sales')->name('sales.')->group(function () {
+    // Draf quotation: Sales lapangan, Inside Sales lewat task, dan Management
+    // sebagai jalur darurat. Sales dapat membuat quotation dari lead miliknya
+    // sendiri; penjagaan kepemilikan tetap lewat LeadPolicy/ProposalPolicy.
+    Route::middleware('permission:manage-inside-sales|manage-sales|manage-sales-leads')->prefix('sales')->name('sales.')->group(function () {
         Route::get('proposals/create', [ProposalController::class, 'create'])->name('proposals.create');
         Route::post('proposals', [ProposalController::class, 'store'])->name('proposals.store');
     });
@@ -890,7 +891,7 @@ Route::middleware('auth')->group(function () {
     // ============================================
     // INSIDE SALES TASK — request bantuan untuk lead
     // ============================================
-    Route::middleware('permission:view-sales|manage-sales|manage-sales-leads|manage-inside-sales')
+    Route::middleware('permission:view-sales|manage-sales|manage-sales-leads|manage-inside-sales|manage-marketing')
         ->prefix('lead-tasks')->name('lead-tasks.')->group(function () {
             Route::get('/', [LeadTaskController::class, 'index'])->name('index');
             Route::get('/create', [LeadTaskController::class, 'create'])->name('create');

@@ -13,15 +13,9 @@
         $salesName = $sales?->name ?: ($company['signatory']['name'] ?? '-');
         $salesEmail = $sales?->email ?: ($company['email'] ?? '');
         $salesPhone = $sales?->phone ?: ($company['contact_phone'] ?? '');
-        $signaturePath = $sales && $sales->signature_path
-            ? \Illuminate\Support\Facades\Storage::disk('public')->path($sales->signature_path)
-            : null;
-        if ($signaturePath && ! is_file($signaturePath)) {
-            $signaturePath = null;
-        }
-        if ($signaturePath && ! $forPdf) {
-            $signaturePath = asset('storage/'.$sales->signature_path);
-        }
+        // Base64 data URI agar Dompdf selalu menampilkan TTD Sales Owner
+        // tanpa terblokir path storage atau URL publik.
+        $signatureDataUri = $sales?->signatureDataUri();
         $taxPercent = $proposal->tax_rate !== null
             ? (float) $proposal->tax_rate
             : ((float) $proposal->subtotal > 0 ? round((float) $proposal->tax / (float) $proposal->subtotal * 100) : 0);
@@ -147,7 +141,7 @@
                         <tr><td class="right-label">Account Executive</td><td class="sep">:</td><td class="right-value">{{ $salesName }}</td></tr>
                         <tr><td class="right-label">E-mail</td><td class="sep">:</td><td class="right-value">{{ $salesEmail ?: '-' }}</td></tr>
                         <tr><td class="right-label">Phone</td><td class="sep">:</td><td class="right-value">{{ $salesPhone ?: '-' }}</td></tr>
-                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->payment_terms_text ?: $proposal->payment_terms ?: '-' }}</td></tr>
+                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance') }}</td></tr>
                         <tr><td class="right-label">Currency</td><td class="sep">:</td><td class="right-value">IDR</td></tr>
                     </table>
                 </td>
@@ -238,12 +232,18 @@
                 </td>
                 <td style="width: 45%;">
                     <div class="signature">
-                        @if($signaturePath)
-                            <img src="{{ $signaturePath }}" alt="{{ $salesName }}">
+                        @if($signatureDataUri)
+                            <img src="{{ $signatureDataUri }}" alt="{{ $salesName }}">
                         @else
                             <div class="space"></div>
                         @endif
                         <div class="line">{{ $salesName }}</div>
+                        @if($salesPhone)
+                            <div class="role">{{ $salesPhone }}</div>
+                        @endif
+                        @if($salesEmail)
+                            <div class="role">{{ $salesEmail }}</div>
+                        @endif
                         @if(!empty($company['signatory']['title']))
                             <div class="role">{{ $company['signatory']['title'] }}</div>
                         @endif

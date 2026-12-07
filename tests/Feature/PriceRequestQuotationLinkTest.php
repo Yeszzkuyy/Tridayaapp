@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\PriceRequest;
 use App\Models\Proposal;
@@ -34,7 +35,7 @@ class PriceRequestQuotationLinkTest extends TestCase
             'status' => 'hot',
         ]);
 
-        \App\Models\FollowUp::create([
+        FollowUp::create([
             'customer_id' => $customer->id,
             'lead_id' => $lead->id,
             'description' => 'Follow up awal untuk pengujian.',
@@ -55,10 +56,10 @@ class PriceRequestQuotationLinkTest extends TestCase
             ->assertOk()
             ->assertSee('Lead #'.$lead->id);
 
-        // Sales lapangan tidak membuat quotation langsung.
+        // Sales lapangan sekarang boleh membuat quotation untuk lead-nya.
         $this->actingAs($sales)
             ->get(route('sales.proposals.create', ['price_request_id' => $priceRequest->id]))
-            ->assertForbidden();
+            ->assertOk();
 
         $this->actingAs($management)->post(route('sales.proposals.store'), [
             'lead_id' => $lead->id,

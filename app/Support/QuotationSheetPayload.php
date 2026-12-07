@@ -16,13 +16,60 @@ use Illuminate\Support\Facades\URL;
  */
 final class QuotationSheetPayload
 {
-    /** Nama tab aman: garis miring dan karakter terlarang Google diganti `-`. */
+    /**
+     * Nama tab aman: `{urut}-{produk utama}-{nama PT customer}`.
+     *
+     * Contoh: `001-Rittal-PT Indimas Karya Lestari`. Nama tab sengaja
+     * berbeda dari nomor quotation agar Sales mudah mencari file di Google
+     * Sheets, sementara nomor resmi tetap memakai format per PT.
+     */
     public static function tabName(Proposal $proposal): string
     {
-        $name = preg_replace('#[\\\\/:*?"\[\]]#', '-', (string) $proposal->proposal_number) ?? '';
+        $proposal->loadMissing(['items.product', 'lead.customer']);
+
+        $sequence = (int) ($proposal->sequence_number
+            ?: self::sequenceFromNumber((string) $proposal->proposal_number)
+            ?: $proposal->id);
+
+        $item = $proposal->items
+            ->first(fn ($row) => ($row->item_category ?? 'product') !== 'installation')
+            ?: $proposal->items->first();
+
+        $product = trim((string) ($item?->product?->name ?: $item?->description ?: ''));
+
+        $customer = trim((string) ($proposal->customer
+            ?: $proposal->lead?->customer?->name
+            ?: ''));
+
+        $parts = array_values(array_filter([
+            str_pad((string) $sequence, 3, '0', STR_PAD_LEFT),
+            self::sanitizeTabPart($product, 40) ?: __('Quotation'),
+            self::sanitizeTabPart($customer, 50),
+        ], fn ($part) => $part !== ''));
+
+        $name = implode('-', $parts);
         $name = trim(preg_replace('/-+/', '-', $name) ?? '', " -\t\n\r\0\x0B");
 
         return mb_substr($name !== '' ? $name : 'QUOTATION-'.$proposal->id, 0, 100);
+    }
+
+    private static function sanitizeTabPart(string $value, int $limit): string
+    {
+        // Karakter terlarang Google Sheets: \ / ? * [ ] : dan tanda kutip.
+        $value = preg_replace('#[\\\\/:*?"\[\]]#', '-', $value) ?? '';
+        $value = preg_replace('/\s+/u', ' ', $value) ?? '';
+        $value = trim($value, " -\t\n\r\0\x0B");
+
+        return mb_substr($value, 0, $limit);
+    }
+
+    private static function sequenceFromNumber(string $number): ?int
+    {
+        if (preg_match('/^(\d{1,6})(?:R\d+)?[\/-]/', trim($number), $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
     }
 
     /** Nomor induk tanpa penanda revisi (dipakai untuk update baris rekap). */
@@ -48,6 +95,7 @@ final class QuotationSheetPayload
             ['ADDRESS', $proposal->customer_address ?: '-'],
             ['CONTACT', trim(implode(' · ', array_filter([$proposal->contact_name, $proposal->contact_phone, $proposal->contact_email]))) ?: '-'],
             ['PROJECT', $proposal->project_description ?: ($proposal->notes ?: '-')],
+            ['PAYMENT', $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance')],
             [],
         ];
 

@@ -11,10 +11,12 @@
             ? round(((float) $proposal->tax / $proposal->netSales()) * 100, 2)
             : \App\Models\AppSetting::vatRate()))
         : \App\Models\AppSetting::vatRate();
-    $isRetailValue = (bool) old('is_retail', $proposal->is_retail ?? $retailMode);
+    $isRetailValue = (bool) old('is_retail', $proposal?->is_retail
+        ?? ($lead?->opportunity_type === 'retail' ? true : ($retailMode ? true : false)));
     $companyOptions = array_keys(config('companies'));
     $letterheadValue = old('letterhead_pt', $proposal->letterhead_pt ?? $lead?->pt_group ?? $lead?->customer?->pt_group ?? 'WANI');
     $salesOwnerValue = old('sales_owner_id', $proposal->sales_owner_id ?? $lead?->assigned_to ?? auth()->id());
+    $paymentTermsTextValue = old('payment_terms_text', $proposal->payment_terms_text ?? 'TT in Advance');
     $optionDefault = 'Opsi 1';
 @endphp
 <div class="space-y-5">
@@ -65,10 +67,11 @@
         </div>
         <div>
             <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Sales Owner') }}</label>
-            @if($retailMode && !empty($salesOwners ?? null))
+            @if(!empty($salesOwners ?? null))
                 <x-glide-select name="sales_owner_id" size="field"
                     :options="$salesOwners->map(fn ($user) => ['value' => (string) $user->id, 'label' => $user->name])->all()"
                     :value="(string) $salesOwnerValue" />
+                <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.') }}</p>
             @else
                 <input type="text" readonly value="{{ $lead?->assignee?->name ?? ($proposal ? $proposal->ownerUser()?->name : null) ?? auth()->user()->name }}"
                        class="w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-500 dark:border-slate-600 dark:bg-slate-900/50">
@@ -122,7 +125,7 @@
     </div>
 
     {{-- Payment terms --}}
-    <div x-data="{ scheme: '{{ old('payment_scheme', $proposal->payment_scheme ?? '') }}' }" class="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
+    <div x-data="{ scheme: '{{ old('payment_scheme', $proposal->payment_scheme ?? 'full') }}' }" class="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
         <div>
             <h3 class="text-sm font-semibold text-[var(--text-primary)]">{{ __('Payment Terms') }}</h3>
             <p class="text-xs text-[var(--text-tertiary)]">{{ __('Admin Finance uses this to decide whether to invoice a DP or the full amount.') }}</p>
@@ -132,7 +135,7 @@
                 <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Payment Scheme') }}</label>
                 <x-glide-select name="payment_scheme" size="field" x-model="scheme"
                     :options="collect(\App\Models\Proposal::PAYMENT_SCHEMES)->map(fn ($s) => ['value' => $s, 'label' => \App\Models\Proposal::paymentSchemeLabel($s)])->all()"
-                    :value="old('payment_scheme', $proposal->payment_scheme ?? '')" :empty-label="__('Not set yet')" />
+                    :value="old('payment_scheme', $proposal->payment_scheme ?? 'full')" :empty-label="__('Not set yet')" />
             </div>
             <div x-show="scheme === 'dp'" x-cloak>
                 <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('DP Percentage') }} <span class="text-rose-500">*</span></label>
@@ -144,6 +147,12 @@
                 <input type="number" name="term_days" min="1" max="365" step="1" value="{{ old('term_days', $proposal->term_days ?? '') }}"
                         class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
             </div>
+        </div>
+        <div>
+            <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Payment') }}</label>
+            <input type="text" name="payment_terms_text" maxlength="255" value="{{ $paymentTermsTextValue }}"
+                    class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+            <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.') }}</p>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div>

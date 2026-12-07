@@ -9,6 +9,7 @@ use Illuminate\Notifications\Notifiable; // ← Tambahkan ini
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Concerns\HasConversations;
 use NotificationChannels\WebPush\HasPushSubscriptions;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -90,6 +91,29 @@ class User extends Authenticatable
         return is_file($path) ? $path : null;
     }
 
+    /**
+     * TTD digital sebagai data URI Base64 supaya Dompdf selalu menampilkan
+     * gambar tanpa bergantung pada path storage atau URL publik.
+     */
+    public function signatureDataUri(): ?string
+    {
+        $path = $this->signatureFilePath();
+
+        if (! $path) {
+            return null;
+        }
+
+        $contents = @file_get_contents($path);
+
+        if ($contents === false || $contents === '') {
+            return null;
+        }
+
+        $mime = @mime_content_type($path) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($contents);
+    }
+
     /** True bila user memegang salah satu role teknisi. */
     public function isTechnician(): bool
     {
@@ -124,7 +148,7 @@ class User extends Authenticatable
     public function getAvatarUrlAttribute(): ?string
     {
         if ($this->avatar) {
-            return asset('storage/' . $this->avatar);
+            return asset('storage/'.$this->avatar);
         }
 
         if ($this->google_avatar) {
@@ -155,7 +179,7 @@ class User extends Authenticatable
      */
     public function deletionBlockReason(): ?string
     {
-        $superAdminExists = \Spatie\Permission\Models\Role::where('name', 'super-admin')->exists();
+        $superAdminExists = Role::where('name', 'super-admin')->exists();
 
         if ($superAdminExists && $this->hasRole('super-admin') && static::role('super-admin')->count() <= 1) {
             return __('Cannot delete the last super-admin (the system will be locked).');

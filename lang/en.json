@@ -4753,7 +4753,6 @@
     "Open your email app (mailto)": "Open your email app (mailto)",
     "Draft Email": "Draft Email",
     "Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.": "Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.",
-    "Recipient": "Recipient",
     "Subject": "Subject",
     "Copied": "Copied",
     "Open Email App": "Open Email App",
@@ -5784,7 +5783,6 @@
     "Failed to render the quotation PDF. Please try again.": "Failed to render the quotation PDF. Please try again.",
     "Failed to send the quotation email. Please check the mail configuration.": "Failed to send the quotation email. Please check the mail configuration.",
     "Email To": "Email To",
-    "Subject": "Subject",
     "Digital Signature": "Digital Signature",
     "Folders & Letter Archive": "Folders & Letter Archive",
     "Digital folders and correspondence archive per company.": "Digital folders and correspondence archive per company.",
@@ -6046,5 +6044,12 @@
     "Retail tracking updated.": "Retail tracking updated.",
     "Not tested": "Not tested",
     "Last tested :time": "Last tested :time",
-    "The linked user is invalid. Choose another user.": "The linked user is invalid. Choose another user."
+    "The linked user is invalid. Choose another user.": "The linked user is invalid. Choose another user.",
+    "Opportunity Type": "Opportunity Type",
+    "Select Opportunity Type": "Select Opportunity Type",
+    "Retail goes straight to the Inside Sales queue. Project goes to field Sales.": "Retail goes straight to the Inside Sales queue. Project goes to field Sales.",
+    "Inherited from the lead. Retail goes through the fast Inside Sales lane.": "Inherited from the lead. Retail goes through the fast Inside Sales lane.",
+    "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.": "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.",
+    "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.": "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.",
+    "Retail quotation follow-up - :customer": "Retail quotation follow-up - :customer"
 }
