@@ -74,7 +74,7 @@ class TechnicianScheduleController extends Controller
         $technicians = User::role(User::TECHNICIAN_ROLES)->orderBy('name')->limit(200)->get(['id', 'name']);
         $projects = Project::with('customer:id,name')->whereNotNull('project_name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
         $customers = Customer::active()->orderBy('name')->get(['id', 'name']);
-        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
         $connection = $this->google->connectionStatus(auth()->user());
         $credential = GoogleAppCredential::current();
         // Jaga-jaga saat deploy: kolom customer baru bisa saja belum

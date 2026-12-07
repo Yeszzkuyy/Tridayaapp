@@ -237,7 +237,7 @@ class TechnicalRequestController extends Controller
             ? route('leads.show', $lead)
             : route('sales.requests.index', ['tab' => 'engineer']);
 
-        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
 
         return view('sales.technical-requests.create', compact('lead', 'leads', 'backUrl', 'workTypes'));
     }

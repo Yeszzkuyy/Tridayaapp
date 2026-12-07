@@ -109,6 +109,7 @@ class EngineerWorkController extends Controller
         $usedWorkTypeIds = $rows->pluck('work_type_id')->filter()->unique()->values();
 
         $workTypes = WorkType::query()
+            ->fields()
             ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedWorkTypeIds))
             ->orderBy('name')
             ->get(['id', 'name']);

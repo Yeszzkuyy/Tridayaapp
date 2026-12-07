@@ -81,7 +81,7 @@ class SurveyController extends Controller
         $presetCustomerId = $request->query('customer_id')
             ?? Project::find($presetProjectId)?->customer_id;
 
-        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
 
         return view('teknisi.surveys.create', compact('projects', 'customers', 'salesUsers', 'technicians', 'presetProjectId', 'presetCustomerId', 'workTypes'));
     }
@@ -217,7 +217,7 @@ class SurveyController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        $workTypes = WorkType::selectable($survey->work_type_id)->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::selectable($survey->work_type_id)->fields()->orderBy('name')->get(['id', 'name']);
 
         return view('teknisi.surveys.edit', compact('survey', 'projects', 'customers', 'salesUsers', 'technicians', 'workTypes'));
     }

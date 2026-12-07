@@ -7,8 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class WorkType extends Model
 {
+    /** Bidang teknis: teknologi yang dikerjakan (CCTV, VoIP, UPS, ...). */
+    public const CATEGORY_FIELD = 'field';
+
+    /** Tahapan pekerjaan (survey, instalasi, POC, ...) — bukan bidang. */
+    public const CATEGORY_STAGE = 'stage';
+
     protected $fillable = [
         'name',
+        'category',
         'is_active',
     ];
 
@@ -19,6 +26,15 @@ class WorkType extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /**
+     * Hanya bidang teknis, dipakai pemilih Bidang Teknis di papan Pekerjaan
+     * engineer. Master Work Type untuk Project tetap memakai semua kategori.
+     */
+    public function scopeFields(Builder $query): Builder
+    {
+        return $query->where('category', self::CATEGORY_FIELD);
     }
 
     /**

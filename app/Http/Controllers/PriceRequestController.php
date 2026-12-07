@@ -6,7 +6,10 @@ use App\Models\Customer;
 use App\Models\PriceRequest;
 use App\Models\PriceRequestComment;
 use App\Models\PriceRequestReply;
+use App\Models\Product;
+use App\Models\ProductPriceLog;
 use App\Models\Project;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\PriceRequestCompletedNotification;
@@ -52,7 +55,7 @@ class PriceRequestController extends Controller
         return view('sales.price-requests.create', [
             'customers' => $this->customerOptions($user),
             'projects' => Project::orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']),
-            'workTypes' => WorkType::active()->orderBy('name')->get(['id', 'name']),
+            'workTypes' => WorkType::active()->fields()->orderBy('name')->get(['id', 'name']),
             'presetProjectId' => $request->query('project_id'),
             'backUrl' => $backUrl,
         ]);

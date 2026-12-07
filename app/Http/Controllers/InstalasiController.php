@@ -61,7 +61,7 @@ class InstalasiController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
 
         return view('teknisi.instalasis.create', compact('projects', 'selectedProject', 'technicians', 'workTypes'));
     }
@@ -160,7 +160,7 @@ class InstalasiController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        $workTypes = WorkType::selectable($instalasi->work_type_id)->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::selectable($instalasi->work_type_id)->fields()->orderBy('name')->get(['id', 'name']);
 
         return view('teknisi.instalasis.edit', compact('instalasi', 'projects', 'technicians', 'workTypes'));
     }
