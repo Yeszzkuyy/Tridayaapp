@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
         WorkType::firstOrCreate(['name' => 'Proof of Concept (POC)']);
         WorkType::firstOrCreate(['name' => 'Maintenance & Troubleshooting']);
 
+        // 2a. Bidang teknis untuk pemisahan papan Pekerjaan engineer.
+        $this->call(WorkFieldSeeder::class);
+
         Customer::firstOrCreate(
             ['email' => 'info@telemaju.com'],
             [

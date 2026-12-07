@@ -159,6 +159,7 @@ Testing:
 | `/home/yeski/3dyapp-sys` | `feature/sys-dropdown-standard` | Toast, konfirmasi, dropdown standar (lintas divisi) |
 | `/home/yeski/3dyapp-estimator` | `feature/estimator-pricelist` | Estimator Pricelist (margin, filter, bulk price) |
 | `/home/raafi/3dyapp-tekmenu` | `feature/tek-menu-engineer` | Menu Engineer 5 sub-menu + papan Pekerjaan |
+| `/home/raafi/3dyapp-worktype` | `feature/tek-work-field` | Work: pisahkan pekerjaan per bidang teknis (Work Type) |
 | `/home/raafi/3dyapp-cus-company` | `feature/cus-company-dedup` | Customer: hapus duplikasi Name dan Company |
 
 Worktree baru juga butuh: `composer install`, symlink `.env`, dan

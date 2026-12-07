@@ -8,7 +8,9 @@ use App\Models\GoogleAppCredential;
 use App\Models\Project;
 use App\Models\TechnicianSchedule;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Rules\ActiveCustomer;
+use App\Rules\ActiveWorkType;
 use App\Services\GoogleCalendarService;
 use Closure;
 use Illuminate\Http\Request;
@@ -40,6 +42,7 @@ class TechnicianScheduleController extends Controller
             'location' => $s->location,
             'project_id' => $s->project_id,
             'customer_id' => $s->customer_id,
+            'work_type_id' => $s->work_type_id,
             'technician_user_id' => $s->technician_user_id,
             'technician_ids' => $s->technicianList()->pluck('id'),
             'technicians' => $s->technicianList()->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values(),
@@ -71,6 +74,7 @@ class TechnicianScheduleController extends Controller
         $technicians = User::role(User::TECHNICIAN_ROLES)->orderBy('name')->limit(200)->get(['id', 'name']);
         $projects = Project::with('customer:id,name')->whereNotNull('project_name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
         $customers = Customer::active()->orderBy('name')->get(['id', 'name']);
+        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
         $connection = $this->google->connectionStatus(auth()->user());
         $credential = GoogleAppCredential::current();
         // Jaga-jaga saat deploy: kolom customer baru bisa saja belum
@@ -91,6 +95,7 @@ class TechnicianScheduleController extends Controller
             'technicians',
             'projects',
             'customers',
+            'workTypes',
             'credential',
             'connection',
             'initialDate',
@@ -152,6 +157,7 @@ class TechnicianScheduleController extends Controller
             'sync_status' => $s->google_sync_status,
             'technician' => $s->technicianList()->pluck('name')->implode(', '),
             'customer_id' => $s->customer_id,
+            'work_type_id' => $s->work_type_id,
             'technician_user_id' => $s->technician_user_id,
             'technician_ids' => $s->technicianList()->pluck('id'),
             'technicians' => $s->technicianList()->map(fn ($t) => ['id' => $t->id, 'name' => $t->name])->values(),
@@ -444,6 +450,7 @@ class TechnicianScheduleController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'project_id' => 'nullable|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType($schedule?->work_type_id)],
             'customer_id' => ['nullable', new ActiveCustomer($schedule?->customer_id)],
             'technician_ids' => 'nullable|array',
             'technician_ids.*' => [

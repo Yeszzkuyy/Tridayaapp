@@ -10,7 +10,7 @@ class Survey extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'title', 'project_id', 'customer_id', 'sales_user_id', 'technician_user_id', 'technical_request_id',
+        'title', 'project_id', 'work_type_id', 'customer_id', 'sales_user_id', 'technician_user_id', 'technical_request_id',
         'sales_request', 'survey_date', 'location', 'pic', 'survey_data', 'documentation',
         'survey_report', 'report_file', 'report_file_name', 'status', 'notes',
     ];
@@ -36,6 +36,11 @@ class Survey extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function workType()
+    {
+        return $this->belongsTo(WorkType::class);
     }
 
     public function customer()

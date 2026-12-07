@@ -49,6 +49,8 @@
                     </div>
                 </div>
 
+                <x-work-type-select :work-types="$workTypes" :value="old('work_type_id')" required />
+
                 {{-- PIC Contact hanya relevan untuk pekerjaan Instalasi. --}}
                 <div x-show="type === 'installation'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>

@@ -10,7 +10,7 @@ class Instalasi extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'project_id', 'customer_id', 'sales_user_id', 'technical_request_id',
+        'project_id', 'work_type_id', 'customer_id', 'sales_user_id', 'technical_request_id',
         'location', 'technician_pic', 'technician_user_id', 'schedule_date',
         'job_status', 'checklist', 'documentation', 'installation_report',
         'notes', 'attachments', 'status',
@@ -53,6 +53,11 @@ class Instalasi extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function workType()
+    {
+        return $this->belongsTo(WorkType::class);
     }
 
     public function customer()

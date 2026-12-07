@@ -7,7 +7,9 @@ use App\Models\Instalasi;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Notifications\InstallationCompletedNotification;
+use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Services\AuditLogger;
 use App\Services\DocumentRegistry;
@@ -59,13 +61,16 @@ class InstalasiController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        return view('teknisi.instalasis.create', compact('projects', 'selectedProject', 'technicians'));
+        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+
+        return view('teknisi.instalasis.create', compact('projects', 'selectedProject', 'technicians', 'workTypes'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType],
             'location' => 'nullable|string|max:255',
             'technician_pic' => 'nullable|string|max:255',
             'technician_user_id' => 'nullable|exists:users,id',
@@ -155,7 +160,9 @@ class InstalasiController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        return view('teknisi.instalasis.edit', compact('instalasi', 'projects', 'technicians'));
+        $workTypes = WorkType::selectable($instalasi->work_type_id)->orderBy('name')->get(['id', 'name']);
+
+        return view('teknisi.instalasis.edit', compact('instalasi', 'projects', 'technicians', 'workTypes'));
     }
 
     public function update(Request $request, Instalasi $instalasi)
@@ -164,6 +171,7 @@ class InstalasiController extends Controller
 
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType($instalasi->work_type_id)],
             'location' => 'nullable|string|max:255',
             'technician_pic' => 'nullable|string|max:255',
             'technician_user_id' => 'nullable|exists:users,id',

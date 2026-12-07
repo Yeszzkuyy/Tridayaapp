@@ -30,6 +30,7 @@ class TechnicalRequest extends Model
     protected $fillable = [
         'lead_id',
         'project_id',
+        'work_type_id',
         'requested_by',
         'request_type',
         'title',
@@ -64,6 +65,11 @@ class TechnicalRequest extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function workType()
+    {
+        return $this->belongsTo(WorkType::class);
     }
 
     public function requester()

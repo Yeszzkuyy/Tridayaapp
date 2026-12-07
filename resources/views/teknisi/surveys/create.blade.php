@@ -65,6 +65,9 @@
                     </div>
                 </div>
 
+                {{-- Bidang teknis: dasar pemisahan daftar pekerjaan di papan Work. --}}
+                <x-work-type-select :work-types="$workTypes" :value="old('work_type_id')" required />
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {{-- Survey Date --}}
                     <div>

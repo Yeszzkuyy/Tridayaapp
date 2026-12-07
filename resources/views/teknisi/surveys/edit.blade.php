@@ -74,6 +74,9 @@
                     @error('sales_request') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                {{-- Bidang teknis: dasar pemisahan daftar pekerjaan di papan Work. --}}
+                <x-work-type-select :work-types="$workTypes" :value="old('work_type_id', $survey->work_type_id)" />
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {{-- Survey Date --}}
                     <div>
