@@ -6,9 +6,11 @@ use App\Models\Customer;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Notifications\SurveyCreatedNotification;
 use App\Notifications\SurveyReportUploadedNotification;
 use App\Rules\ActiveCustomer;
+use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Services\DocumentRegistry;
 use Illuminate\Http\Request;
@@ -79,7 +81,9 @@ class SurveyController extends Controller
         $presetCustomerId = $request->query('customer_id')
             ?? Project::find($presetProjectId)?->customer_id;
 
-        return view('teknisi.surveys.create', compact('projects', 'customers', 'salesUsers', 'technicians', 'presetProjectId', 'presetCustomerId'));
+        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+
+        return view('teknisi.surveys.create', compact('projects', 'customers', 'salesUsers', 'technicians', 'presetProjectId', 'presetCustomerId', 'workTypes'));
     }
 
     public function store(Request $request)
@@ -88,6 +92,7 @@ class SurveyController extends Controller
             'title' => 'required|string|max:255',
             'customer_id' => ['nullable', new ActiveCustomer],
             'project_id' => 'nullable|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType],
             'sales_user_id' => 'required|exists:users,id',
             'technician_user_id' => 'nullable|exists:users,id',
             'survey_date' => 'nullable|date',
@@ -116,6 +121,7 @@ class SurveyController extends Controller
                 'title' => $validated['title'],
                 'customer_id' => $validated['customer_id'] ?? null,
                 'project_id' => $validated['project_id'] ?? null,
+                'work_type_id' => $validated['work_type_id'] ?? null,
                 'sales_user_id' => $validated['sales_user_id'],
                 'technician_user_id' => $technician?->id,
                 'survey_date' => $validated['survey_date'] ?? null,
@@ -211,7 +217,9 @@ class SurveyController extends Controller
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        return view('teknisi.surveys.edit', compact('survey', 'projects', 'customers', 'salesUsers', 'technicians'));
+        $workTypes = WorkType::selectable($survey->work_type_id)->orderBy('name')->get(['id', 'name']);
+
+        return view('teknisi.surveys.edit', compact('survey', 'projects', 'customers', 'salesUsers', 'technicians', 'workTypes'));
     }
 
     public function update(Request $request, Survey $survey)
@@ -222,6 +230,7 @@ class SurveyController extends Controller
             'title' => 'required|string|max:255',
             'customer_id' => ['nullable', new ActiveCustomer($survey->customer_id)],
             'project_id' => 'nullable|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType($survey->work_type_id)],
             'sales_user_id' => 'required|exists:users,id',
             'technician_user_id' => 'nullable|exists:users,id',
             'sales_request' => 'nullable|string',

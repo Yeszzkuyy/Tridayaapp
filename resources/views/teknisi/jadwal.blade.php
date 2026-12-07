@@ -468,6 +468,11 @@
                             @endif
                         </div>
 
+                        {{-- Bidang teknis: ikut tampil di papan Work. --}}
+                        <div id="schedule-work-type-field" @change="form.work_type_id = $event.target.value">
+                            <x-work-type-select :work-types="$workTypes" :value="''" />
+                        </div>
+
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Lead Technician') }} <span class="text-red-500" aria-hidden="true">*</span></label>
                             <select name="technician_user_id" x-model="form.technician_user_id" @change="onLeadEngineerChange()" required
@@ -678,6 +683,7 @@
         window.__teknisiProjects = @json($projects->map(fn ($p) => ['id' => $p->id, 'name' => $p->project_name, 'customer_id' => $p->customer_id]));
         window.__teknisiCustomers = @json($customers->map(fn ($c) => ['id' => $c->id, 'name' => $c->name]));
         window.__teknisiTechnicians = @json($technicians->map(fn ($t) => ['id' => $t->id, 'name' => $t->name]));
+        window.__teknisiWorkTypes = @json($workTypes->map(fn ($t) => ['value' => (string) $t->id, 'label' => $t->name])->values());
 
         function teknisiScheduleManager() {
             return {
@@ -716,7 +722,7 @@
                 saveError: null,
                 apiOpen: false,
                 editingId: null,
-                form: { title: '', project_id: '', customer_id: '', technician_user_id: '', support_technician_ids: [], date: '', start_time: '', end_time: '', location: '', description: '', status: 'scheduled', reminder_minutes: '' },
+                form: { title: '', project_id: '', customer_id: '', work_type_id: '', technician_user_id: '', support_technician_ids: [], date: '', start_time: '', end_time: '', location: '', description: '', status: 'scheduled', reminder_minutes: '' },
                 // Dropdown centang support engineer (multi, dengan pencarian).
                 supportTechOpen: false,
                 supportTechQuery: '',
@@ -940,6 +946,7 @@
                             title: event.title || '',
                             project_id: event.project_id || '',
                             customer_id: customerId,
+                            work_type_id: event.work_type_id ? String(event.work_type_id) : '',
                             technician_user_id: mainId || '',
                             support_technician_ids: ids.filter(id => id !== mainId),
                             date: event.date || date,
@@ -950,9 +957,20 @@
                             status: event.status || 'scheduled',
                             reminder_minutes: event.reminder_value || '',
                         };
+                        this.syncWorkTypeSelect();
                     } else {
                         this.editingId = null;
-                        this.form = { title: '', project_id: '', customer_id: '', technician_user_id: '', support_technician_ids: [], date: date, start_time: '', end_time: '', location: '', description: '', status: 'scheduled', reminder_minutes: '' };
+                        this.form = { title: '', project_id: '', customer_id: '', work_type_id: '', technician_user_id: '', support_technician_ids: [], date: date, start_time: '', end_time: '', location: '', description: '', status: 'scheduled', reminder_minutes: '' };
+                        this.syncWorkTypeSelect();
+                    }
+                },
+
+                // Dropdown bidang teknis memakai island glider, jadi nilainya
+                // disetel ulang tiap modal dibuka (termasuk saat edit).
+                syncWorkTypeSelect() {
+                    const node = document.querySelector('#schedule-work-type-field [data-glide-mount]');
+                    if (node && window.__glideRemount) {
+                        window.__glideRemount(node, window.__teknisiWorkTypes || [], this.form.work_type_id || '');
                     }
                 },
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\WorkType;
 use App\Services\Technician\EngineerWorkBoard;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -38,9 +39,25 @@ class EngineerWorkController extends Controller
         $technicianFilter = $request->query('technician_id');
         $technicianFilter = is_string($technicianFilter) ? $technicianFilter : null;
 
+        // Bidang teknis (master Work Type). "none" = pekerjaan lama tanpa bidang.
+        $workTypeFilter = $request->query('work_type');
+        $workTypeFilter = is_string($workTypeFilter)
+            && ($workTypeFilter === 'none' || ctype_digit($workTypeFilter))
+                ? $workTypeFilter
+                : null;
+
         $rows = app(EngineerWorkBoard::class)->rows($user)
             ->when($scope === 'mine', fn (Collection $rows) => $rows->where('is_mine', true))
             ->when($type !== null, fn (Collection $rows) => $rows->where('source', $type))
+            ->when($workTypeFilter !== null, function (Collection $rows) use ($workTypeFilter) {
+                if ($workTypeFilter === 'none') {
+                    return $rows->filter(fn (array $row) => empty($row['work_type_id']));
+                }
+
+                return $rows->filter(
+                    fn (array $row) => (int) ($row['work_type_id'] ?? 0) === (int) $workTypeFilter
+                );
+            })
             ->when($search !== '', fn (Collection $rows) => $rows->filter(
                 fn (array $row) => $this->matchesSearch($row, $search)
             ))
@@ -87,6 +104,15 @@ class EngineerWorkController extends Controller
                 ->get(['id', 'name'])
             : collect();
 
+        // Pilihan filter: bidang aktif + bidang nonaktif yang masih menempel
+        // di pekerjaan lama, supaya data lama tetap bisa disaring.
+        $usedWorkTypeIds = $rows->pluck('work_type_id')->filter()->unique()->values();
+
+        $workTypes = WorkType::query()
+            ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedWorkTypeIds))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
         return view('teknisi.work.index', [
             'work' => $work,
             'tab' => $tab,
@@ -94,6 +120,8 @@ class EngineerWorkController extends Controller
             'total' => $rows->count(),
             'scope' => $scope,
             'type' => $type,
+            'workTypeFilter' => $workTypeFilter,
+            'workTypes' => $workTypes,
             'search' => $search,
             'technicianFilter' => $technicianFilter,
             'technicians' => $technicians,
@@ -139,7 +167,7 @@ class EngineerWorkController extends Controller
     {
         $needle = mb_strtolower($search);
 
-        foreach (['title', 'customer', 'project', 'location', 'technician_names', 'type_label'] as $field) {
+        foreach (['title', 'customer', 'project', 'work_type_name', 'location', 'technician_names', 'type_label'] as $field) {
             $value = $row[$field] ?? null;
 
             if (is_string($value) && $value !== '' && str_contains(mb_strtolower($value), $needle)) {

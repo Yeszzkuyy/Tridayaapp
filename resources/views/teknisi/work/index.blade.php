@@ -10,6 +10,7 @@
         $baseQuery = array_filter([
             'q' => $search ?: null,
             'type' => $type,
+            'work_type' => $workTypeFilter,
             'scope' => $scope === 'mine' ? 'mine' : null,
             'technician_id' => $technicianFilter,
         ]);
@@ -23,6 +24,9 @@
             'installation' => __('Installation'),
             'price' => __('Installation Price'),
         ];
+
+        $workTypeOptions = $workTypes->mapWithKeys(fn ($workType) => [$workType->id => $workType->name])->all();
+        $workTypeOptions['none'] = __('No technical field');
     @endphp
 
     <div class="px-4 sm:px-6 lg:px-8">
@@ -85,6 +89,11 @@
                                placeholder="{{ __('Search job, customer, or location...') }}"
                                aria-label="{{ __('Search job, customer, or location') }}"
                                class="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-700 dark:bg-slate-900/50 dark:text-slate-100">
+                    </div>
+
+                    <div class="w-full sm:w-48">
+                        <x-glide-select name="work_type" size="field" :options="$workTypeOptions" :value="$workTypeFilter ?? ''"
+                                        :empty-label="__('All technical fields')" autosubmit />
                     </div>
 
                     <div class="w-full sm:w-48">
@@ -173,6 +182,11 @@
                                         </p>
                                         @if($row['is_urgent'])
                                             <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-900/40 dark:text-red-300">{{ __('Urgent') }}</span>
+                                        @endif
+                                        @if($row['work_type_name'] ?? null)
+                                            <span class="rounded-lg bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">
+                                                {{ $row['work_type_name'] }}
+                                            </span>
                                         @endif
                                         <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700/70 dark:text-slate-300">
                                             {{ $row['type_label'] }}

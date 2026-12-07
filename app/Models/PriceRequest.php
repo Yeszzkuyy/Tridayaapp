@@ -24,6 +24,7 @@ class PriceRequest extends Model
         'customer_id',
         'lead_id',
         'project_id',
+        'work_type_id',
         'proposal_id',
         'requested_by',
         'quotation_path',
@@ -43,6 +44,11 @@ class PriceRequest extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function workType()
+    {
+        return $this->belongsTo(WorkType::class);
     }
 
     public function proposal()

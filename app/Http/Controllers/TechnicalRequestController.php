@@ -10,12 +10,14 @@ use App\Models\Survey;
 use App\Models\TechnicalRequest;
 use App\Models\TechnicianSchedule;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Notifications\TechnicalRequestCreatedNotification;
 use App\Notifications\TechnicalRequestReviewedNotification;
 use App\Notifications\TechnicalWorkCompletedNotification;
 use App\Notifications\TechnicianAssignedNotification;
 use App\Notifications\TechnicianTaskCancelledNotification;
 use App\Notifications\TechnicianTaskReassignedNotification;
+use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Services\GoogleCalendarService;
 use App\Services\Project\FieldJobWorkflowService;
@@ -235,7 +237,9 @@ class TechnicalRequestController extends Controller
             ? route('leads.show', $lead)
             : route('sales.requests.index', ['tab' => 'engineer']);
 
-        return view('sales.technical-requests.create', compact('lead', 'leads', 'backUrl'));
+        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
+
+        return view('sales.technical-requests.create', compact('lead', 'leads', 'backUrl', 'workTypes'));
     }
 
     public function store(Request $request)
@@ -243,6 +247,7 @@ class TechnicalRequestController extends Controller
         $validated = $request->validate([
             'lead_id' => 'required|exists:leads,id',
             'request_type' => 'required|in:'.implode(',', TechnicalRequest::TYPES),
+            'work_type_id' => ['nullable', new ActiveWorkType],
             'title' => 'required|string|max:255',
             'purpose' => 'nullable|string|max:2000',
             // Survey dan instalasi selalu ke lokasi customer, jadi lokasi wajib.
@@ -356,6 +361,7 @@ class TechnicalRequestController extends Controller
         return app(GoogleCalendarService::class)->createSchedule(Auth::user(), [
             'technical_request_id' => $technicalRequest->id,
             'title' => $technicalRequest->title,
+            'work_type_id' => $technicalRequest->work_type_id,
             'description' => $technicalRequest->purpose ?: $technicalRequest->problem_description,
             'location' => $technicalRequest->location,
             'start_at' => $start,

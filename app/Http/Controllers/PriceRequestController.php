@@ -8,10 +8,12 @@ use App\Models\PriceRequestComment;
 use App\Models\PriceRequestReply;
 use App\Models\Project;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Notifications\PriceRequestCompletedNotification;
 use App\Notifications\PriceRequestCreatedNotification;
 use App\Notifications\PriceRequestReviewedNotification;
 use App\Rules\ActiveCustomer;
+use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Support\PtAccess;
 use Illuminate\Http\Request;
@@ -50,6 +52,7 @@ class PriceRequestController extends Controller
         return view('sales.price-requests.create', [
             'customers' => $this->customerOptions($user),
             'projects' => Project::orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']),
+            'workTypes' => WorkType::active()->orderBy('name')->get(['id', 'name']),
             'presetProjectId' => $request->query('project_id'),
             'backUrl' => $backUrl,
         ]);
@@ -60,6 +63,7 @@ class PriceRequestController extends Controller
         $validated = $request->validate([
             'customer_id' => ['required', new ActiveCustomer],
             'project_id' => 'nullable|exists:projects,id',
+            'work_type_id' => ['nullable', new ActiveWorkType],
             'notes' => 'required_without:quotation|nullable|string|max:2000',
             'quotation' => 'nullable|file|max:10240|mimes:'.self::FILE_MIMES,
         ]);
@@ -77,6 +81,7 @@ class PriceRequestController extends Controller
         $priceRequest = PriceRequest::create([
             'customer_id' => $customer->id,
             'project_id' => $projectId,
+            'work_type_id' => $validated['work_type_id'] ?? null,
             'requested_by' => $request->user()->id,
             'notes' => $validated['notes'] ?? null,
             'assigned_to' => $pricingEngineer?->id,

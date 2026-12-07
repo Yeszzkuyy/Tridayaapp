@@ -39,7 +39,7 @@ class EngineerWorkBoard
     /** @return Collection<int, array<string, mixed>> */
     private function requestRows(User $user): Collection
     {
-        $requests = TechnicalRequest::with(['lead.customer', 'project', 'technician', 'supportUsers'])
+        $requests = TechnicalRequest::with(['lead.customer', 'project', 'workType', 'technician', 'supportUsers'])
             ->where('request_type', '!=', 'estimate')
             ->latest('id')
             ->get();
@@ -67,6 +67,8 @@ class EngineerWorkBoard
                 'type_label' => TechnicalRequest::typeLabel($request->request_type),
                 'customer' => $customer?->name,
                 'project' => $request->project?->project_name,
+                'work_type_id' => $request->work_type_id,
+                'work_type_name' => $request->workType?->name,
                 'location' => $request->location ?: $customer?->address,
                 'date' => $request->target_date,
                 'time' => $request->target_time ? substr((string) $request->target_time, 0, 5) : null,
@@ -88,7 +90,7 @@ class EngineerWorkBoard
     /** @return Collection<int, array<string, mixed>> */
     private function scheduleRows(User $user): Collection
     {
-        $schedules = TechnicianSchedule::with(['customer', 'project.customer', 'technician', 'technicians'])
+        $schedules = TechnicianSchedule::with(['customer', 'project.customer', 'workType', 'technician', 'technicians'])
             ->whereNull('technical_request_id')
             ->latest('id')
             ->get();
@@ -107,6 +109,8 @@ class EngineerWorkBoard
                 'type_label' => __('Schedule'),
                 'customer' => $customer?->name,
                 'project' => $schedule->project?->project_name,
+                'work_type_id' => $schedule->work_type_id,
+                'work_type_name' => $schedule->workType?->name,
                 'location' => $schedule->location ?: $customer?->address,
                 'date' => $date,
                 'time' => $date?->format('H:i'),
@@ -131,7 +135,7 @@ class EngineerWorkBoard
     /** @return Collection<int, array<string, mixed>> */
     private function surveyRows(User $user): Collection
     {
-        $surveys = Survey::with(['project.customer', 'customer', 'technician'])
+        $surveys = Survey::with(['project.customer', 'customer', 'workType', 'technician'])
             ->whereNull('technical_request_id')
             ->latest('id')
             ->get();
@@ -148,6 +152,8 @@ class EngineerWorkBoard
                 'type_label' => __('Survey'),
                 'customer' => $customer?->name,
                 'project' => $survey->project?->project_name,
+                'work_type_id' => $survey->work_type_id,
+                'work_type_name' => $survey->workType?->name,
                 'location' => $survey->location ?: $customer?->address,
                 'date' => $survey->survey_date,
                 'time' => null,
@@ -168,7 +174,7 @@ class EngineerWorkBoard
     /** @return Collection<int, array<string, mixed>> */
     private function installationRows(User $user): Collection
     {
-        $installations = Instalasi::with(['project.customer', 'customer', 'technician'])
+        $installations = Instalasi::with(['project.customer', 'customer', 'workType', 'technician'])
             ->whereNull('technical_request_id')
             ->latest('id')
             ->get();
@@ -186,6 +192,8 @@ class EngineerWorkBoard
                 'type_label' => __('Installation'),
                 'customer' => $customer?->name,
                 'project' => $installation->project?->project_name,
+                'work_type_id' => $installation->work_type_id,
+                'work_type_name' => $installation->workType?->name,
                 'location' => $installation->location ?: $customer?->address,
                 'date' => $date,
                 'time' => null,
@@ -206,7 +214,7 @@ class EngineerWorkBoard
     /** @return Collection<int, array<string, mixed>> */
     private function priceRows(User $user): Collection
     {
-        $priceRequests = PriceRequest::with(['customer', 'project', 'requester', 'assignee'])
+        $priceRequests = PriceRequest::with(['customer', 'project', 'workType', 'requester', 'assignee'])
             ->latest('id')
             ->get();
 
@@ -221,6 +229,8 @@ class EngineerWorkBoard
                 'type_label' => __('Installation Price'),
                 'customer' => $priceRequest->customer?->name,
                 'project' => $priceRequest->project?->project_name,
+                'work_type_id' => $priceRequest->work_type_id,
+                'work_type_name' => $priceRequest->workType?->name,
                 'location' => null,
                 'date' => $priceRequest->created_at,
                 'time' => null,
