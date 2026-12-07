@@ -45,6 +45,7 @@ class ProjectService
                 'teknisi_user_id' => $teknisiUserId,
                 'project_name' => $data['name'] ?? $data['project_name'] ?? null,
                 'work_type_id' => $data['work_type_id'] ?? null,
+                'technical_field_id' => $data['technical_field_id'] ?? null,
                 'account_manager_id' => $data['account_manager_id'] ?? null,
                 'pic_engineer' => $picName,
                 'support_technicians' => $supportNames,
@@ -81,6 +82,9 @@ class ProjectService
                 'project_name' => $data['project_name'] ?? $project->project_name,
                 'customer_id' => $data['customer_id'] ?? $project->customer_id,
                 'work_type_id' => $data['work_type_id'] ?? $project->work_type_id,
+                'technical_field_id' => array_key_exists('technical_field_id', $data)
+                    ? $data['technical_field_id']
+                    : $project->technical_field_id,
                 'account_manager_id' => $data['account_manager_id'] ?? $project->account_manager_id,
                 'teknisi_user_id' => array_key_exists('teknisi_user_id', $data)
                     ? $data['teknisi_user_id']

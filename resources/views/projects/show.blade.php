@@ -28,6 +28,9 @@
                 <button @click="tab = 'workflow'" :class="tab === 'workflow' ? 'border-accent-600 text-accent-600 dark:border-accent-400 dark:text-accent-300' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'" class="inline-flex items-center gap-2 border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition">
                     <span>{{ __('Workflow') }}</span>
                 </button>
+                <button @click="tab = 'work'" :class="tab === 'work' ? 'border-accent-600 text-accent-600 dark:border-accent-400 dark:text-accent-300' : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'" class="inline-flex items-center gap-2 border-b-2 px-1 pb-3 pt-1 text-sm font-semibold transition">
+                    <span>{{ __('Work') }} ({{ $works->count() }})</span>
+                </button>
             </nav>
         </div>
 
@@ -38,6 +41,7 @@
                     <div><p class="text-xs text-slate-400">{{ __('Project Name') }}</p><p class="font-medium text-slate-800">{{ $project->project_name }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Customer') }}</p><p class="font-medium text-slate-800">{{ $project->customer?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Jenis Pekerjaan') }}</p><p class="font-medium text-slate-800">{{ $project->workType?->name ?? '-' }}</p></div>
+                    <div><p class="text-xs text-slate-400">{{ __('Technical Field') }}</p><p class="font-medium text-slate-800">{{ $project->technicalField?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Status') }}</p><x-status-badge :color="$project->status?->color ?? 'slate'">{{ $project->status?->name ?? __('Not Started') }}</x-status-badge></div>
                     <div><p class="text-xs text-slate-400">{{ __('Account Manager') }}</p><p class="font-medium text-slate-800">{{ $project->accountManager?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('PIC Engineer') }}</p><p class="font-medium text-slate-800">{{ $project->engineer?->name ?? ($project->pic_engineer ?? '-') }}</p></div>
@@ -103,6 +107,70 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
+        </div>
+        {{-- Tab: Work --}}
+        <div x-show="tab === 'work'" x-transition>
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Work') }}</h3>
+                        <span class="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-100 px-2 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $works->count() }}</span>
+                    </div>
+
+                    @if($canAddWork)
+                        <x-dropdown align="right" width="w-60">
+                            <x-slot name="trigger">
+                                <x-icon-button variant="solid" icon="add" label="{{ __('Add Work') }}" title="{{ __('Add Work') }}" />
+                            </x-slot>
+                            <x-slot name="content">
+                                @canany(['view-technician', 'manage-technician'])
+                                    <x-dropdown-link :href="route('teknisi.surveys.create', ['project_id' => $project->id])">{{ __('Add Survey') }}</x-dropdown-link>
+                                    <x-dropdown-link :href="route('teknisi.instalasis.create', ['project_id' => $project->id])">{{ __('Add Installation') }}</x-dropdown-link>
+                                @endcanany
+                                @canany(['manage-sales', 'manage-inside-sales', 'manage-technician'])
+                                    <x-dropdown-link :href="route('sales.price-requests.create', ['project_id' => $project->id])">{{ __('New Installation Price') }}</x-dropdown-link>
+                                @endcanany
+                            </x-slot>
+                        </x-dropdown>
+                    @endif
+                </div>
+
+                @if($works->isEmpty())
+                    <div class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700">
+                        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">{{ __('No work has been created for this project yet.') }}</p>
+                    </div>
+                @else
+                    <ul class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                        @foreach($works as $work)
+                            @php $workDate = $work['date']; @endphp
+                            <li class="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700/70 dark:text-slate-300">{{ $work['source_label'] }}</span>
+                                        @if($work['work_type_name'] ?? null)
+                                            <span class="rounded-lg bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $work['work_type_name'] }}</span>
+                                        @endif
+                                        <p class="max-w-full truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $work['title'] }}</p>
+                                    </div>
+                                    <p class="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                                        {{ __('Engineer') }}: {{ $work['technician_names'] ?: '-' }}
+                                        @if($workDate)
+                                            <span class="text-slate-300 dark:text-slate-600">·</span> {{ $workDate->format('d M Y') }}
+                                        @endif
+                                    </p>
+                                </div>
+
+                                <div class="flex shrink-0 items-center gap-3">
+                                    <x-status-badge :color="$work['status_color']">{{ $work['status_label'] }}</x-status-badge>
+                                    @if($canOpenWorkDetail)
+                                        <x-icon-button as="a" icon="view" :href="$work['url']" title="{{ __('View') }}" />
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </div>
     </div>

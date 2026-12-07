@@ -31,6 +31,8 @@
                     @error('work_type_id') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                <x-work-type-select name="technical_field_id" :work-types="$technicalFields" :value="old('technical_field_id')" />
+
                 <div>
                     <label class="block text-sm font-medium text-slate-700 mb-1">{{ __('Workflow Requirements') }}</label>
                     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">

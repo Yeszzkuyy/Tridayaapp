@@ -15,7 +15,7 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Project') }} <span class="text-red-500">*</span></label>
-                    <select name="project_id" required class="w-full rounded-xl border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 focus:border-accent-500 focus:ring-accent-500">
+                    <select name="project_id" required data-project-field-source class="w-full rounded-xl border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 focus:border-accent-500 focus:ring-accent-500">
                         <option value="">{{ __('Select Project') }}</option>
                         @foreach($projects as $project)
                             <option value="{{ $project->id }}" {{ old('project_id', $selectedProject) == $project->id ? 'selected' : '' }}>
@@ -26,7 +26,9 @@
                     @error('project_id') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                <x-work-type-select :work-types="$workTypes" :value="old('work_type_id')" required />
+                <div data-project-field-target>
+                    <x-work-type-select :work-types="$workTypes" :value="old('work_type_id', $presetWorkTypeId ?? null)" required />
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -94,4 +96,5 @@
         </form>
     </div>
 </div>
+@include('partials.project-technical-field', ['projects' => $projects])
 </x-app-layout>

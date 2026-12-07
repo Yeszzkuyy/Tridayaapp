@@ -14,7 +14,9 @@ use App\Rules\ActiveCustomer;
 use App\Rules\ActiveWorkType;
 use App\Services\Project\ProjectService;
 use App\Services\Project\ProjectWorkflowService;
+use App\Services\Technician\EngineerWorkBoard;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
@@ -112,13 +114,14 @@ class ProjectController extends Controller
         // Project manual khusus teknisi (sales lewat Convert to Project).
         abort_unless(auth()->user()->can('create', Project::class), 403);
         $workTypes = WorkType::active()->orderBy('name')->get();
+        $technicalFields = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
         $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::orderBy('sort_order')->get();
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.create', compact('customer', 'workTypes', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.create', compact('customer', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
     }
 
     public function store(Request $request)
@@ -129,6 +132,11 @@ class ProjectController extends Controller
             'customer_id' => ['required', new ActiveCustomer],
             'name' => 'required|string|max:255',
             'work_type_id' => ['required', new ActiveWorkType],
+            'technical_field_id' => [
+                'nullable',
+                new ActiveWorkType,
+                Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
+            ],
             'account_manager_id' => 'nullable|exists:account_managers,id',
             'teknisi_user_id' => 'nullable|exists:users,id',
             'pic_engineer' => 'nullable|string|max:255',
@@ -164,6 +172,7 @@ class ProjectController extends Controller
         $project->load([
             'customer',
             'workType',
+            'technicalField',
             'accountManager',
             'tasks',
             'documents',
@@ -173,9 +182,19 @@ class ProjectController extends Controller
             'engineer',
         ]);
 
+        $user = auth()->user();
+        $works = app(EngineerWorkBoard::class)->rowsForProject($user, $project->id);
+        $canOpenWorkDetail = $user->can('view-technician') || $user->can('manage-technician');
+        $canAddWork = $user->canAny([
+            'view-technician',
+            'manage-technician',
+            'manage-sales',
+            'manage-inside-sales',
+        ]);
+
         $workflow = app(ProjectWorkflowService::class)->evaluate($project);
 
-        return view('projects.show', compact('project', 'workflow'));
+        return view('projects.show', compact('project', 'workflow', 'works', 'canOpenWorkDetail', 'canAddWork'));
     }
 
     public function edit(Project $project)
@@ -184,6 +203,7 @@ class ProjectController extends Controller
 
         $customers = Customer::selectable($project->customer_id)->get();
         $workTypes = WorkType::selectable($project->work_type_id)->orderBy('name')->get();
+        $technicalFields = WorkType::selectable($project->technical_field_id)->fields()->orderBy('name')->get(['id', 'name']);
         $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::query()
             ->where(function ($query) use ($project) {
@@ -196,7 +216,7 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.edit', compact('project', 'customers', 'workTypes', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.edit', compact('project', 'customers', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
     }
 
     public function update(Request $request, Project $project)
@@ -206,6 +226,11 @@ class ProjectController extends Controller
         $validated = $request->validate([
             'project_name' => 'required|string|max:255',
             'work_type_id' => ['required', new ActiveWorkType($project->work_type_id)],
+            'technical_field_id' => [
+                'nullable',
+                new ActiveWorkType($project->technical_field_id),
+                Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
+            ],
             'account_manager_id' => 'nullable|exists:account_managers,id',
             'teknisi_user_id' => 'nullable|exists:users,id',
             'pic_engineer' => 'nullable|string|max:255',

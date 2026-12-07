@@ -31,6 +31,11 @@ class EngineerWorkController extends Controller
 
         $scope = $request->query('scope') === 'mine' ? 'mine' : 'all';
 
+        // Keterikatan ke project: semua tugas, hanya yang punya project,
+        // atau hanya yang berdiri sendiri.
+        $projectScope = $request->query('project_scope');
+        $projectScope = in_array($projectScope, ['project', 'non_project'], true) ? $projectScope : 'all';
+
         $type = $request->query('type');
         $type = is_string($type) && in_array($type, EngineerWorkBoard::SOURCES, true) ? $type : null;
 
@@ -49,6 +54,11 @@ class EngineerWorkController extends Controller
         $rows = app(EngineerWorkBoard::class)->rows($user)
             ->when($scope === 'mine', fn (Collection $rows) => $rows->where('is_mine', true))
             ->when($type !== null, fn (Collection $rows) => $rows->where('source', $type))
+            ->when($projectScope !== 'all', fn (Collection $rows) => $rows->filter(
+                fn (array $row) => $projectScope === 'project'
+                    ? ! empty($row['project_id'])
+                    : empty($row['project_id'])
+            ))
             ->when($workTypeFilter !== null, function (Collection $rows) use ($workTypeFilter) {
                 if ($workTypeFilter === 'none') {
                     return $rows->filter(fn (array $row) => empty($row['work_type_id']));
@@ -120,6 +130,7 @@ class EngineerWorkController extends Controller
             'counts' => $counts,
             'total' => $rows->count(),
             'scope' => $scope,
+            'projectScope' => $projectScope,
             'type' => $type,
             'workTypeFilter' => $workTypeFilter,
             'workTypes' => $workTypes,

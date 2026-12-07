@@ -35,11 +35,30 @@ class EngineerWorkBoard
             ->values();
     }
 
+    /**
+     * Tugas yang terikat ke satu project, untuk tab Work di detail project.
+     * Survey/instalasi yang lahir dari Technical Request tetap ditampilkan
+     * karena tab project harus lengkap.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function rowsForProject(User $user, int $projectId): Collection
+    {
+        return collect()
+            ->concat($this->requestRows($user, $projectId))
+            ->concat($this->surveyRows($user, $projectId))
+            ->concat($this->installationRows($user, $projectId))
+            ->concat($this->priceRows($user, $projectId))
+            ->sortByDesc('sort_at')
+            ->values();
+    }
+
     /** @return Collection<int, array<string, mixed>> */
-    private function requestRows(User $user): Collection
+    private function requestRows(User $user, ?int $projectId = null): Collection
     {
         $requests = TechnicalRequest::with(['lead.customer', 'project', 'workType', 'technician', 'supportUsers'])
             ->where('request_type', '!=', 'estimate')
+            ->when($projectId !== null, fn ($query) => $query->where('project_id', $projectId))
             ->latest('id')
             ->get();
 
@@ -66,6 +85,8 @@ class EngineerWorkBoard
                 'type_label' => TechnicalRequest::typeLabel($request->request_type),
                 'customer' => $customer?->name,
                 'project' => $request->project?->project_name,
+                'project_id' => $request->project_id,
+                'project_code' => $request->project?->project_code,
                 'work_type_id' => $request->work_type_id,
                 'work_type_name' => $request->workType?->name,
                 'location' => $request->location ?: $customer?->address,
@@ -87,10 +108,14 @@ class EngineerWorkBoard
     }
 
     /** @return Collection<int, array<string, mixed>> */
-    private function surveyRows(User $user): Collection
+    private function surveyRows(User $user, ?int $projectId = null): Collection
     {
         $surveys = Survey::with(['project.customer', 'customer', 'workType', 'technician'])
-            ->whereNull('technical_request_id')
+            ->when(
+                $projectId === null,
+                fn ($query) => $query->whereNull('technical_request_id'),
+                fn ($query) => $query->where('project_id', $projectId),
+            )
             ->latest('id')
             ->get();
 
@@ -106,6 +131,8 @@ class EngineerWorkBoard
                 'type_label' => __('Survey'),
                 'customer' => $customer?->name,
                 'project' => $survey->project?->project_name,
+                'project_id' => $survey->project_id,
+                'project_code' => $survey->project?->project_code,
                 'work_type_id' => $survey->work_type_id,
                 'work_type_name' => $survey->workType?->name,
                 'location' => $survey->location ?: $customer?->address,
@@ -126,10 +153,14 @@ class EngineerWorkBoard
     }
 
     /** @return Collection<int, array<string, mixed>> */
-    private function installationRows(User $user): Collection
+    private function installationRows(User $user, ?int $projectId = null): Collection
     {
         $installations = Instalasi::with(['project.customer', 'customer', 'workType', 'technician'])
-            ->whereNull('technical_request_id')
+            ->when(
+                $projectId === null,
+                fn ($query) => $query->whereNull('technical_request_id'),
+                fn ($query) => $query->where('project_id', $projectId),
+            )
             ->latest('id')
             ->get();
 
@@ -146,6 +177,8 @@ class EngineerWorkBoard
                 'type_label' => __('Installation'),
                 'customer' => $customer?->name,
                 'project' => $installation->project?->project_name,
+                'project_id' => $installation->project_id,
+                'project_code' => $installation->project?->project_code,
                 'work_type_id' => $installation->work_type_id,
                 'work_type_name' => $installation->workType?->name,
                 'location' => $installation->location ?: $customer?->address,
@@ -166,9 +199,10 @@ class EngineerWorkBoard
     }
 
     /** @return Collection<int, array<string, mixed>> */
-    private function priceRows(User $user): Collection
+    private function priceRows(User $user, ?int $projectId = null): Collection
     {
         $priceRequests = PriceRequest::with(['customer', 'project', 'workType', 'requester', 'assignee'])
+            ->when($projectId !== null, fn ($query) => $query->where('project_id', $projectId))
             ->latest('id')
             ->get();
 
@@ -183,6 +217,8 @@ class EngineerWorkBoard
                 'type_label' => __('Installation Price'),
                 'customer' => $priceRequest->customer?->name,
                 'project' => $priceRequest->project?->project_name,
+                'project_id' => $priceRequest->project_id,
+                'project_code' => $priceRequest->project?->project_code,
                 'work_type_id' => $priceRequest->work_type_id,
                 'work_type_name' => $priceRequest->workType?->name,
                 'location' => null,
