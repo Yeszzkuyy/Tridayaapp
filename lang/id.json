@@ -6042,5 +6042,21 @@
     "Retail tracking updated.": "Pelacakan retail diperbarui.",
     "Not tested": "Belum dites",
     "Last tested :time": "Terakhir dites :time",
-    "The linked user is invalid. Choose another user.": "User yang ditautkan tidak valid. Pilih user lain."
+    "The linked user is invalid. Choose another user.": "User yang ditautkan tidak valid. Pilih user lain.",
+    "Proof available": "Bukti tersedia",
+    "Client PO available": "PO Resmi Klien tersedia",
+    "BAST Signatures": "Tanda Tangan BAST",
+    "Record who signed the physical BAST and when. The customer signature marks the handoff as Closed for Sales and Admin.": "Catat siapa yang menandatangani BAST fisik dan kapan. Tanda tangan customer menandai tahap handoff menjadi Closed untuk Sales dan Admin.",
+    "Signed by 3DY (name)": "Ditandatangani 3DY (nama)",
+    "3DY signature date": "Tanggal tanda tangan 3DY",
+    "Signed by Customer (name)": "Ditandatangani Customer (nama)",
+    "Customer signature date": "Tanggal tanda tangan customer",
+    "e.g. Budi Santoso, Project Manager": "cth. Budi Santoso, Project Manager",
+    "e.g. Joko Susilo, IT Manager": "cth. Joko Susilo, IT Manager",
+    "Commercial Closing Recorded": "Closing Komersial Tercatat",
+    "Commercial Closing Reopened": "Closing Komersial Dibuka Kembali",
+    "All deliveries, installation/BAST and customer invoices are settled; project marked as closed.": "Semua pengiriman, instalasi/BAST, dan invoice pelanggan sudah selesai; proyek ditandai closing.",
+    "Closing requirements are no longer met (payment or invoice changed); project reopened for billing.": "Syarat closing tidak lagi terpenuhi (pembayaran atau invoice berubah); proyek dibuka kembali untuk penagihan.",
+    "Cancel the related supplier invoices before cancelling this purchase order.": "Batalkan invoice supplier terkait sebelum membatalkan purchase order ini.",
+    "The related purchase order is cancelled. Cancel or reverse this supplier invoice before recording payments.": "Purchase order terkait sudah dibatalkan. Batalkan atau koreksi invoice supplier ini sebelum mencatat pembayaran."
 }
