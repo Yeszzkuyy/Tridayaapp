@@ -194,6 +194,46 @@ class AdminInvoicePaymentTest extends TestCase
         $this->assertSame('partial', $invoice->fresh()->status);
     }
 
+    public function test_proof_link_hanya_tampil_untuk_pemegang_view_payment_proofs(): void
+    {
+        Storage::fake('private');
+        $this->actingAs($this->admin());
+        $customer = $this->customer('PT Bukti Bayar');
+
+        $invoice = app(AdminService::class)->createInvoice([
+            'customer_id' => $customer->id,
+            'amount' => 1000000,
+            'status' => 'unpaid',
+            'issue_date' => now()->toDateString(),
+        ]);
+
+        $this->post(route('admin.payments.store'), [
+            'invoice_id' => $invoice->id,
+            'amount' => 1000000,
+            'payment_date' => now()->toDateString(),
+            'payment_method' => 'Transfer',
+            'proof_file' => UploadedFile::fake()->create('bukti.pdf', 100, 'application/pdf'),
+        ])->assertRedirect();
+
+        $proofUrl = route('admin.payments.proof', Payment::orderByDesc('id')->firstOrFail());
+
+        // Finance = pemegang view-payment-proofs → link bukti tampil.
+        $finance = User::factory()->create()->assignRole('finance');
+        $this->actingAs($finance)
+            ->get(route('admin.invoices.show', $invoice))
+            ->assertOk()
+            ->assertSee($proofUrl, false);
+
+        // Purchasing tidak memegang view-payment-proofs → link disembunyikan,
+        // diganti penanda bahwa bukti tersedia (bukan tombol yang 403).
+        $purchasing = User::factory()->create()->assignRole('purchasing');
+        $this->actingAs($purchasing)
+            ->get(route('admin.invoices.show', $invoice))
+            ->assertOk()
+            ->assertDontSee($proofUrl, false)
+            ->assertSee(__('Proof available'));
+    }
+
     public function test_hub_kpi_menghitung_sisa_invoice_partial_sebagai_piutang(): void
     {
         $this->actingAs($this->admin());

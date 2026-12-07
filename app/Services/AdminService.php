@@ -233,8 +233,14 @@ class AdminService
         }
 
         DB::transaction(function () use ($invoice) {
+            $project = $invoice->project;
+
             $this->deleteDocuments($invoice);
             $invoice->delete();
+
+            // Invoice lunas yang dihapus bisa membatalkan syarat closing —
+            // hitung ulang agar status closed tidak menggantung.
+            $project?->evaluateCommercialClosing();
         });
     }
 

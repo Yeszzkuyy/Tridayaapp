@@ -152,6 +152,79 @@ class BastWorkflowTest extends TestCase
         Notification::assertSentTo($finance, BastReadyNotification::class);
     }
 
+    public function test_admin_records_bast_signatures_and_handoff_stage_becomes_closed(): void
+    {
+        Storage::fake('private');
+        Notification::fake();
+
+        $admin = $this->userWithRole('admin');
+        $project = $this->makeProject();
+
+        $proposal = \App\Models\Proposal::create([
+            'proposal_number' => 'Q/BAST-SIG/'.uniqid(),
+            'created_by' => $admin->id,
+            'proposal_date' => now()->toDateString(),
+            'customer' => $project->customer->name,
+            'status' => 'accepted',
+            'subtotal' => 1000000,
+            'discount' => 0,
+            'tax' => 0,
+            'grand_total' => 1000000,
+        ]);
+        $project->update(['proposal_id' => $proposal->id]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.bast.update', $project), [
+                'bast_number' => 'BAST-SIG-'.uniqid(),
+                'bast_date' => now()->toDateString(),
+                'bast_file' => UploadedFile::fake()->create('bast.pdf', 100, 'application/pdf'),
+                'requires_installation' => 1,
+                'bast_signed_3dy_name' => 'Budi Santoso (3DY)',
+                'bast_signed_3dy_at' => now()->toDateString(),
+                'bast_signed_customer_name' => 'Joko Susilo (Customer)',
+                'bast_signed_customer_at' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('admin.bast.index'));
+
+        $project->refresh();
+        $this->assertSame('Budi Santoso (3DY)', $project->bast_signed_3dy_name);
+        $this->assertNotNull($project->bast_signed_3dy_at);
+        $this->assertSame('Joko Susilo (Customer)', $project->bast_signed_customer_name);
+        $this->assertNotNull($project->bast_signed_customer_at);
+
+        // Tahap handoff di layar Sales/Admin kini bisa mencapai "Closed".
+        $this->assertSame('closed', $proposal->fresh()->handoffStage());
+
+        // Tab "Closed" di antrean handoff memakai definisi yang sama.
+        $this->actingAs($admin)
+            ->get(route('admin.purchasing.index', ['stage' => 'closed']))
+            ->assertOk()
+            ->assertSee($proposal->proposal_number);
+    }
+
+    public function test_bast_edit_page_uses_admin_instalasi_routes_not_technician_routes(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $project = $this->makeProject();
+        $instalasi = $this->makeInstallation($project);
+        $instalasi->update([
+            'status' => 'completed',
+            'completed_at' => now(),
+            'report_file' => 'instalasis/reports/bast-edit-report.pdf',
+            'report_file_name' => 'bast-edit-report.pdf',
+        ]);
+
+        // Admin murni tidak punya view-technician: halaman Edit BAST wajib
+        // memakai route padanan admin.instalasi-bast.* agar tidak 403.
+        $this->actingAs($admin)
+            ->get(route('admin.bast.edit', $project))
+            ->assertOk()
+            ->assertSee(route('admin.instalasi-bast.show', $instalasi), false)
+            ->assertSee(route('admin.instalasi-bast.report.download', $instalasi), false)
+            ->assertDontSee(route('teknisi.instalasis.show', $instalasi), false)
+            ->assertDontSee(route('teknisi.instalasis.report.download', $instalasi), false);
+    }
+
     public function test_bast_file_is_required_on_first_save(): void
     {
         Storage::fake('private');

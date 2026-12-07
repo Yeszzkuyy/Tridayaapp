@@ -63,6 +63,24 @@ class AdminHubTest extends TestCase
         }
     }
 
+    public function test_hub_tidak_menampilkan_link_yang_403_untuk_role_pembacanya(): void
+    {
+        // Admin tidak punya view-technician: link ke menu teknisi wajib
+        // disembunyikan agar tombol dashboard tidak mati (403).
+        $admin = $this->loginAs('admin');
+        $this->actingAs($admin)
+            ->get(route('admin.hub'))
+            ->assertOk()
+            ->assertDontSee('teknisi/request-hargas', false);
+
+        // Management punya view-technician: link boleh tampil.
+        $management = $this->loginAs('management');
+        $this->actingAs($management)
+            ->get(route('admin.hub'))
+            ->assertOk()
+            ->assertSee('teknisi/request-hargas', false);
+    }
+
     public function test_admin_hub_pt_group_filter(): void
     {
         $admin = $this->loginAs('admin');

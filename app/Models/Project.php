@@ -235,13 +235,13 @@ class Project extends Model
      * 2. instalasi selesai — BAST terisi dan progres 100%/status Done
      *    (dilewati bila proyek tidak butuh instalasi);
      * 3. semua invoice pelanggan lunas (invoice cancelled diabaikan).
+     *
+     * Evaluasi berjalan dua arah: proyek yang sudah closed dibuka kembali
+     * bila syaratnya batal (mis. pembayaran dihapus atau invoice dibatalkan
+     * setelah closing) agar KPI dan antrean penagihan tidak salah permanen.
      */
     public function evaluateCommercialClosing(): bool
     {
-        if ($this->commercial_closed_at) {
-            return true;
-        }
-
         $deliveryQuery = $this->goodsDeliveries();
         $deliveryDone = ! $this->requires_delivery
             || ((clone $deliveryQuery)->exists()
@@ -258,13 +258,37 @@ class Project extends Model
         $invoiceDone = (clone $invoiceQuery)->exists()
             && (clone $invoiceQuery)->whereNotIn('status', ['paid', 'cancelled'])->doesntExist();
 
-        if ($deliveryDone && $procurementDone && $installationDone && $invoiceDone) {
-            $this->forceFill(['commercial_closed_at' => now()])->save();
+        $closed = $deliveryDone && $procurementDone && $installationDone && $invoiceDone;
 
-            return true;
+        if ($closed && ! $this->commercial_closed_at) {
+            $this->forceFill(['commercial_closed_at' => now()])->save();
+            $this->recordCommercialClosingActivity(true);
+        } elseif (! $closed && $this->commercial_closed_at) {
+            $this->forceFill(['commercial_closed_at' => null])->save();
+            $this->recordCommercialClosingActivity(false);
         }
 
-        return false;
+        return $closed;
+    }
+
+    /** Jejak aktivitas saat proyek ditutup/dibuka kembali secara komersial. */
+    private function recordCommercialClosingActivity(bool $closed): void
+    {
+        $userId = auth()->id() ?? $this->sales_user_id ?? $this->teknisi_user_id;
+
+        if (! $userId) {
+            return;
+        }
+
+        ProjectActivity::create([
+            'project_id' => $this->id,
+            'user_id' => $userId,
+            'activity_date' => now(),
+            'title' => $closed ? __('Commercial Closing Recorded') : __('Commercial Closing Reopened'),
+            'description' => $closed
+                ? __('All deliveries, installation/BAST and customer invoices are settled; project marked as closed.')
+                : __('Closing requirements are no longer met (payment or invoice changed); project reopened for billing.'),
+        ]);
     }
 
     /**
