@@ -21,10 +21,16 @@
 @php
     $placeholder ??= __('Select…');
     $label ??= $placeholder;
+    // Opsi ber-key (mis. id => nama) memakai key sebagai value agar filter
+    // menerima id; daftar biasa memakai nilainya. Hasil wajib array (list)
+    // karena dropdown dipasang dari JSON array, bukan object.
+    $list = collect($options)->all();
+    $keyed = ! array_is_list($list);
     // Baris kosong di menu agar pilihan bisa dikosongkan lagi (seperti <option value="">).
-    $mapped = collect($options)->map(fn ($o) => is_array($o)
+    $mapped = collect($list)->map(fn ($o, $k) => is_array($o)
         ? ['value' => (string) ($o['value'] ?? ''), 'label' => $o['label'] ?? '', 'tag' => $o['tag'] ?? null]
-        : ['value' => (string) $o, 'label' => (string) $o])->all();
+        : ['value' => (string) ($keyed ? $k : $o), 'label' => (string) $o])
+        ->values()->all();
     $items = $empty
         ? array_merge([['value' => '', 'label' => $emptyLabel ?? $placeholder]], $mapped)
         : $mapped;
