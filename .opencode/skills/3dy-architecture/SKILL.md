@@ -53,6 +53,8 @@ terjadi benturan. Semua path di bawah relatif terhadap root repo
 - Setiap divisi punya satu folder kerja bersama dan branch divisi sendiri
   (lihat tabel §1 `AGENTS.md`). Folder dipakai bergantian oleh orang di divisi
   itu, bukan dibuat per orang.
+- Menu menentukan folder divisi: lihat peta menu ke folder di §1.3
+  `AGENTS.md`. Pindahkan sesi ke folder itu sebelum mengubah file.
 - Satu folder divisi = satu branch. Commit + push sebelum serah terima ke
   orang lain; yang lanjut `git pull` dulu.
 - `npm run build` hanya dari `main`, bukan dari worktree divisi.

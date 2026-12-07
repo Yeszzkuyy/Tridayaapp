@@ -181,7 +181,41 @@ Aturan tabel ini:
 - Branch yang belum merge tetapi tidak punya folder aktif wajib dicatat di
   papan Plane, bukan dibiarkan tanpa pemilik.
 
-### 1.3 Membuat folder divisi
+### 1.3 Peta menu ke folder divisi
+
+AI wajib menentukan divisi dari menu atau permintaan user, lalu bekerja di
+folder divisi itu, bukan di folder utama. Sebelum mengubah file, sebutkan
+folder yang dipakai dan pindahkan sesi ke folder tersebut.
+
+| Menu / permintaan | Folder |
+|---|---|
+| Marketing, Leads, WhatsApp Center | `/var/www/3dyapp-mkt` |
+| Sales: Dashboard, My Leads, Follow Up, Meeting, Schedule, Quotation, Request | `/var/www/3dyapp-sales` |
+| Inside Sales: task, quotation draft, PDF | `/var/www/3dyapp-inside` |
+| Estimator: Price Request, Pricelist, Produk | `/var/www/3dyapp-estimator` |
+| Teknisi: Jadwal, Work, Survey, Instalasi, BAST | `/var/www/3dyapp-tek` |
+| Admin: Invoice, PO, Payment, Procurement | `/var/www/3dyapp-admin` (sementara `/home/yeski/worktrees/admin-sales`) |
+| Customer: data customer, PIC, dokumen customer | `/var/www/3dyapp-cus` |
+| Management: Monitoring, rekap, assign lead | `/var/www/3dyapp-mng` |
+| Sistem/UI/Security: sidebar, notifikasi, login, komponen, permission | `/var/www/3dyapp-sys` |
+
+Aturan pemakaian peta:
+
+- **Menu `Project` bisa dibuka Sales dan Teknisi.** Kalau permintaan menyentuh
+  Project dan bagiannya tidak jelas, tanya dulu: bagian komersial Sales atau
+  teknis Teknisi.
+- **Permintaan lintas divisi dipecah per folder.** Contoh: quotation di folder
+  Sales, invoice di folder Admin. Jangan mengerjakan dua divisi dalam satu
+  folder.
+- **Pindahkan sesi ke folder divisi sebelum mengubah file.** Jangan mengedit
+  file dari folder utama lalu mengira perubahannya masuk ke folder divisi.
+- **Sebelum mulai, cek folder:** folder harus ada, `git status` bersih, dan
+  branch sesuai divisi. Kalau ada perubahan orang lain yang belum di-commit,
+  berhenti dan minta pemiliknya commit + push dulu.
+- **Modul bersama** (Document Center, notifikasi, komponen UI, permission)
+  masuk folder Sistem/UI/Security, kecuali permintaan jelas milik divisi lain.
+
+### 1.4 Membuat folder divisi
 
 Sekali per divisi, buat foldernya di `/var/www` dengan akses root:
 
@@ -227,7 +261,7 @@ itu**, bukan database production. Database ini dipakai bersama oleh semua
 orang di divisi tersebut. Jangan pernah menyalin atau mengarahkan `.env`
 production ke folder divisi.
 
-### 1.4 Serah terima dan menutup folder
+### 1.5 Serah terima dan menutup folder
 
 **Serah terima antar orang di divisi yang sama:**
 
