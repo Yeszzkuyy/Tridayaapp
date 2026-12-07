@@ -1464,7 +1464,28 @@ class ProposalController extends Controller
             $payload['po_return_reason'] = null;
         }
 
+        // PO yang diganti/diperbarui setelah diverifikasi wajib melewati
+        // verifikasi Admin ulang — jangan biarkan dokumen baru lolos gate
+        // supplier PO / convert dengan stempel verifikasi dokumen lama.
+        $requiresReverification = $proposal->po_verified_at !== null;
+        if ($requiresReverification) {
+            $payload['po_verified_at'] = null;
+            $payload['po_verified_by'] = null;
+        }
+
         $proposal->update($payload);
+
+        if ($requiresReverification && $proposal->lead) {
+            LeadActivity::create([
+                'lead_id' => $proposal->lead_id,
+                'user_id' => $request->user()->id,
+                'action' => 'po_reverification_required',
+                'changes' => [
+                    'number' => $proposal->proposal_number,
+                    'po_number' => $proposal->po_number,
+                ],
+            ]);
+        }
 
         if ($proposal->lead) {
             app(CustomerLifecycleService::class)->promoteFromLead($proposal->lead);

@@ -295,6 +295,48 @@ class AdminHandoffPoVerificationTest extends TestCase
         $this->assertSame('PO-REV-200', $proposal->po_number);
     }
 
+    public function test_sales_reuploading_po_after_verification_resets_po_verified_status(): void
+    {
+        Storage::fake('private');
+        $sales = $this->userWithRole('sales');
+        $admin = $this->userWithRole('admin');
+        $proposal = $this->makeProposal($sales);
+
+        // Admin verifies the customer PO first.
+        $this->actingAs($admin)
+            ->post(route('admin.purchasing.verify-po', $proposal))
+            ->assertRedirect();
+
+        $proposal->refresh();
+        $this->assertNotNull($proposal->po_verified_at);
+        $this->assertTrue($proposal->isPoVerified());
+
+        // Sales swaps the PO document/number afterwards. The verification
+        // must be revoked so the new document goes through Admin again.
+        $this->actingAs($sales)
+            ->post(route('sales.proposals.upload-po', $proposal), [
+                'po_file' => UploadedFile::fake()->create('replaced_po.pdf', 150, 'application/pdf'),
+                'po_number' => 'PO-CUST-999',
+                'po_date' => now()->toDateString(),
+            ])
+            ->assertRedirect();
+
+        $proposal->refresh();
+        $this->assertNull($proposal->po_verified_at);
+        $this->assertNull($proposal->po_verified_by);
+        $this->assertFalse($proposal->isPoVerified());
+        $this->assertSame('PO-CUST-999', $proposal->po_number);
+
+        // Jejak aktivitas tercatat agar Admin tahu verifikasi diulang.
+        $this->assertDatabaseHas('lead_activities', [
+            'lead_id' => $proposal->lead_id,
+            'action' => 'po_reverification_required',
+        ]);
+
+        // Gate supplier PO tertutup lagi sampai Admin verifikasi ulang.
+        $this->assertFalse($proposal->isReadyForSupplierPo());
+    }
+
     public function test_admin_can_download_original_quotation_attachments_from_handoff_view(): void
     {
         Storage::fake('private');
