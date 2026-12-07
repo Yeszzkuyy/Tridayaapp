@@ -24,6 +24,5 @@
 
     <x-glide-select :name="$name" :id="$id" :label="$label" size="field" :options="$options" :value="$value"
                     :required="$required" :error="$errors->first($name)"
-                    :empty-label="__('No technical field')"
-                    searchable search-placeholder="{{ __('Search technical field...') }}" />
+                    :empty-label="__('No technical field')" />
 </div>
