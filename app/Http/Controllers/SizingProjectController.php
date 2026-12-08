@@ -69,10 +69,20 @@ class SizingProjectController extends Controller
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'simulation_type' => 'required|string|max:50',
-            'simulation_data' => 'required|array',
+            'simulation_data' => ['required', function (string $attribute, mixed $value, \Closure $fail) {
+                if (is_array($value)) {
+                    return;
+                }
+
+                if (! is_string($value) || ! is_array(json_decode($value, true))) {
+                    $fail(__('The simulation data is invalid.'));
+                }
+            }],
         ]);
 
-        $data = $validated['simulation_data'];
+        $data = is_array($validated['simulation_data'])
+            ? $validated['simulation_data']
+            : json_decode($validated['simulation_data'], true);
 
         $sizingProject = SizingProject::create([
             'project_id' => $validated['project_id'],

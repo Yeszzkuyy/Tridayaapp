@@ -74,6 +74,44 @@ class SizingSimulationTest extends TestCase
         $this->assertSame('Panel 1.5 kWp, baterai Lithium 5.1 kWh', $sizing->recommendation);
     }
 
+    public function test_technician_can_save_simulation_json_string_from_form(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+
+        $payload = json_encode([
+            'system' => 'On Grid',
+            'panel_kwp' => '2.2 kWp',
+            'panel_count' => 4,
+            'summary' => 'Panel 2.2 kWp tanpa baterai',
+            'specs' => 'Sistem On Grid',
+        ]);
+
+        $this->actingAs($u)->post(route('teknisi.sizing-projects.simulasi.store'), [
+            'project_id' => $project->id,
+            'simulation_type' => 'plts',
+            'simulation_data' => $payload,
+        ])->assertRedirect();
+
+        $sizing = SizingProject::where('simulation_type', 'plts')->first();
+        $this->assertNotNull($sizing);
+        $this->assertSame('On Grid', $sizing->simulation_data['system']);
+    }
+
+    public function test_invalid_simulation_json_is_rejected(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+
+        $this->actingAs($u)->post(route('teknisi.sizing-projects.simulasi.store'), [
+            'project_id' => $project->id,
+            'simulation_type' => 'plts',
+            'simulation_data' => '{bukan json}',
+        ])->assertSessionHasErrors('simulation_data');
+
+        $this->assertDatabaseCount('sizing_projects', 0);
+    }
+
     public function test_view_only_technician_cannot_save(): void
     {
         $u = $this->makeUserWithRole([], 'prakerin-technician');
