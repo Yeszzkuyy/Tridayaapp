@@ -6283,5 +6283,22 @@
     "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.": "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.",
     "Room preview with display, camera, table, seats, and microphones based on this configuration.": "Room preview with display, camera, table, seats, and microphones based on this configuration.",
     "Pick a room type. Its standard size is used for the display and audio calculation, and you can still adjust the seats.": "Pick a room type. Its standard size is used for the display and audio calculation, and you can still adjust the seats.",
-    "Follows the room type; you can adjust it.": "Follows the room type; you can adjust it."
+    "Follows the room type; you can adjust it.": "Follows the room type; you can adjust it.",
+    "Room Size": "Room Size",
+    "What size room are you setting up?": "What size room are you setting up?",
+    "Choose the option that best matches the seating capacity of your room.": "Choose the option that best matches the seating capacity of your room.",
+    "Room Setup": "Room Setup",
+    "How will the room be used?": "How will the room be used?",
+    "Pick the meeting style, platform, and room details.": "Pick the meeting style, platform, and room details.",
+    "Summary": "Summary",
+    "Review your room": "Review your room",
+    "Check the details before we calculate the recommendation.": "Check the details before we calculate the recommendation.",
+    "Phone Booth": "Phone Booth",
+    "Alternative": "Alternative",
+    "Up to 2": "Up to 2",
+    "Up to 4": "Up to 4",
+    "Up to 6": "Up to 6",
+    "Up to 12": "Up to 12",
+    "Up to 20": "Up to 20",
+    "More than 20": "More than 20"
 }

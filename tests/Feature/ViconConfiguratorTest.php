@@ -49,10 +49,15 @@ class ViconConfiguratorTest extends TestCase
             ->get(route('teknisi.sizing-projects.vicon'))
             ->assertOk()
             ->assertSee(__('Video Conference Room Configurator'))
+            ->assertSee(__('What size room are you setting up?'))
+            ->assertSee(__('Phone Booth'))
+            ->assertSee(__('Up to 12'))
+            ->assertSee(__('More than 20'))
             ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false)
             ->assertSee('7 × 5 m', false)
             ->assertDontSee('name="length_m"', false)
-            ->assertDontSee('name="width_m"', false);
+            ->assertDontSee('name="width_m"', false)
+            ->assertDontSee('name="seats"', false);
     }
 
     public function test_video_conference_tab_links_to_the_configurator(): void
@@ -79,6 +84,20 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(35.0, $plan['room']['area_m2']);
     }
 
+    public function test_room_type_provides_default_seats(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan([
+            'room_type' => 'large',
+            'usage' => 'hybrid',
+            'platform' => 'teams',
+            'content_sharing' => 1,
+        ]);
+
+        $this->assertSame(20, $plan['room']['seats']);
+        $this->assertSame(9.0, $plan['room']['length_m']);
+        $this->assertSame(6.0, $plan['room']['width_m']);
+    }
+
     public function test_saving_uses_the_room_type_standard_size(): void
     {
         $u = $this->makeUserWithRole([], 'lead-technician');
@@ -87,9 +106,8 @@ class ViconConfiguratorTest extends TestCase
         $payload = $this->room([
             'project_id' => $project->id,
             'room_type' => 'medium',
-            'seats' => 10,
         ]);
-        unset($payload['length_m'], $payload['width_m']);
+        unset($payload['length_m'], $payload['width_m'], $payload['seats']);
 
         $this->actingAs($u)
             ->post(route('teknisi.sizing-projects.vicon.store'), $payload)
@@ -99,7 +117,7 @@ class ViconConfiguratorTest extends TestCase
 
         $this->assertEquals(7, $sizing->simulation_data['room']['length_m']);
         $this->assertEquals(5, $sizing->simulation_data['room']['width_m']);
-        $this->assertSame(10, $sizing->quantity);
+        $this->assertSame(12, $sizing->quantity);
     }
 
     public function test_small_room_gets_a_video_bar_and_one_display(): void
@@ -131,10 +149,10 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(1, $plan['compute']['controller_qty']);
     }
 
-    public function test_large_training_room_gets_ceiling_audio_and_second_camera(): void
+    public function test_large_alternative_room_gets_ceiling_audio_and_second_camera(): void
     {
         $plan = app(ViconRoomPlanner::class)->plan($this->room([
-            'room_type' => 'training',
+            'room_type' => 'alternative',
             'length_m' => 12,
             'width_m' => 8,
             'seats' => 20,

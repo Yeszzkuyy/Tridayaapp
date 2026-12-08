@@ -10,8 +10,8 @@
     $width = max(2, (float) ($room['width_m'] ?? 4));
     $seats = max(0, (int) ($room['seats'] ?? 0));
     $seatDots = min($seats, 16);
-    $topCount = (int) ceil($seatDots / 2);
-    $bottomCount = $seatDots - $topCount;
+    $leftCount = (int) ceil($seatDots / 2);
+    $rightCount = $seatDots - $leftCount;
 
     $displayQty = max(1, (int) ($display['qty'] ?? 1));
     $micQty = min(4, max(0, (int) ($audio['mic_qty'] ?? 0)));
@@ -22,8 +22,8 @@
     $rx = (520 - $rw) / 2;
     $ry = 62;
 
-    $tableW = min(max(40, $rw * 0.5), max(20, $rw - 10));
-    $tableH = min(max(40, $rh * 0.34), max(20, $rh - 10));
+    $tableW = min(max(30, $rw * 0.34), max(20, $rw - 10));
+    $tableH = min(max(50, $rh * 0.55), max(20, $rh - 10));
     $tableX = $rx + ($rw - $tableW) / 2;
     $tableY = $ry + ($rh - $tableH) / 2 - 4;
 
@@ -77,17 +77,17 @@
                     <rect x="{{ $tableX }}" y="{{ $tableY }}" width="{{ $tableW }}" height="{{ $tableH }}" rx="12"
                           class="vic-table"/>
 
-                    @for ($i = 0; $i < $topCount; $i++)
-                        <circle cx="{{ $tableX + (($i + 1) * $tableW) / ($topCount + 1) }}" cy="{{ $tableY - 12 }}"
+                    @for ($i = 0; $i < $leftCount; $i++)
+                        <circle cx="{{ $tableX - 12 }}" cy="{{ $tableY + (($i + 1) * $tableH) / ($leftCount + 1) }}"
                                 r="6" class="vic-seat"/>
                     @endfor
-                    @for ($i = 0; $i < $bottomCount; $i++)
-                        <circle cx="{{ $tableX + (($i + 1) * $tableW) / ($bottomCount + 1) }}" cy="{{ $tableY + $tableH + 12 }}"
+                    @for ($i = 0; $i < $rightCount; $i++)
+                        <circle cx="{{ $tableX + $tableW + 12 }}" cy="{{ $tableY + (($i + 1) * $tableH) / ($rightCount + 1) }}"
                                 r="6" class="vic-seat"/>
                     @endfor
 
                     @for ($i = 0; $i < $micQty; $i++)
-                        <circle cx="{{ $tableX + (($i + 1) * $tableW) / ($micQty + 1) }}" cy="{{ $tableY + $tableH / 2 }}"
+                        <circle cx="{{ $tableX + $tableW / 2 }}" cy="{{ $tableY + (($i + 1) * $tableH) / ($micQty + 1) }}"
                                 r="6" class="vic-mic" stroke-width="1.5"/>
                     @endfor
 

@@ -208,9 +208,9 @@ import * as THREE from '/vendor/three/three.module.min.js';
             lens.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.06);
             group.add(lens);
 
-            // Meja.
-            const tableWidth = Math.min(Math.max(state.seats * 0.34, 1.2), Math.min(width * 0.8, 5.2));
-            const tableDepth = Math.min(length * 0.34, 1.2);
+            // Meja memanjang ke arah layar (vertikal pada denah).
+            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
+            const tableWidth = Math.min(width * 0.34, 1.2);
             const tableTop = 0.74;
             const tableTopMesh = new THREE.Mesh(
                 new THREE.BoxGeometry(tableWidth, 0.07, tableDepth),
@@ -223,26 +223,26 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
             const legMaterial = new THREE.MeshStandardMaterial({ color: colors.metal, roughness: 0.7, metalness: 0.3 });
             [-1, 1].forEach((side) => {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, tableTop, tableDepth * 0.7), legMaterial);
-                leg.position.set(side * (tableWidth / 2 - 0.18), tableTop / 2, 0);
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(tableWidth * 0.7, tableTop, 0.08), legMaterial);
+                leg.position.set(0, tableTop / 2, side * (tableDepth / 2 - 0.18));
                 leg.castShadow = true;
                 group.add(leg);
             });
 
-            // Kursi di dua sisi panjang meja.
+            // Kursi di sisi kiri dan kanan meja, berjajar dari depan ke belakang.
             const visibleSeats = Math.min(20, state.seats);
             const perSide = Math.ceil(visibleSeats / 2);
             const chairMaterial = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.8, metalness: 0.05 });
             const chairWidth = visibleSeats > 14 ? 0.34 : 0.4;
             const seatGeometry = new THREE.BoxGeometry(chairWidth, 0.06, chairWidth);
-            const backGeometry = new THREE.BoxGeometry(chairWidth, 0.42, 0.05);
+            const backGeometry = new THREE.BoxGeometry(0.05, 0.42, chairWidth);
 
             for (let i = 0; i < visibleSeats; i++) {
                 const side = i < perSide ? -1 : 1;
                 const indexInSide = i < perSide ? i : i - perSide;
                 const countInSide = side === -1 ? perSide : visibleSeats - perSide;
-                const x = -tableWidth / 2 + ((indexInSide + 1) * tableWidth) / (countInSide + 1);
-                const z = side * (tableDepth / 2 + 0.35);
+                const z = -tableDepth / 2 + ((indexInSide + 1) * tableDepth) / (countInSide + 1);
+                const x = side * (tableWidth / 2 + 0.35);
 
                 const seat = new THREE.Mesh(seatGeometry, chairMaterial);
                 seat.position.set(x, 0.46, z);
@@ -250,19 +250,19 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 group.add(seat);
 
                 const back = new THREE.Mesh(backGeometry, chairMaterial);
-                back.position.set(x, 0.68, z + side * 0.2);
+                back.position.set(x + side * 0.2, 0.68, z);
                 back.castShadow = true;
                 group.add(back);
             }
 
-            // Mikrofon meja.
+            // Mikrofon meja di garis tengah, dari depan ke belakang.
             if (state.mics > 0) {
                 const count = Math.min(4, state.mics);
                 const micMaterial = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5, metalness: 0.2 });
                 for (let i = 0; i < count; i++) {
                     const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.025, 24), micMaterial);
-                    const x = -tableWidth / 2 + ((i + 1) * tableWidth) / (count + 1);
-                    mic.position.set(x, tableTop + 0.05, 0);
+                    const z = -tableDepth / 2 + ((i + 1) * tableDepth) / (count + 1);
+                    mic.position.set(0, tableTop + 0.05, z);
                     mic.castShadow = true;
                     group.add(mic);
                 }

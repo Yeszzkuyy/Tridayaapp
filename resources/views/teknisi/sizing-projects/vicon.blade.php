@@ -3,6 +3,7 @@
     $projectOptions = $projects->mapWithKeys(fn ($p) => [$p->id => $p->project_name.($p->customer ? ' - '.$p->customer->name : '')]);
     $roomTypes = \App\Services\ViconRoomPlanner::roomTypes();
     $roomSizes = \App\Services\ViconRoomPlanner::roomSizes();
+    $roomCapacities = \App\Services\ViconRoomPlanner::roomCapacities();
     $usages = \App\Services\ViconRoomPlanner::usages();
     $platforms = \App\Services\ViconRoomPlanner::platforms();
 @endphp
@@ -12,15 +13,39 @@
     .vicon-step{display:none}
     .vicon-step.on{display:block;animation:viconIn .35s ease}
     @keyframes viconIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-    .vicon-opt{display:block;cursor:pointer;border:1.5px solid rgb(226 232 240);border-radius:14px;padding:12px 14px;background:#fff;transition:border-color .2s,background .2s,box-shadow .2s}
+    .vicon-opt{display:block;cursor:pointer;border:1.5px solid var(--card-border);border-radius:12px;padding:12px 14px;background:var(--card-bg);transition:border-color .2s,background .2s,box-shadow .2s}
     .vicon-opt input{position:absolute;opacity:0;width:1px;height:1px}
-    .vicon-opt:has(input:checked){border-color:rgb(2 132 199);background:rgb(240 249 255);box-shadow:0 0 0 1px rgb(2 132 199)}
-    .dark .vicon-opt{border-color:rgb(51 65 85);background:rgb(30 41 59)}
-    .dark .vicon-opt:has(input:checked){border-color:rgb(56 189 248);background:rgb(8 47 73 / .55);box-shadow:0 0 0 1px rgb(56 189 248)}
-    .vicon-opt:focus-within{outline:3px solid rgb(56 189 248 / .45);outline-offset:2px}
-    @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}}
+    .vicon-opt:has(input:checked){border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 1px #7c3aed}
+    .dark .vicon-opt:has(input:checked){background:rgb(76 29 149 / .25)}
+    .vicon-opt:focus-within{outline:3px solid rgb(124 58 237 / .35);outline-offset:2px}
+    .vicon-size-card{position:relative;display:block;cursor:pointer;border:1.5px solid var(--card-border);border-radius:12px;background:var(--card-bg);padding:10px;transition:border-color .2s,box-shadow .2s,transform .2s}
+    .vicon-size-card:hover{border-color:#c4b5fd;transform:translateY(-1px)}
+    .vicon-size-card:has(input:checked){border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed}
+    .vicon-size-card:focus-within{outline:3px solid rgb(124 58 237 / .35);outline-offset:2px}
+    .vicon-size-card input{position:absolute;opacity:0;width:1px;height:1px}
+    .vicon-radio{display:flex;height:20px;width:20px;align-items:center;justify-content:center;border-radius:9999px;border:1.5px solid #cbd5e1;background:transparent;transition:background .2s,border-color .2s}
+    .vicon-size-card:has(input:checked) .vicon-radio{background:#7c3aed;border-color:#7c3aed}
+    .vicon-check{opacity:0;transition:opacity .2s}
+    .vicon-size-card:has(input:checked) .vicon-check{opacity:1}
+    .vicon-thumb{filter:grayscale(1);opacity:.45;transition:filter .25s,opacity .25s}
+    .vicon-size-card:has(input:checked) .vicon-thumb{filter:none;opacity:1}
+    .vicon-pill{display:inline-flex;height:44px;align-items:center;justify-content:center;gap:8px;border-radius:9999px;padding:0 28px;font-size:14px;font-weight:600;transition:transform .2s,box-shadow .2s,background .2s}
+    .vicon-pill:active{transform:scale(.97)}
+    .vicon-pill:disabled{cursor:not-allowed;opacity:.45}
+    .vicon-pill--back{border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);box-shadow:0 1px 2px rgb(15 23 42 / .06)}
+    .vicon-pill--back:hover{background:var(--card-bg-hover)}
+    .vicon-pill--next{background:#7c3aed;color:#fff;box-shadow:0 8px 20px rgb(124 58 237 / .28)}
+    .vicon-pill--next:hover{background:#6d28d9;box-shadow:0 10px 24px rgb(124 58 237 / .35)}
+    .vicon-breadcrumb{font-size:14px;font-weight:500;color:#64748b;transition:color .2s}
+    .vicon-breadcrumb:hover{color:#7c3aed}
+    .dark .vicon-breadcrumb{color:#94a3b8}
+    .dark .vicon-breadcrumb:hover{color:#c4b5fd}
+    .vicon-badge{display:inline-flex;border-radius:9999px;background:#f5f3ff;padding:4px 10px;font-size:12px;font-weight:600;color:#6d28d9}
+    .dark .vicon-badge{background:rgb(139 92 246 / .12);color:#c4b5fd}
+    .vicon-toggle{accent-color:#7c3aed}
+    .vicon-preview{position:relative}
+    @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}.vicon-size-card,.vicon-pill,.vicon-thumb{transition:none}}
     .vicon-aside{position:static}
-    @media (min-width:1024px){.vicon-aside{position:sticky;top:1rem}}
     .vic-room-bg{fill:var(--card-bg-hover)}
     .vic-room{fill:var(--card-bg);stroke:var(--card-border);stroke-width:1}
     .vic-display{fill:var(--accent-solid)}
@@ -34,61 +59,106 @@
     .vic-label-soft{fill:var(--text-tertiary)}
     </style>
 
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div class="flex items-start gap-3">
-            <x-back-button href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}" />
-            <div class="min-w-0">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Video Conference Room Configurator') }}</h1>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Answer three short steps. The result is a brand-neutral room specification you can use with any video conference product.') }}</p>
-            </div>
+    <div class="mx-auto max-w-5xl" style="padding-bottom:4rem">
+        <div class="mb-5">
+            <a href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}"
+               class="vicon-breadcrumb">
+                {{ __('Sizing') }} / {{ __('Video Conference') }}
+            </a>
         </div>
-    </div>
 
-    <form method="POST" action="{{ route('teknisi.sizing-projects.vicon.store') }}" id="viconForm" novalidate>
-        @csrf
+        <h1 class="sr-only">{{ __('Video Conference Room Configurator') }}</h1>
 
-        @if ($errors->any())
-            <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300">
-                {{ $errors->first() }}
-            </div>
-        @endif
+        <form method="POST" action="{{ route('teknisi.sizing-projects.vicon.store') }}" id="viconForm" novalidate>
+            @csrf
 
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[1.05fr_.95fr]">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
-                <div class="mb-5 flex gap-1.5" aria-hidden="true">
-                    <span class="vicon-progress h-1.5 flex-1 rounded-full bg-accent-600" data-progress="0"></span>
-                    <span class="vicon-progress h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700" data-progress="1"></span>
-                    <span class="vicon-progress h-1.5 flex-1 rounded-full bg-slate-200 dark:bg-slate-700" data-progress="2"></span>
+            @if ($errors->any())
+                <div class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300">
+                    {{ $errors->first() }}
+                </div>
+            @endif
+
+            <div id="viconWizard">
+                {{-- Step 1: room size --}}
+                <div class="vicon-step on" data-step="0">
+                    <div class="text-center">
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Room Size') }}</p>
+                        <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('What size room are you setting up?') }}</h2>
+                        <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Choose the option that best matches the seating capacity of your room.') }}</p>
+                    </div>
+
+                    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($roomTypes as $value => $label)
+                            <label class="vicon-size-card">
+                                <input type="radio" name="room_type" value="{{ $value }}" @checked($value === 'small')>
+                                <span class="vicon-radio absolute" style="right:12px;top:12px">
+                                    <svg class="vicon-check h-3 w-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="m5 13 4 4L19 7"/>
+                                    </svg>
+                                </span>
+                                <div class="flex items-center justify-center rounded-lg bg-slate-50 p-2 dark:bg-slate-900/40" style="height:15rem">
+                                    @include('teknisi.sizing-projects._vicon-room-thumb', ['seats' => $roomSizes[$value]['seats']])
+                                </div>
+                                <div class="px-1 pb-1 pt-2">
+                                    <b class="block text-base font-bold text-slate-900 dark:text-slate-100">{{ $roomCapacities[$value] }}</b>
+                                    <span class="block text-sm font-normal text-slate-500 dark:text-slate-400">{{ $label }}</span>
+                                    <span class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{{ $roomSizes[$value]['length'] }} × {{ $roomSizes[$value]['width'] }} m</span>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
                 </div>
 
-                {{-- Step 1: room profile --}}
-                <div class="vicon-step on" data-step="0">
-                    <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Room profile') }}</h2>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Pick a room type. Its standard size is used for the display and audio calculation, and you can still adjust the seats.') }}</p>
+                {{-- Step 2: usage & platform --}}
+                <div class="vicon-step" data-step="1">
+                    <div class="text-center">
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Room Setup') }}</p>
+                        <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('How will the room be used?') }}</h2>
+                        <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Pick the meeting style, platform, and room details.') }}</p>
+                    </div>
 
-                    <div class="mt-4">
-                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Room type') }}</span>
-                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            @foreach ($roomTypes as $value => $label)
+                    <div class="mx-auto mt-6 max-w-2xl">
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Usage') }}</span>
+                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            @foreach ($usages as $value => $label)
                                 <label class="vicon-opt">
-                                    <input type="radio" name="room_type" value="{{ $value }}" @checked($value === 'small')>
+                                    <input type="radio" name="usage" value="{{ $value }}" @checked($value === 'hybrid')>
                                     <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
                                     <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                        {{ $roomSizes[$value]['length'] }} × {{ $roomSizes[$value]['width'] }} m · {{ ['huddle' => __('Up to 4 seats, quick calls'), 'small' => __('4-6 seats, one table'), 'medium' => __('6-10 seats, one or two tables'), 'large' => __('10-16 seats, long table'), 'training' => __('16+ seats, classroom style')][$value] }}
+                                        {{ ['everyone' => __('Everyone joins on camera, including the back row.'), 'presenter' => __('One presenter, whiteboard, or table document.'), 'hybrid' => __('Discussion plus shared screen content.')][$value] }}
                                     </span>
                                 </label>
                             @endforeach
                         </div>
-                    </div>
 
-                    <div class="mt-4 grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="seats" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Seats') }}</label>
-                            <input id="seats" name="seats" type="number" min="1" max="100" step="1" value="6" required
-                                   class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Follows the room type; you can adjust it.') }}</p>
+                        <span class="mt-5 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Meeting platform') }}</span>
+                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach ($platforms as $value => $label)
+                                <label class="vicon-opt">
+                                    <input type="radio" name="platform" value="{{ $value }}" @checked($value === 'teams')>
+                                    <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
+                                </label>
+                            @endforeach
                         </div>
-                        <div>
+
+                        <div class="mt-4 space-y-2">
+                            <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                                <input type="checkbox" name="content_sharing" value="1" checked class="vicon-toggle mt-0.5 h-4 w-4 rounded border-slate-300">
+                                <span>
+                                    <b class="block text-sm font-medium text-slate-800 dark:text-slate-100">{{ __('People share documents or slides') }}</b>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('Text must stay readable from the back row, so the screen gets bigger.') }}</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                                <input type="checkbox" name="dual_display" value="1" class="vicon-toggle mt-0.5 h-4 w-4 rounded border-slate-300">
+                                <span>
+                                    <b class="block text-sm font-medium text-slate-800 dark:text-slate-100">{{ __('Two screens in the room') }}</b>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('One screen for people, one for shared content.') }}</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div class="mt-4 max-w-xs">
                             <label for="ceiling_m" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Ceiling height') }}</label>
                             <select id="ceiling_m" name="ceiling_m"
                                     class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
@@ -103,156 +173,111 @@
                     </div>
                 </div>
 
-                {{-- Step 2: usage & platform --}}
-                <div class="vicon-step" data-step="1">
-                    <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('How the room is used') }}</h2>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('This decides the camera class and whether a second camera is needed.') }}</p>
-
-                    <div class="mt-4 grid grid-cols-1 gap-2">
-                        @foreach ($usages as $value => $label)
-                            <label class="vicon-opt">
-                                <input type="radio" name="usage" value="{{ $value }}" @checked($value === 'hybrid')>
-                                <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
-                                <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                    {{ ['everyone' => __('Everyone joins on camera, including the back row.'), 'presenter' => __('One presenter, whiteboard, or table document.'), 'hybrid' => __('Discussion plus shared screen content.')][$value] }}
-                                </span>
-                            </label>
-                        @endforeach
-                    </div>
-
-                    <div class="mt-4">
-                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Meeting platform') }}</span>
-                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            @foreach ($platforms as $value => $label)
-                                <label class="vicon-opt">
-                                    <input type="radio" name="platform" value="{{ $value }}" @checked($value === 'teams')>
-                                    <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
-
-                    <div class="mt-4 space-y-2">
-                        <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                            <input type="checkbox" name="content_sharing" value="1" checked class="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
-                            <span>
-                                <b class="block text-sm font-medium text-slate-800 dark:text-slate-100">{{ __('People share documents or slides') }}</b>
-                                <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('Text must stay readable from the back row, so the screen gets bigger.') }}</span>
-                            </span>
-                        </label>
-                        <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                            <input type="checkbox" name="dual_display" value="1" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
-                            <span>
-                                <b class="block text-sm font-medium text-slate-800 dark:text-slate-100">{{ __('Two screens in the room') }}</b>
-                                <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('One screen for people, one for shared content.') }}</span>
-                            </span>
-                        </label>
-                    </div>
-                </div>
-
                 {{-- Step 3: review --}}
                 <div class="vicon-step" data-step="2">
-                    <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Review the room') }}</h2>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Check the numbers before the recommendation is calculated.') }}</p>
-                    <dl id="reviewList" class="mt-4 divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
-                    <div class="mt-4">
-                        <x-primary-button type="button" id="viconPreview">{{ __('See recommendation') }}</x-primary-button>
+                    <div class="text-center">
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Summary') }}</p>
+                        <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Review your room') }}</h2>
+                        <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Check the details before we calculate the recommendation.') }}</p>
                     </div>
+                    <dl id="reviewList" class="mx-auto mt-6 max-w-xl divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
                 </div>
 
-                <p id="viconError" class="mt-3 hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300" role="alert"></p>
+                <p id="viconError" class="mx-auto mt-4 hidden max-w-xl rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300" role="alert"></p>
 
-                <div class="mt-5 flex items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
-                    <x-icon-button icon="back" type="button" id="viconBack" label="{{ __('Back') }}" title="{{ __('Back') }}" />
-                    <x-primary-button type="button" id="viconNext">{{ __('Next') }}</x-primary-button>
+                <div class="mt-6 flex items-center justify-center gap-3">
+                    <button type="button" id="viconBack" class="vicon-pill vicon-pill--back">{{ __('Back') }}</button>
+                    <button type="button" id="viconNext" class="vicon-pill vicon-pill--next">{{ __('Next') }}</button>
                 </div>
-            </div>
 
-            <aside class="vicon-aside">
-                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                    <div class="flex items-center justify-between gap-3">
-                        <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room preview') }}</h2>
-                        <span id="roomTypePill" class="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">{{ __('Small Room') }}</span>
-                    </div>
-                    <div data-vicon-illustration class="mt-3">
-                        <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
-                        <div id="room3d" data-vicon-room-3d data-length="6" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3"
-                             class="hidden h-72 w-full" aria-hidden="true"></div>
-                        <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
-                    </div>
-                    <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 text-center dark:border-slate-700">
-                        <div>
-                            <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Area') }}</dt>
-                            <dd id="liveArea" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
+                {{-- Room preview --}}
+                <div class="mx-auto mt-6 max-w-3xl">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5">
+                        <div class="flex items-center justify-between gap-3">
+                            <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room preview') }}</h2>
+                            <span id="roomTypePill" class="vicon-badge">{{ __('Small Room') }}</span>
                         </div>
-                        <div>
-                            <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Seats') }}</dt>
-                            <dd id="liveSeats" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
+                        <div data-vicon-illustration class="mt-3">
+                            <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
+                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3"
+                                 class="hidden h-72 w-full" aria-hidden="true"></div>
+                            <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
                         </div>
-                        <div>
-                            <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Viewing distance') }}</dt>
-                            <dd id="liveDistance" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
-                        </div>
-                    </dl>
-                    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ __('The room preview follows your size and seat count. It is a planning illustration, not a product rendering.') }}</p>
-                </div>
-            </aside>
-        </div>
-
-        {{-- Result --}}
-        <section id="viconResult" class="mt-6" hidden>
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div class="min-w-0">
-                        <span class="inline-flex rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">{{ __('Recommended room setup') }}</span>
-                        <h2 class="mt-3 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl" id="resultTitle">-</h2>
-                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" id="resultSummary">-</p>
-                    </div>
-                    <x-icon-button icon="reset" type="button" id="viconChange" label="{{ __('Change answers') }}" title="{{ __('Change answers') }}" class="shrink-0" />
-                </div>
-
-                <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards"></div>
-
-                <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Bill of materials') }}</h3>
-                        <div class="mt-2 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                            <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
-                                <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-700/60 dark:text-slate-300">
-                                    <tr>
-                                        <th class="px-3 py-2 font-semibold">{{ __('Item') }}</th>
-                                        <th class="px-3 py-2 text-center font-semibold">{{ __('Qty') }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="resultBom"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room readiness notes') }}</h3>
-                        <ul id="resultNotes" class="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
-                    </div>
-                </div>
-
-                <p class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400" id="resultAssumption"></p>
-
-                <div class="mt-5 border-t border-slate-200 pt-5 dark:border-slate-700">
-                    <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Save to Sizing Project') }}</h3>
-                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Choose the project for this room. The result will appear under Video Conference.') }}</p>
-                    @can('manage-technician')
-                        <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
-                            <div class="w-full sm:max-w-sm">
-                                <x-glide-select name="project_id" :options="$projectOptions" size="field" :empty-label="__('Select project...')" />
+                        <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 text-center dark:border-slate-700">
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Area') }}</dt>
+                                <dd id="liveArea" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
                             </div>
-                            <x-primary-button type="submit">{{ __('Save to Sizing') }}</x-primary-button>
-                        </div>
-                    @else
-                        <p class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('This result can be saved by the Lead Technician.') }}</p>
-                    @endcan
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Seats') }}</dt>
+                                <dd id="liveSeats" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Viewing distance') }}</dt>
+                                <dd id="liveDistance" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
+                            </div>
+                        </dl>
+                        <p class="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">{{ __('The room preview follows your size and seat count. It is a planning illustration, not a product rendering.') }}</p>
+                    </div>
                 </div>
+
             </div>
-        </section>
-    </form>
+
+            {{-- Result --}}
+            <section id="viconResult" class="mt-6" hidden>
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="min-w-0">
+                            <span class="vicon-badge">{{ __('Recommended room setup') }}</span>
+                            <h2 class="mt-3 text-xl font-bold text-slate-800 dark:text-slate-100 sm:text-2xl" id="resultTitle">-</h2>
+                            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" id="resultSummary">-</p>
+                        </div>
+                        <button type="button" id="viconChange" class="vicon-pill vicon-pill--back shrink-0">{{ __('Change answers') }}</button>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards"></div>
+
+                    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Bill of materials') }}</h3>
+                            <div class="mt-2 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                                <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
+                                    <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-700/60 dark:text-slate-300">
+                                        <tr>
+                                            <th class="px-3 py-2 font-semibold">{{ __('Item') }}</th>
+                                            <th class="px-3 py-2 text-center font-semibold">{{ __('Qty') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="resultBom"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room readiness notes') }}</h3>
+                            <ul id="resultNotes" class="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
+                        </div>
+                    </div>
+
+                    <p class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400" id="resultAssumption"></p>
+
+                    <div class="mt-5 border-t border-slate-200 pt-5 dark:border-slate-700">
+                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Save to Sizing Project') }}</h3>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Choose the project for this room. The result will appear under Video Conference.') }}</p>
+                        @can('manage-technician')
+                            <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+                                <div class="w-full sm:max-w-sm">
+                                    <x-glide-select name="project_id" :options="$projectOptions" size="field" :empty-label="__('Select project...')" />
+                                </div>
+                                <button type="submit" class="vicon-pill vicon-pill--next">{{ __('Save to Sizing') }}</button>
+                            </div>
+                        @else
+                            <p class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('This result can be saved by the Lead Technician.') }}</p>
+                        @endcan
+                    </div>
+                </div>
+            </section>
+        </form>
+    </div>
 </div>
 
 <script>
@@ -264,7 +289,7 @@
 
     const previewUrl = @json(route('teknisi.sizing-projects.vicon.preview'));
     const steps = [...document.querySelectorAll('.vicon-step')];
-    const progress = [...document.querySelectorAll('[data-progress]')];
+    const wizard = document.getElementById('viconWizard');
     const backBtn = document.getElementById('viconBack');
     const nextBtn = document.getElementById('viconNext');
     const errorBox = document.getElementById('viconError');
@@ -291,6 +316,8 @@
     const usageLabels = @json($usages);
     const platformLabels = @json($platforms);
 
+    const preset = () => roomSizePresets[checked('room_type')] || roomSizePresets.small;
+
     function showError(message) {
         errorBox.textContent = message;
         errorBox.classList.toggle('hidden', !message);
@@ -299,21 +326,18 @@
     function showStep(next) {
         step = next;
         steps.forEach((el, i) => el.classList.toggle('on', i === step));
-        progress.forEach((el, i) => {
-            el.classList.toggle('bg-accent-600', i <= step);
-            el.classList.toggle('bg-slate-200', i > step);
-            el.classList.toggle('dark:bg-slate-700', i > step);
-        });
-        backBtn.classList.toggle('hidden', step === 0);
+        backBtn.disabled = step === 0;
         nextBtn.classList.toggle('hidden', step === steps.length - 1);
+        nextBtn.textContent = step === steps.length - 1 ? @json(__('See recommendation')) : @json(__('Next'));
         if (step === steps.length - 1) fillReview();
         showError('');
     }
 
     function fillReview() {
+        const size = preset();
         const rows = [
-            [@json(__('Room')), (roomTypeLabels[checked('room_type')] || '-') + ' · ' + (() => { const s = roomSizePresets[checked('room_type')] || roomSizePresets.small; return fmt(s.length) + ' × ' + fmt(s.width) + ' m'; })()],
-            [@json(__('Seats')), fmt(val('seats'))],
+            [@json(__('Room')), (roomTypeLabels[checked('room_type')] || '-') + ' · ' + fmt(size.length) + ' × ' + fmt(size.width) + ' m'],
+            [@json(__('Seats')), fmt(size.seats)],
             [@json(__('Usage')), usageLabels[checked('usage')] || '-'],
             [@json(__('Platform')), platformLabels[checked('platform')] || '-'],
             [@json(__('Content sharing')), form.elements['content_sharing'].checked ? @json(__('Yes')) : @json(__('No'))],
@@ -328,10 +352,10 @@
     }
 
     function drawRoom() {
-        const preset = roomSizePresets[checked('room_type')] || roomSizePresets.small;
-        const length = Math.max(2, Number(preset.length) || 5);
-        const width = Math.max(2, Number(preset.width) || 4);
-        const seats = Math.max(1, Math.min(40, Number(val('seats')) || 6));
+        const size = preset();
+        const length = Math.max(2, Number(size.length) || 5);
+        const width = Math.max(2, Number(size.width) || 4);
+        const seats = Math.max(1, Math.min(40, Number(size.seats) || 6));
         const dual = form.elements['dual_display'].checked;
         const micQty = plan && plan.audio ? Number(plan.audio.mic_qty) || 0 : 0;
 
@@ -340,15 +364,15 @@
         const rw = width * scale, rh = length * scale;
         const x = (420 - rw) / 2, y = padTop;
 
-        const tableW = Math.min(Math.max(40, rw * 0.5), Math.max(20, rw - 10));
-        const tableH = Math.min(Math.max(40, rh * 0.34), Math.max(20, rh - 10));
+        // Meja memanjang ke arah layar (vertikal pada denah).
+        const tableW = Math.min(Math.max(30, rw * 0.34), Math.max(20, rw - 10));
+        const tableH = Math.min(Math.max(50, rh * 0.55), Math.max(20, rh - 10));
         const tableX = x + (rw - tableW) / 2, tableY = y + (rh - tableH) / 2 - 6;
 
         let s = '';
         s += '<rect x="' + (x - 12) + '" y="' + (y - 12) + '" width="' + (rw + 24) + '" height="' + (rh + 24) + '" rx="10" class="vic-room-bg"/>';
         s += '<rect x="' + x + '" y="' + y + '" width="' + rw + '" height="' + rh + '" rx="6" class="vic-room"/>';
 
-        // Display bar(s) on the top wall.
         const innerW = Math.max(20, rw - 14);
         const displayW = dual ? Math.max(6, Math.min(innerW / 2 - 6, 120)) : Math.max(10, Math.min(innerW, 170));
         const gap = 10;
@@ -358,36 +382,31 @@
             s += '<rect x="' + dx + '" y="' + (y + 6) + '" width="' + displayW + '" height="10" rx="3" class="vic-display"/>';
             dx += displayW + gap;
         }
-        // Camera marker.
         s += '<rect x="' + (x + rw / 2 - 13) + '" y="' + (y + 20) + '" width="26" height="10" rx="5" class="vic-camera"/>';
         s += '<circle cx="' + (x + rw / 2) + '" cy="' + (y + 25) + '" r="3" class="vic-camera-dot"/>';
 
-        // Table.
         s += '<rect x="' + tableX + '" y="' + tableY + '" width="' + tableW + '" height="' + tableH + '" rx="12" class="vic-table"/>';
 
-        // Seats in two rows.
-        const topCount = Math.ceil(seats / 2);
-        const bottomCount = seats - topCount;
+        const leftCount = Math.ceil(seats / 2);
+        const rightCount = seats - leftCount;
         const dot = (cx, cy) => '<circle cx="' + cx + '" cy="' + cy + '" r="5" class="vic-seat"/>';
-        for (let i = 0; i < topCount; i++) {
-            const cx = tableX + ((i + 1) * tableW) / (topCount + 1);
-            s += dot(cx, tableY - 11);
+        for (let i = 0; i < leftCount; i++) {
+            const cy = tableY + ((i + 1) * tableH) / (leftCount + 1);
+            s += dot(tableX - 11, cy);
         }
-        for (let i = 0; i < bottomCount; i++) {
-            const cx = tableX + ((i + 1) * tableW) / (bottomCount + 1);
-            s += dot(cx, tableY + tableH + 11);
+        for (let i = 0; i < rightCount; i++) {
+            const cy = tableY + ((i + 1) * tableH) / (rightCount + 1);
+            s += dot(tableX + tableW + 11, cy);
         }
 
-        // Microphones on the table.
         if (micQty > 0) {
             const count = Math.min(4, micQty);
             for (let i = 0; i < count; i++) {
-                const cx = tableX + ((i + 1) * tableW) / (count + 1);
-                s += '<circle cx="' + cx + '" cy="' + (tableY + tableH / 2) + '" r="6" class="vic-mic" stroke-width="1.5"/>';
+                const cy = tableY + ((i + 1) * tableH) / (count + 1);
+                s += '<circle cx="' + (tableX + tableW / 2) + '" cy="' + cy + '" r="6" class="vic-mic" stroke-width="1.5"/>';
             }
         }
 
-        // Dimension labels.
         s += '<text x="' + (x + rw / 2) + '" y="' + (y + rh + 34) + '" text-anchor="middle" class="vic-label" font-size="12">' + esc(fmt(width)) + ' m × ' + esc(fmt(length)) + ' m</text>';
         s += '<text x="420" y="' + (y + 12) + '" text-anchor="end" class="vic-label-soft" font-size="11">' + @json(__('Display wall')) + '</text>';
 
@@ -395,8 +414,7 @@
         document.getElementById('liveArea').textContent = fmt(length * width, ' m²');
         document.getElementById('liveSeats').textContent = seats;
         document.getElementById('liveDistance').textContent = fmt(length, ' m');
-        const pill = document.getElementById('roomTypePill');
-        pill.textContent = roomTypeLabels[checked('room_type')] || '-';
+        document.getElementById('roomTypePill').textContent = roomTypeLabels[checked('room_type')] || '-';
 
         const threeD = document.getElementById('room3d');
         if (threeD) {
@@ -459,10 +477,11 @@
         )).join('');
 
         document.getElementById('resultNotes').innerHTML = data.notes.map((note) => (
-            '<li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"></span><span>' + esc(note) + '</span></li>'
+            '<li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500"></span><span>' + esc(note) + '</span></li>'
         )).join('');
 
         document.getElementById('resultAssumption').textContent = data.assumption;
+        wizard.classList.add('hidden');
         result.hidden = false;
         drawRoom();
         result.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -490,56 +509,31 @@
         }
     }
 
-    function validateStep() {
-        if (step === 0) {
-            const seats = Number(val('seats'));
-            if (!(seats >= 1 && seats <= 100)) return @json(__('Seats must be between 1 and 100.'));
-        }
-        return null;
-    }
-
     backBtn.addEventListener('click', () => {
         if (step > 0) showStep(step - 1);
     });
 
     nextBtn.addEventListener('click', () => {
-        const problem = validateStep();
-        if (problem) {
-            showError(problem);
+        if (step < steps.length - 1) {
+            showStep(step + 1);
             return;
         }
-        showStep(step + 1);
+        requestPreview();
     });
 
-    document.getElementById('viconPreview').addEventListener('click', requestPreview);
 
     document.getElementById('viconChange').addEventListener('click', () => {
         result.hidden = true;
+        wizard.classList.remove('hidden');
         plan = null;
         showStep(0);
         drawRoom();
-        document.getElementById('viconForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    const answerFields = ['room_type', 'ceiling_m', 'seats', 'usage', 'platform', 'content_sharing', 'dual_display'];
-    const invalidate = (event) => {
-        if (!plan) return;
-        if (!event.target.name || !answerFields.includes(event.target.name)) return;
-        plan = null;
-        result.hidden = true;
-    };
+    form.addEventListener('input', drawRoom);
+    form.addEventListener('change', drawRoom);
 
-    form.addEventListener('input', (event) => { invalidate(event); drawRoom(); });
-    form.addEventListener('change', (event) => {
-        if (event.target.name === 'room_type') {
-            const preset = roomSizePresets[event.target.value];
-            if (preset && form.elements['seats']) form.elements['seats'].value = preset.seats;
-        }
-        invalidate(event);
-        drawRoom();
-    });
-
-    // Keep the server-side save disabled until a recommendation exists.
     form.addEventListener('submit', (event) => {
         if (!plan) {
             event.preventDefault();

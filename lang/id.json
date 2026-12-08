@@ -6283,5 +6283,22 @@
     "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.": "Pratinjau ruangan mengikuti ukuran dan jumlah kursi. Ini ilustrasi perencanaan, bukan render produk.",
     "Room preview with display, camera, table, seats, and microphones based on this configuration.": "Pratinjau ruangan dengan layar, kamera, meja, kursi, dan mikrofon sesuai konfigurasi ini.",
     "Pick a room type. Its standard size is used for the display and audio calculation, and you can still adjust the seats.": "Pilih jenis ruangan. Ukuran standarnya dipakai untuk menghitung layar dan audio, dan jumlah kursi tetap bisa disesuaikan.",
-    "Follows the room type; you can adjust it.": "Mengikuti jenis ruangan; tetap bisa diubah."
+    "Follows the room type; you can adjust it.": "Mengikuti jenis ruangan; tetap bisa diubah.",
+    "Room Size": "Ukuran Ruangan",
+    "What size room are you setting up?": "Seberapa besar ruangan yang akan dipasang?",
+    "Choose the option that best matches the seating capacity of your room.": "Pilih opsi yang paling sesuai dengan kapasitas kursi ruangan.",
+    "Room Setup": "Pengaturan Ruangan",
+    "How will the room be used?": "Bagaimana ruangan akan digunakan?",
+    "Pick the meeting style, platform, and room details.": "Pilih gaya meeting, platform, dan detail ruangan.",
+    "Summary": "Ringkasan",
+    "Review your room": "Periksa data ruangan",
+    "Check the details before we calculate the recommendation.": "Cek detailnya sebelum rekomendasi dihitung.",
+    "Phone Booth": "Phone Booth",
+    "Alternative": "Alternatif",
+    "Up to 2": "Hingga 2",
+    "Up to 4": "Hingga 4",
+    "Up to 6": "Hingga 6",
+    "Up to 12": "Hingga 12",
+    "Up to 20": "Hingga 20",
+    "More than 20": "Lebih dari 20"
 }

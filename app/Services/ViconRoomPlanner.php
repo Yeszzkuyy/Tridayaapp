@@ -19,11 +19,12 @@ class ViconRoomPlanner
     public static function roomTypes(): array
     {
         return [
+            'phone_booth' => __('Phone Booth'),
             'huddle' => __('Huddle Room'),
             'small' => __('Small Room'),
             'medium' => __('Medium Room'),
             'large' => __('Large Room'),
-            'training' => __('Training Room'),
+            'alternative' => __('Alternative'),
         ];
     }
 
@@ -36,11 +37,25 @@ class ViconRoomPlanner
     public static function roomSizes(): array
     {
         return [
+            'phone_booth' => ['length' => 2, 'width' => 2, 'seats' => 2],
             'huddle' => ['length' => 3, 'width' => 3, 'seats' => 4],
             'small' => ['length' => 5, 'width' => 4, 'seats' => 6],
-            'medium' => ['length' => 7, 'width' => 5, 'seats' => 10],
-            'large' => ['length' => 9, 'width' => 6, 'seats' => 16],
-            'training' => ['length' => 12, 'width' => 8, 'seats' => 24],
+            'medium' => ['length' => 7, 'width' => 5, 'seats' => 12],
+            'large' => ['length' => 9, 'width' => 6, 'seats' => 20],
+            'alternative' => ['length' => 12, 'width' => 8, 'seats' => 24],
+        ];
+    }
+
+    /** Label kapasitas yang tampil di kartu pilihan ruangan. */
+    public static function roomCapacities(): array
+    {
+        return [
+            'phone_booth' => __('Up to 2'),
+            'huddle' => __('Up to 4'),
+            'small' => __('Up to 6'),
+            'medium' => __('Up to 12'),
+            'large' => __('Up to 20'),
+            'alternative' => __('More than 20'),
         ];
     }
 
@@ -71,7 +86,7 @@ class ViconRoomPlanner
             'length_m' => 'nullable|numeric|min:2|max:40',
             'width_m' => 'nullable|numeric|min:2|max:30',
             'ceiling_m' => 'nullable|numeric|min:2.2|max:6',
-            'seats' => 'required|integer|min:1|max:100',
+            'seats' => 'nullable|integer|min:1|max:100',
             'usage' => 'required|in:'.implode(',', array_keys(self::usages())),
             'platform' => 'required|in:'.implode(',', array_keys(self::platforms())),
             'content_sharing' => 'nullable|boolean',
@@ -97,7 +112,9 @@ class ViconRoomPlanner
         $ceiling = isset($input['ceiling_m']) && $input['ceiling_m'] !== null
             ? round((float) $input['ceiling_m'], 1)
             : null;
-        $seats = (int) $input['seats'];
+        $seats = isset($input['seats']) && $input['seats'] !== null
+            ? (int) $input['seats']
+            : (int) $defaultSize['seats'];
         $area = round($length * $width, 1);
         $contentSharing = (bool) ($input['content_sharing'] ?? false);
         $dualDisplay = (bool) ($input['dual_display'] ?? false);
@@ -152,7 +169,7 @@ class ViconRoomPlanner
             $presenterCamQty = 1;
             $cameraNote = __('A second camera is added for the presenter, whiteboard, or table content.');
         }
-        if ($usage === 'everyone' && in_array($roomType, ['large', 'training'], true)) {
+        if ($usage === 'everyone' && in_array($roomType, ['large', 'alternative'], true)) {
             $audienceCamQty = 1;
             $cameraNote = trim(($cameraNote ? $cameraNote.' ' : '').__('A second camera covers the audience from the back of the room.'));
         }
@@ -165,7 +182,7 @@ class ViconRoomPlanner
             $micQty = 0;
             $speakerQty = 0;
             $audioNote = __('The video bar already covers a small room. Add a table mic only if the table is longer than 4 metres.');
-        } elseif ($area > 55 || $roomType === 'training') {
+        } elseif ($area > 55 || $roomType === 'alternative') {
             $micType = __('Ceiling microphone array (auto-mix)');
             $micQty = min(4, max(1, (int) ceil($area / 60)));
             $speakerQty = min(4, max(1, (int) ceil($area / 40)));
@@ -205,10 +222,10 @@ class ViconRoomPlanner
         if ($contentSharing || $dualDisplay) {
             $bandwidth = 15;
         }
-        if (in_array($roomType, ['large', 'training'], true) || $seats > 14) {
+        if (in_array($roomType, ['large', 'alternative'], true) || $seats > 14) {
             $bandwidth = 20;
         }
-        $networkDrops = in_array($roomType, ['large', 'training'], true) ? 2 : 1;
+        $networkDrops = in_array($roomType, ['large', 'alternative'], true) ? 2 : 1;
         $networkNote = __('Use a wired Gigabit drop with QoS/VLAN for the room, not Wi-Fi. Reserve at least :mbps Mbps symmetrical for one 1080p call.', ['mbps' => $bandwidth]);
 
         // ---- BOM ---------------------------------------------------------
