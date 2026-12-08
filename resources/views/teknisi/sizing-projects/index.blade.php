@@ -33,12 +33,7 @@
         <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Sizing') }}</h1>
         <div class="flex items-center gap-2">
             @can('view-technician')
-                @if($type === 'electric')
-                    <x-icon-button as="a" variant="solid" reveal icon="sun"
-                                   href="{{ route('teknisi.sizing-projects.simulasi') }}"
-                                   label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
-                                   class="shrink-0" />
-                @elseif($type === 'video_conference')
+                @if($type === 'video_conference')
                     <x-icon-button as="a" variant="solid" icon="camera"
                                    href="{{ route('teknisi.sizing-projects.vicon') }}"
                                    label="{{ __('Configure Room') }}" title="{{ __('Configure Room') }}"
@@ -59,10 +54,18 @@
                         route-name="teknisi.sizing-projects.index" :show-zero="true"
                         param="type" :aria-label="__('Sizing Type')" />
 
-    <div class="mb-6 text-center">
-        <p class="mx-auto max-w-lg text-sm text-slate-500 dark:text-slate-400">
+    <div class="mb-6 flex flex-col gap-3 {{ $type === 'electric' ? 'sm:flex-row sm:items-center sm:justify-between' : 'text-center' }}">
+        <p class="mx-auto max-w-lg text-sm text-slate-500 dark:text-slate-400 sm:mx-0">
             {{ $typeTabs[$type]['desc'] }}
         </p>
+        @if($type === 'electric')
+            @can('view-technician')
+                <x-icon-button as="a" variant="solid" reveal icon="sun"
+                               href="{{ route('teknisi.sizing-projects.simulasi') }}"
+                               label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
+                               class="shrink-0" />
+            @endcan
+        @endif
     </div>
 
     {{-- Filter --}}
