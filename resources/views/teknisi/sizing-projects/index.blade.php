@@ -33,13 +33,18 @@
         <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Sizing') }}</h1>
         <div class="flex items-center gap-2">
             @can('view-technician')
-                <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+                @if ($type === 'video_conference')
+                    <x-icon-button as="a" variant="solid" icon="camera" href="{{ route('teknisi.sizing-projects.vicon') }}" label="{{ __('Configure Room') }}" title="{{ __('Configure Room') }}" />
+                @else
+                    <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+                @endif
             @endcan
             @can('manage-technician')
-                <x-icon-button as="a" variant="solid" reveal icon="add"
-                               href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}"
-                               label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}"
-                               class="shrink-0" />
+                @if ($type === 'video_conference')
+                    <x-icon-button as="a" icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+                @else
+                    <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+                @endif
             @endcan
         </div>
     </div>
