@@ -32,6 +32,14 @@
     <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Sizing') }}</h1>
         <div class="flex items-center gap-2">
+            @can('view-technician')
+                @if($type === 'electric')
+                    <x-icon-button as="a" variant="solid" reveal icon="sun"
+                                   href="{{ route('teknisi.sizing-projects.simulasi') }}"
+                                   label="{{ __('Simulasi PLTS') }}" title="{{ __('PLTS Simulation') }}"
+                                   class="shrink-0" />
+                @endif
+            @endcan
             @can('manage-technician')
                 <x-icon-button as="a" variant="solid" reveal icon="add"
                                href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}"
@@ -50,26 +58,6 @@
             {{ $typeTabs[$type]['desc'] }}
         </p>
     </div>
-
-    @if($type === 'electric')
-        @can('view-technician')
-            <div class="mb-4 flex flex-col gap-3 rounded-2xl border border-accent-200 bg-accent-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-accent-500/25 dark:bg-slate-800">
-                <div class="flex min-w-0 items-start gap-3">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-600 text-white shadow-sm shadow-accent-500/25" aria-hidden="true">
-                        <x-icon name="sun" class="h-5 w-5" />
-                    </span>
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">{{ __('Simulasi PLTS') }}</p>
-                        <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{{ __('Estimate panels, batteries, and inverter needs.') }}</p>
-                    </div>
-                </div>
-
-                <x-icon-button as="a" icon="sun" href="{{ route('teknisi.sizing-projects.simulasi') }}"
-                               label="{{ __('Start simulation') }}" title="{{ __('PLTS Simulation') }}"
-                               class="shrink-0" />
-            </div>
-        @endcan
-    @endif
 
     {{-- Filter --}}
     <form method="GET" action="{{ route('teknisi.sizing-projects.index') }}"
