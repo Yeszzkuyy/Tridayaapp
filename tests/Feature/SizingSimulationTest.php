@@ -29,7 +29,21 @@ class SizingSimulationTest extends TestCase
     {
         $u = $this->makeUserWithRole([], 'technician');
 
-        $this->actingAs($u)->get(route('teknisi.sizing-projects.simulasi'))->assertOk();
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.simulasi'))
+            ->assertOk()
+            ->assertSee('aria-label="Back"', false)
+            ->assertSee('href="'.route('teknisi.sizing-projects.index').'"', false);
+    }
+
+    public function test_sizing_list_hides_sales_pic_column(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index'))
+            ->assertOk()
+            ->assertDontSee(__('Sales PIC'));
     }
 
     public function test_sales_cannot_open_simulation_page(): void

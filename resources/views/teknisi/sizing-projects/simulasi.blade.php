@@ -62,7 +62,10 @@
     </style>
 
     <div class="top" style="margin-top:8px">
-        <div class="brand"><i><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="#ffc21a"/></svg></i>3DY <span class="mut" style="font-weight:500">· Simulasi Sizing PLTS</span></div>
+        <div class="flex flex-wrap items-center gap-3">
+            <x-back-button href="{{ route('teknisi.sizing-projects.index') }}" />
+            <div class="brand"><i><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="#ffc21a"/></svg></i>3DY <span class="mut" style="font-weight:500">· Simulasi Sizing PLTS</span></div>
+        </div>
         <button class="btn ghost" id="demo" type="button">{{ __('Gunakan Contoh Kasus') }}</button>
     </div>
 
