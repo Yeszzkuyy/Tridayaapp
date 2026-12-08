@@ -19,7 +19,7 @@
         $taxPercent = $proposal->tax_rate !== null
             ? (float) $proposal->tax_rate
             : ((float) $proposal->subtotal > 0 ? round((float) $proposal->tax / (float) $proposal->subtotal * 100) : 0);
-        $deliveryTime = $proposal->delivery_terms ?: '-';
+        $deliveryTime = $proposal->delivery_terms ?: \App\Support\QuotationHeader::deliveryTime($proposal->items);
         $terms = $company['terms'] ?? [];
         $bank = $company['bank'] ?? [];
     @endphp
@@ -141,7 +141,7 @@
                         <tr><td class="right-label">Date</td><td class="sep">:</td><td class="right-value">{{ $proposal->proposal_date?->format('d F Y') ?? '-' }}</td></tr>
                         <tr><td class="right-label">No. Quotation</td><td class="sep">:</td><td class="right-value">{{ $proposal->proposal_number }}</td></tr>
                         <tr><td class="right-label">Delivery Time</td><td class="sep">:</td><td class="right-value">{{ $deliveryTime }}</td></tr>
-                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance') }}</td></tr>
+                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->paymentLabel() }}</td></tr>
                     </table>
                 </td>
             </tr>

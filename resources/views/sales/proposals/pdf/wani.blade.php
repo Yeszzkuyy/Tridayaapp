@@ -19,7 +19,7 @@
         $taxPercent = $proposal->tax_rate !== null
             ? (float) $proposal->tax_rate
             : ((float) $proposal->subtotal > 0 ? round((float) $proposal->tax / (float) $proposal->subtotal * 100) : 0);
-        $deliveryTime = $proposal->delivery_terms ?: '-';
+        $deliveryTime = $proposal->delivery_terms ?: \App\Support\QuotationHeader::deliveryTime($proposal->items);
         $terms = $company['terms'] ?? [];
     @endphp
     <style>
@@ -133,7 +133,7 @@
                 <td class="partner-right">
                     <div class="project-head">Project Description</div>
                     <div class="project-body">{{ $proposal->project_description ?: '-' }}</div>
-                    <div class="pay-line">Payment : {{ $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance') }}</div>
+                    <div class="pay-line">Payment : {{ $proposal->paymentLabel() }}</div>
                     <div class="pay-line">Date&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; : {{ $proposal->proposal_date?->format('d F Y') ?? '-' }}</div>
                 </td>
             </tr>

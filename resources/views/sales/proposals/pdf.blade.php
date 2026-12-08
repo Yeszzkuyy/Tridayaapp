@@ -123,7 +123,7 @@
                 <table class="data-table">
                     <tr>
                         <td class="label">Payment</td><td class="sep">:</td>
-                        <td>{{ $proposal->payment_terms_text ?: $proposal->payment_terms ?: '-' }}</td>
+                        <td>{{ $proposal->paymentLabel() }}</td>
                     </tr>
                     @if($proposal->delivery_terms)
                         <tr>
@@ -160,7 +160,7 @@
         <thead>
             <tr>
                 <th style="width: 4%;" class="center">No</th>
-                <th style="width: 12%;">Scope of Supply</th>
+                <th style="width: 12%;">{{ $proposal->productColumnLabel() }}</th>
                 <th style="width: 38%;">Description</th>
                 <th style="width: 11%;">Estimated Lead Time</th>
                 <th style="width: 8%;" class="num">Qty</th>
