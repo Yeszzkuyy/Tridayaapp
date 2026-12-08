@@ -32,7 +32,14 @@ class SizingProjectController extends Controller
 
     public function index(Request $request)
     {
-        $query = SizingProject::with('project.customer')->latest();
+        $type = (string) $request->query('type', 'electric');
+        if (! array_key_exists($type, SizingProject::SIZING_TYPES)) {
+            $type = 'electric';
+        }
+
+        $query = SizingProject::with('project.customer')
+            ->where('sizing_type', $type)
+            ->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -43,8 +50,12 @@ class SizingProjectController extends Controller
 
         $sizings = $query->paginate(15)->withQueryString();
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
+        $typeCounts = SizingProject::query()
+            ->selectRaw('sizing_type, count(*) as total')
+            ->groupBy('sizing_type')
+            ->pluck('total', 'sizing_type');
 
-        return view('teknisi.sizing-projects.index', compact('sizings', 'projects'));
+        return view('teknisi.sizing-projects.index', compact('sizings', 'projects', 'type', 'typeCounts'));
     }
 
     /**
@@ -106,7 +117,12 @@ class SizingProjectController extends Controller
         $selectedProject = $request->query('project_id');
         $technicians = $this->technicians();
 
-        return view('teknisi.sizing-projects.create', compact('projects', 'selectedProject', 'technicians'));
+        $type = (string) $request->query('sizing_type', 'electric');
+        if (! array_key_exists($type, SizingProject::SIZING_TYPES)) {
+            $type = 'electric';
+        }
+
+        return view('teknisi.sizing-projects.create', compact('projects', 'selectedProject', 'technicians', 'type'));
     }
 
     public function store(Request $request)
@@ -145,7 +161,7 @@ class SizingProjectController extends Controller
             $this->storeAttachments($sizingProject, $files);
         }
 
-        return redirect()->route('teknisi.sizing-projects.index')
+        return redirect()->route('teknisi.sizing-projects.index', ['type' => $sizingProject->sizing_type])
             ->with('success', __('Sizing project added successfully.'));
     }
 

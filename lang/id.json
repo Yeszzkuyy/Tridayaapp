@@ -6089,8 +6089,6 @@
     "No battery": "Tanpa baterai",
     "Sizing Type": "Jenis Sizing",
     "Electric": "Electric",
-    "Electrical sizing": "Sizing kelistrikan",
-    "Video conference sizing": "Sizing Video Conference",
     "Simulasi PLTS": "Simulasi PLTS",
     "Gunakan Contoh Kasus": "Gunakan Contoh Kasus",
     "Berapa PLTS yang sesuai untuk kebutuhan proyek?": "Berapa PLTS yang sesuai untuk kebutuhan proyek?",
@@ -6143,5 +6141,6 @@
     "Area": "Area",
     "The simulation data is invalid.": "The simulation data is invalid.",
     "Sizing simulation saved successfully.": "Sizing simulation saved successfully.",
-    "Service Code": "Kode Jasa"
+    "Service Code": "Kode Jasa",
+    "No sizing of this type yet.": "Belum ada sizing untuk jenis ini."
 }

@@ -13,7 +13,7 @@ class SizingSimulationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeProject(): Project
+    private function makeProject(string $name = 'Project Simulasi'): Project
     {
         $customer = Customer::firstOrCreate(['name' => 'PT Simulasi']);
         $workType = WorkType::firstOrCreate(['name' => 'Instalasi']);
@@ -21,7 +21,7 @@ class SizingSimulationTest extends TestCase
         return Project::withoutEvents(fn () => Project::create([
             'customer_id' => $customer->id,
             'work_type_id' => $workType->id,
-            'project_name' => 'Project Simulasi',
+            'project_name' => $name,
         ]));
     }
 
@@ -46,21 +46,64 @@ class SizingSimulationTest extends TestCase
             ->assertDontSee(__('Sales PIC'));
     }
 
-    public function test_sizing_form_shows_electric_and_video_conference_choices(): void
+    public function test_sizing_list_has_type_tabs(): void
     {
         $u = $this->makeUserWithRole([], 'technician');
 
-        $this->actingAs($u)
-            ->get(route('teknisi.sizing-projects.create'))
-            ->assertOk()
-            ->assertSee('name="sizing_type"', false)
-            ->assertSee('value="electric"', false)
-            ->assertSee('value="video_conference"', false)
+        $response = $this->actingAs($u)->get(route('teknisi.sizing-projects.index'))->assertOk();
+
+        $response->assertSee('role="tab"', false)
+            ->assertSee('type=electric', false)
+            ->assertSee('type=video_conference', false)
             ->assertSee(__('Electric'))
             ->assertSee(__('Video Conference'));
     }
 
-    public function test_sizing_type_is_saved_and_shown_in_list_and_detail(): void
+    public function test_sizing_list_shows_only_selected_type(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $projectElectric = $this->makeProject('Project Arus Listrik');
+        $projectVideo = $this->makeProject('Project Ruang Rapat');
+
+        $sizingElectric = SizingProject::create([
+            'project_id' => $projectElectric->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'sizing_type' => 'electric',
+        ]);
+        $sizingVideo = SizingProject::create([
+            'project_id' => $projectVideo->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'sizing_type' => 'video_conference',
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index'))
+            ->assertOk()
+            ->assertSee(route('teknisi.sizing-projects.edit', $sizingElectric), false)
+            ->assertDontSee(route('teknisi.sizing-projects.edit', $sizingVideo), false);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
+            ->assertOk()
+            ->assertSee(route('teknisi.sizing-projects.edit', $sizingVideo), false)
+            ->assertDontSee(route('teknisi.sizing-projects.edit', $sizingElectric), false);
+    }
+
+    public function test_create_form_follows_selected_tab_type(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.create', ['sizing_type' => 'video_conference']))
+            ->assertOk()
+            ->assertSee('name="sizing_type"', false)
+            ->assertSee('value="video_conference"', false)
+            ->assertDontSee('id="sizing_type_electric"', false);
+    }
+
+    public function test_sizing_type_is_saved_and_shown_in_detail(): void
     {
         $u = $this->makeUserWithRole([], 'technician');
         $project = $this->makeProject();
@@ -72,7 +115,7 @@ class SizingSimulationTest extends TestCase
             'quantity' => 1,
         ]);
 
-        $response->assertRedirect(route('teknisi.sizing-projects.index'));
+        $response->assertRedirect(route('teknisi.sizing-projects.index', ['type' => 'video_conference']));
         $this->assertDatabaseHas('sizing_projects', [
             'project_id' => $project->id,
             'sizing_type' => 'video_conference',
@@ -81,9 +124,9 @@ class SizingSimulationTest extends TestCase
         $sizing = SizingProject::where('sizing_type', 'video_conference')->firstOrFail();
 
         $this->actingAs($u)
-            ->get(route('teknisi.sizing-projects.index'))
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
             ->assertOk()
-            ->assertSee(__('Video Conference'));
+            ->assertSee(route('teknisi.sizing-projects.edit', $sizing), false);
 
         $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.show', $sizing))
@@ -107,7 +150,7 @@ class SizingSimulationTest extends TestCase
         $this->assertDatabaseCount('sizing_projects', 0);
     }
 
-    public function test_sizing_type_is_selected_when_editing(): void
+    public function test_sizing_type_stays_when_editing(): void
     {
         $u = $this->makeUserWithRole([], 'technician');
         $project = $this->makeProject();
@@ -121,13 +164,12 @@ class SizingSimulationTest extends TestCase
         $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.edit', $sizing))
             ->assertOk()
-            ->assertSee('id="sizing_type_video_conference"', false)
-            ->assertSee('checked', false);
+            ->assertDontSee('name="sizing_type"', false)
+            ->assertSee(__('Video Conference'));
 
         $this->actingAs($u)
             ->put(route('teknisi.sizing-projects.update', $sizing), [
                 'project_id' => $project->id,
-                'sizing_type' => 'electric',
                 'status' => 'draft',
                 'quantity' => 1,
             ])
@@ -135,7 +177,7 @@ class SizingSimulationTest extends TestCase
 
         $this->assertDatabaseHas('sizing_projects', [
             'id' => $sizing->id,
-            'sizing_type' => 'electric',
+            'sizing_type' => 'video_conference',
         ]);
     }
 

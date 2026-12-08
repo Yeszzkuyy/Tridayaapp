@@ -31,7 +31,11 @@
         <form method="POST" action="{{ route('teknisi.sizing-projects.store') }}" enctype="multipart/form-data" class="space-y-5">
             @csrf
 
-            @include('teknisi.sizing-projects._sizing-type-options', ['selectedType' => old('sizing_type', 'electric')])
+            <input type="hidden" name="sizing_type" value="{{ $type }}">
+
+            <p class="inline-flex items-center gap-2 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-xs font-semibold text-accent-700 dark:border-accent-500/30 dark:bg-accent-500/10 dark:text-accent-300">
+                {{ __('Sizing Type') }}: {{ __(\App\Models\SizingProject::SIZING_TYPES[$type] ?? 'Electric') }}
+            </p>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div>
