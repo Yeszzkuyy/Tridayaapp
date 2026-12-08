@@ -11,6 +11,7 @@ class ProposalItem extends Model
         'proposal_id',
         'product_id',
         'product_price_log_id',
+        'item_code',
         'description',
         'scope_of_supply',
         'lead_time',

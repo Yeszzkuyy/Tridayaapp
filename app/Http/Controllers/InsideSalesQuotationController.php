@@ -14,6 +14,7 @@ use App\Services\QuotationRevisionService;
 use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
 use App\Support\QuotationCalculator;
+use App\Support\QuotationHeader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -43,7 +44,6 @@ class InsideSalesQuotationController extends Controller
 
         $customer = $leadTask->lead?->customer;
         $previewPt = strtoupper((string) ($customer?->pt_group ?? $leadTask->lead?->pt_group ?? 'WANI'));
-        $deliveryTerms = $this->stockSummary($leadTask->items);
         $warrantyTerms = $this->warrantySummary($leadTask->items);
 
         $estimatorRequest = EstimatorRequest::query()
@@ -94,8 +94,8 @@ class InsideSalesQuotationController extends Controller
                 'contact_email' => $customer?->picEmail(),
                 'contact_phone' => $customer?->picPhone(),
                 'project_description' => $leadTask->lead?->kebutuhan ?: $leadTask->description,
-                'payment_terms_text' => 'TT in Advance',
-                'delivery_terms' => $deliveryTerms,
+                'payment_terms_text' => QuotationHeader::PAYMENT,
+                'delivery_terms' => QuotationHeader::deliveryTime($leadTask->items),
                 'warranty_terms' => $warrantyTerms,
                 'letterhead_pt' => $previewPt,
                 'is_retail' => $leadTask->isRetail() || (bool) $leadTask->lead?->isRetailOpportunity(),
@@ -192,6 +192,7 @@ class InsideSalesQuotationController extends Controller
             'items.*.roundup_step' => 'nullable|integer|in:-5,-4,-3,0',
             'items.*.option_group' => 'nullable|string|max:60',
             'items.*.item_category' => 'nullable|in:product,installation',
+            'items.*.item_code' => 'nullable|string|max:100',
             'items.*.lead_time' => 'nullable|string|max:100',
             'items.*.discount_type' => 'nullable|in:percent,amount',
             'items.*.discount_value' => 'nullable|numeric|min:0|max:999999999999',
@@ -211,6 +212,7 @@ class InsideSalesQuotationController extends Controller
             __('This lead already has a quotation. Revise the existing quotation instead of creating a new one.')
         );
 
+        $deliveryTerms = $validated['delivery_terms'] ?? $this->stockSummary($items);
         $deliveryTerms = $validated['delivery_terms'] ?? $this->stockSummary($items);
         $warrantyTerms = $validated['warranty_terms'] ?? $this->warrantySummary($items);
         $salesOwner = $leadTask->lead?->assignee ?? $leadTask->creator;
@@ -240,7 +242,7 @@ class InsideSalesQuotationController extends Controller
                 'contact_email' => $validated['contact_email'] ?? null,
                 'contact_phone' => $validated['contact_phone'] ?? null,
                 'project_description' => $validated['project_description'] ?? null,
-                'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
+                'payment_terms_text' => QuotationHeader::PAYMENT,
                 'delivery_terms' => $deliveryTerms,
                 'warranty_terms' => $warrantyTerms,
                 'letterhead_pt' => $validated['letterhead_pt'],
@@ -311,6 +313,10 @@ class InsideSalesQuotationController extends Controller
                 $proposal->items()->create([
                     'product_id' => $item->product_id,
                     'product_price_log_id' => $item->product_price_log_id,
+                    'item_code' => QuotationHeader::normalizeItemCode(
+                        $posted['item_code'] ?? null,
+                        $validated['letterhead_pt'],
+                    ),
                     'description' => $item->description,
                     'scope_of_supply' => $item->scope_of_supply,
                     'lead_time' => $posted['lead_time'] ?? $item->lead_time,
@@ -344,6 +350,17 @@ class InsideSalesQuotationController extends Controller
             }
 
             $proposal->recalculate();
+
+            $proposal->forceFill([
+                'payment_scheme' => 'full',
+                'dp_percent' => null,
+                'term_days' => null,
+                'payment_terms_text' => QuotationHeader::PAYMENT,
+                'payment_terms' => QuotationHeader::PAYMENT,
+                'delivery_terms' => QuotationHeader::deliveryTime($proposal->items),
+                'include_installation' => (bool) $proposal->include_installation
+                    || $proposal->items->contains(fn ($item) => $item->isInstallation()),
+            ])->save();
 
             $pdfService->generate($proposal);
 

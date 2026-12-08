@@ -599,6 +599,23 @@ class Proposal extends Model
     }
 
     /** Label skema pembayaran untuk form/daftar. */
+    /**
+     * Payment pada quotation dikunci ke TT in Advance. Nilai lama yang
+     * tersimpan tetap tidak dipakai agar semua dokumen seragam.
+     */
+    public function paymentLabel(): string
+    {
+        return \App\Support\QuotationHeader::PAYMENT;
+    }
+
+    /** Label kolom kode produk sesuai PT quotation. */
+    public function productColumnLabel(): string
+    {
+        return \App\Support\QuotationHeader::productColumnLabel(
+            $this->letterhead_pt ?: $this->lead?->customer?->pt_group
+        );
+    }
+
     public static function paymentSchemeLabel(?string $scheme): string
     {
         return match ($scheme) {

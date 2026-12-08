@@ -34,6 +34,7 @@ use App\Services\QuotationRevisionService;
 use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
 use App\Support\QuotationCalculator;
+use App\Support\QuotationHeader;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -320,6 +321,7 @@ class ProposalController extends Controller
         return [
             'items' => 'nullable|array|max:80',
             'items.*.product_id' => 'nullable|exists:products,id',
+            'items.*.item_code' => 'nullable|string|max:100',
             'items.*.description' => 'required|string|max:255',
             'items.*.quantity' => 'required|numeric|min:0.01|max:999999',
             'items.*.unit' => 'nullable|string|max:16',
@@ -363,18 +365,38 @@ class ProposalController extends Controller
         ];
     }
 
-    /** Aturan syarat bayar & estimasi pengiriman. */
+    /** Payment dikunci TT in Advance; field lama tetap diterima agar kompatibel. */
     private function paymentRules(bool $required = false): array
     {
         return [
-            'payment_scheme' => ($required ? 'required' : 'nullable').'|in:'.implode(',', Proposal::PAYMENT_SCHEMES),
-            'dp_percent' => 'nullable|required_if:payment_scheme,dp|numeric|min:1|max:99',
-            'term_days' => 'nullable|required_if:payment_scheme,tempo|integer|min:1|max:365',
+            'payment_scheme' => 'nullable|string|max:20',
+            'dp_percent' => 'nullable|numeric|min:0|max:99',
+            'term_days' => 'nullable|integer|min:1|max:365',
             'payment_terms_text' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
             'delivery_terms' => 'nullable|string|max:255',
             'warranty_terms' => 'nullable|string|max:255',
         ];
+    }
+
+    /**
+     * Terapkan header quotation yang dikunci/dihitung otomatis setelah item
+     * tersimpan: Payment TT in Advance dan Delivery Time dari lead time item.
+     */
+    private function applyQuotationHeader(Proposal $proposal): void
+    {
+        $proposal->load('items');
+
+        $proposal->forceFill([
+            'payment_scheme' => 'full',
+            'dp_percent' => null,
+            'term_days' => null,
+            'payment_terms_text' => QuotationHeader::PAYMENT,
+            'payment_terms' => QuotationHeader::PAYMENT,
+            'delivery_terms' => QuotationHeader::deliveryTime($proposal->items),
+            'include_installation' => (bool) $proposal->include_installation
+                || $proposal->items->contains(fn ($item) => $item->isInstallation()),
+        ])->save();
     }
 
     /**
@@ -538,6 +560,10 @@ class ProposalController extends Controller
             $proposal->items()->create([
                 'product_id' => $item['product_id'] ?? null,
                 'product_price_log_id' => $priceLog?->id ?? $previous?->product_price_log_id,
+                'item_code' => QuotationHeader::normalizeItemCode(
+                    $item['item_code'] ?? $previous?->item_code,
+                    $proposal->letterhead_pt ?: $proposal->lead?->customer?->pt_group,
+                ),
                 'description' => $item['description'],
                 'scope_of_supply' => filled($item['scope_of_supply'] ?? null)
                     ? $item['scope_of_supply']
@@ -884,18 +910,19 @@ class ProposalController extends Controller
                 $proposal->update([
                     'notes' => $validated['notes'] ?? null,
                     'internal_notes' => $validated['internal_notes'] ?? null,
-                    'payment_scheme' => $validated['payment_scheme'] ?? null,
-                    'dp_percent' => $validated['dp_percent'] ?? null,
-                    'term_days' => $validated['term_days'] ?? null,
-                    'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
-                    'payment_terms' => $validated['payment_terms'] ?? null,
-                    'delivery_terms' => $validated['delivery_terms'] ?? null,
+                    'payment_scheme' => 'full',
+                    'dp_percent' => null,
+                    'term_days' => null,
+                    'payment_terms_text' => QuotationHeader::PAYMENT,
+                    'payment_terms' => QuotationHeader::PAYMENT,
                     'warranty_terms' => $validated['warranty_terms'] ?? null,
                 ]);
 
                 if ($items !== []) {
                     $this->persistItems($proposal, $items, $canManageCost, $request);
                 }
+
+                $this->applyQuotationHeader($proposal);
 
                 if (array_key_exists('tax_rate', $validated)
                     && $validated['tax_rate'] !== null && $validated['tax_rate'] !== '') {
@@ -1049,12 +1076,11 @@ class ProposalController extends Controller
                 'valid_until' => $validated['valid_until'] ?? null,
                 'notes' => $validated['notes'] ?? null,
                 'internal_notes' => $validated['internal_notes'] ?? null,
-                'payment_scheme' => $validated['payment_scheme'] ?? null,
-                'dp_percent' => $validated['dp_percent'] ?? null,
-                'term_days' => $validated['term_days'] ?? null,
-                'payment_terms_text' => $validated['payment_terms_text'] ?? $proposal->payment_terms_text,
-                'payment_terms' => $validated['payment_terms'] ?? null,
-                'delivery_terms' => $validated['delivery_terms'] ?? null,
+                'payment_scheme' => 'full',
+                'dp_percent' => null,
+                'term_days' => null,
+                'payment_terms_text' => QuotationHeader::PAYMENT,
+                'payment_terms' => QuotationHeader::PAYMENT,
                 'warranty_terms' => $validated['warranty_terms'] ?? null,
             ];
 
@@ -1086,6 +1112,8 @@ class ProposalController extends Controller
             if ($items !== []) {
                 $this->persistItems($proposal, $items, $canManageCost, $request);
             }
+
+            $this->applyQuotationHeader($proposal);
 
             $proposal->recalculate();
         });

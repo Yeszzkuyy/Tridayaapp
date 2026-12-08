@@ -471,7 +471,7 @@ class InsideSalesWorkspaceTest extends TestCase
             ->assertRedirect();
 
         $proposal = Proposal::query()->firstOrFail();
-        $this->assertSame('Indent 2-3 weeks', $proposal->delivery_terms);
+        $this->assertSame('2-3 weeks', $proposal->delivery_terms);
         $this->assertSame('1 year distributor', $proposal->warranty_terms);
 
         $item = $proposal->items()->firstOrFail();
