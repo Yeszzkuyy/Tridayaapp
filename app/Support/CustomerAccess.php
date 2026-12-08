@@ -3,22 +3,28 @@
 namespace App\Support;
 
 use App\Models\Customer;
+use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Batas data Customer untuk Sales.
+ * Batas data Customer.
  *
- * Sales hanya melihat customer yang:
- * - ia buat sendiri,
- * - punya lead yang di-assign kepadanya,
- * - punya quotation yang ia buat,
- * - punya project dengan sales_user_id dirinya, atau
- * - punya task Inside Sales yang di-assign kepadanya.
+ * Model kepemilikan: customer adalah milik COMPANY (PT), bukan milik satu
+ * sales. Karena itu:
  *
- * Management, Admin, Marketing, Teknisi, CEO, dan Super Admin melihat semua.
- * User yang hanya memegang permission tanpa role Sales (mis. akun khusus)
- * tetap melihat semua agar tidak memutus akses admin-like.
+ * - Sales pemegang role `sales-<pt>` melihat SELURUH customer pada PT yang
+ *   dipegangnya (ditambah customer lama yang belum punya PT).
+ * - Sales polos tanpa role PT tetap memakai batas kepemilikan lama agar akun
+ *   lama tidak kehilangan data: hanya customer yang ia buat, lead yang
+ *   di-assign kepadanya, quotation yang ia buat, project dengan dirinya
+ *   sebagai sales, task/follow-up/POC miliknya, serta customer lama tanpa
+ *   pemilik.
+ * - Management, Admin, Marketing, Teknisi, CEO, dan Super Admin melihat semua.
+ *
+ * Hak UBAH tidak ikut melebar. Policy tetap memakai {@see queryOwnedFor()}
+ * supaya sales hanya bisa mengubah customer miliknya, bukan seluruh customer
+ * satu PT.
  */
 final class CustomerAccess
 {
@@ -47,6 +53,15 @@ final class CustomerAccess
     }
 
     /**
+     * PT (company) yang boleh dilihat user. Sales pemegang role PT hanya
+     * melihat PT miliknya; user lain melihat semua PT.
+     */
+    public static function visiblePts(User $user): array
+    {
+        return PtAccess::userPts($user) ?: Lead::PT_GROUPS;
+    }
+
+    /**
      * Pilihan customer untuk transaksi baru: hanya customer aktif.
      * Record yang sedang dipakai transaksi lama boleh disertakan agar
      * form edit tidak kehilangan relasinya.
@@ -58,8 +73,42 @@ final class CustomerAccess
         return self::queryFor($user)->selectable($includeArchivedId);
     }
 
-    /** @return Builder<Customer> */
+    /**
+     * Scope baca customer: satu daftar per company (PT).
+     *
+     * @return Builder<Customer>
+     */
     public static function queryFor(User $user): Builder
+    {
+        $query = Customer::query();
+
+        if (! self::isRestricted($user)) {
+            return $query;
+        }
+
+        $pts = PtAccess::userPts($user);
+
+        if ($pts !== []) {
+            // Customer milik company: seluruh PT yang dipegang. Customer lama
+            // yang pt_group-nya masih kosong tetap ditampilkan agar tidak
+            // "hilang" sebelum PT-nya dirapikan Admin.
+            return $query->where(function (Builder $q) use ($pts) {
+                $q->whereIn('customers.pt_group', $pts)
+                    ->orWhereNull('customers.pt_group');
+            });
+        }
+
+        // Sales polos / Inside Sales tanpa role PT: batas kepemilikan lama.
+        return self::queryOwnedFor($user);
+    }
+
+    /**
+     * Scope kepemilikan lama: hanya customer yang terhubung ke user.
+     * Dipakai untuk hak ubah (policy) dan untuk akun tanpa role PT.
+     *
+     * @return Builder<Customer>
+     */
+    public static function queryOwnedFor(User $user): Builder
     {
         $query = Customer::query();
 
@@ -130,5 +179,18 @@ final class CustomerAccess
         }
 
         return self::queryFor($user)->whereKey($customer->getKey())->exists();
+    }
+
+    /**
+     * Apakah customer ini milik user (dasar hak ubah). Hanya kepemilikan;
+     * izin tulis (manage-sales) dan batas PT tetap dicek CustomerPolicy.
+     */
+    public static function ownsCustomer(User $user, Customer $customer): bool
+    {
+        if (! self::isRestricted($user)) {
+            return true;
+        }
+
+        return self::queryOwnedFor($user)->whereKey($customer->getKey())->exists();
     }
 }

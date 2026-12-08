@@ -582,7 +582,7 @@ class DashboardController extends Controller
 
     /**
      * Kartu "Customer Terbaru": 4 customer non-prospek terakhir sesuai
-     * batas akses user (Sales tetap hanya melihat customer miliknya).
+     * batas akses user (Sales melihat seluruh customer PT yang dipegangnya).
      *
      * @return Collection<int, Customer>
      */

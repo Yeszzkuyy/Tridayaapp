@@ -59,7 +59,8 @@ class CustomerPolicy
     {
         return $user->can('manage-sales')
             && PtAccess::canWritePt($user, $customer->pt_group)
-            && CustomerAccess::canView($user, $customer);
+            // Hak ubah mengikuti kepemilikan, bukan cakupan baca satu PT.
+            && CustomerAccess::ownsCustomer($user, $customer);
     }
 
     /**

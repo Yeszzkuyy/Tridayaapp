@@ -108,7 +108,7 @@
                             <label for="customer-pt" class="sr-only">{{ __('Filter by Company') }}</label>
                             <x-glide-select id="customer-pt" name="pt_group" size="field" :label="__('Filter by Company')"
                                 :options="collect($ptGroups)->all()"
-                                :value="request('pt_group', '')" :empty-label="__('All Companies')" autosubmit />
+                                :value="$ptGroup ?? ''" :empty-label="__('All Companies')" autosubmit />
                         </div>
                     @endif
 

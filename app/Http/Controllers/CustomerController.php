@@ -32,8 +32,7 @@ class CustomerController extends Controller
         $isRestricted = CustomerAccess::isRestricted($user);
         $statusFilter = $request->string('status')->toString();
 
-        // Tab kepemilikan hanya ada di menu Inside Sales. Halaman Customer
-        // biasa tetap memakai scope lama supaya Sales tidak melihat semua data.
+        // Tab kepemilikan hanya ada di menu Inside Sales.
         $activeTab = null;
         if ($isInsideSales) {
             $activeTab = $request->string('tab')->toString();
@@ -42,24 +41,24 @@ class CustomerController extends Controller
             }
         }
 
+        // Satu daftar per company (PT). Sales pemegang role PT hanya melihat
+        // PT miliknya; Inside Sales membantu semua PT.
+        $heldPts = PtAccess::userPts($user);
+        $visiblePts = $isInsideSales ? Lead::PT_GROUPS : CustomerAccess::visiblePts($user);
+        $showCompanyFilter = ! $isRestricted || $isInsideSales || count($heldPts) > 1;
+
+        $ptFilter = $request->string('pt_group')->toString();
+        if ($ptFilter !== '' && ! in_array($ptFilter, $visiblePts, true)) {
+            $ptFilter = '';
+        }
+
         $query = $isInsideSales
             ? ($activeTab === 'all'
                 ? Customer::query()
                 : CustomerAccess::queryOwnedByInsideSales($user))
             : CustomerAccess::queryFor($user);
 
-        $customers = $query
-            ->withCount('projects')
-            ->with(['contacts' => function ($query) {
-                $query->orderByDesc('is_primary')->latest();
-            }])
-            // Badge Sales Owner di tab "Semua Klien" butuh nama sales pemegang
-            // lead. Eager-load supaya 15 baris tidak memicu query per baris.
-            ->when($isInsideSales && $activeTab === 'all', fn ($query) => $query->with([
-                'creator:id,name',
-                'leads' => fn ($lead) => $lead->select('id', 'customer_id', 'assigned_to')
-                    ->with('assignee:id,name'),
-            ]))
+        $query = $query
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->string('search');
 
@@ -83,8 +82,8 @@ class CustomerController extends Controller
                 }
             })
             ->when(
-                $request->filled('pt_group') && (! $isRestricted || $isInsideSales),
-                fn ($query) => $query->where('pt_group', $request->string('pt_group'))
+                $ptFilter !== '',
+                fn ($query) => $query->where('pt_group', $ptFilter)
             )
             // Default: lead/prospek dan customer arsip tidak tampil.
             // ?status=lead hanya prospek, ?status=all customer + prospek,
@@ -101,12 +100,28 @@ class CustomerController extends Controller
                         $query->where('status', '!=', 'lead');
                     }
                 },
-            )
+            );
+
+        $customers = $query
+            ->withCount('projects')
+            ->with(['contacts' => function ($query) {
+                $query->orderByDesc('is_primary')->latest();
+            }])
+            // Badge Sales Owner di tab "Semua Klien" butuh nama sales pemegang
+            // lead. Eager-load supaya 15 baris tidak memicu query per baris.
+            ->when($isInsideSales && $activeTab === 'all', fn ($query) => $query->with([
+                'creator:id,name',
+                'leads' => fn ($lead) => $lead->select('id', 'customer_id', 'assigned_to')
+                    ->with('assignee:id,name'),
+            ]))
+            // Urut per PT supaya baris satu company tetap bersebelahan.
+            ->orderByRaw('CASE WHEN customers.pt_group IS NULL THEN 1 ELSE 0 END')
+            ->orderBy('customers.pt_group')
             ->latest()
             ->paginate(15)
             ->withQueryString();
 
-        $ptGroups = Lead::PT_GROUPS;
+        $ptGroups = $visiblePts;
         $listRoute = $isInsideSales ? 'inside-sales.customers.index' : 'customers.index';
         $showRoute = $isInsideSales ? 'inside-sales.customers.show' : 'customers.show';
 
@@ -117,6 +132,7 @@ class CustomerController extends Controller
             'activeTab' => $activeTab,
             'listRoute' => $listRoute,
             'showRoute' => $showRoute,
+            'showCompanyFilter' => $showCompanyFilter,
             'showSalesOwner' => $isInsideSales && $activeTab === 'all',
         ];
 
@@ -124,8 +140,7 @@ class CustomerController extends Controller
             ? view('customers._list', $listData)->render()
             : view('customers.index', $listData)
                 ->with('search', $request->string('search'))
-                ->with('ptGroup', (! $isRestricted || $isInsideSales) ? $request->string('pt_group') : '')
-                ->with('showCompanyFilter', ! $isRestricted || $isInsideSales);
+                ->with('ptGroup', $ptFilter);
     }
 
     /**
@@ -134,7 +149,7 @@ class CustomerController extends Controller
      */
     private function writablePtGroups(): array
     {
-        return PtAccess::userPts(auth()->user()) ?: Lead::PT_GROUPS;
+        return CustomerAccess::visiblePts(auth()->user());
     }
 
     /**
