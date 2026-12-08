@@ -59,6 +59,22 @@ class SizingSimulationTest extends TestCase
             ->assertSee(__('Video Conference'));
     }
 
+    public function test_plts_simulation_button_only_on_electric_tab(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $simulationUrl = route('teknisi.sizing-projects.simulasi');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'electric']))
+            ->assertOk()
+            ->assertSee($simulationUrl, false);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
+            ->assertOk()
+            ->assertDontSee($simulationUrl, false);
+    }
+
     public function test_sizing_list_shows_only_selected_type(): void
     {
         $u = $this->makeUserWithRole([], 'technician');

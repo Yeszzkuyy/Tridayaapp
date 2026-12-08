@@ -33,7 +33,9 @@
         <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Sizing') }}</h1>
         <div class="flex items-center gap-2">
             @can('view-technician')
-                <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+                @if($type === 'electric')
+                    <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+                @endif
             @endcan
             @can('manage-technician')
                 <x-icon-button as="a" variant="solid" reveal icon="add"
