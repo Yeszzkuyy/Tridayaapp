@@ -27,7 +27,7 @@
 
     <div class="grid grid-cols-12 gap-2">
         <div class="col-span-12 md:col-span-2">
-            <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ $productLabel ?? __('Product Code') }}</label>
+            <label data-item-code-label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ $productLabel ?? __('Product Code') }}</label>
             <input type="text" name="items[{{ $i }}][item_code]" value="{{ $row['item_code'] ?? '' }}"
                     data-item-code data-code-prefix="{{ $itemCodePrefix ?? '' }}"
                     placeholder="{{ ($itemCodePrefix ?? '').'BRC-CX30' }}"

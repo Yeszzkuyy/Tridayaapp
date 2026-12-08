@@ -272,7 +272,7 @@
                         'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
                         'itemsRequired' => false,
                         'defaultMargin' => $defaultMargin,
-                        'productLabel' => $productLabel,
+                        'productLabel' => __('Service Code'),
                         'itemCodePrefix' => 'VAS-INST-',
                     ])
                 @endforeach
@@ -338,6 +338,7 @@ const proposalFmt = new Intl.NumberFormat('id-ID');
 const proposalItemsRequired = {{ $itemsRequired ? 'true' : 'false' }};
 let proposalDefaultMargin = parseFloat(document.getElementById('proposal-default-margin')?.value || 0) || 0;
 const proposalCodePrefixes = @json(\App\Support\QuotationHeader::ITEM_CODE_PREFIXES);
+const proposalProductLabels = @json(\App\Support\QuotationHeader::PRODUCT_COLUMN_LABELS);
 const proposalInstallationPrefix = 'VAS-INST-';
 
 function proposalItemContainers() {
@@ -350,6 +351,11 @@ function proposalCurrentPrefix() {
 }
 
 function proposalApplyItemCodePrefix(prefix) {
+    const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
+    const label = proposalProductLabels[pt] || proposalProductLabels.WANI;
+    document.querySelectorAll('[data-item-code-label]').forEach(function (el) {
+        if (!el.closest('#proposal-installation-items')) el.textContent = label;
+    });
     document.querySelectorAll('[data-item-code]').forEach(function (input) {
         if (input.closest('#proposal-installation-items')) {
             input.dataset.codePrefix = proposalInstallationPrefix;
@@ -566,6 +572,8 @@ function proposalAddInstallationRow(prefill) {
     prefill = Object.assign({ item_category: 'installation', lead_time: '-', section: 'SERVICES' }, prefill || {});
     const container = document.getElementById('proposal-installation-items');
     const row = proposalAddRow(prefill, container, proposalInstallationPrefix);
+    const label = row?.querySelector('[data-item-code-label]');
+    if (label) label.textContent = @json(__('Service Code'));
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return row;
 }

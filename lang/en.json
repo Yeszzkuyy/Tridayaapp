@@ -6142,5 +6142,6 @@
     "The simulation data is invalid.": "The simulation data is invalid.",
     "Sizing simulation saved successfully.": "Sizing simulation saved successfully.",
     "Electric": "Electric",
-    "Energy storage": "Energy storage"
+    "Energy storage": "Energy storage",
+    "Service Code": "Service Code"
 }
