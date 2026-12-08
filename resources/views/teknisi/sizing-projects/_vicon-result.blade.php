@@ -112,6 +112,8 @@
                      data-mics="{{ $micQty }}" data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
                      data-display-qty="{{ $displayQty }}" data-display-in="{{ $display['size_in'] ?? 65 }}"
                      data-ceiling="{{ $room['ceiling_m'] ?? 3 }}"
+                     data-cameras="{{ $camera['qty'] ?? 1 }}"
+                     data-wall="{{ $room['wall_color'] ?? '#15803d' }}"
                      class="hidden h-72 w-full" aria-hidden="true"></div>
                 <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
                 </div>

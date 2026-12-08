@@ -13,9 +13,17 @@ import * as THREE from '/vendor/three/three.module.min.js';
     const instances = new WeakMap();
     const isDark = () => document.documentElement.classList.contains('dark');
 
-    const palette = () => isDark()
-        ? { floor: 0x334155, table: 0x475569, chair: 0x94a3b8, wall: 0x64748b, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x64748b }
-        : { floor: 0xe2e8f0, table: 0xf8fafc, chair: 0x94a3b8, wall: 0xcbd5e1, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
+    const palette = (state) => {
+        const base = isDark()
+            ? { floor: 0x1e293b, rug: 0x334155, table: 0x8a5a2b, chair: 0x94a3b8, wall: 0x64748b, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x475569 }
+            : { floor: 0xe2e8f0, rug: 0xe7e5e4, table: 0xb08968, chair: 0x94a3b8, wall: 0xcbd5e1, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
+
+        return {
+            ...base,
+            wall: state.wall || base.wall,
+            table: state.table || base.table,
+        };
+    };
 
     const number = (value, fallback) => {
         const n = Number(value);
@@ -31,6 +39,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
         displayQty: Math.max(1, number(el.dataset.displayQty, el.dataset.dual === '1' ? 2 : 1)),
         displayIn: Math.max(32, number(el.dataset.displayIn, 65)),
         ceiling: Math.max(2.2, number(el.dataset.ceiling, 3)),
+        cameras: Math.max(1, number(el.dataset.cameras, 1)),
+        wall: el.dataset.wall || null,
     });
 
     const disposeGroup = (group) => {
@@ -56,6 +66,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
 
         el.innerHTML = '';
         el.appendChild(renderer.domElement);
@@ -113,7 +125,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         const screenMaterial = () => new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.1, emissive: 0x0b1220, emissiveIntensity: 0.6 });
 
         const rebuild = (resetView) => {
-            const colors = palette();
+            const colors = palette(state);
             disposeGroup(group);
 
             if (hemisphereLight) hemisphereLight.intensity = isDark() ? 1.7 : 1.1;
@@ -152,119 +164,265 @@ import * as THREE from '/vendor/three/three.module.min.js';
             }
             group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPoints), new THREE.LineBasicMaterial({ color: colors.line, transparent: true, opacity: 0.22 })));
 
-            // Dinding belakang + kiri (model potongan).
-            const wallMaterial = new THREE.MeshStandardMaterial({ color: colors.wall, transparent: true, opacity: 0.28, roughness: 0.9, side: THREE.DoubleSide, depthWrite: false });
+            // ---- Dinding potongan dengan warna sesuai jenis ruangan ----
+            const wallMaterial = new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 0.9, metalness: 0, side: THREE.FrontSide });
             const backWall = new THREE.Mesh(new THREE.PlaneGeometry(width, wallHeight), wallMaterial);
-            backWall.position.set(0, wallHeight / 2, -length / 2);
+            backWall.position.set(0, wallHeight / 2, -length / 2 + 0.002);
             group.add(backWall);
 
             const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), wallMaterial);
             sideWall.rotation.y = Math.PI / 2;
-            sideWall.position.set(-width / 2, wallHeight / 2, 0);
+            sideWall.position.set(-width / 2 + 0.002, wallHeight / 2, 0);
             group.add(sideWall);
 
-            // Layar di dinding belakang.
+            const trimMaterial = new THREE.MeshStandardMaterial({ color: isDark() ? 0x0f172a : 0xf1f5f9, roughness: 0.6 });
+            const backTrim = new THREE.Mesh(new THREE.BoxGeometry(width, 0.1, 0.035), trimMaterial);
+            backTrim.position.set(0, 0.05, -length / 2 + 0.018);
+            group.add(backTrim);
+            const sideTrim = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.1, length), trimMaterial);
+            sideTrim.position.set(-width / 2 + 0.018, 0.05, 0);
+            group.add(sideTrim);
+
+            // ---- Ukuran meja dan karpet ----
+            const visibleSeats = Math.min(20, state.seats);
+            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
+            const tableWidth = Math.min(width * 0.34, 1.2);
+
+            const rug = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.min(width - 0.3, tableWidth + 2.4), 0.012, Math.min(length - 0.3, tableDepth + 1.4)),
+                new THREE.MeshStandardMaterial({ color: colors.rug, roughness: 1, metalness: 0 }),
+            );
+            rug.position.set(0, 0.006, 0);
+            rug.receiveShadow = true;
+            group.add(rug);
+
+            // ---- Layar di dinding belakang ----
             const physicalWidth = state.displayIn * 0.0254 * 16 / Math.hypot(16, 9);
             const physicalHeight = physicalWidth * 9 / 16;
             const gap = 0.08;
             const totalWidth = physicalWidth * state.displayQty + gap * (state.displayQty - 1);
             const maxWidth = Math.max(0.6, width - 0.5);
-            const scale = totalWidth > maxWidth ? maxWidth / totalWidth : 1;
-            const screenWidth = physicalWidth * scale;
-            const screenHeight = physicalHeight * scale;
-            const screenY = Math.min(1.65, wallHeight - screenHeight / 2 - 0.25);
+            const displayScale = totalWidth > maxWidth ? maxWidth / totalWidth : 1;
+            const screenWidth = physicalWidth * displayScale;
+            const screenHeight = physicalHeight * displayScale;
+            const screenY = Math.min(1.68, wallHeight - screenHeight / 2 - 0.25);
             let screenX = -(screenWidth * state.displayQty + gap * (state.displayQty - 1)) / 2;
+
+            const createScreenTexture = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512;
+                canvas.height = 288;
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, 512, 288);
+                gradient.addColorStop(0, '#0b1220');
+                gradient.addColorStop(1, '#0c4a6e');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, 512, 288);
+
+                const tiles = [[24, 24], [184, 24], [344, 24], [24, 132], [184, 132], [344, 132]];
+                const tileColors = ['#155e75', '#1e3a8a', '#166534', '#4c1d95', '#0f766e', '#7c2d12'];
+                tiles.forEach(([x, y], index) => {
+                    ctx.fillStyle = tileColors[index];
+                    ctx.fillRect(x, y, 144, 90);
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(x + 54, y + 18, 36, 36);
+                    ctx.fillRect(x + 38, y + 60, 68, 18);
+                });
+                ctx.fillStyle = 'rgba(15, 23, 42, .9)';
+                ctx.fillRect(24, 242, 464, 24);
+                ctx.fillStyle = '#22d3ee';
+                ctx.fillRect(244, 249, 24, 10);
+
+                return new THREE.CanvasTexture(canvas);
+            };
 
             for (let i = 0; i < state.displayQty; i++) {
                 const frame = new THREE.Mesh(
-                    new THREE.BoxGeometry(screenWidth + 0.06, screenHeight + 0.06, 0.05),
-                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.4 }),
+                    new THREE.BoxGeometry(screenWidth + 0.07, screenHeight + 0.07, 0.05),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.45, metalness: 0.4 }),
                 );
                 frame.position.set(screenX + screenWidth / 2, screenY, -length / 2 + 0.06);
                 frame.castShadow = true;
                 group.add(frame);
 
-                const screen = new THREE.Mesh(new THREE.PlaneGeometry(screenWidth, screenHeight), screenMaterial());
+                const screen = new THREE.Mesh(
+                    new THREE.PlaneGeometry(screenWidth, screenHeight),
+                    new THREE.MeshBasicMaterial({ map: createScreenTexture() }),
+                );
                 screen.position.set(screenX + screenWidth / 2, screenY, -length / 2 + 0.09);
                 group.add(screen);
 
                 screenX += screenWidth + gap;
             }
 
-            // Kamera di atas layar.
-            const cameraBar = new THREE.Mesh(
-                new THREE.BoxGeometry(0.34, 0.09, 0.1),
-                new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.4, metalness: 0.5 }),
-            );
-            cameraBar.position.set(0, Math.min(wallHeight - 0.18, screenY + screenHeight / 2 + 0.24), -length / 2 + 0.18);
-            cameraBar.castShadow = true;
-            group.add(cameraBar);
+            // ---- Kamera bar di atas layar (plus kamera belakang bila perlu) ----
+            const buildCameraBar = (scale = 1) => {
+                const bar = new THREE.Group();
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.54 * scale, 0.085 * scale, 0.09 * scale),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.35, metalness: 0.5 }),
+                );
+                body.castShadow = true;
+                bar.add(body);
 
-            const lens = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.025, 0.025, 0.02, 16),
-                new THREE.MeshStandardMaterial({ color: colors.accent, roughness: 0.2, metalness: 0.2, emissive: colors.accent, emissiveIntensity: 0.35 }),
-            );
-            lens.rotation.x = Math.PI / 2;
-            lens.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.06);
-            group.add(lens);
+                const lens = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.038 * scale, 0.038 * scale, 0.03 * scale, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15, metalness: 0.6 }),
+                );
+                lens.rotation.x = Math.PI / 2;
+                lens.position.set(0, 0, 0.055 * scale);
+                bar.add(lens);
 
-            // Meja memanjang ke arah layar (vertikal pada denah).
-            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
-            const tableWidth = Math.min(width * 0.34, 1.2);
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.04 * scale, 0.005 * scale, 8, 24),
+                    new THREE.MeshStandardMaterial({ color: colors.accent, roughness: 0.3, metalness: 0.4 }),
+                );
+                ring.position.set(0, 0, 0.056 * scale);
+                bar.add(ring);
+
+                const led = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.009 * scale, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: 0x22c55e }),
+                );
+                led.position.set(0.2 * scale, 0.02 * scale, 0.05 * scale);
+                bar.add(led);
+
+                const bracket = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.06, 0.16, 0.035),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.4 }),
+                );
+                bracket.position.set(0, 0.02, -0.055);
+                bar.add(bracket);
+
+                return bar;
+            };
+
+            const frontCamera = buildCameraBar(1);
+            frontCamera.position.set(0, Math.min(wallHeight - 0.2, screenY + screenHeight / 2 + 0.2), -length / 2 + 0.15);
+            group.add(frontCamera);
+
+            if (state.cameras > 1) {
+                const rearCamera = buildCameraBar(0.9);
+                rearCamera.position.set(0, Math.min(wallHeight - 0.25, 2.35), length / 2 - 0.07);
+                rearCamera.rotation.y = Math.PI;
+                group.add(rearCamera);
+            }
+
+            // ---- Meja dengan sudut membulat ----
             const tableTop = 0.74;
+            const roundedTableShape = (w, d, r) => {
+                const shape = new THREE.Shape();
+                const x = -w / 2;
+                const y = -d / 2;
+                shape.moveTo(x + r, y);
+                shape.lineTo(x + w - r, y);
+                shape.quadraticCurveTo(x + w, y, x + w, y + r);
+                shape.lineTo(x + w, y + d - r);
+                shape.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+                shape.lineTo(x + r, y + d);
+                shape.quadraticCurveTo(x, y + d, x, y + d - r);
+                shape.lineTo(x, y + r);
+                shape.quadraticCurveTo(x, y, x + r, y);
+
+                return shape;
+            };
+
+            const tableGeometry = new THREE.ExtrudeGeometry(roundedTableShape(tableWidth, tableDepth, 0.09), {
+                depth: 0.06,
+                bevelEnabled: true,
+                bevelSize: 0.008,
+                bevelThickness: 0.008,
+                bevelSegments: 2,
+                curveSegments: 12,
+            });
+            tableGeometry.rotateX(-Math.PI / 2);
+
             const tableTopMesh = new THREE.Mesh(
-                new THREE.BoxGeometry(tableWidth, 0.07, tableDepth),
-                new THREE.MeshStandardMaterial({ color: colors.table, roughness: 0.55, metalness: 0.05 }),
+                tableGeometry,
+                new THREE.MeshStandardMaterial({ color: colors.table, roughness: 0.45, metalness: 0.08 }),
             );
-            tableTopMesh.position.set(0, tableTop, 0);
+            tableTopMesh.position.set(0, tableTop - 0.06, 0);
             tableTopMesh.castShadow = true;
             tableTopMesh.receiveShadow = true;
             group.add(tableTopMesh);
 
-            const legMaterial = new THREE.MeshStandardMaterial({ color: colors.metal, roughness: 0.7, metalness: 0.3 });
-            [-1, 1].forEach((side) => {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(tableWidth * 0.7, tableTop, 0.08), legMaterial);
-                leg.position.set(0, tableTop / 2, side * (tableDepth / 2 - 0.18));
+            const apron = new THREE.Mesh(
+                new THREE.BoxGeometry(tableWidth - 0.12, 0.045, tableDepth - 0.12),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x451a03 : 0x78350f, roughness: 0.6 }),
+            );
+            apron.position.set(0, tableTop - 0.1, 0);
+            group.add(apron);
+
+            const legMaterial = new THREE.MeshStandardMaterial({ color: colors.metal, roughness: 0.45, metalness: 0.6 });
+            const legGeometry = new THREE.CylinderGeometry(0.025, 0.025, tableTop - 0.08, 12);
+            [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.position.set(sx * (tableWidth / 2 - 0.12), (tableTop - 0.08) / 2, sz * (tableDepth / 2 - 0.3));
                 leg.castShadow = true;
                 group.add(leg);
             });
 
-            // Kursi di sisi kiri dan kanan meja, berjajar dari depan ke belakang.
-            const visibleSeats = Math.min(20, state.seats);
+            // ---- Kursi dengan sandaran, dudukan, dan kaki ----
             const perSide = Math.ceil(visibleSeats / 2);
-            const chairMaterial = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.8, metalness: 0.05 });
-            const chairWidth = visibleSeats > 14 ? 0.34 : 0.4;
-            const seatGeometry = new THREE.BoxGeometry(chairWidth, 0.06, chairWidth);
-            const backGeometry = new THREE.BoxGeometry(0.05, 0.42, chairWidth);
+            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.85, metalness: 0.02 });
+            const chairLegMaterial = new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.45 });
+            const chairWidth = visibleSeats > 14 ? 0.38 : 0.42;
+            const chairDepth = 0.42;
+            const seatGeometry = new THREE.BoxGeometry(chairWidth, 0.055, chairDepth);
+            const backGeometry = new THREE.BoxGeometry(chairWidth, 0.44, 0.05);
+            const chairLegGeometry = new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10);
 
             for (let i = 0; i < visibleSeats; i++) {
                 const side = i < perSide ? -1 : 1;
                 const indexInSide = i < perSide ? i : i - perSide;
                 const countInSide = side === -1 ? perSide : visibleSeats - perSide;
                 const z = -tableDepth / 2 + ((indexInSide + 1) * tableDepth) / (countInSide + 1);
-                const x = side * (tableWidth / 2 + 0.35);
 
-                const seat = new THREE.Mesh(seatGeometry, chairMaterial);
-                seat.position.set(x, 0.46, z);
+                const chair = new THREE.Group();
+
+                const seat = new THREE.Mesh(seatGeometry, chairFabric);
+                seat.position.set(0, 0.46, 0);
                 seat.castShadow = true;
-                group.add(seat);
+                chair.add(seat);
 
-                const back = new THREE.Mesh(backGeometry, chairMaterial);
-                back.position.set(x + side * 0.2, 0.68, z);
+                const back = new THREE.Mesh(backGeometry, chairFabric);
+                back.position.set(0, 0.69, -chairDepth / 2 + 0.03);
+                back.rotation.x = -0.08;
                 back.castShadow = true;
-                group.add(back);
+                chair.add(back);
+
+                [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+                    const leg = new THREE.Mesh(chairLegGeometry, chairLegMaterial);
+                    leg.position.set(sx * (chairWidth / 2 - 0.055), 0.22, sz * (chairDepth / 2 - 0.055));
+                    chair.add(leg);
+                });
+
+                chair.position.set(side * (tableWidth / 2 + 0.38), 0, z);
+                chair.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+                group.add(chair);
             }
 
-            // Mikrofon meja di garis tengah, dari depan ke belakang.
+            // ---- Mikrofon meja ----
             if (state.mics > 0) {
                 const count = Math.min(4, state.mics);
-                const micMaterial = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5, metalness: 0.2 });
+                const micTopMaterial = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.2 });
+                const micStemMaterial = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6, metalness: 0.2 });
                 for (let i = 0; i < count; i++) {
-                    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.025, 24), micMaterial);
                     const z = -tableDepth / 2 + ((i + 1) * tableDepth) / (count + 1);
-                    mic.position.set(0, tableTop + 0.05, z);
-                    mic.castShadow = true;
-                    group.add(mic);
+
+                    const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.018, 24), micTopMaterial);
+                    puck.position.set(0, tableTop + 0.01, z);
+                    puck.castShadow = true;
+                    group.add(puck);
+
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12), micStemMaterial);
+                    stem.position.set(0, tableTop + 0.06, z);
+                    group.add(stem);
+
+                    const top = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), micTopMaterial);
+                    top.position.set(0, tableTop + 0.115, z);
+                    top.castShadow = true;
+                    group.add(top);
                 }
             }
 
@@ -377,6 +535,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
             el.dataset.displayQty = data.displayQty;
             el.dataset.displayIn = data.displayIn;
             el.dataset.ceiling = data.ceiling;
+            el.dataset.cameras = data.cameras;
+            el.dataset.wall = data.wall;
             const instance = instances.get(el);
             if (instance) instance.update(data);
         },

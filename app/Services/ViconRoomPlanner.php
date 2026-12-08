@@ -46,6 +46,19 @@ class ViconRoomPlanner
         ];
     }
 
+    /** Warna dinding untuk ilustrasi 3D, berbeda per jenis ruangan. */
+    public static function roomColors(): array
+    {
+        return [
+            'phone_booth' => '#0f766e',
+            'huddle' => '#15803d',
+            'small' => '#1d4ed8',
+            'medium' => '#92400e',
+            'large' => '#475569',
+            'alternative' => '#6d28d9',
+        ];
+    }
+
     /** Label kapasitas yang tampil di kartu pilihan ruangan. */
     public static function roomCapacities(): array
     {
@@ -312,6 +325,7 @@ class ViconRoomPlanner
                 'ceiling_m' => $ceiling,
                 'seats' => $seats,
                 'view_distance_m' => $length,
+                'wall_color' => self::roomColors()[$roomType] ?? '#15803d',
             ],
             'usage' => [
                 'key' => $usage,

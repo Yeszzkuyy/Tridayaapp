@@ -4,6 +4,7 @@
     $roomTypes = \App\Services\ViconRoomPlanner::roomTypes();
     $roomSizes = \App\Services\ViconRoomPlanner::roomSizes();
     $roomCapacities = \App\Services\ViconRoomPlanner::roomCapacities();
+    $roomColors = \App\Services\ViconRoomPlanner::roomColors();
     $usages = \App\Services\ViconRoomPlanner::usages();
     $platforms = \App\Services\ViconRoomPlanner::platforms();
 @endphp
@@ -97,7 +98,7 @@
                                     </svg>
                                 </span>
                                 <div class="flex items-center justify-center rounded-lg bg-slate-50 p-2 dark:bg-slate-900/40" style="height:15rem">
-                                    @include('teknisi.sizing-projects._vicon-room-thumb', ['seats' => $roomSizes[$value]['seats']])
+                                    @include('teknisi.sizing-projects._vicon-room-thumb', ['seats' => $roomSizes[$value]['seats'], 'wallColor' => $roomColors[$value]])
                                 </div>
                                 <div class="px-1 pb-1 pt-2">
                                     <b class="block text-base font-bold text-slate-900 dark:text-slate-100">{{ $roomCapacities[$value] }}</b>
@@ -199,7 +200,7 @@
                         </div>
                         <div data-vicon-illustration class="mt-3">
                             <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
-                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3"
+                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}"
                                  class="hidden h-72 w-full" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
                         </div>
@@ -313,6 +314,7 @@
 
     const roomTypeLabels = @json($roomTypes);
     const roomSizePresets = @json($roomSizes);
+    const roomColorMap = @json($roomColors);
     const usageLabels = @json($usages);
     const platformLabels = @json($platforms);
 
@@ -427,6 +429,8 @@
                 displayQty: plan && plan.display ? Number(plan.display.qty) || 1 : (dual ? 2 : 1),
                 displayIn: plan && plan.display ? Number(plan.display.size_in) || 65 : 65,
                 ceiling: Number(val('ceiling_m')) || 3,
+                cameras: plan && plan.camera ? Number(plan.camera.qty) || 1 : 1,
+                wall: roomColorMap[checked('room_type')] || roomColorMap.small,
             };
             threeD.dataset.length = data.length;
             threeD.dataset.width = data.width;
@@ -436,6 +440,8 @@
             threeD.dataset.displayQty = data.displayQty;
             threeD.dataset.displayIn = data.displayIn;
             threeD.dataset.ceiling = data.ceiling;
+            threeD.dataset.cameras = data.cameras;
+            threeD.dataset.wall = data.wall;
             if (window.Vicon3D) window.Vicon3D.update(threeD, data);
         }
     }

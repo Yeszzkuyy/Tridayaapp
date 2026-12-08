@@ -1,5 +1,6 @@
 @php
     $seats = max(2, min(20, (int) ($seats ?? 6)));
+    $wall = $wallColor ?? '#15803d';
     $perSide = (int) ceil($seats / 2);
 
     // Proyeksi isometrik sederhana: u = lebar ruangan, v = panjang ruangan.
@@ -41,8 +42,8 @@
     {{-- Lantai dan dinding potongan --}}
     <polygon points="{{ $poly($floor) }}" fill="url(#vicon-thumb-floor)" stroke="#a8a29e" stroke-width="0.8"/>
     {{-- Dinding belakang dan dinding kiri --}}
-    <polygon points="{{ $quad($p(0, 1), $p(1, 1), $up($p(1, 1), 40), $up($p(0, 1), 40)) }}" fill="#14532d"/>
-    <polygon points="{{ $quad($p(0, 0), $p(0, 1), $up($p(0, 1), 40), $up($p(0, 0), 40)) }}" fill="#166534"/>
+    <polygon points="{{ $quad($p(0, 1), $p(1, 1), $up($p(1, 1), 40), $up($p(0, 1), 40)) }}" fill="{{ $wall }}"/>
+    <polygon points="{{ $quad($p(0, 0), $p(0, 1), $up($p(0, 1), 40), $up($p(0, 0), 40)) }}" fill="{{ $wall }}" opacity="0.86"/>
 
     {{-- Layar dan kamera di dinding belakang --}}
     <polygon points="{{ $quad($up($screenLeft, 7), $up($screenRight, 7), $up($screenRight, 31), $up($screenLeft, 31)) }}"
@@ -53,8 +54,8 @@
           width="12" height="4" rx="2" fill="#0f172a"/>
 
     {{-- Meja memanjang ke arah layar (vertikal) --}}
-    <polygon points="{{ $poly($tableTop, $tableLift - 3) }}" fill="#713f12"/>
-    <polygon points="{{ $poly($tableTop, $tableLift) }}" fill="#a16207" stroke="#854d0e" stroke-width="0.8"/>
+    <polygon points="{{ $poly($tableTop, $tableLift - 3) }}" fill="#7a5230"/>
+    <polygon points="{{ $poly($tableTop, $tableLift) }}" fill="#b08a5e" stroke="#7a5230" stroke-width="0.8"/>
 
     {{-- Kursi di sisi kiri dan kanan meja --}}
     @for ($i = 0; $i < $perSide; $i++)
