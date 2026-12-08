@@ -84,7 +84,7 @@ class QuotationRevisionVersioningTest extends TestCase
         $sales = $this->userWithRole('sales');
         $proposal = $this->createQuotation($sales, $this->userWithRole('management'));
 
-        $this->assertSame('001/MGK-AS/'.now()->year, $proposal->proposal_number);
+        $this->assertSame('001-MGK-AS/'.now()->year, $proposal->proposal_number);
         $this->assertSame(1, $proposal->sequence_number);
         $this->assertSame(0, $proposal->revision_number);
         $this->assertSame('MGK', $proposal->company_code);
@@ -105,11 +105,11 @@ class QuotationRevisionVersioningTest extends TestCase
 
         $proposal->refresh();
         $this->assertFalse($proposal->is_latest);
-        $this->assertSame('001/MGK-AS/'.now()->year, $proposal->proposal_number);
+        $this->assertSame('001-MGK-AS/'.now()->year, $proposal->proposal_number);
         $this->assertSame($oldItems, $proposal->items()->get()->toArray());
 
         $revision = Proposal::query()->where('parent_quotation_id', $proposal->id)->firstOrFail();
-        $this->assertSame('001R1/MGK-AS/'.now()->year, $revision->proposal_number);
+        $this->assertSame('001R1-MGK-AS/'.now()->year, $revision->proposal_number);
         $this->assertSame(1, $revision->revision_number);
         $this->assertSame(1, $revision->sequence_number);
         $this->assertSame('MGK', $revision->company_code);
@@ -133,7 +133,7 @@ class QuotationRevisionVersioningTest extends TestCase
         $this->actingAs($sales)->post(route('sales.proposals.new-revision', $first));
 
         $second = Proposal::query()->where('revision_number', 2)->firstOrFail();
-        $this->assertSame('001R2/MGK-AS/'.now()->year, $second->proposal_number);
+        $this->assertSame('001R2-MGK-AS/'.now()->year, $second->proposal_number);
         $this->assertSame($proposal->id, $second->parent_quotation_id);
         $this->assertSame(1, Proposal::query()->where('is_latest', true)->count());
         $this->assertSame(3, Proposal::query()->count());
@@ -221,7 +221,7 @@ class QuotationRevisionVersioningTest extends TestCase
             ->assertRedirect();
 
         $revision = Proposal::query()->where('revision_number', 1)->firstOrFail();
-        $this->assertSame('001R1/WANI-'.$sales->quotationInitials().'/'.now()->year, $revision->proposal_number);
+        $this->assertSame('001R1-'.$sales->quotationInitials().'-WANI-'.now()->year, $revision->proposal_number);
         $this->assertTrue($revision->is_latest);
         $this->assertFalse($original->fresh()->is_latest);
 

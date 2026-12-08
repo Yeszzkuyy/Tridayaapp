@@ -13,15 +13,9 @@
         $salesName = $sales?->name ?: ($company['signatory']['name'] ?? '-');
         $salesEmail = $sales?->email ?: ($company['email'] ?? '');
         $salesPhone = $sales?->phone ?: ($company['contact_phone'] ?? '');
-        $signaturePath = $sales && $sales->signature_path
-            ? \Illuminate\Support\Facades\Storage::disk('public')->path($sales->signature_path)
-            : null;
-        if ($signaturePath && ! is_file($signaturePath)) {
-            $signaturePath = null;
-        }
-        if ($signaturePath && ! $forPdf) {
-            $signaturePath = asset('storage/'.$sales->signature_path);
-        }
+        // Base64 data URI agar Dompdf selalu menampilkan TTD Sales Owner
+        // tanpa terblokir path storage atau URL publik.
+        $signatureDataUri = $sales?->signatureDataUri();
         $taxPercent = $proposal->tax_rate !== null
             ? (float) $proposal->tax_rate
             : ((float) $proposal->subtotal > 0 ? round((float) $proposal->tax / (float) $proposal->subtotal * 100) : 0);
@@ -80,7 +74,7 @@
         .sign-block img { max-width: 120pt; max-height: 58pt; }
         .sign-space { height: 50pt; }
         .sign-name { font-size: 5.8pt; font-weight: bold; margin-top: 4pt; }
-        .sign-phone { font-size: 5.8pt; margin-top: 1pt; }
+        .sign-phone, .sign-email, .sign-role { font-size: 5.8pt; margin-top: 1pt; }
         .preview-toolbar { position: fixed; top: 12px; right: 12px; z-index: 99; }
         .preview-toolbar button { border: 0; border-radius: 6px; background: #0f766e; color: #fff; font-size: 14px; padding: 9px 16px; cursor: pointer; }
         @media print { .preview-toolbar { display: none; } }
@@ -147,7 +141,7 @@
                         <tr><td class="right-label">Date</td><td class="sep">:</td><td class="right-value">{{ $proposal->proposal_date?->format('d F Y') ?? '-' }}</td></tr>
                         <tr><td class="right-label">No. Quotation</td><td class="sep">:</td><td class="right-value">{{ $proposal->proposal_number }}</td></tr>
                         <tr><td class="right-label">Delivery Time</td><td class="sep">:</td><td class="right-value">{{ $deliveryTime }}</td></tr>
-                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->payment_terms_text ?: $proposal->payment_terms ?: '-' }}</td></tr>
+                        <tr><td class="right-label">Payment</td><td class="sep">:</td><td class="right-value">{{ $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance') }}</td></tr>
                     </table>
                 </td>
             </tr>
@@ -227,14 +221,20 @@
 
         <div class="sign-block">
             <div class="sign-date">Jakarta, {{ $proposal->proposal_date?->format('d F Y') ?? '-' }}</div>
-            @if($signaturePath)
-                <img src="{{ $signaturePath }}" alt="{{ $salesName }}">
+            @if($signatureDataUri)
+                <img src="{{ $signatureDataUri }}" alt="{{ $salesName }}">
             @else
                 <div class="sign-space"></div>
             @endif
             <div class="sign-name">{{ $salesName }}</div>
             @if($salesPhone)
                 <div class="sign-phone">{{ $salesPhone }}</div>
+            @endif
+            @if($salesEmail)
+                <div class="sign-email">{{ $salesEmail }}</div>
+            @endif
+            @if(!empty($company['signatory']['title']))
+                <div class="sign-role">{{ $company['signatory']['title'] }}</div>
             @endif
         </div>
     </div>

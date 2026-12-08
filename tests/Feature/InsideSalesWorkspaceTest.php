@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\EstimatorRequest;
 use App\Models\Lead;
 use App\Models\LeadTask;
 use App\Models\LeadTaskItem;
-use App\Models\EstimatorRequest;
 use App\Models\Product;
 use App\Models\ProductPriceLog;
 use App\Models\Proposal;
@@ -18,6 +18,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class InsideSalesWorkspaceTest extends TestCase
@@ -318,7 +319,7 @@ class InsideSalesWorkspaceTest extends TestCase
 
     public function test_super_admin_permission_sync_command(): void
     {
-        $role = \Spatie\Permission\Models\Role::findByName('super-admin');
+        $role = Role::findByName('super-admin');
         $role->revokePermissionTo('manage-price-requests');
 
         $this->assertFalse($role->fresh()->hasPermissionTo('manage-price-requests'));
@@ -359,7 +360,7 @@ class InsideSalesWorkspaceTest extends TestCase
         $proposal = Proposal::query()->firstOrFail();
         $this->assertSame($task->id, $proposal->lead_task_id);
         $this->assertSame($sales->id, $proposal->created_by);
-        $this->assertMatchesRegularExpression('#^\d{3}/WANI-[A-Z]+/\d{4}$#', $proposal->proposal_number);
+        $this->assertMatchesRegularExpression('#^\d{3}-[A-Z]+-WANI-\d{4}$#', $proposal->proposal_number);
         $this->assertSame('WANI', $proposal->letterhead_pt);
         $this->assertSame('draft', $proposal->status);
         $this->assertSame(2240000.0, (float) $proposal->grand_total);

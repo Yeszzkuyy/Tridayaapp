@@ -100,7 +100,8 @@ class QuotationPdfTemplateTest extends TestCase
 
     public function test_each_pt_uses_its_own_official_pdf_template(): void
     {
-        @mkdir('/tmp/pdfs', 0775, true);
+        $pdfDir = sys_get_temp_dir().'/3dy-pdfs-'.uniqid();
+        @mkdir($pdfDir, 0775, true);
 
         $service = app(QuotationPdfService::class);
 
@@ -116,7 +117,7 @@ class QuotationPdfTemplateTest extends TestCase
             $pdf = Storage::disk('private')->get($path);
             $this->assertStringStartsWith('%PDF', $pdf);
 
-            copy(Storage::disk('private')->path($path), '/tmp/pdfs/'.$pt.'.pdf');
+            copy(Storage::disk('private')->path($path), $pdfDir.'/'.$pt.'.pdf');
         }
     }
 
@@ -189,5 +190,45 @@ class QuotationPdfTemplateTest extends TestCase
 
         $this->assertSame('sent', $proposal->fresh()->status);
         $this->assertSame('email', $proposal->fresh()->sent_channel);
+    }
+
+    public function test_signature_uses_base64_and_shows_contact_on_all_pt_templates(): void
+    {
+        Storage::fake('public');
+
+        $sales = $this->sales('Sinta Sales');
+        $sales->update([
+            'phone' => '0812-9999-1111',
+            'email' => 'sinta@example.com',
+            'signature_path' => 'signatures/ttd.png',
+        ]);
+
+        Storage::disk('public')->put(
+            'signatures/ttd.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z8ZkAAAAASUVORK5CYII=')
+        );
+
+        foreach (['NTI', 'MGK', 'TPS', 'WANI'] as $pt) {
+            $proposal = $this->proposal($sales->refresh(), $pt);
+
+            $this->actingAs($sales)
+                ->get(route('sales.proposals.preview', $proposal))
+                ->assertOk()
+                ->assertSee('data:image/png;base64,', false)
+                ->assertSee($sales->name)
+                ->assertSee($sales->phone)
+                ->assertSee($sales->email);
+        }
+    }
+
+    public function test_payment_defaults_to_tt_in_advance_on_pdf(): void
+    {
+        $sales = $this->sales();
+        $proposal = $this->proposal($sales, 'NTI', ['payment_terms_text' => null]);
+
+        $this->actingAs($sales)
+            ->get(route('sales.proposals.preview', $proposal))
+            ->assertOk()
+            ->assertSee('TT in Advance');
     }
 }

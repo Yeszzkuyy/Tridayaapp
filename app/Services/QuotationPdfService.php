@@ -186,7 +186,7 @@ class QuotationPdfService
      */
     private function salesSigner(Proposal $proposal): ?array
     {
-        $user = $proposal->lead?->assignee ?? $proposal->creator;
+        $user = $this->salesOwner($proposal);
 
         if (! $user || ! $user->name) {
             return null;

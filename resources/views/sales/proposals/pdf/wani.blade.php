@@ -13,15 +13,9 @@
         $salesName = $sales?->name ?: ($company['signatory']['name'] ?? '-');
         $salesEmail = $sales?->email ?: ($company['email'] ?? '');
         $salesPhone = $sales?->phone ?: ($company['contact_phone'] ?? '');
-        $signaturePath = $sales && $sales->signature_path
-            ? \Illuminate\Support\Facades\Storage::disk('public')->path($sales->signature_path)
-            : null;
-        if ($signaturePath && ! is_file($signaturePath)) {
-            $signaturePath = null;
-        }
-        if ($signaturePath && ! $forPdf) {
-            $signaturePath = asset('storage/'.$sales->signature_path);
-        }
+        // Base64 data URI agar Dompdf selalu menampilkan TTD Sales Owner
+        // tanpa terblokir path storage atau URL publik.
+        $signatureDataUri = $sales?->signatureDataUri();
         $taxPercent = $proposal->tax_rate !== null
             ? (float) $proposal->tax_rate
             : ((float) $proposal->subtotal > 0 ? round((float) $proposal->tax / (float) $proposal->subtotal * 100) : 0);
@@ -139,7 +133,7 @@
                 <td class="partner-right">
                     <div class="project-head">Project Description</div>
                     <div class="project-body">{{ $proposal->project_description ?: '-' }}</div>
-                    <div class="pay-line">Payment : {{ $proposal->payment_terms_text ?: $proposal->payment_terms ?: '-' }}</div>
+                    <div class="pay-line">Payment : {{ $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance') }}</div>
                     <div class="pay-line">Date&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; : {{ $proposal->proposal_date?->format('d F Y') ?? '-' }}</div>
                 </td>
             </tr>
@@ -223,12 +217,18 @@
                 </td>
                 <td style="width: 38%;">
                     <div class="signature">
-                        @if($signaturePath)
-                            <img src="{{ $signaturePath }}" alt="{{ $salesName }}">
+                        @if($signatureDataUri)
+                            <img src="{{ $signatureDataUri }}" alt="{{ $salesName }}">
                         @else
                             <div class="space"></div>
                         @endif
                         <div class="line">{{ $salesName }}</div>
+                        @if($salesPhone)
+                            <div class="role">{{ $salesPhone }}</div>
+                        @endif
+                        @if($salesEmail)
+                            <div class="role">{{ $salesEmail }}</div>
+                        @endif
                         @if(!empty($company['signatory']['title']))
                             <div class="role">{{ $company['signatory']['title'] }}</div>
                         @endif

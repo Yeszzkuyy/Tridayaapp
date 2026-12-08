@@ -51,7 +51,7 @@
                     <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Quotation Type') }}</label>
                     <x-glide-select name="is_retail" size="field"
                         :options="[['value' => '0', 'label' => __('Project')], ['value' => '1', 'label' => __('Retail / Direct Order')]]"
-                        :value="old('is_retail', '0')" />
+                        :value="old('is_retail', !empty($prefill['is_retail']) ? '1' : '0')" />
                 </div>
                 <div>
                     <label for="customer" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Organization') }} <span class="text-rose-500">*</span></label>
@@ -243,6 +243,13 @@
                                 <div class="flex h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums dark:border-slate-700 dark:bg-slate-900/40" data-row-total>Rp 0</div>
                             </div>
                         </div>
+
+                        @include('sales.proposals._lead_time_field', [
+                            'name' => "items[{$item->id}][lead_time]",
+                            'value' => $posted['lead_time'] ?? $item->lead_time ?? '',
+                            'wrapperClass' => 'mt-2',
+                            'fieldClass' => 'w-full',
+                        ])
                     </div>
                 @endforeach
             </div>

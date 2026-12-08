@@ -35,6 +35,7 @@ use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
 use App\Support\QuotationCalculator;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -289,13 +290,14 @@ class ProposalController extends Controller
      *
      * @return array{proposal_number:string,sequence_number:int,revision_number:int,company_code:string,quotation_year:int,user_initials:string}
      */
-    private function quotationNumberData(Lead $lead): array
+    private function quotationNumberData(Lead $lead, ?User $owner = null): array
     {
         $pt = $lead->pt_group ?: $lead->customer?->pt_group ?: 'WANI';
 
         // Inisial pada nomor quotation milik Sales pemilik lead, bukan
-        // pembuat draf (Inside Sales / Management).
-        return $this->numbers->next($pt, $lead->assignee ?? auth()->user());
+        // pembuat draf (Inside Sales / Management). Sales Owner yang dipilih
+        // manual di form menang agar nomor mengikuti mapping Sales x PT.
+        return $this->numbers->next($pt, $owner ?? $lead->assignee ?? auth()->user());
     }
 
     /**
@@ -307,6 +309,7 @@ class ProposalController extends Controller
         abort_unless(
             $request->user()?->hasRole('super-admin')
             || $request->user()?->can('manage-inside-sales')
+            || $request->user()?->can('manage-sales')
             || $request->user()?->can('manage-sales-leads'),
             403
         );
@@ -367,6 +370,7 @@ class ProposalController extends Controller
             'payment_scheme' => ($required ? 'required' : 'nullable').'|in:'.implode(',', Proposal::PAYMENT_SCHEMES),
             'dp_percent' => 'nullable|required_if:payment_scheme,dp|numeric|min:1|max:99',
             'term_days' => 'nullable|required_if:payment_scheme,tempo|integer|min:1|max:365',
+            'payment_terms_text' => 'nullable|string|max:255',
             'payment_terms' => 'nullable|string|max:255',
             'delivery_terms' => 'nullable|string|max:255',
             'warranty_terms' => 'nullable|string|max:255',
@@ -605,7 +609,7 @@ class ProposalController extends Controller
         ];
     }
 
-    private function syncQuotationSheet(Proposal $proposal, string $redirectMessage): \Illuminate\Http\RedirectResponse
+    private function syncQuotationSheet(Proposal $proposal, string $redirectMessage): RedirectResponse
     {
         $result = app(QuotationSheetSyncService::class)->sync($proposal->refresh());
         $redirect = redirect()->route('sales.proposals.show', $proposal)
@@ -778,7 +782,13 @@ class ProposalController extends Controller
         $completedTech = $lead->technicalRequests()->where('status', 'completed')->latest()->first();
         $prefillNotes = $lead->kebutuhan;
 
-        return view('sales.proposals.create', compact('lead', 'completedTech', 'prefillNotes', 'priceRequest'));
+        return view('sales.proposals.create', [
+            'lead' => $lead,
+            'completedTech' => $completedTech,
+            'prefillNotes' => $prefillNotes,
+            'priceRequest' => $priceRequest,
+            'salesOwners' => $this->salesOwnerOptions(),
+        ]);
     }
 
     public function store(Request $request)
@@ -812,6 +822,19 @@ class ProposalController extends Controller
         $lead = Lead::with('customer')->findOrFail($validated['lead_id']);
         $this->authorize('view', $lead);
 
+        // Sales Owner otomatis diri sendiri (atau assignee lead) dan tetap
+        // bisa diganti; nomor quotation mengikuti mapping Sales x PT.
+        $salesOwner = ! empty($validated['sales_owner_id'])
+            ? User::find($validated['sales_owner_id'])
+            : ($lead->assignee ?? $request->user());
+        $validated['sales_owner_id'] ??= $salesOwner?->id;
+
+        // Tipe penawaran mewarisi kategori peluang lead. Quotation yang dibuat
+        // langsung tanpa task Marketing default Retail.
+        $validated['is_retail'] ??= $lead->opportunity_type === 'retail'
+            || ! $lead->tasks()->exists();
+        $validated['payment_terms_text'] = $validated['payment_terms_text'] ?? 'TT in Advance';
+
         // Anti-ghosting: jangan buat penawaran untuk lead yang belum pernah
         // dicatat update/follow-up-nya.
         if (! $this->hasFollowUpNotes($lead)) {
@@ -840,10 +863,11 @@ class ProposalController extends Controller
         }
 
         try {
-            $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items, $request) {
+            $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items, $request, $salesOwner) {
                 $proposal = Proposal::create([
                     'lead_id' => $lead->id,
-                    ...$this->quotationNumberData($lead),
+                    'sales_owner_id' => $salesOwner?->id,
+                    ...$this->quotationNumberData($lead, $salesOwner),
                     'created_by' => auth()->id(),
                     'proposal_date' => $validated['proposal_date'],
                     'valid_until' => $validated['valid_until'] ?? null,
@@ -863,6 +887,7 @@ class ProposalController extends Controller
                     'payment_scheme' => $validated['payment_scheme'] ?? null,
                     'dp_percent' => $validated['dp_percent'] ?? null,
                     'term_days' => $validated['term_days'] ?? null,
+                    'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
                     'payment_terms' => $validated['payment_terms'] ?? null,
                     'delivery_terms' => $validated['delivery_terms'] ?? null,
                     'warranty_terms' => $validated['warranty_terms'] ?? null,
@@ -1027,6 +1052,7 @@ class ProposalController extends Controller
                 'payment_scheme' => $validated['payment_scheme'] ?? null,
                 'dp_percent' => $validated['dp_percent'] ?? null,
                 'term_days' => $validated['term_days'] ?? null,
+                'payment_terms_text' => $validated['payment_terms_text'] ?? $proposal->payment_terms_text,
                 'payment_terms' => $validated['payment_terms'] ?? null,
                 'delivery_terms' => $validated['delivery_terms'] ?? null,
                 'warranty_terms' => $validated['warranty_terms'] ?? null,
@@ -1716,7 +1742,7 @@ class ProposalController extends Controller
                 'contact_email' => $validated['contact_email'] ?? $customer?->picEmail(),
                 'contact_phone' => $validated['contact_phone'] ?? $customer?->picPhone(),
                 'project_description' => $validated['project_description'] ?? null,
-                'payment_terms_text' => $validated['payment_terms_text'] ?? null,
+                'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
                 'delivery_terms' => $validated['delivery_terms'] ?? null,
                 'warranty_terms' => $validated['warranty_terms'] ?? null,
                 'letterhead_pt' => $validated['letterhead_pt'],
@@ -1732,6 +1758,7 @@ class ProposalController extends Controller
                 'payment_scheme' => $validated['payment_scheme'] ?? null,
                 'dp_percent' => $validated['dp_percent'] ?? null,
                 'term_days' => $validated['term_days'] ?? null,
+                'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
                 'payment_terms' => $validated['payment_terms'] ?? null,
             ]);
 

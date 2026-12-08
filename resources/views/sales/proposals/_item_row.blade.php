@@ -23,7 +23,6 @@
     <input type="hidden" name="items[{{ $i }}][stock_eta]" value="{{ $row['stock_eta'] ?? '' }}">
     <input type="hidden" name="items[{{ $i }}][warranty_info]" value="{{ $row['warranty_info'] ?? '' }}">
     <input type="hidden" name="items[{{ $i }}][scope_of_supply]" value="{{ $row['scope_of_supply'] ?? '' }}">
-    <input type="hidden" name="items[{{ $i }}][lead_time]" value="{{ $row['lead_time'] ?? '' }}">
     <input type="hidden" name="items[{{ $i }}][section]" value="{{ $row['section'] ?? 'MATERIAL' }}">
 
     <div class="grid grid-cols-12 gap-2">
@@ -169,4 +168,11 @@
             <span></span>
         @endif
     </div>
+
+    @include('sales.proposals._lead_time_field', [
+        'name' => "items[{$i}][lead_time]",
+        'value' => $row['lead_time'] ?? '',
+        'wrapperClass' => 'mt-2',
+        'fieldClass' => 'w-full',
+    ])
 </div>

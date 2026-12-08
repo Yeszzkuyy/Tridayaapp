@@ -4753,7 +4753,6 @@
     "Open your email app (mailto)": "Buka aplikasi email (mailto)",
     "Draft Email": "Draf Email",
     "Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.": "Periksa draf, salin isinya, atau buka aplikasi email. Unduh PDF lalu lampirkan sebelum mengirim.",
-    "Recipient": "Penerima",
     "Subject": "Subjek",
     "Copied": "Tersalin",
     "Open Email App": "Buka Aplikasi Email",
@@ -5784,7 +5783,6 @@
     "Failed to render the quotation PDF. Please try again.": "Gagal membuat PDF quotation. Silakan coba lagi.",
     "Failed to send the quotation email. Please check the mail configuration.": "Gagal mengirim email quotation. Periksa konfigurasi email.",
     "Email To": "Email Tujuan",
-    "Subject": "Subjek",
     "Digital Signature": "Tanda Tangan Digital",
     "Folders & Letter Archive": "Folder & Arsip Surat",
     "Digital folders and correspondence archive per company.": "Folder digital dan arsip surat-menyurat per perusahaan.",
@@ -6051,5 +6049,15 @@
     "Retail tracking updated.": "Pelacakan retail diperbarui.",
     "Not tested": "Belum dites",
     "Last tested :time": "Terakhir dites :time",
-    "The linked user is invalid. Choose another user.": "User yang ditautkan tidak valid. Pilih user lain."
+    "The linked user is invalid. Choose another user.": "User yang ditautkan tidak valid. Pilih user lain.",
+    "Opportunity Type": "Tipe Peluang",
+    "Select Opportunity Type": "Pilih Tipe Peluang",
+    "Retail goes straight to the Inside Sales queue. Project goes to field Sales.": "Retail langsung masuk antrean Inside Sales. Project masuk ke Sales lapangan.",
+    "Inherited from the lead. Retail goes through the fast Inside Sales lane.": "Mewarisi dari lead. Retail lewat jalur cepat Inside Sales.",
+    "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.": "Terisi otomatis dengan namamu atau pemilik lead. Bisa diubah; nomor mengikuti mapping Sales x PT.",
+    "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.": "Tampil di PDF dan Google Sheets. Default TT in Advance dan tetap bisa diedit.",
+    "Retail quotation follow-up - :customer": "Tindak lanjut quotation retail - :customer",
+    "Lead Time / Estimated": "Lead Time / Estimasi",
+    "Custom": "Isi Sendiri",
+    "e.g. Indent 2-3 Weeks": "mis. Indent 2-3 Minggu"
 }

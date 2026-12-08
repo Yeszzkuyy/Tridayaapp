@@ -7,12 +7,17 @@ use App\Exceptions\GoogleSheetsReconnectRequiredException;
 use App\Models\GoogleSheetsSetting;
 use App\Models\Proposal;
 use App\Models\SalesQuotationMapping;
+use App\Support\QuotationSheetLayout;
 use App\Support\QuotationSheetPayload;
 use Carbon\CarbonInterface;
+use Google\Service\Exception;
 use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
+use Google\Service\Sheets\BatchUpdateValuesRequest;
 use Google\Service\Sheets\ClearValuesRequest;
+use Google\Service\Sheets\DimensionRange;
 use Google\Service\Sheets\DuplicateSheetRequest;
+use Google\Service\Sheets\InsertDimensionRequest;
 use Google\Service\Sheets\Request as SheetsRequest;
 use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Str;
@@ -195,6 +200,123 @@ class GoogleSheetsService
     }
 
     /**
+     * Isi tab quotation mengikuti peta koordinat template per PT.
+     *
+     * Hanya sel yang menjadi milik aplikasi yang ditulis; label, border,
+     * merged cells, lebar kolom, dan kop PT hasil duplikasi dibiarkan utuh.
+     * Bila item melebihi baris bawaan template, baris baru disisipkan tepat
+     * di atas blok total dengan `inheritFromBefore = true` supaya total dan
+     * TTD ikut bergeser tanpa bertumpuk.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    public function fillQuotationTemplate(
+        string $spreadsheetId,
+        string $tab,
+        ?int $sheetId,
+        Proposal $proposal,
+        string $company,
+        array $payload,
+    ): void {
+        $itemRows = collect($payload['blocks'] ?? [])
+            ->flatMap(fn (array $block) => $block['rows'] ?? [])
+            ->values()
+            ->all();
+
+        $extraRows = QuotationSheetLayout::extraRowsNeeded(count($itemRows), $company);
+
+        $this->withSheets(function (Sheets $sheets) use (
+            $spreadsheetId,
+            $tab,
+            $sheetId,
+            $proposal,
+            $company,
+            $itemRows,
+            $extraRows,
+        ) {
+            if ($extraRows > 0 && $sheetId !== null) {
+                $this->insertRows(
+                    $sheets,
+                    $spreadsheetId,
+                    $sheetId,
+                    max(0, QuotationSheetLayout::totalsStartRow($company) - 1),
+                    $extraRows,
+                );
+            }
+
+            // Bersihkan area milik aplikasi agar sisa revisi sebelumnya tidak
+            // tertinggal saat tab yang sama dipakai ulang.
+            $clearFrom = QuotationSheetLayout::itemsStartRow($company);
+            $clearTo = QuotationSheetLayout::totalsStartRow($company) + $extraRows + 2;
+            try {
+                $sheets->spreadsheets_values->clear(
+                    $spreadsheetId,
+                    $this->a1Range($tab, 'A'.$clearFrom.':K'.$clearTo),
+                    new ClearValuesRequest
+                );
+            } catch (Throwable) {
+                // Tab baru biasanya kosong; kegagalan clear tidak menghalangi isi.
+            }
+
+            $data = [];
+
+            foreach (QuotationSheetLayout::valueCells($proposal, $company) as $cell => $value) {
+                $data[] = new ValueRange([
+                    'range' => $this->a1Range($tab, $cell),
+                    'values' => [[$value]],
+                ]);
+            }
+
+            foreach (QuotationSheetLayout::itemRowCells($itemRows, $company) as $cells) {
+                foreach ($cells as $cell => $value) {
+                    $data[] = new ValueRange([
+                        'range' => $this->a1Range($tab, $cell),
+                        'values' => [[$value]],
+                    ]);
+                }
+            }
+
+            foreach (QuotationSheetLayout::totalCells($proposal, $company, $extraRows) as $cell => $value) {
+                $data[] = new ValueRange([
+                    'range' => $this->a1Range($tab, $cell),
+                    'values' => [[$value]],
+                ]);
+            }
+
+            $sheets->spreadsheets_values->batchUpdate(
+                $spreadsheetId,
+                new BatchUpdateValuesRequest([
+                    'valueInputOption' => 'USER_ENTERED',
+                    'data' => $data,
+                ])
+            );
+        });
+    }
+
+    /**
+     * Sisipkan baris baru sebelum blok total; format baris di atasnya diwarisi.
+     */
+    private function insertRows(Sheets $sheets, string $spreadsheetId, int $sheetId, int $startIndex, int $count): void
+    {
+        $request = new SheetsRequest([
+            'insertDimension' => new InsertDimensionRequest([
+                'range' => new DimensionRange([
+                    'sheetId' => $sheetId,
+                    'dimension' => 'ROWS',
+                    'startIndex' => $startIndex,
+                    'endIndex' => $startIndex + $count,
+                ]),
+                'inheritFromBefore' => true,
+            ]),
+        ]);
+
+        $sheets->spreadsheets->batchUpdate(
+            $spreadsheetId,
+            new BatchUpdateSpreadsheetRequest(['requests' => [$request]])
+        );
+    }
+
+    /**
      * Tulis ulang isi tab quotation (header, item, total) dari payload yang
      * sudah disusun. Area lama dibersihkan lebih dulu agar tidak ada sisa
      * baris revisi sebelumnya.
@@ -211,7 +333,7 @@ class GoogleSheetsService
                 $sheets->spreadsheets_values->clear(
                     $spreadsheetId,
                     $this->a1Range($tab, 'A1:J500'),
-                    new ClearValuesRequest()
+                    new ClearValuesRequest
                 );
             } catch (Throwable) {
                 // Tab baru biasanya kosong; kegagalan clear tidak menghalangi isi.
@@ -305,7 +427,6 @@ class GoogleSheetsService
         return "'".str_replace("'", "''", $tabTitle)."'!".$cells;
     }
 
-
     /**
      * @param  array<int, mixed>  $values  6 kolom baku List Quotation
      */
@@ -339,9 +460,10 @@ class GoogleSheetsService
                 return $callback(new Sheets($this->oauth->authorizedClient($refreshed)));
             } catch (GoogleSheetsReconnectRequiredException|GoogleSheetsNotConnectedException $e) {
                 throw $e;
-            } catch (\Google\Service\Exception $e) {
+            } catch (Exception $e) {
                 if (! $refreshed && $this->isAuthError($e)) {
                     $refreshed = true;
+
                     continue;
                 }
 
@@ -360,7 +482,7 @@ class GoogleSheetsService
         }
     }
 
-    private function isAuthError(\Google\Service\Exception $exception): bool
+    private function isAuthError(Exception $exception): bool
     {
         $message = mb_strtolower($exception->getMessage());
 

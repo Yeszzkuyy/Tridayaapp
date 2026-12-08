@@ -50,10 +50,15 @@ class QuotationSheetSyncService
                 $tabName,
             );
 
-            $this->sheets->fillQuotationTab(
+            $company = app(QuotationPdfService::class)->companyCode($proposal);
+
+            $this->sheets->fillQuotationTemplate(
                 (string) $mapping->spreadsheet_id,
                 $tab['title'],
-                $payload['values'],
+                $tab['id'] ?? null,
+                $proposal,
+                $company,
+                $payload,
             );
 
             $recap = SalesQuotationMapping::recapMapping();

@@ -2,30 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
+use App\Models\CustomerContact;
 use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadDocument;
-use App\Models\Customer;
-use App\Models\CustomerContact;
 use App\Models\Partner;
 use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\ProjectStatus;
 use App\Models\User;
-use App\Models\WorkType;
 use App\Models\WhatsappAccount;
 use App\Models\WhatsappMessage;
+use App\Models\WorkType;
 use App\Notifications\LeadAssignedNotification;
 use App\Notifications\NewLeadNotification;
 use App\Rules\ActiveCustomer;
 use App\Rules\ActiveWorkType;
+use App\Rules\SecureFile;
 use App\Services\CustomerContactService;
 use App\Services\CustomerLifecycleService;
+use App\Services\LeadOpportunityRouter;
 use App\Services\LeadPipelineService;
+use App\Services\WhatsappBot;
 use App\Support\CustomerAccess;
 use App\Support\PtAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,12 +40,15 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class LeadController extends Controller
 {
     public const SEGMENTS = ['end_user', 'vendor', 'system_integrator', 'kontraktor', 'gov', 'principle', 'distributor', 'other'];
+
     public const SOURCES = ['whatsapp', 'email', 'telpon', 'canvasing', 'event', 'website', 'referral', 'social_media', 'other'];
+
     public const STATUSES = ['cool', 'warm', 'hot', 'won', 'lost'];
 
     public function __construct(
         private CustomerContactService $contacts,
         private LeadPipelineService $pipeline,
+        private LeadOpportunityRouter $opportunityRouter,
     ) {}
 
     public static function label(string $value): string
@@ -325,7 +334,7 @@ class LeadController extends Controller
 
         // Agregat per bulan di SQL; ekspresi bulan beda per driver
         // (substr(date) jalan di SQLite tapi tidak di Postgres).
-        $monthExpr = match (\Illuminate\Support\Facades\DB::getDriverName()) {
+        $monthExpr = match (DB::getDriverName()) {
             'pgsql' => "to_char(incoming_date, 'YYYY-MM')",
             'mysql' => "DATE_FORMAT(incoming_date, '%Y-%m')",
             default => 'substr(incoming_date, 1, 7)',
@@ -354,7 +363,7 @@ class LeadController extends Controller
         $funnel = collect(self::STATUSES)->map(fn ($status) => [
             'label' => ucfirst($status),
             'value' => (int) ($statusCounts[$status] ?? 0),
-            'key'   => $status,
+            'key' => $status,
         ]);
 
         // Warna segmen donut — SAMAKAN dengan warna badge status di view lain.
@@ -434,7 +443,7 @@ class LeadController extends Controller
         $kebutuhan = $request->input('kebutuhan');
 
         if (blank($kebutuhan) && $account && $sender !== '') {
-            $kebutuhan = app(\App\Services\WhatsappBot::class)->summarizeNeeds($account, $sender);
+            $kebutuhan = app(WhatsappBot::class)->summarizeNeeds($account, $sender);
 
             if (blank($kebutuhan)) {
                 $kebutuhan = WhatsappMessage::where('whatsapp_account_id', $account->id)
@@ -491,6 +500,7 @@ class LeadController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
             'whatsapp_account_id' => 'nullable|exists:whatsapp_accounts,id',
             'segment' => 'required|in:'.implode(',', self::SEGMENTS),
+            'opportunity_type' => 'nullable|in:'.implode(',', Lead::OPPORTUNITY_TYPES),
             'source' => 'nullable|in:'.implode(',', self::SOURCES),
             'kebutuhan' => 'required|string|max:2000',
             'project_name' => 'nullable|string|max:255',
@@ -501,7 +511,7 @@ class LeadController extends Controller
             'notes' => 'nullable|string|max:5000',
             'incoming_date' => 'required|date',
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => ['file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'attachments.*' => ['file', 'max:10240', SecureFile::documents()],
         ], [
             'segment.required' => 'Kategori (Segment) wajib dipilih.',
             'kebutuhan.required' => 'Kebutuhan klien wajib diisi.',
@@ -574,12 +584,13 @@ class LeadController extends Controller
         );
 
         $validated['status'] ??= 'cool';
+        $validated['opportunity_type'] ??= 'project';
 
         $lead = Lead::create($validated);
         $this->saveAttachments($request, $lead);
         $this->logActivity($lead, 'created');
 
-        if (!empty($lead->assigned_to)) {
+        if (! empty($lead->assigned_to)) {
             // Langsung di-assign saat dibuat: hanya sales itu yang diberi tahu.
             $lead->forceFill([
                 'assigned_by' => auth()->id(),
@@ -593,6 +604,9 @@ class LeadController extends Controller
                 new NewLeadNotification($lead)
             );
         }
+
+        // Retail masuk antrean Inside Sales; project tetap di Sales lapangan.
+        $this->opportunityRouter->route($lead);
 
         if ($request->user()->can('manage-marketing')) {
             return redirect()
@@ -651,7 +665,7 @@ class LeadController extends Controller
      * Riwayat follow-up lead (terbaru dulu) — dipakai halaman detail dan
      * endpoint poll-nya.
      */
-    private function buildFollowUpTimeline(Lead $lead): \Illuminate\Support\Collection
+    private function buildFollowUpTimeline(Lead $lead): Collection
     {
         // Link detail hanya untuk yang boleh manage-sales (role sales memilikinya).
         $canOpenDetail = auth()->user()?->can('manage-sales');
@@ -700,6 +714,7 @@ class LeadController extends Controller
             'pt_group' => 'required|in:'.implode(',', $this->writablePtGroups()),
             'assigned_to' => 'nullable|exists:users,id',
             'segment' => 'required|in:'.implode(',', self::SEGMENTS),
+            'opportunity_type' => 'nullable|in:'.implode(',', Lead::OPPORTUNITY_TYPES),
             'source' => 'nullable|in:'.implode(',', self::SOURCES),
             'kebutuhan' => 'required|string|max:2000',
             'project_name' => 'nullable|string|max:255',
@@ -710,7 +725,7 @@ class LeadController extends Controller
             'notes' => 'nullable|string|max:5000',
             'incoming_date' => 'required|date',
             'attachments' => 'nullable|array|max:5',
-            'attachments.*' => ['file', 'max:10240', \App\Rules\SecureFile::documents()],
+            'attachments.*' => ['file', 'max:10240', SecureFile::documents()],
         ], [
             'segment.required' => 'Kategori (Segment) wajib dipilih.',
             'kebutuhan.required' => 'Kebutuhan klien wajib diisi.',
@@ -809,11 +824,16 @@ class LeadController extends Controller
         }
 
         $previousAssignee = $lead->getOriginal('assigned_to');
+        $previousType = $lead->getOriginal('opportunity_type');
         $lead->save();
         $this->syncAttachments($request, $lead);
 
+        if ($previousType !== $lead->opportunity_type) {
+            $this->opportunityRouter->route($lead);
+        }
+
         // Ganti assignee saat edit: hanya sales baru yang diberi tahu.
-        if (!empty($lead->assigned_to) && (int) $lead->assigned_to !== (int) $previousAssignee) {
+        if (! empty($lead->assigned_to) && (int) $lead->assigned_to !== (int) $previousAssignee) {
             $this->notifyAssignee($lead, $previousAssignee);
         }
 
@@ -1026,7 +1046,7 @@ class LeadController extends Controller
             ->whereIn('user_id', $ids)
             ->groupBy('user_id')
             ->pluck('last_at', 'user_id')
-            ->map(fn ($v) => \Illuminate\Support\Carbon::parse($v));
+            ->map(fn ($v) => Carbon::parse($v));
 
         $buildRow = fn ($u) => (object) [
             'user' => $u,
@@ -1052,7 +1072,7 @@ class LeadController extends Controller
             abort(404);
         }
 
-        return \App\Rules\SecureFile::fileResponse('private', $document->file_path, $document->file_name);
+        return SecureFile::fileResponse('private', $document->file_path, $document->file_name);
     }
 
     public function downloadAttachment(Lead $lead, LeadDocument $document)
@@ -1089,11 +1109,11 @@ class LeadController extends Controller
         foreach ($request->file('attachments', []) as $file) {
             $path = $file->storeAs(
                 "leads/{$lead->id}",
-                \Illuminate\Support\Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+                Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
                 'private'
             );
             $lead->documents()->create([
-                'file_name' => \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName()),
+                'file_name' => SecureFile::sanitizeName($file->getClientOriginalName()),
                 'file_path' => $path,
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             ]);
@@ -1105,11 +1125,11 @@ class LeadController extends Controller
         foreach ($request->file('attachments', []) as $file) {
             $path = $file->storeAs(
                 "leads/{$lead->id}",
-                \Illuminate\Support\Str::uuid() . '.' . strtolower($file->getClientOriginalExtension()),
+                Str::uuid().'.'.strtolower($file->getClientOriginalExtension()),
                 'private'
             );
             $lead->documents()->create([
-                'file_name' => \App\Rules\SecureFile::sanitizeName($file->getClientOriginalName()),
+                'file_name' => SecureFile::sanitizeName($file->getClientOriginalName()),
                 'file_path' => $path,
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             ]);
@@ -1153,7 +1173,7 @@ class LeadController extends Controller
         }
 
         // MIME dari isi file + hanya tipe aman yang inline (svg ikut download).
-        return \App\Rules\SecureFile::fileResponse('private', $document->file_path, $document->file_name);
+        return SecureFile::fileResponse('private', $document->file_path, $document->file_name);
     }
 
     public function downloadDocument(Lead $lead, ProjectDocument $document)
@@ -1164,7 +1184,7 @@ class LeadController extends Controller
             abort(404);
         }
 
-        if (!Storage::disk('private')->exists($document->file_path)) {
+        if (! Storage::disk('private')->exists($document->file_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
@@ -1206,7 +1226,7 @@ class LeadController extends Controller
 
         $incomingDate = $data['tanggal'] ?? $data['date'] ?? $data['incoming_date'] ?? now()->toDateString();
         try {
-            $incomingDate = \Illuminate\Support\Carbon::parse($incomingDate)->toDateString();
+            $incomingDate = Carbon::parse($incomingDate)->toDateString();
         } catch (\Throwable) {
             $incomingDate = now()->toDateString();
         }
@@ -1258,7 +1278,7 @@ class LeadController extends Controller
     public function import(Request $request)
     {
         $request->validate([
-            'file' => ['required', 'file', 'max:10240', \App\Rules\SecureFile::spreadsheets()],
+            'file' => ['required', 'file', 'max:10240', SecureFile::spreadsheets()],
         ]);
 
         $file = $request->file('file');
@@ -1289,7 +1309,9 @@ class LeadController extends Controller
             $parsed = [];
             for ($i = 1; $i < count($rows); $i++) {
                 $row = $rows[$i];
-                if (empty(array_filter($row)) || count($row) < count($headers)) continue;
+                if (empty(array_filter($row)) || count($row) < count($headers)) {
+                    continue;
+                }
 
                 $data = array_combine($headers, $row);
                 $rowNum = $i + 1;
@@ -1315,7 +1337,7 @@ class LeadController extends Controller
             $now = now();
             $leadsBatch = [];
 
-            \Illuminate\Support\Facades\DB::transaction(function () use ($parsed, &$customerIds, &$leadsBatch, &$results, $usersById, $usersByNameLower, $now) {
+            DB::transaction(function () use ($parsed, &$customerIds, &$leadsBatch, &$results, $usersById, $usersByNameLower, $now) {
                 // Customer baru: bulk insert sekaligus, bukan firstOrCreate per baris.
                 $newNames = collect($parsed)->pluck('company')->unique()->reject(fn ($n) => isset($customerIds[$n]))->values();
                 if ($newNames->isNotEmpty()) {
@@ -1356,6 +1378,7 @@ class LeadController extends Controller
                     if (! $customerId) {
                         $results['failed']++;
                         $results['errors'][] = "Baris {$item['row']}: customer gagal disimpan";
+
                         continue;
                     }
 
@@ -1376,7 +1399,7 @@ class LeadController extends Controller
 
             return back()->with('import_results', $results);
         } catch (\Exception $e) {
-            return back()->withErrors(['file' => 'Gagal memproses file: ' . $e->getMessage()]);
+            return back()->withErrors(['file' => 'Gagal memproses file: '.$e->getMessage()]);
         }
     }
 }

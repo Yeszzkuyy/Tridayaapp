@@ -122,9 +122,17 @@ class QuotationNumberService
         int $revision = 0,
     ): string {
         $sequence = str_pad((string) $sequence, 3, '0', STR_PAD_LEFT);
-        $suffix = $revision > 0 ? 'R'.$revision : '';
+        $revisionSuffix = $revision > 0 ? 'R'.$revision : '';
+        $company = $this->companyCode($company);
+        $initials = $this->initials($initials);
 
-        return $sequence.$suffix.'/'.$this->companyCode($company).'-'.$this->initials($initials).'/'.$year;
+        // Format nomor resmi berbeda per PT (mengikuti template spreadsheet).
+        return match ($company) {
+            'MGK' => $sequence.$revisionSuffix.'-MGK-'.$initials.'/'.$year,
+            'TPS' => $sequence.$revisionSuffix.'-TPS-'.$initials.$year,
+            'WANI' => $sequence.$revisionSuffix.'-'.$initials.'-WANI-'.$year,
+            default => $sequence.$revisionSuffix.'/'.$company.'-'.$initials.'/'.$year,
+        };
     }
 
     public function nextSequence(string $company, int $year): int
@@ -187,16 +195,26 @@ class QuotationNumberService
 
     private function sequenceFromNumber(string $number): ?int
     {
-        if (preg_match('#^(\d{1,6})(?:R\d+)?/[A-Z]{2,10}-[A-Z]+/\d{4}$#', trim($number), $m)) {
-            return (int) $m[1];
-        }
+        $number = trim($number);
 
-        if (preg_match('#^[A-Z]{2,10}/(\d{1,6})(?:R\d+)?/[A-Z]+/\d{4}$#', trim($number), $m)) {
-            return (int) $m[1];
-        }
+        $patterns = [
+            // NTI: 109R1/NTI-DN/2026 (format lama & baru)
+            '#^(\d{1,6})(?:R\d+)?/[A-Z]{2,10}-[A-Z]+/\d{4}$#',
+            // MGK: 001R1-MGK-AS/2026
+            '#^(\d{1,6})(?:R\d+)?-[A-Z]{2,10}-[A-Z]+/\d{4}$#',
+            // TPS: 001R1-TPS-DB2026 (tahun menempel pada kode)
+            '#^(\d{1,6})(?:R\d+)?-[A-Z]{2,10}-[A-Z]+\d{4}$#',
+            // WANI: 001R1-FL-WANI-2026
+            '#^(\d{1,6})(?:R\d+)?-[A-Z]+-[A-Z]{2,10}-\d{4}$#',
+            // Format lama lain yang masih tersimpan di data historis.
+            '#^[A-Z]{2,10}/(\d{1,6})(?:R\d+)?/[A-Z]+/\d{4}$#',
+            '#^[A-Z]+/\d{4}/[^/]+/(\d{1,6})$#i',
+        ];
 
-        if (preg_match('#^[A-Z]+/\d{4}/[^/]+/(\d{1,6})$#i', trim($number), $m)) {
-            return (int) $m[1];
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $number, $m)) {
+                return (int) $m[1];
+            }
         }
 
         return null;
