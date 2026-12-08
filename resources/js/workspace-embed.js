@@ -43,6 +43,19 @@ function withEmbedParam(rawUrl) {
     }
 }
 
+/** Semua link internal di tab selalu membawa penanda embed. */
+function patchEmbedLinks(root = document) {
+    root.querySelectorAll?.('a[href]').forEach((anchor) => {
+        if (anchor.target || anchor.hasAttribute('download') || anchor.hasAttribute('data-workspace-bypass')) {
+            return;
+        }
+        const href = anchor.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || /^(mailto:|tel:|javascript:)/i.test(href)) return;
+        const patched = withEmbedParam(anchor.href);
+        if (patched !== anchor.href) anchor.setAttribute('href', patched);
+    });
+}
+
 /** Form GET diberi embed di action; form POST diberi input tersembunyi. */
 function prepareEmbedForm(form) {
     if (!form) return;
@@ -102,6 +115,7 @@ export function initWorkspaceEmbed() {
 
     // 2b. Jangan bergantung pada header browser: link dan form di dalam tab
     //     selalu membawa ?embed=1 agar halaman berikutnya tetap layout embed.
+    patchEmbedLinks();
     document.addEventListener(
         'click',
         (event) => {
@@ -275,6 +289,7 @@ export function initWorkspaceEmbed() {
     reportFlash();
     document.addEventListener('livewire:navigated', () => {
         setDirty(false);
+        patchEmbedLinks();
         reportMeta();
     });
 }

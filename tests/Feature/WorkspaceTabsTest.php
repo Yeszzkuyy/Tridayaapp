@@ -144,4 +144,26 @@ class WorkspaceTabsTest extends TestCase
         $this->assertSame('ADM • '.__('Customer PO'), $ctx['tabTitle']);
         $this->assertSame('receipt', $ctx['sectionIcon']);
     }
+
+    public function test_workspace_tabs_script_has_reload_loop_guards(): void
+    {
+        $js = file_get_contents(resource_path('js/workspace-tabs.js'));
+
+        $this->assertStringContainsString('sameWorkspaceUrl', $js);
+        $this->assertStringContainsString('renameTab', $js);
+        $this->assertStringContainsString('build: WORKSPACE_TABS_BUILD', $js);
+        $this->assertStringContainsString('resetTabToHome', $js);
+    }
+
+    public function test_embed_fallback_retry_is_time_bounded(): void
+    {
+        $admin = $this->adminUser();
+
+        $this->actingAs($admin)
+            ->get(route('admin.hub'))
+            ->assertOk()
+            ->assertSee('ws-embed-retry', false)
+            ->assertSee('state.count', false)
+            ->assertSee('15000', false);
+    }
 }

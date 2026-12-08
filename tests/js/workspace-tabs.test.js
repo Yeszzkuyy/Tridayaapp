@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isAuthPath, broadcastTabChanged, tabIdFromPath } from '../../resources/js/workspace-tabs.js';
+import { isAuthPath, broadcastTabChanged, sameWorkspaceUrl, tabIdFromPath } from '../../resources/js/workspace-tabs.js';
 
 test('halaman auth dikenali sebagai halaman di luar workspace', () => {
     for (const path of [
@@ -85,4 +85,22 @@ test('menu path lain tetap memakai dua segmen', () => {
     assert.equal(tabIdFromPath('/projects'), 'projects');
     assert.equal(tabIdFromPath('/sales/proposals'), 'sales/proposals');
     assert.equal(tabIdFromPath('/sales/proposals/99'), 'sales/proposals');
+});
+
+test('URL tab dianggap sama meski parameter embed berbeda', () => {
+    assert.equal(
+        sameWorkspaceUrl('/sales/requests?tab=inside-sales', 'http://localhost/sales/requests?tab=inside-sales&embed=1'),
+        true,
+    );
+    assert.equal(
+        sameWorkspaceUrl('/sales/requests?tab=inside-sales', '/lead-tasks/3'),
+        false,
+    );
+});
+
+test('perbedaan query tetap dianggap halaman berbeda', () => {
+    assert.equal(
+        sameWorkspaceUrl('/sales/requests?tab=inside-sales', '/sales/requests?tab=price'),
+        false,
+    );
 });

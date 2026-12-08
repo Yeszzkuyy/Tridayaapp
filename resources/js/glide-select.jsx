@@ -82,6 +82,20 @@ function mountAll() {
 }
 
 /**
+ * Tunda pembacaan warna/layout sampai stylesheet dan aset awal selesai.
+ * Membaca getComputedStyle saat DOMContentLoaded memaksa layout sebelum
+ * halaman siap dan memicu flash of unstyled content di Firefox.
+ */
+function scheduleMountAll() {
+    const run = () => requestAnimationFrame(mountAll);
+    if (document.readyState === 'complete') {
+        run();
+        return;
+    }
+    window.addEventListener('load', run, { once: true });
+}
+
+/**
  * Mount ulang island glider dengan opsi baru (mis. dropdown dependen
  * yang ikut pilihan lain). Nilai dikosongkan kecuali diisi eksplisit.
  * Mengembalikan false bila helper/node tidak siap (validasi server tetap jadi jaring pengaman).
@@ -137,11 +151,11 @@ function wireRequiredValidation() {
     });
 }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll);
-else mountAll();
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleMountAll);
+else scheduleMountAll();
 // Navigasi Livewire (morph) tidak me-reload modul: mount ulang node baru.
 // Guard data-mounted mencegah mount ganda pada node lama.
-document.addEventListener('livewire:navigated', mountAll);
+document.addEventListener('livewire:navigated', scheduleMountAll);
 
 // Tema bisa berganti tanpa reload (Settings). Token warna dibaca saat mount,
 // jadi remount hanya ketika kelas 'dark' benar-benar berubah.
@@ -155,6 +169,6 @@ document.addEventListener('livewire:navigated', mountAll);
             try { gliderRoots.get(node)?.unmount(); } catch {}
             node.removeAttribute('data-mounted');
         });
-        mountAll();
+        scheduleMountAll();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 })();

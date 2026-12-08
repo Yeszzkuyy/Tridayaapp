@@ -863,7 +863,22 @@ function initDocUploadGuard() {
     });
 }
 
+let docPageLoadScheduled = false;
+
 function initDocPageSafe() {
+    // Thumbnail membaca clientWidth/clientHeight. Tunggu stylesheet dan aset
+    // awal selesai agar tidak memaksa layout sebelum halaman siap.
+    if (document.readyState !== 'complete') {
+        if (!docPageLoadScheduled) {
+            docPageLoadScheduled = true;
+            window.addEventListener('load', () => {
+                docPageLoadScheduled = false;
+                initDocPageSafe();
+            }, { once: true });
+        }
+        return;
+    }
+
     try {
         initDocThumbs();
         initDocPage();

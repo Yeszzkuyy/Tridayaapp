@@ -30,9 +30,24 @@
             if (document.documentElement.getAttribute('data-embed') === '1') return;
             try {
                 var key = 'ws-embed-retry:' + location.pathname;
-                var tries = Number(sessionStorage.getItem(key) || 0);
-                if (tries >= 2) return;
-                sessionStorage.setItem(key, String(tries + 1));
+                var now = Date.now();
+                var state = { count: 0, at: 0 };
+                try {
+                    var stored = JSON.parse(sessionStorage.getItem(key) || '{}');
+                    if (stored && typeof stored === 'object') {
+                        state.count = Number(stored.count) || 0;
+                        state.at = Number(stored.at) || 0;
+                    }
+                } catch (e) {}
+                // Hitungan lama dianggap kedaluwarsa agar koreksi berikutnya
+                // tetap bisa jalan, tetapi loop cepat tetap dibatasi.
+                if (!state.at || now - state.at > 15000) {
+                    state = { count: 0, at: now };
+                }
+                if (state.count >= 2) return;
+                state.count += 1;
+                state.at = now;
+                sessionStorage.setItem(key, JSON.stringify(state));
                 var url = new URL(location.href);
                 url.searchParams.set('embed', '1');
                 location.replace(url.toString());
