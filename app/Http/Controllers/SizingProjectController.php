@@ -47,6 +47,48 @@ class SizingProjectController extends Controller
         return view('teknisi.sizing-projects.index', compact('sizings', 'projects'));
     }
 
+    /**
+     * Wizard Simulasi Sizing (mis. PLTS). Read-only untuk role teknisi;
+     * penyimpanan hasil dijaga di storeSimulation.
+     */
+    public function simulation(Request $request)
+    {
+        $projects = Project::with('customer:id,name')
+            ->orderBy('project_name')
+            ->limit(200)
+            ->get(['id', 'project_name', 'customer_id']);
+
+        return view('teknisi.sizing-projects.simulasi', compact('projects'));
+    }
+
+    /**
+     * Simpan hasil simulasi menjadi satu baris Sizing Project.
+     */
+    public function storeSimulation(Request $request)
+    {
+        $validated = $request->validate([
+            'project_id' => 'required|exists:projects,id',
+            'simulation_type' => 'required|string|max:50',
+            'simulation_data' => 'required|array',
+        ]);
+
+        $data = $validated['simulation_data'];
+
+        $sizingProject = SizingProject::create([
+            'project_id' => $validated['project_id'],
+            'technician_user_id' => auth()->id(),
+            'status' => 'draft',
+            'simulation_type' => $validated['simulation_type'],
+            'simulation_data' => $data,
+            'recommendation' => $data['summary'] ?? null,
+            'specifications' => $data['specs'] ?? null,
+            'quantity' => (int) ($data['panel_count'] ?? 0),
+        ]);
+
+        return redirect()->route('teknisi.sizing-projects.show', $sizingProject)
+            ->with('success', __('Sizing simulation saved successfully.'));
+    }
+
     public function create(Request $request)
     {
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);

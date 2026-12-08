@@ -52,6 +52,34 @@
             </div>
         </dl>
 
+        @if($sizingProject->simulation_type)
+            @php $sim = $sizingProject->simulation_data ?? []; @endphp
+            <div class="mt-6 rounded-xl border border-accent-200 bg-accent-50 p-4 dark:border-accent-500/30 dark:bg-accent-500/10">
+                <dt class="text-xs font-semibold uppercase tracking-wider text-accent-700 dark:text-accent-300">
+                    {{ __('Simulation') }} · {{ strtoupper($sizingProject->simulation_type) }}
+                </dt>
+                <div class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
+                    @foreach ([
+                        __('System') => $sim['system'] ?? null,
+                        __('Panel') => $sim['panel_kwp'] ?? null,
+                        __('Battery') => $sim['battery_kwh'] ?? null,
+                        __('Inverter') => $sim['inverter_kw'] ?? null,
+                        __('Estimated cost') => $sim['cost_range'] ?? null,
+                        __('Monthly savings') => $sim['savings_monthly'] ?? null,
+                        __('Payback') => $sim['payback'] ?? null,
+                        __('Area') => $sim['area_m2'] ?? null,
+                    ] as $label => $value)
+                        @if($value)
+                            <div>
+                                <dt class="text-xs font-medium text-slate-500 dark:text-slate-300">{{ $label }}</dt>
+                                <dd class="mt-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $value }}</dd>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 gap-4 mt-6">
             @php
                 $sections = [

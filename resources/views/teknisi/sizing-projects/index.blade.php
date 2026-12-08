@@ -23,9 +23,14 @@
                 {{ $sizings->total() }} {{ __('sizing') }}
             </span>
         </div>
-        @can('manage-technician')
-            <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create') }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
-        @endcan
+        <div class="flex items-center gap-2">
+            @can('view-technician')
+                <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+            @endcan
+            @can('manage-technician')
+                <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create') }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+            @endcan
+        </div>
     </div>
 
     {{-- Filter --}}

@@ -12,12 +12,13 @@ class SizingProject extends Model
     protected $fillable = [
         'project_id', 'technician_user_id', 'sales_pic', 'customer_needs', 'recommendation',
         'specifications', 'quantity', 'topology', 'technical_notes',
-        'attachments', 'status',
+        'attachments', 'status', 'simulation_type', 'simulation_data',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'attachments' => 'array',
+        'simulation_data' => 'array',
     ];
 
     public function project()
