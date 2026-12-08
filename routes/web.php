@@ -513,6 +513,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/sizing-projects', [SizingProjectController::class, 'index'])->name('sizing-projects.index');
         Route::get('/sizing-projects/create', [SizingProjectController::class, 'create'])->name('sizing-projects.create');
         Route::get('/sizing-projects/simulasi', [SizingProjectController::class, 'simulation'])->name('sizing-projects.simulasi');
+        Route::get('/sizing-projects/vicon', [SizingProjectController::class, 'vicon'])->name('sizing-projects.vicon');
+        Route::post('/sizing-projects/vicon/preview', [SizingProjectController::class, 'viconPreview'])->name('sizing-projects.vicon.preview');
         Route::get('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'show'])->name('sizing-projects.show');
         Route::get('/request-hargas', [RequestHargaController::class, 'index'])->name('request-hargas.index');
         Route::get('/request-hargas/create', [RequestHargaController::class, 'create'])->name('request-hargas.create');
@@ -549,6 +551,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/surveys/{survey}/edit', [SurveyController::class, 'edit'])->name('surveys.edit');
         Route::post('/sizing-projects', [SizingProjectController::class, 'store'])->name('sizing-projects.store');
         Route::post('/sizing-projects/simulasi', [SizingProjectController::class, 'storeSimulation'])->name('sizing-projects.simulasi.store');
+        Route::post('/sizing-projects/vicon', [SizingProjectController::class, 'storeVicon'])->name('sizing-projects.vicon.store');
         Route::put('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'update'])->name('sizing-projects.update');
         Route::delete('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'destroy'])->name('sizing-projects.destroy');
         Route::get('/sizing-projects/{sizingProject}/edit', [SizingProjectController::class, 'edit'])->name('sizing-projects.edit');

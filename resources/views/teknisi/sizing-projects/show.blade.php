@@ -40,11 +40,13 @@
         </div>
         <div class="flex items-center gap-2">
             <x-icon-button as="a" icon="edit" href="{{ route('teknisi.sizing-projects.edit', $sizingProject) }}" title="{{ __('Edit') }}" />
-            <x-back-button href="{{ route('teknisi.sizing-projects.index') }}" />
+            <x-back-button href="{{ route('teknisi.sizing-projects.index', ['type' => $sizingProject->sizing_type]) }}" />
         </div>
     </div>
 
-    @if($isSimulation)
+    @if($isSimulation && $sizingProject->simulation_type === 'vicon')
+        @include('teknisi.sizing-projects._vicon-result', ['sizing' => $sizingProject, 'plan' => $simulation])
+    @elseif($isSimulation)
         @php
             $simNumber = function ($value) {
                 $clean = preg_replace('/[^0-9,.]/', '', (string) $value);

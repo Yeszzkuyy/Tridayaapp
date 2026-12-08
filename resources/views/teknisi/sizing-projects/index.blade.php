@@ -38,13 +38,19 @@
                                    href="{{ route('teknisi.sizing-projects.simulasi') }}"
                                    label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
                                    class="shrink-0" />
+                @elseif($type === 'video_conference')
+                    <x-icon-button as="a" variant="solid" icon="camera"
+                                   href="{{ route('teknisi.sizing-projects.vicon') }}"
+                                   label="{{ __('Configure Room') }}" title="{{ __('Configure Room') }}"
+                                   class="shrink-0" />
                 @endif
             @endcan
             @can('manage-technician')
-                <x-icon-button as="a" variant="solid" reveal icon="add"
-                               href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}"
-                               label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}"
-                               class="shrink-0" />
+                @if ($type === 'video_conference')
+                    <x-icon-button as="a" icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+                @else
+                    <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+                @endif
             @endcan
         </div>
     </div>

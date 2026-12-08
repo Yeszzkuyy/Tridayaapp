@@ -1,0 +1,198 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\Project;
+use App\Models\SizingProject;
+use App\Models\WorkType;
+use App\Services\ViconRoomPlanner;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ViconConfiguratorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeProject(): Project
+    {
+        $customer = Customer::firstOrCreate(['name' => 'PT Vicon']);
+        $workType = WorkType::firstOrCreate(['name' => 'Instalasi']);
+
+        return Project::withoutEvents(fn () => Project::create([
+            'customer_id' => $customer->id,
+            'work_type_id' => $workType->id,
+            'project_name' => 'Project Vicon',
+        ]));
+    }
+
+    private function room(array $overrides = []): array
+    {
+        return array_merge([
+            'room_type' => 'small',
+            'length_m' => 6,
+            'width_m' => 4,
+            'ceiling_m' => 3,
+            'seats' => 6,
+            'usage' => 'hybrid',
+            'platform' => 'teams',
+            'content_sharing' => 1,
+            'dual_display' => 0,
+        ], $overrides);
+    }
+
+    public function test_technician_can_open_the_configurator(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.vicon'))
+            ->assertOk()
+            ->assertSee(__('Video Conference Room Configurator'))
+            ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false);
+    }
+
+    public function test_video_conference_tab_links_to_the_configurator(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
+            ->assertOk()
+            ->assertSee(__('Configure Room'))
+            ->assertSee(route('teknisi.sizing-projects.vicon'), false);
+    }
+
+    public function test_small_room_gets_a_video_bar_and_one_display(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room());
+
+        $this->assertStringContainsString(__('All-in-one video bar (4K, wide angle)'), $plan['camera']['type']);
+        $this->assertSame(1, $plan['camera']['qty']);
+        $this->assertSame(0, $plan['audio']['mic_qty']);
+        $this->assertSame(0, $plan['audio']['speaker_qty']);
+        $this->assertSame(1, $plan['display']['qty']);
+        $this->assertGreaterThanOrEqual(50, $plan['display']['size_in']);
+        $this->assertSame(6, $plan['room']['seats']);
+    }
+
+    public function test_medium_room_gets_ptz_and_table_microphones(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'medium',
+            'length_m' => 8,
+            'width_m' => 5,
+            'seats' => 10,
+        ]));
+
+        $this->assertStringContainsString(__('PTZ camera (4K, 5x zoom or better)'), $plan['camera']['type']);
+        $this->assertSame(2, $plan['audio']['mic_qty']);
+        $this->assertSame(1, $plan['audio']['speaker_qty']);
+        $this->assertSame(1, $plan['compute']['appliance_qty']);
+        $this->assertSame(1, $plan['compute']['controller_qty']);
+    }
+
+    public function test_large_training_room_gets_ceiling_audio_and_second_camera(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'training',
+            'length_m' => 12,
+            'width_m' => 8,
+            'seats' => 20,
+            'usage' => 'everyone',
+            'platform' => 'byod',
+        ]));
+
+        $this->assertStringContainsString(__('PTZ camera (4K, 12x zoom or better)'), $plan['camera']['type']);
+        $this->assertSame(2, $plan['camera']['qty']);
+        $this->assertStringContainsString(__('Ceiling microphone array (auto-mix)'), $plan['audio']['mic_type']);
+        $this->assertSame(2, $plan['audio']['mic_qty']);
+        $this->assertSame(2, $plan['network']['drops']);
+        $this->assertSame(20, $plan['network']['bandwidth_mbps']);
+        $this->assertSame(1, $plan['compute']['hub_qty']);
+        $this->assertSame(0, $plan['compute']['appliance_qty']);
+    }
+
+    public function test_preview_returns_a_plan_as_json(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->postJson(route('teknisi.sizing-projects.vicon.preview'), $this->room())
+            ->assertOk()
+            ->assertJsonPath('room.seats', 6)
+            ->assertJsonStructure([
+                'room' => ['type_label', 'area_m2', 'seats'],
+                'display' => ['size_in', 'qty'],
+                'camera' => ['type', 'qty'],
+                'audio' => ['mic_type', 'mic_qty'],
+                'compute' => ['platform_label'],
+                'network' => ['drops', 'bandwidth_mbps'],
+                'bom',
+                'notes',
+                'summary',
+            ]);
+    }
+
+    public function test_preview_rejects_invalid_dimensions(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->postJson(route('teknisi.sizing-projects.vicon.preview'), $this->room(['length_m' => 1]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('length_m');
+    }
+
+    public function test_lead_technician_can_save_the_result_to_sizing(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+        $project = $this->makeProject();
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $this->room([
+                'project_id' => $project->id,
+            ]))
+            ->assertRedirect();
+
+        $sizing = SizingProject::firstOrFail();
+
+        $this->assertSame('video_conference', $sizing->sizing_type);
+        $this->assertSame('vicon', $sizing->simulation_type);
+        $this->assertSame(6, $sizing->quantity);
+        $this->assertSame('draft', $sizing->status);
+        $this->assertNotEmpty($sizing->simulation_data['bom']);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee(__('Bill of materials'))
+            ->assertSee(__('Room readiness notes'))
+            ->assertSee(__('Video Conference'));
+    }
+
+    public function test_saving_requires_a_project(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $this->room())
+            ->assertSessionHasErrors('project_id');
+
+        $this->assertDatabaseCount('sizing_projects', 0);
+    }
+
+    public function test_read_only_technician_cannot_save(): void
+    {
+        $u = $this->makeUserWithRole([], 'prakerin-technician');
+        $project = $this->makeProject();
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $this->room([
+                'project_id' => $project->id,
+            ]))
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('sizing_projects', 0);
+    }
+}

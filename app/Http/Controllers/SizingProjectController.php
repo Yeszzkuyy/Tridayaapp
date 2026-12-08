@@ -7,6 +7,7 @@ use App\Models\SizingProject;
 use App\Models\User;
 use App\Rules\SecureFile;
 use App\Services\DocumentRegistry;
+use App\Services\ViconRoomPlanner;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -70,6 +71,57 @@ class SizingProjectController extends Controller
             ->get(['id', 'project_name', 'customer_id']);
 
         return view('teknisi.sizing-projects.simulasi', compact('projects'));
+    }
+
+    /**
+     * Wizard configurator ruang Video Conference (brand-neutral).
+     */
+    public function vicon(Request $request)
+    {
+        $projects = Project::with('customer:id,name')
+            ->orderBy('project_name')
+            ->limit(200)
+            ->get(['id', 'project_name', 'customer_id']);
+
+        return view('teknisi.sizing-projects.vicon', compact('projects'));
+    }
+
+    /**
+     * Hitung rekomendasi ruang tanpa menyimpan (dipakai wizard lewat AJAX).
+     */
+    public function viconPreview(Request $request)
+    {
+        $validated = $request->validate(ViconRoomPlanner::rules());
+
+        return response()->json(app(ViconRoomPlanner::class)->plan($validated));
+    }
+
+    /**
+     * Simpan hasil configurator sebagai Sizing Video Conference.
+     */
+    public function storeVicon(Request $request)
+    {
+        $validated = $request->validate(array_merge(
+            ['project_id' => 'required|exists:projects,id'],
+            ViconRoomPlanner::rules()
+        ));
+
+        $plan = app(ViconRoomPlanner::class)->plan($validated);
+
+        $sizingProject = SizingProject::create([
+            'project_id' => $validated['project_id'],
+            'technician_user_id' => auth()->id(),
+            'status' => 'draft',
+            'sizing_type' => 'video_conference',
+            'simulation_type' => 'vicon',
+            'simulation_data' => $plan,
+            'recommendation' => $plan['summary'],
+            'specifications' => $plan['specs'],
+            'quantity' => $plan['room']['seats'],
+        ]);
+
+        return redirect()->route('teknisi.sizing-projects.show', $sizingProject)
+            ->with('success', __('Video conference room configuration saved successfully.'));
     }
 
     /**
