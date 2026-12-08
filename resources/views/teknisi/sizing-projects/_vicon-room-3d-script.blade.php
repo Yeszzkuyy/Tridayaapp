@@ -509,6 +509,265 @@ import * as THREE from '/vendor/three/three.module.min.js';
         return api;
     };
 
+
+    // Render thumbnail 3D untuk kartu pilihan ruangan (satu renderer dipakai
+    // bergantian supaya tidak membuka banyak konteks WebGL).
+    const renderCardThumbnails = () => {
+        const cards = [...document.querySelectorAll('[data-vicon-card]')];
+        if (!cards.length) return;
+
+        let renderer;
+        try {
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        } catch (error) {
+            return;
+        }
+
+        renderer.setPixelRatio(1.5);
+        renderer.setSize(320, 240, false);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const screenTexture = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 144;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createLinearGradient(0, 0, 256, 144);
+            gradient.addColorStop(0, '#0b1220');
+            gradient.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 256, 144);
+            ['#155e75', '#1e3a8a', '#166534', '#4c1d95'].forEach((color, index) => {
+                ctx.fillStyle = color;
+                ctx.fillRect(18 + (index % 2) * 116, 18 + Math.floor(index / 2) * 56, 104, 44);
+            });
+            ctx.fillStyle = 'rgba(15,23,42,.9)';
+            ctx.fillRect(18, 116, 220, 14);
+            return new THREE.CanvasTexture(canvas);
+        };
+
+        const buildThumb = (state) => {
+            const colors = palette(state);
+            const length = Math.max(2, state.length);
+            const width = Math.max(2, state.width);
+            const wallHeight = 3;
+            const scene = new THREE.Scene();
+
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(width, length),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x1e293b : 0xe2e8f0, roughness: 0.95 }),
+            );
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            const rug = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.min(width - 0.3, Math.max(1.6, width * 0.7)), 0.01, Math.min(length - 0.3, Math.max(1.6, length * 0.7))),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x334155 : 0xe7e5e4, roughness: 1 }),
+            );
+            rug.position.y = 0.005;
+            scene.add(rug);
+
+            const wallMaterial = new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 0.9 });
+            const backWall = new THREE.Mesh(new THREE.PlaneGeometry(width, wallHeight), wallMaterial);
+            backWall.position.set(0, wallHeight / 2, -length / 2 + 0.002);
+            scene.add(backWall);
+            const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), wallMaterial);
+            sideWall.rotation.y = Math.PI / 2;
+            sideWall.position.set(-width / 2 + 0.002, wallHeight / 2, 0);
+            scene.add(sideWall);
+
+            const screenWidth = 1.4;
+            const screenHeight = 0.79;
+            const screenY = 1.62;
+            const frame = new THREE.Mesh(
+                new THREE.BoxGeometry(screenWidth + 0.08, screenHeight + 0.08, 0.05),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.4 }),
+            );
+            frame.position.set(0, screenY, -length / 2 + 0.06);
+            scene.add(frame);
+
+            const screen = new THREE.Mesh(
+                new THREE.PlaneGeometry(screenWidth, screenHeight),
+                new THREE.MeshBasicMaterial({ map: screenTexture() }),
+            );
+            screen.position.set(0, screenY, -length / 2 + 0.09);
+            scene.add(screen);
+
+            const cameraBar = new THREE.Mesh(
+                new THREE.BoxGeometry(0.48, 0.075, 0.08),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }),
+            );
+            cameraBar.position.set(0, screenY - screenHeight / 2 - 0.16, -length / 2 + 0.14);
+            scene.add(cameraBar);
+
+            const lens = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.033, 0.033, 0.028, 20),
+                new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15, metalness: 0.6 }),
+            );
+            lens.rotation.x = Math.PI / 2;
+            lens.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.055);
+            scene.add(lens);
+
+            const led = new THREE.Mesh(
+                new THREE.SphereGeometry(0.009, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0x22c55e }),
+            );
+            led.position.set(0.18, cameraBar.position.y + 0.018, cameraBar.position.z + 0.045);
+            scene.add(led);
+
+            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
+            const tableWidth = Math.min(width * 0.34, 1.2);
+            const tableTop = 0.74;
+
+            const shape = new THREE.Shape();
+            const r = 0.08;
+            const hw = tableWidth / 2;
+            const hd = tableDepth / 2;
+            shape.moveTo(-hw + r, -hd);
+            shape.lineTo(hw - r, -hd);
+            shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+            shape.lineTo(hw, hd - r);
+            shape.quadraticCurveTo(hw, hd, hw - r, hd);
+            shape.lineTo(-hw + r, hd);
+            shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+            shape.lineTo(-hw, -hd + r);
+            shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+
+            const tableGeometry = new THREE.ExtrudeGeometry(shape, {
+                depth: 0.06,
+                bevelEnabled: true,
+                bevelSize: 0.008,
+                bevelThickness: 0.008,
+                bevelSegments: 2,
+                curveSegments: 10,
+            });
+            tableGeometry.rotateX(-Math.PI / 2);
+
+            const table = new THREE.Mesh(
+                tableGeometry,
+                new THREE.MeshStandardMaterial({ color: colors.table, roughness: 0.45, metalness: 0.08 }),
+            );
+            table.position.y = tableTop - 0.06;
+            table.castShadow = true;
+            scene.add(table);
+
+            const legMaterial = new THREE.MeshStandardMaterial({ color: colors.metal, roughness: 0.45, metalness: 0.6 });
+            const legGeometry = new THREE.CylinderGeometry(0.025, 0.025, tableTop - 0.08, 10);
+            [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+                const leg = new THREE.Mesh(legGeometry, legMaterial);
+                leg.position.set(sx * (tableWidth / 2 - 0.12), (tableTop - 0.08) / 2, sz * (tableDepth / 2 - 0.25));
+                scene.add(leg);
+            });
+
+            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.85 });
+            const chairLegMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.45 });
+            const visibleSeats = Math.min(20, state.seats);
+            const perSide = Math.ceil(visibleSeats / 2);
+            const chairWidth = visibleSeats > 14 ? 0.36 : 0.4;
+            const chairDepth = 0.4;
+
+            for (let i = 0; i < visibleSeats; i++) {
+                const side = i < perSide ? -1 : 1;
+                const indexInSide = i < perSide ? i : i - perSide;
+                const countInSide = side === -1 ? perSide : visibleSeats - perSide;
+                const z = -tableDepth / 2 + ((indexInSide + 1) * tableDepth) / (countInSide + 1);
+                const chair = new THREE.Group();
+
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(chairWidth, 0.055, chairDepth), chairFabric);
+                seat.position.y = 0.46;
+                chair.add(seat);
+
+                const back = new THREE.Mesh(new THREE.BoxGeometry(chairWidth, 0.4, 0.05), chairFabric);
+                back.position.set(0, 0.66, -chairDepth / 2 + 0.03);
+                back.rotation.x = -0.08;
+                chair.add(back);
+
+                [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.44, 8), chairLegMaterial);
+                    leg.position.set(sx * (chairWidth / 2 - 0.05), 0.22, sz * (chairDepth / 2 - 0.05));
+                    chair.add(leg);
+                });
+
+                chair.position.set(side * (tableWidth / 2 + 0.36), 0, z);
+                chair.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+                scene.add(chair);
+            }
+
+            if (state.seats > 6) {
+                const micMaterial = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
+                [-0.22, 0.22].forEach((z) => {
+                    const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), micMaterial);
+                    mic.position.set(0, tableTop + 0.02, z);
+                    scene.add(mic);
+                });
+            }
+
+            const hemisphere = new THREE.HemisphereLight(0xffffff, isDark() ? 0x334155 : 0xcbd5e1, 1.4);
+            scene.add(hemisphere);
+            const key = new THREE.DirectionalLight(0xffffff, 1.6);
+            key.position.set(4, 8, 6);
+            key.castShadow = true;
+            key.shadow.mapSize.set(512, 512);
+            key.shadow.camera.left = -10;
+            key.shadow.camera.right = 10;
+            key.shadow.camera.top = 10;
+            key.shadow.camera.bottom = -10;
+            scene.add(key);
+
+            const camera = new THREE.PerspectiveCamera(34, 4 / 3, 0.1, 100);
+            const distance = Math.max(width, length) * 0.95 + 1.8;
+            camera.position.set(distance * 0.72, distance * 0.62, distance * 0.86);
+            camera.lookAt(0, 0.95, 0);
+
+            return { scene, camera };
+        };
+
+        cards.forEach((card) => {
+            const state = {
+                length: number(card.dataset.length, 5),
+                width: number(card.dataset.width, 4),
+                seats: number(card.dataset.seats, 6),
+                wall: card.dataset.wall || null,
+                cameras: 1,
+            };
+
+            const { scene, camera } = buildThumb(state);
+            renderer.render(scene, camera);
+
+            const img = card.querySelector('[data-vicon-card-img]');
+            const fallback = card.querySelector('.vicon-thumb');
+            if (img) {
+                img.src = renderer.domElement.toDataURL('image/png');
+                img.classList.remove('hidden');
+            }
+            if (fallback) fallback.classList.add('hidden');
+
+            scene.traverse((object) => {
+                if (object.geometry) object.geometry.dispose();
+                if (object.material) {
+                    (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => {
+                        if (material.map) material.map.dispose();
+                        material.dispose();
+                    });
+                }
+            });
+        });
+
+        renderer.dispose();
+
+        if (!window.__viconThumbThemeBound) {
+            window.__viconThumbThemeBound = true;
+            let lastDark = isDark();
+            new MutationObserver(() => {
+                if (isDark() === lastDark) return;
+                lastDark = isDark();
+                renderCardThumbnails();
+            }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        }
+    };
+
     const boot = () => {
         document.querySelectorAll('[data-vicon-room-3d]').forEach((el) => {
             const wrapper = el.closest('[data-vicon-illustration]');
@@ -542,10 +801,15 @@ import * as THREE from '/vendor/three/three.module.min.js';
         },
     };
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', boot);
-    } else {
+    const start = () => {
         boot();
+        renderCardThumbnails();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
     }
 })();
 </script>
