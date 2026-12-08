@@ -8,8 +8,8 @@ use App\Models\Proposal;
  * Peta koordinat sel quotation di Google Sheets per PT.
  *
  * Semua nilai yang ditulis ke spreadsheet disusun di sini agar service API
- * hanya mengurus transport. Dengan begini tata letak bisa diuji tanpa
- * koneksi Google dan template tiap PT tidak saling menimpa.
+ * hanya mengurus transport. Header memakai label yang sudah tercetak di
+ * template; aplikasi hanya menempelkan nilai setelah tanda titik dua.
  */
 final class QuotationSheetLayout
 {
@@ -37,43 +37,145 @@ final class QuotationSheetLayout
         return (string) (self::for($company)['template_tab'] ?? 'TEMPLATE');
     }
 
-    /**
-     * Jumlah baris item bawaan template (sebelum baris total).
-     */
+    /** Jumlah baris item bawaan template (sebelum baris PROFESSIONAL SERVICES). */
     public static function templateItemRows(string $company): int
     {
-        return max(1, (int) (self::for($company)['items']['template_rows'] ?? 10));
+        return 1;
+    }
+
+    public static function itemsStartRow(string $company): int
+    {
+        return (int) (self::for($company)['items']['start_row'] ?? 13);
+    }
+
+    /** Baris label PROFESSIONAL SERVICES pada template kosong. */
+    public static function professionalServicesRow(string $company): int
+    {
+        return self::itemsStartRow($company) + 1;
+    }
+
+    /** Baris item instalasi pertama pada template kosong. */
+    public static function installationStartRow(string $company): int
+    {
+        return self::professionalServicesRow($company) + 1;
+    }
+
+    public static function discColumn(string $company): ?string
+    {
+        return self::for($company)['disc_column'] ?? null;
+    }
+
+    public static function serviceDurationColumn(string $company): ?string
+    {
+        return self::for($company)['service_duration_column'] ?? null;
+    }
+
+    /** @return array{row:int, column:string}|null */
+    public static function shippingCell(string $company): ?array
+    {
+        $shipping = self::for($company)['shipping'] ?? null;
+
+        return is_array($shipping) ? $shipping : null;
+    }
+
+    /** @return array{header_row:int, grand_total_row:int}|null */
+    public static function optionBlock(string $company): ?array
+    {
+        $block = self::for($company)['option_block'] ?? null;
+
+        return is_array($block) ? $block : null;
+    }
+
+    /** @return array<string, string> */
+    public static function itemColumns(string $company): array
+    {
+        return (array) (self::for($company)['items']['columns'] ?? []);
+    }
+
+    public static function productColumnLabel(string $company): string
+    {
+        return (string) (self::for($company)['product_column_label']
+            ?? QuotationHeader::productColumnLabel($company));
     }
 
     /**
-     * Sel header/info customer yang harus diisi, tanpa menyentuh label
-     * template yang sudah tercetak.
+     * Sel header/info yang harus diisi, tanpa menyentuh label template yang
+     * sudah tercetak.
      *
-     * @return array<string, mixed> peta `A1` => nilai
+     * @return array<string, string> peta `A1` => nilai
      */
-    public static function valueCells(Proposal $proposal, string $company): array
+    public static function headerCells(Proposal $proposal, string $company): array
     {
         $layout = self::for($company);
         $cells = (array) ($layout['cells'] ?? []);
-        $prefix = (string) ($layout['number_prefix'] ?? '');
+        $company = strtoupper(trim($company));
         $sales = $proposal->ownerUser();
+        $date = $proposal->proposal_date?->format('d/m/Y') ?: now()->format('d/m/Y');
+        $delivery = $proposal->delivery_terms
+            ?: QuotationHeader::deliveryTime($proposal->items);
+        $customer = $proposal->customer ?: '-';
+        $address = $proposal->customer_address ?: '-';
+        $contact = $proposal->contact_name ?: '-';
+        $email = $proposal->contact_email ?: '-';
+        $phone = $proposal->contact_phone ?: '-';
+        $project = $proposal->project_description ?: ($proposal->notes ?: '-');
+        $payment = QuotationHeader::PAYMENT;
 
-        $values = [
-            'number' => $prefix.$proposal->proposal_number,
-            'date' => $proposal->proposal_date?->format('d/m/Y') ?: now()->format('d/m/Y'),
-            'type' => $proposal->typeLabel(),
-            'customer' => $proposal->customer ?: '-',
-            'sales' => $sales?->name ?: '-',
-            'address' => $proposal->customer_address ?: '-',
-            'contact' => trim(implode(' · ', array_filter([
-                $proposal->contact_name,
-                $proposal->contact_phone,
-                $proposal->contact_email,
-            ]))) ?: '-',
-            'project' => $proposal->project_description ?: ($proposal->notes ?: '-'),
-            'payment' => $proposal->payment_terms
-                ?: ($proposal->payment_terms_text ?: 'TT in Advance'),
-        ];
+        $values = match ($company) {
+            'NTI' => [
+                'number' => 'No. Quotation : '.$proposal->proposal_number,
+                'date' => 'Quotation Date : '.$date,
+                'delivery' => 'Delivery Time : '.$delivery,
+                'customer' => ': '.$customer,
+                'address' => ': '.$address,
+                'contact' => ': '.$contact,
+                'email' => ': '.$email,
+                'phone' => ': '.$phone,
+                'project' => ': '.$project,
+                'sales' => ': '.($sales?->name ?: '-'),
+                'sales_email' => ': '.($sales?->email ?: '-'),
+                'sales_phone' => ': '.($sales?->phone ?: '-'),
+                'payment' => ': '.$payment,
+                'currency' => ': IDR',
+            ],
+            'MGK' => [
+                'number' => 'No. '.$proposal->proposal_number,
+                'customer' => ': '.$customer,
+                'address' => ': '.$address,
+                'contact' => ': '.$contact,
+                'email' => ': '.$email,
+                'phone' => ': '.$phone,
+                'project' => ': '.$project,
+                'date' => ': '.$date,
+                'delivery' => ': '.$delivery,
+                'payment' => ': '.$payment,
+                'currency' => ': IDR',
+            ],
+            'TPS' => [
+                'customer' => ': '.$customer,
+                'address' => ': '.$address,
+                'contact' => ': '.$contact,
+                'phone' => ': '.$phone,
+                'email' => ': '.$email,
+                'project' => ': '.$project,
+                'date' => ': '.$date,
+                'number' => ': '.$proposal->proposal_number,
+                'delivery' => ': '.$delivery,
+                'payment' => ': '.$payment,
+            ],
+            'WANI' => [
+                'number' => 'No. : '.$proposal->proposal_number,
+                'customer' => ': '.$customer,
+                'address' => ': '.$address,
+                'contact' => ': '.$contact,
+                'email' => ': '.$email,
+                'phone' => ': '.$phone,
+                'project' => $project,
+                'payment' => 'Payment : '.$payment,
+                'date' => 'Date : '.$date,
+            ],
+            default => [],
+        };
 
         $result = [];
         foreach ($values as $key => $value) {
@@ -86,47 +188,15 @@ final class QuotationSheetLayout
     }
 
     /**
-     * Sel total yang sudah digeser bila ada baris item tambahan.
-     *
-     * @return array<string, mixed> peta `J19` => nilai
-     */
-    public static function totalCells(Proposal $proposal, string $company, int $extraRows = 0): array
-    {
-        $layout = self::for($company);
-        $totals = (array) ($layout['totals'] ?? []);
-        $values = [
-            'subtotal' => $proposal->subtotal,
-            'discount' => (float) $proposal->discount > 0 ? -1 * (float) $proposal->discount : 0,
-            'vat' => $proposal->tax,
-            'shipping' => $proposal->effectiveShippingCost(),
-            'grand_total' => $proposal->grand_total,
-        ];
-
-        $result = [];
-        foreach ($values as $key => $value) {
-            $cell = $totals[$key] ?? null;
-            if (! is_array($cell) || empty($cell['row']) || empty($cell['column'])) {
-                continue;
-            }
-
-            $row = (int) $cell['row'] + max(0, $extraRows);
-            $result[$cell['column'].$row] = $value;
-        }
-
-        return $result;
-    }
-
-    /**
      * Baris item yang ditulis ke kolom template, dipetakan dari payload baku.
      *
      * @param  array<int, array<int, mixed>>  $itemRows
-     * @return array<int, array<string, mixed>> daftar `['A9' => nilai, ...]`
+     * @return array<int, array<string, mixed>> daftar `['B13' => nilai, ...]`
      */
-    public static function itemRowCells(array $itemRows, string $company): array
+    public static function itemRowCells(array $itemRows, string $company, int $startRow = 0): array
     {
-        $layout = self::for($company);
-        $startRow = (int) ($layout['items']['start_row'] ?? 9);
-        $columns = (array) ($layout['items']['columns'] ?? []);
+        $startRow = $startRow ?: self::itemsStartRow($company);
+        $columns = self::itemColumns($company);
         $payloadColumns = (array) config('quotation_sheets.payload_columns', []);
 
         $result = [];
@@ -146,21 +216,14 @@ final class QuotationSheetLayout
         return $result;
     }
 
-    public static function itemsStartRow(string $company): int
-    {
-        return (int) (self::for($company)['items']['start_row'] ?? 9);
-    }
-
+    /** Baris total lama; dipertahankan untuk kompatibilitas pemanggil lama. */
     public static function totalsStartRow(string $company): int
     {
-        $layout = self::for($company);
+        $block = self::optionBlock($company);
 
-        return (int) ($layout['totals']['subtotal']['row'] ?? ($layout['signature_row'] ?? 20));
+        return (int) ($block['grand_total_row'] ?? (self::installationStartRow($company) + 2));
     }
 
-    /**
-     * Berapa baris baru yang perlu disisipkan agar item tidak menabrak total.
-     */
     public static function extraRowsNeeded(int $itemCount, string $company): int
     {
         return max(0, $itemCount - self::templateItemRows($company));
