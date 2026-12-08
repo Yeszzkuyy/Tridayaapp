@@ -28,8 +28,10 @@
     .vicon-size-card:has(input:checked) .vicon-radio{background:#7c3aed;border-color:#7c3aed}
     .vicon-check{opacity:0;transition:opacity .2s}
     .vicon-size-card:has(input:checked) .vicon-check{opacity:1}
-    .vicon-thumb{filter:grayscale(1);opacity:.45;transition:filter .25s,opacity .25s}
+    .vicon-thumb{filter:grayscale(1);opacity:.6;transition:filter .25s,opacity .25s}
+    .vicon-thumb-img{filter:grayscale(1);opacity:.6;transition:filter .25s,opacity .25s}
     .vicon-size-card:has(input:checked) .vicon-thumb{filter:none;opacity:1}
+    .vicon-size-card:has(input:checked) .vicon-thumb-img{filter:none;opacity:1}
     .vicon-pill{display:inline-flex;height:44px;align-items:center;justify-content:center;gap:8px;border-radius:9999px;padding:0 28px;font-size:14px;font-weight:600;transition:transform .2s,box-shadow .2s,background .2s}
     .vicon-pill:active{transform:scale(.97)}
     .vicon-pill:disabled{cursor:not-allowed;opacity:.45}
@@ -90,15 +92,21 @@
 
                     <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         @foreach ($roomTypes as $value => $label)
-                            <label class="vicon-size-card">
+                            <label class="vicon-size-card"
+                                   data-vicon-card
+                                   data-length="{{ $roomSizes[$value]['length'] }}"
+                                   data-width="{{ $roomSizes[$value]['width'] }}"
+                                   data-seats="{{ $roomSizes[$value]['seats'] }}"
+                                   data-wall="{{ $roomColors[$value] }}">
                                 <input type="radio" name="room_type" value="{{ $value }}" @checked($value === 'small')>
                                 <span class="vicon-radio absolute" style="right:12px;top:12px">
                                     <svg class="vicon-check h-3 w-3 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="m5 13 4 4L19 7"/>
                                     </svg>
                                 </span>
-                                <div class="flex items-center justify-center rounded-lg bg-slate-50 p-2 dark:bg-slate-900/40" style="height:15rem">
+                                <div class="relative flex items-center justify-center overflow-hidden rounded-lg bg-slate-50 p-2 dark:bg-slate-900/40" style="height:15rem">
                                     @include('teknisi.sizing-projects._vicon-room-thumb', ['seats' => $roomSizes[$value]['seats'], 'wallColor' => $roomColors[$value]])
+                                    <img data-vicon-card-img alt="" class="vicon-thumb-img hidden absolute inset-0 h-full w-full object-contain p-2">
                                 </div>
                                 <div class="px-1 pb-1 pt-2">
                                     <b class="block text-base font-bold text-slate-900 dark:text-slate-100">{{ $roomCapacities[$value] }}</b>
