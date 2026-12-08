@@ -189,17 +189,6 @@
                                 </span>
                             </div>
 
-                            {{-- Placeholder statis: belum ada kolom phone di tabel users. --}}
-                            <div class="flex items-center gap-4 rounded-2xl border border-white/40 bg-white/40 p-4 backdrop-blur-sm sm:p-5 dark:border-white/10 dark:bg-white/[0.06]">
-                                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/60 text-slate-600 shadow-sm dark:bg-white/10 dark:text-slate-200">
-                                    <x-icon name="phone" class="h-6 w-6" />
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-sm font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ __('Phone Number') }}</span>
-                                    <span class="mt-0.5 block truncate text-base font-semibold text-slate-800 dark:text-slate-100">—</span>
-                                </span>
-                            </div>
-
                             {{-- Placeholder statis: belum ada kolom department di tabel users. --}}
                             <div class="flex items-center gap-4 rounded-2xl border border-white/40 bg-white/40 p-4 backdrop-blur-sm sm:p-5 dark:border-white/10 dark:bg-white/[0.06]">
                                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/60 text-slate-600 shadow-sm dark:bg-white/10 dark:text-slate-200">

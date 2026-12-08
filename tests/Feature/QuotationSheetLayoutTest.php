@@ -45,6 +45,7 @@ class QuotationSheetLayoutTest extends TestCase
             'quantity' => 1,
             'unit' => 'unit',
             'unit_price' => 1000000,
+            'lead_time' => 'Ready Stock',
         ]);
 
         $proposal->recalculate();
@@ -105,8 +106,10 @@ class QuotationSheetLayoutTest extends TestCase
         $cells = QuotationSheetLayout::itemRowCells($rows, 'NTI');
 
         $this->assertSame('Kamera', $cells[0]['D9']);
+        $this->assertSame('Ready Stock', $cells[0]['E9']);
         $this->assertSame('1', (string) $cells[0]['F9']);
         $this->assertSame('1000000', (string) $cells[0]['H9']);
         $this->assertArrayHasKey('J9', $cells[0]);
+        $this->assertArrayHasKey('K9', $cells[0]);
     }
 }

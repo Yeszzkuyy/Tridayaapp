@@ -6051,5 +6051,8 @@
     "Inherited from the lead. Retail goes through the fast Inside Sales lane.": "Mewarisi dari lead. Retail lewat jalur cepat Inside Sales.",
     "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.": "Terisi otomatis dengan namamu atau pemilik lead. Bisa diubah; nomor mengikuti mapping Sales x PT.",
     "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.": "Tampil di PDF dan Google Sheets. Default TT in Advance dan tetap bisa diedit.",
-    "Retail quotation follow-up - :customer": "Tindak lanjut quotation retail - :customer"
+    "Retail quotation follow-up - :customer": "Tindak lanjut quotation retail - :customer",
+    "Lead Time / Estimated": "Lead Time / Estimasi",
+    "Custom": "Isi Sendiri",
+    "e.g. Indent 2-3 Weeks": "mis. Indent 2-3 Minggu"
 }

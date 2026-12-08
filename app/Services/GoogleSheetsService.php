@@ -251,7 +251,7 @@ class GoogleSheetsService
             try {
                 $sheets->spreadsheets_values->clear(
                     $spreadsheetId,
-                    $this->a1Range($tab, 'A'.$clearFrom.':J'.$clearTo),
+                    $this->a1Range($tab, 'A'.$clearFrom.':K'.$clearTo),
                     new ClearValuesRequest
                 );
             } catch (Throwable) {

@@ -243,6 +243,13 @@
                                 <div class="flex h-10 items-center rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold tabular-nums dark:border-slate-700 dark:bg-slate-900/40" data-row-total>Rp 0</div>
                             </div>
                         </div>
+
+                        @include('sales.proposals._lead_time_field', [
+                            'name' => "items[{$item->id}][lead_time]",
+                            'value' => $posted['lead_time'] ?? $item->lead_time ?? '',
+                            'wrapperClass' => 'mt-2',
+                            'fieldClass' => 'w-full',
+                        ])
                     </div>
                 @endforeach
             </div>

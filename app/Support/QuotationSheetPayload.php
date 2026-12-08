@@ -100,8 +100,8 @@ final class QuotationSheetPayload
         ];
 
         $itemHeader = [
-            'No', 'Option', 'Scope of Supply', 'Description', 'Image', 'Qty', 'Unit',
-            'Price / Pricelist', 'Disc', 'Total Price',
+            'No', 'Option', 'Scope of Supply', 'Description', 'Lead Time', 'Qty', 'Unit',
+            'Price / Pricelist', 'Disc', 'Total Price', 'Image',
         ];
 
         $blocks = [];
@@ -193,12 +193,13 @@ final class QuotationSheetPayload
             $optionName,
             $item->scope_of_supply ?: ($item->product?->sku ?: ''),
             $item->description,
-            $image,
+            $item->lead_time ?: '',
             (float) $item->quantity,
             $item->unit,
             (float) $item->unit_price,
             $discount,
             $item->lineTotal(),
+            $image,
         ];
     }
 

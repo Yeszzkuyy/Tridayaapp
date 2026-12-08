@@ -6051,5 +6051,8 @@
     "Inherited from the lead. Retail goes through the fast Inside Sales lane.": "Inherited from the lead. Retail goes through the fast Inside Sales lane.",
     "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.": "Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.",
     "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.": "Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.",
-    "Retail quotation follow-up - :customer": "Retail quotation follow-up - :customer"
+    "Retail quotation follow-up - :customer": "Retail quotation follow-up - :customer",
+    "Lead Time / Estimated": "Lead Time / Estimated",
+    "Custom": "Custom",
+    "e.g. Indent 2-3 Weeks": "e.g. Indent 2-3 Weeks"
 }
