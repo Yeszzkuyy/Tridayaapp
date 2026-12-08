@@ -28,10 +28,6 @@
         @endcan
     </div>
 
-    <div class="mt-5">
-        <x-project-section-tabs active="sizing" :sizing-count="$sizingCount ?? 0" />
-    </div>
-
     {{-- Filter --}}
     <form method="GET" action="{{ route('teknisi.sizing-projects.index') }}"
           class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-4 mt-4 mb-4 flex flex-wrap items-end gap-3">
