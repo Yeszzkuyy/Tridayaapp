@@ -36,7 +36,7 @@
                 @if($type === 'electric')
                     <x-icon-button as="a" variant="solid" reveal icon="sun"
                                    href="{{ route('teknisi.sizing-projects.simulasi') }}"
-                                   label="{{ __('Simulasi PLTS') }}" title="{{ __('PLTS Simulation') }}"
+                                   label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
                                    class="shrink-0" />
                 @endif
             @endcan
