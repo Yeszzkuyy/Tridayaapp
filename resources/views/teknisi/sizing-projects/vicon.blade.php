@@ -2,6 +2,7 @@
 @php
     $projectOptions = $projects->mapWithKeys(fn ($p) => [$p->id => $p->project_name.($p->customer ? ' - '.$p->customer->name : '')]);
     $roomTypes = \App\Services\ViconRoomPlanner::roomTypes();
+    $roomSizes = \App\Services\ViconRoomPlanner::roomSizes();
     $usages = \App\Services\ViconRoomPlanner::usages();
     $platforms = \App\Services\ViconRoomPlanner::platforms();
 @endphp
@@ -63,7 +64,7 @@
                 {{-- Step 1: room profile --}}
                 <div class="vicon-step on" data-step="0">
                     <h2 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ __('Room profile') }}</h2>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Use the room dimensions, not the number of people alone. Display size and microphone count follow the floor area.') }}</p>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Pick a room type. Its standard size is used for the display and audio calculation, and you can still adjust the seats.') }}</p>
 
                     <div class="mt-4">
                         <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Room type') }}</span>
@@ -73,7 +74,7 @@
                                     <input type="radio" name="room_type" value="{{ $value }}" @checked($value === 'small')>
                                     <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
                                     <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                        {{ ['huddle' => __('Up to 4 seats, quick calls'), 'small' => __('4-6 seats, one table'), 'medium' => __('6-10 seats, one or two tables'), 'large' => __('10-16 seats, long table'), 'training' => __('16+ seats, classroom style')][$value] }}
+                                        {{ $roomSizes[$value]['length'] }} × {{ $roomSizes[$value]['width'] }} m · {{ ['huddle' => __('Up to 4 seats, quick calls'), 'small' => __('4-6 seats, one table'), 'medium' => __('6-10 seats, one or two tables'), 'large' => __('10-16 seats, long table'), 'training' => __('16+ seats, classroom style')][$value] }}
                                     </span>
                                 </label>
                             @endforeach
@@ -82,21 +83,10 @@
 
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         <div>
-                            <label for="length_m" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Room length (m)') }}</label>
-                            <input id="length_m" name="length_m" type="number" min="2" max="40" step="0.1" value="6" required
-                                   class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Display wall to the back row.') }}</p>
-                        </div>
-                        <div>
-                            <label for="width_m" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Room width (m)') }}</label>
-                            <input id="width_m" name="width_m" type="number" min="2" max="30" step="0.1" value="4" required
-                                   class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Display wall left to right.') }}</p>
-                        </div>
-                        <div>
                             <label for="seats" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Seats') }}</label>
                             <input id="seats" name="seats" type="number" min="1" max="100" step="1" value="6" required
                                    class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Follows the room type; you can adjust it.') }}</p>
                         </div>
                         <div>
                             <label for="ceiling_m" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Ceiling height') }}</label>
@@ -297,6 +287,7 @@
     const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     const roomTypeLabels = @json($roomTypes);
+    const roomSizePresets = @json($roomSizes);
     const usageLabels = @json($usages);
     const platformLabels = @json($platforms);
 
@@ -321,7 +312,7 @@
 
     function fillReview() {
         const rows = [
-            [@json(__('Room')), (roomTypeLabels[checked('room_type')] || '-') + ' · ' + fmt(val('length_m')) + ' × ' + fmt(val('width_m')) + ' m'],
+            [@json(__('Room')), (roomTypeLabels[checked('room_type')] || '-') + ' · ' + (() => { const s = roomSizePresets[checked('room_type')] || roomSizePresets.small; return fmt(s.length) + ' × ' + fmt(s.width) + ' m'; })()],
             [@json(__('Seats')), fmt(val('seats'))],
             [@json(__('Usage')), usageLabels[checked('usage')] || '-'],
             [@json(__('Platform')), platformLabels[checked('platform')] || '-'],
@@ -337,8 +328,9 @@
     }
 
     function drawRoom() {
-        const length = Math.max(2, Number(val('length_m')) || 6);
-        const width = Math.max(2, Number(val('width_m')) || 4);
+        const preset = roomSizePresets[checked('room_type')] || roomSizePresets.small;
+        const length = Math.max(2, Number(preset.length) || 5);
+        const width = Math.max(2, Number(preset.width) || 4);
         const seats = Math.max(1, Math.min(40, Number(val('seats')) || 6));
         const dual = form.elements['dual_display'].checked;
         const micQty = plan && plan.audio ? Number(plan.audio.mic_qty) || 0 : 0;
@@ -500,11 +492,7 @@
 
     function validateStep() {
         if (step === 0) {
-            const length = Number(val('length_m'));
-            const width = Number(val('width_m'));
             const seats = Number(val('seats'));
-            if (!(length >= 2 && length <= 40)) return @json(__('Room length must be between 2 and 40 metres.'));
-            if (!(width >= 2 && width <= 30)) return @json(__('Room width must be between 2 and 30 metres.'));
             if (!(seats >= 1 && seats <= 100)) return @json(__('Seats must be between 1 and 100.'));
         }
         return null;
@@ -533,7 +521,7 @@
         document.getElementById('viconForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    const answerFields = ['room_type', 'length_m', 'width_m', 'ceiling_m', 'seats', 'usage', 'platform', 'content_sharing', 'dual_display'];
+    const answerFields = ['room_type', 'ceiling_m', 'seats', 'usage', 'platform', 'content_sharing', 'dual_display'];
     const invalidate = (event) => {
         if (!plan) return;
         if (!event.target.name || !answerFields.includes(event.target.name)) return;
@@ -542,7 +530,14 @@
     };
 
     form.addEventListener('input', (event) => { invalidate(event); drawRoom(); });
-    form.addEventListener('change', (event) => { invalidate(event); drawRoom(); });
+    form.addEventListener('change', (event) => {
+        if (event.target.name === 'room_type') {
+            const preset = roomSizePresets[event.target.value];
+            if (preset && form.elements['seats']) form.elements['seats'].value = preset.seats;
+        }
+        invalidate(event);
+        drawRoom();
+    });
 
     // Keep the server-side save disabled until a recommendation exists.
     form.addEventListener('submit', (event) => {

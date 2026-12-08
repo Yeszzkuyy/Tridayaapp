@@ -27,6 +27,23 @@ class ViconRoomPlanner
         ];
     }
 
+    /**
+     * Ukuran standar per jenis ruangan. Halaman configurator memakai ukuran
+     * ini supaya teknisi tidak perlu mengisi panjang dan lebar manual.
+     *
+     * @return array<string, array{length: int, width: int, seats: int}>
+     */
+    public static function roomSizes(): array
+    {
+        return [
+            'huddle' => ['length' => 3, 'width' => 3, 'seats' => 4],
+            'small' => ['length' => 5, 'width' => 4, 'seats' => 6],
+            'medium' => ['length' => 7, 'width' => 5, 'seats' => 10],
+            'large' => ['length' => 9, 'width' => 6, 'seats' => 16],
+            'training' => ['length' => 12, 'width' => 8, 'seats' => 24],
+        ];
+    }
+
     public static function usages(): array
     {
         return [
@@ -51,8 +68,8 @@ class ViconRoomPlanner
     {
         return [
             'room_type' => 'required|in:'.implode(',', array_keys(self::roomTypes())),
-            'length_m' => 'required|numeric|min:2|max:40',
-            'width_m' => 'required|numeric|min:2|max:30',
+            'length_m' => 'nullable|numeric|min:2|max:40',
+            'width_m' => 'nullable|numeric|min:2|max:30',
             'ceiling_m' => 'nullable|numeric|min:2.2|max:6',
             'seats' => 'required|integer|min:1|max:100',
             'usage' => 'required|in:'.implode(',', array_keys(self::usages())),
@@ -68,8 +85,15 @@ class ViconRoomPlanner
      */
     public function plan(array $input): array
     {
-        $length = round((float) $input['length_m'], 1);
-        $width = round((float) $input['width_m'], 1);
+        $sizes = self::roomSizes();
+        $defaultSize = $sizes[$input['room_type']] ?? $sizes['small'];
+
+        $length = isset($input['length_m']) && $input['length_m'] !== null
+            ? round((float) $input['length_m'], 1)
+            : (float) $defaultSize['length'];
+        $width = isset($input['width_m']) && $input['width_m'] !== null
+            ? round((float) $input['width_m'], 1)
+            : (float) $defaultSize['width'];
         $ceiling = isset($input['ceiling_m']) && $input['ceiling_m'] !== null
             ? round((float) $input['ceiling_m'], 1)
             : null;

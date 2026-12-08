@@ -49,7 +49,10 @@ class ViconConfiguratorTest extends TestCase
             ->get(route('teknisi.sizing-projects.vicon'))
             ->assertOk()
             ->assertSee(__('Video Conference Room Configurator'))
-            ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false);
+            ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false)
+            ->assertSee('7 × 5 m', false)
+            ->assertDontSee('name="length_m"', false)
+            ->assertDontSee('name="width_m"', false);
     }
 
     public function test_video_conference_tab_links_to_the_configurator(): void
@@ -61,6 +64,42 @@ class ViconConfiguratorTest extends TestCase
             ->assertOk()
             ->assertSee(__('Configure Room'))
             ->assertSee(route('teknisi.sizing-projects.vicon'), false);
+    }
+
+    public function test_room_type_provides_standard_dimensions(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'medium',
+            'length_m' => null,
+            'width_m' => null,
+        ]));
+
+        $this->assertSame(7.0, $plan['room']['length_m']);
+        $this->assertSame(5.0, $plan['room']['width_m']);
+        $this->assertSame(35.0, $plan['room']['area_m2']);
+    }
+
+    public function test_saving_uses_the_room_type_standard_size(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+        $project = $this->makeProject();
+
+        $payload = $this->room([
+            'project_id' => $project->id,
+            'room_type' => 'medium',
+            'seats' => 10,
+        ]);
+        unset($payload['length_m'], $payload['width_m']);
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $payload)
+            ->assertRedirect();
+
+        $sizing = SizingProject::firstOrFail();
+
+        $this->assertEquals(7, $sizing->simulation_data['room']['length_m']);
+        $this->assertEquals(5, $sizing->simulation_data['room']['width_m']);
+        $this->assertSame(10, $sizing->quantity);
     }
 
     public function test_small_room_gets_a_video_bar_and_one_display(): void
