@@ -1,6 +1,10 @@
 @php
     $hasFilter = request()->filled('search') || request()->filled('pt_group') || request()->filled('pic') || request()->filled('status');
     $resetUrl = route($listRoute, $isInsideSales ? ['tab' => $activeTab] : []);
+    // Satu daftar, dikelompokkan per company (PT). Urutan baris sudah
+    // diurutkan controller supaya baris satu PT bersebelahan.
+    $grouped = $customers->getCollection()->groupBy(fn ($customer) => $customer->pt_group ?: 'TANPA_PT');
+    $columnCount = $showSalesOwner ? 5 : 4;
 @endphp
 
 @if($customers->isEmpty())
@@ -32,13 +36,12 @@
         </div>
     </div>
 @else
-    {{-- Desktop: tabel --}}
+    {{-- Desktop: tabel, dikelompokkan per PT --}}
     <div class="hidden overflow-x-auto sm:block">
         <table class="w-full {{ $showSalesOwner ? 'min-w-[880px]' : 'min-w-[720px]' }}">
             <thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur dark:bg-slate-800/95">
                 <tr>
                     <th scope="col" class="px-5 py-3 text-left text-xs font-semibold text-content-secondary sm:px-6">{{ __('Customer') }}</th>
-                    <th scope="col" class="px-5 py-3 text-left text-xs font-semibold text-content-secondary sm:px-6">{{ __('Company') }}</th>
                     @if($showSalesOwner)
                         <th scope="col" class="px-5 py-3 text-center text-xs font-semibold text-content-secondary sm:px-6">{{ __('Sales Owner') }}</th>
                     @endif
@@ -49,79 +52,171 @@
             </thead>
 
             <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
-                @foreach($customers as $customer)
+                @foreach($grouped as $ptKey => $rows)
+                    <tr class="bg-slate-50/80 dark:bg-slate-700/30">
+                        <td colspan="{{ $columnCount }}" class="px-5 py-2.5 sm:px-6">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-content-secondary">{{ __('Company') }}</span>
+                                @if($ptKey === 'TANPA_PT')
+                                    <span class="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
+                                        {{ __('No Company') }}
+                                    </span>
+                                @else
+                                    <x-pt-badge :pt="$ptKey" />
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+
+                    @foreach($rows as $customer)
+                        @php
+                            $picName = $customer->picName();
+                            $picWhatsapp = $customer->picWhatsapp();
+                            $picEmail = $customer->picEmail();
+                            $customerUrl = route($showRoute, $customer)
+                                . ($isInsideSales ? '?tab='.$activeTab : '');
+                        @endphp
+                        <tr class="transition-colors duration-200 hover:bg-slate-50/80 dark:hover:bg-slate-700/25">
+                            <td class="px-5 py-4 sm:px-6">
+                                <a href="{{ $customerUrl }}" class="font-semibold text-content-primary hover:text-accent-600 dark:hover:text-accent-400">
+                                    {{ $customer->name }}
+                                </a>
+                                @if($customer->isArchived())
+                                    <span class="ml-2 inline-flex align-middle">
+                                        <x-status-badge color="slate">{{ __('Archived') }}</x-status-badge>
+                                    </span>
+                                @endif
+                                <p class="mt-1 max-w-sm truncate text-xs text-content-secondary">
+                                    {{ $customer->address ?: __('Address not filled') }}
+                                </p>
+                            </td>
+
+                            @if($showSalesOwner)
+                                <td class="px-5 py-4 text-center sm:px-6">
+                                    @php
+                                        $owners = $customer->salesOwners();
+                                    @endphp
+                                    @if($owners->isNotEmpty())
+                                        <div class="flex flex-wrap justify-center gap-1">
+                                            @foreach($owners as $owner)
+                                                <span class="inline-flex rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
+                                                    {{ $owner->name }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <span class="text-content-tertiary">-</span>
+                                    @endif
+                                </td>
+                            @endif
+
+                            <td class="px-5 py-4 text-center sm:px-6">
+                                @if($picName)
+                                    <p class="truncate text-sm font-semibold text-content-secondary">{{ $picName }}</p>
+                                    <p class="mt-0.5 truncate text-xs text-content-secondary tabular-nums">
+                                        {{ $picWhatsapp ? \App\Support\PhoneFormatter::format($picWhatsapp) : ($picEmail ?: '—') }}
+                                    </p>
+                                @else
+                                    <x-status-badge color="yellow">{{ __('No PIC yet') }}</x-status-badge>
+                                @endif
+                            </td>
+
+                            <td class="px-5 py-4 text-center sm:px-6">
+                                <span class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full bg-accent-100 px-2.5 text-sm font-bold tabular-nums text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">
+                                    {{ $customer->projects_count }}
+                                </span>
+                            </td>
+
+                            <td class="px-5 py-4 sm:px-6">
+                                <div class="flex justify-end gap-2">
+                                    <x-icon-button as="a" icon="view" href="{{ $customerUrl }}" title="{{ __('View customer') }}" />
+
+                                    @if($customer->isArchived())
+                                        @can('unarchive', $customer)
+                                            <form action="{{ route('customers.unarchive', $customer) }}" method="POST" class="inline-flex"
+                                                  data-confirm="{{ __('This customer will be active again and can be used in new transactions.') }}"
+                                                  data-confirm-title="{{ __('Unarchive this customer?') }}"
+                                                  data-confirm-tone="success"
+                                                  data-confirm-label="{{ __('Yes, unarchive') }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <x-icon-button icon="unarchive" type="submit" title="{{ __('Unarchive customer') }}" />
+                                            </form>
+                                        @endcan
+                                    @else
+                                        @can('update', $customer)
+                                            <x-icon-button as="a" icon="edit" href="{{ route('customers.edit', $customer) }}" title="{{ __('Edit customer') }}" />
+                                        @endcan
+
+                                        @can('archive', $customer)
+                                            <form action="{{ route('customers.archive', $customer) }}" method="POST" class="inline-flex"
+                                                  data-confirm="{{ __('This customer will be read-only and hidden from new transactions. Historical data stays available.') }}"
+                                                  data-confirm-title="{{ __('Archive this customer?') }}"
+                                                  data-confirm-tone="warning"
+                                                  data-confirm-label="{{ __('Yes, archive') }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <x-icon-button icon="archive" type="submit" title="{{ __('Archive customer') }}" />
+                                            </form>
+                                        @endcan
+
+                                        @can('delete', $customer)
+                                            <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="inline-flex" data-confirm="{{ __('Delete this customer?') }}" data-confirm-tone="danger">
+                                                @csrf
+                                                @method('DELETE')
+                                                <x-icon-button icon="delete" type="submit" title="{{ __('Delete customer') }}" />
+                                            </form>
+                                        @endcan
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+
+    {{-- Mobile: kartu ringkas, dikelompokkan per PT --}}
+    <div class="sm:hidden">
+        @foreach($grouped as $ptKey => $rows)
+            <div class="flex items-center gap-2 border-y border-slate-100 bg-slate-50/80 px-4 py-2.5 dark:border-slate-700/60 dark:bg-slate-700/30">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-content-secondary">{{ __('Company') }}</span>
+                    @if($ptKey === 'TANPA_PT')
+                        <span class="inline-flex items-center rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
+                            {{ __('No Company') }}
+                        </span>
+                    @else
+                        <x-pt-badge :pt="$ptKey" />
+                    @endif
+                </div>
+            </div>
+
+            <div class="divide-y divide-slate-100 dark:divide-slate-700/60">
+                @foreach($rows as $customer)
                     @php
                         $picName = $customer->picName();
-                        $picWhatsapp = $customer->picWhatsapp();
-                        $picEmail = $customer->picEmail();
-                    @endphp
-                    @php
                         $customerUrl = route($showRoute, $customer)
                             . ($isInsideSales ? '?tab='.$activeTab : '');
                     @endphp
-                    <tr class="transition-colors duration-200 hover:bg-slate-50/80 dark:hover:bg-slate-700/25">
-                        <td class="px-5 py-4 sm:px-6">
-                            <a href="{{ $customerUrl }}" class="font-semibold text-content-primary hover:text-accent-600 dark:hover:text-accent-400">
-                                {{ $customer->name }}
-                            </a>
-                            @if($customer->isArchived())
-                                <span class="ml-2 inline-flex align-middle">
-                                    <x-status-badge color="slate">{{ __('Archived') }}</x-status-badge>
-                                </span>
-                            @endif
-                            <p class="mt-1 max-w-sm truncate text-xs text-content-secondary">
-                                {{ $customer->address ?: __('Address not filled') }}
-                            </p>
-                        </td>
-
-                        <td class="px-5 py-4 sm:px-6">
-                            @if($customer->pt_group)
-                                <x-pt-badge :pt="$customer->pt_group" />
-                            @else
-                                <span class="text-content-tertiary">—</span>
-                            @endif
-                        </td>
-
-                        @if($showSalesOwner)
-                            <td class="px-5 py-4 text-center sm:px-6">
-                                @php
-                                    $owners = $customer->salesOwners();
-                                @endphp
-                                @if($owners->isNotEmpty())
-                                    <div class="flex flex-wrap justify-center gap-1">
-                                        @foreach($owners as $owner)
-                                            <span class="inline-flex rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
-                                                {{ $owner->name }}
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <span class="text-content-tertiary">-</span>
+                    <div class="p-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <a href="{{ $customerUrl }}" class="block truncate font-semibold text-content-primary">
+                                    {{ $customer->name }}
+                                </a>
+                                @if($customer->isArchived())
+                                    <span class="mt-1 inline-flex">
+                                        <x-status-badge color="slate">{{ __('Archived') }}</x-status-badge>
+                                    </span>
                                 @endif
-                            </td>
-                        @endif
-
-                        <td class="px-5 py-4 text-center sm:px-6">
-                            @if($picName)
-                                <p class="truncate text-sm font-semibold text-content-secondary">{{ $picName }}</p>
-                                <p class="mt-0.5 truncate text-xs text-content-secondary tabular-nums">
-                                    {{ $picWhatsapp ? \App\Support\PhoneFormatter::format($picWhatsapp) : ($picEmail ?: '—') }}
+                                <p class="mt-0.5 truncate text-xs text-content-secondary">
+                                    {{ $customer->address ?: __('Address not filled') }}
                                 </p>
-                            @else
-                                <x-status-badge color="yellow">{{ __('No PIC yet') }}</x-status-badge>
-                            @endif
-                        </td>
-
-                        <td class="px-5 py-4 text-center sm:px-6">
-                            <span class="inline-flex min-h-8 min-w-8 items-center justify-center rounded-full bg-accent-100 px-2.5 text-sm font-bold tabular-nums text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">
-                                {{ $customer->projects_count }}
-                            </span>
-                        </td>
-
-                        <td class="px-5 py-4 sm:px-6">
-                            <div class="flex justify-end gap-2">
+                            </div>
+                            <div class="flex shrink-0 gap-1.5">
                                 <x-icon-button as="a" icon="view" href="{{ $customerUrl }}" title="{{ __('View customer') }}" />
-
                                 @if($customer->isArchived())
                                     @can('unarchive', $customer)
                                         <form action="{{ route('customers.unarchive', $customer) }}" method="POST" class="inline-flex"
@@ -138,103 +233,31 @@
                                     @can('update', $customer)
                                         <x-icon-button as="a" icon="edit" href="{{ route('customers.edit', $customer) }}" title="{{ __('Edit customer') }}" />
                                     @endcan
-
-                                    @can('archive', $customer)
-                                        <form action="{{ route('customers.archive', $customer) }}" method="POST" class="inline-flex"
-                                              data-confirm="{{ __('This customer will be read-only and hidden from new transactions. Historical data stays available.') }}"
-                                              data-confirm-title="{{ __('Archive this customer?') }}"
-                                              data-confirm-tone="warning"
-                                              data-confirm-label="{{ __('Yes, archive') }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <x-icon-button icon="archive" type="submit" title="{{ __('Archive customer') }}" />
-                                        </form>
-                                    @endcan
-
-                                    @can('delete', $customer)
-                                        <form action="{{ route('customers.destroy', $customer) }}" method="POST" class="inline-flex" data-confirm="{{ __('Delete this customer?') }}" data-confirm-tone="danger">
-                                            @csrf
-                                            @method('DELETE')
-                                            <x-icon-button icon="delete" type="submit" title="{{ __('Delete customer') }}" />
-                                        </form>
-                                    @endcan
                                 @endif
                             </div>
-                        </td>
-                    </tr>
+                        </div>
+
+                        <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                            @if($showSalesOwner)
+                                @foreach($customer->salesOwners() as $owner)
+                                    <span class="inline-flex rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
+                                        {{ $owner->name }}
+                                    </span>
+                                @endforeach
+                            @endif
+
+                            <span class="inline-flex items-center gap-1 text-content-secondary">
+                                <x-icon name="users" class="h-3.5 w-3.5" />
+                                {{ $picName ?: __('No PIC yet') }}
+                            </span>
+
+                            <span class="inline-flex items-center gap-1 font-semibold text-accent-700 tabular-nums dark:text-accent-300">
+                                <x-icon name="folder" class="h-3.5 w-3.5" />
+                                {{ $customer->projects_count }}
+                            </span>
+                        </div>
+                    </div>
                 @endforeach
-            </tbody>
-        </table>
-    </div>
-
-    {{-- Mobile: kartu ringkas --}}
-    <div class="divide-y divide-slate-100 sm:hidden dark:divide-slate-700/60">
-        @foreach($customers as $customer)
-            @php
-                $picName = $customer->picName();
-                $customerUrl = route($showRoute, $customer)
-                    . ($isInsideSales ? '?tab='.$activeTab : '');
-            @endphp
-            <div class="p-4">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="min-w-0">
-                        <a href="{{ $customerUrl }}" class="block truncate font-semibold text-content-primary">
-                            {{ $customer->name }}
-                        </a>
-                        @if($customer->isArchived())
-                            <span class="mt-1 inline-flex">
-                                <x-status-badge color="slate">{{ __('Archived') }}</x-status-badge>
-                            </span>
-                        @endif
-                        <p class="mt-0.5 truncate text-xs text-content-secondary">
-                            {{ $customer->address ?: __('Address not filled') }}
-                        </p>
-                    </div>
-                    <div class="flex shrink-0 gap-1.5">
-                        <x-icon-button as="a" icon="view" href="{{ $customerUrl }}" title="{{ __('View customer') }}" />
-                        @if($customer->isArchived())
-                            @can('unarchive', $customer)
-                                <form action="{{ route('customers.unarchive', $customer) }}" method="POST" class="inline-flex"
-                                      data-confirm="{{ __('This customer will be active again and can be used in new transactions.') }}"
-                                      data-confirm-title="{{ __('Unarchive this customer?') }}"
-                                      data-confirm-tone="success"
-                                      data-confirm-label="{{ __('Yes, unarchive') }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <x-icon-button icon="unarchive" type="submit" title="{{ __('Unarchive customer') }}" />
-                                </form>
-                            @endcan
-                        @else
-                            @can('update', $customer)
-                                <x-icon-button as="a" icon="edit" href="{{ route('customers.edit', $customer) }}" title="{{ __('Edit customer') }}" />
-                            @endcan
-                        @endif
-                    </div>
-                </div>
-
-                <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                    @if($customer->pt_group)
-                        <x-pt-badge :pt="$customer->pt_group" />
-                    @endif
-
-                    @if($showSalesOwner)
-                        @foreach($customer->salesOwners() as $owner)
-                            <span class="inline-flex rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-content-secondary dark:bg-slate-700">
-                                {{ $owner->name }}
-                            </span>
-                        @endforeach
-                    @endif
-
-                    <span class="inline-flex items-center gap-1 text-content-secondary">
-                        <x-icon name="users" class="h-3.5 w-3.5" />
-                        {{ $picName ?: __('No PIC yet') }}
-                    </span>
-
-                    <span class="inline-flex items-center gap-1 font-semibold text-accent-700 tabular-nums dark:text-accent-300">
-                        <x-icon name="folder" class="h-3.5 w-3.5" />
-                        {{ $customer->projects_count }}
-                    </span>
-                </div>
             </div>
         @endforeach
     </div>
