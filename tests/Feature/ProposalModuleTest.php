@@ -294,15 +294,15 @@ class ProposalModuleTest extends TestCase
 
         $proposal = Proposal::latest('id')->firstOrFail();
 
-        $this->assertSame('dp', $proposal->payment_scheme);
-        $this->assertEquals(30, (float) $proposal->dp_percent);
-        $this->assertSame('DP 30% setelah PO, pelunasan setelah BAST', $proposal->payment_terms);
+        $this->assertSame('full', $proposal->payment_scheme);
+        $this->assertNull($proposal->dp_percent);
+        $this->assertSame('TT in Advance', $proposal->payment_terms);
 
         $this->actingAs($sales)
             ->get(route('sales.proposals.preview', $proposal))
             ->assertOk()
-            ->assertSee('DP 30% setelah PO, pelunasan setelah BAST')
-            ->assertSee('Ready stock 3-5 hari kerja')
+            ->assertSee('TT in Advance')
+            ->assertSee('3-5 Days')
             ->assertSee(config('companies.NTI.name'))
             ->assertSee(__('Print / Save as PDF'));
     }

@@ -26,7 +26,14 @@
     <input type="hidden" name="items[{{ $i }}][section]" value="{{ $row['section'] ?? 'MATERIAL' }}">
 
     <div class="grid grid-cols-12 gap-2">
-        <div class="col-span-12 md:col-span-5">
+        <div class="col-span-12 md:col-span-2">
+            <label data-item-code-label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ $productLabel ?? __('Product Code') }}</label>
+            <input type="text" name="items[{{ $i }}][item_code]" value="{{ $row['item_code'] ?? '' }}"
+                    data-item-code data-code-prefix="{{ $itemCodePrefix ?? '' }}"
+                    placeholder="{{ ($itemCodePrefix ?? '').'BRC-CX30' }}"
+                    class="w-full rounded-xl border-slate-300 text-sm font-mono uppercase focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+        </div>
+        <div class="col-span-12 md:col-span-3">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Description') }}</label>
             <input type="text" name="items[{{ $i }}][description]" @if($itemsRequired) required @endif value="{{ $row['description'] ?? '' }}" placeholder="{{ __('Item description') }}"
                     class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">

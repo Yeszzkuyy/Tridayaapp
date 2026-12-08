@@ -15,10 +15,13 @@ use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
 use Google\Service\Sheets\BatchUpdateValuesRequest;
 use Google\Service\Sheets\ClearValuesRequest;
+use Google\Service\Sheets\CopyPasteRequest;
+use Google\Service\Sheets\DimensionProperties;
 use Google\Service\Sheets\DimensionRange;
 use Google\Service\Sheets\DuplicateSheetRequest;
-use Google\Service\Sheets\InsertDimensionRequest;
+use Google\Service\Sheets\GridRange;
 use Google\Service\Sheets\Request as SheetsRequest;
+use Google\Service\Sheets\UpdateDimensionPropertiesRequest;
 use Google\Service\Sheets\ValueRange;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -218,12 +221,15 @@ class GoogleSheetsService
         string $company,
         array $payload,
     ): void {
-        $itemRows = collect($payload['blocks'] ?? [])
-            ->flatMap(fn (array $block) => $block['rows'] ?? [])
-            ->values()
-            ->all();
+        $blocks = array_values($payload['blocks'] ?? []);
+        if ($blocks === []) {
+            return;
+        }
 
-        $extraRows = QuotationSheetLayout::extraRowsNeeded(count($itemRows), $company);
+        $startRow = QuotationSheetLayout::itemsStartRow($company);
+        $headerRow = (int) (QuotationSheetLayout::optionBlock($company)['header_row'] ?? max(1, $startRow - 1));
+        $grandTotalRow = (int) (QuotationSheetLayout::optionBlock($company)['grand_total_row'] ?? ($startRow + 10));
+        $includeInstallation = $proposal->hasInstallation();
 
         $this->withSheets(function (Sheets $sheets) use (
             $spreadsheetId,
@@ -231,82 +237,351 @@ class GoogleSheetsService
             $sheetId,
             $proposal,
             $company,
-            $itemRows,
-            $extraRows,
+            $blocks,
+            $startRow,
+            $headerRow,
+            $grandTotalRow,
+            $includeInstallation,
         ) {
-            if ($extraRows > 0 && $sheetId !== null) {
-                $this->insertRows(
-                    $sheets,
-                    $spreadsheetId,
-                    $sheetId,
-                    max(0, QuotationSheetLayout::totalsStartRow($company) - 1),
-                    $extraRows,
-                );
-            }
-
-            // Bersihkan area milik aplikasi agar sisa revisi sebelumnya tidak
-            // tertinggal saat tab yang sama dipakai ulang.
-            $clearFrom = QuotationSheetLayout::itemsStartRow($company);
-            $clearTo = QuotationSheetLayout::totalsStartRow($company) + $extraRows + 2;
-            try {
-                $sheets->spreadsheets_values->clear(
-                    $spreadsheetId,
-                    $this->a1Range($tab, 'A'.$clearFrom.':K'.$clearTo),
-                    new ClearValuesRequest
-                );
-            } catch (Throwable) {
-                // Tab baru biasanya kosong; kegagalan clear tidak menghalangi isi.
-            }
-
             $data = [];
+            $columnRequests = [];
+            $hiddenRows = [];
+            $visibleRows = [];
 
-            foreach (QuotationSheetLayout::valueCells($proposal, $company) as $cell => $value) {
-                $data[] = new ValueRange([
-                    'range' => $this->a1Range($tab, $cell),
-                    'values' => [[$value]],
-                ]);
+            foreach (QuotationSheetLayout::headerCells($proposal, $company) as $cell => $value) {
+                $data[] = $this->singleValue($tab, $cell, $value);
             }
 
-            foreach (QuotationSheetLayout::itemRowCells($itemRows, $company) as $cells) {
-                foreach ($cells as $cell => $value) {
-                    $data[] = new ValueRange([
-                        'range' => $this->a1Range($tab, $cell),
-                        'values' => [[$value]],
-                    ]);
+            // ---- Opsi 1 ----
+            $first = $blocks[0];
+            $products = array_values($first['product_rows'] ?? []);
+            $installations = array_values($first['installation_rows'] ?? []);
+            $productCount = count($products);
+            $installationCount = count($installations);
+
+            [$professionalRow, $installationStart] = $this->layoutItemRows(
+                $sheets,
+                $spreadsheetId,
+                $sheetId,
+                $startRow,
+                $productCount,
+                $installationCount,
+            );
+
+            // Baris produk kosong (quotation hanya instalasi) disembunyikan.
+            if ($productCount === 0) {
+                $hiddenRows[] = [$startRow, $startRow];
+            }
+
+            if (! $includeInstallation || $installationCount === 0) {
+                $hiddenRows[] = [$professionalRow, $professionalRow];
+                $hiddenRows[] = [$installationStart, $installationStart];
+            } else {
+                $visibleRows[] = [$professionalRow, $installationStart + max(0, $installationCount - 1)];
+            }
+
+            $this->writeItemCells(
+                $data,
+                $tab,
+                $products,
+                $company,
+                $startRow,
+                $productCount > 0,
+            );
+
+            if ($includeInstallation && $installationCount > 0) {
+                $this->writeItemCells(
+                    $data,
+                    $tab,
+                    $installations,
+                    $company,
+                    $installationStart,
+                    true,
+                );
+            }
+
+            // ---- Opsi 2..N ----
+            $shift = max(0, $productCount - 1) + max(0, $installationCount - 1);
+            $currentGrandTotal = $grandTotalRow + $shift;
+            $blockHeight = $grandTotalRow - $headerRow + 1;
+
+            for ($index = 1; $index < count($blocks); $index++) {
+                $block = $blocks[$index];
+                $insertAt = $currentGrandTotal + 1;
+                $destinationHeader = $insertAt + 1;
+
+                if ($sheetId !== null && $blockHeight > 0) {
+                    try {
+                        $this->insertRows($sheets, $spreadsheetId, $sheetId, $insertAt, $blockHeight + 1);
+                        $this->copyRows(
+                            $sheets,
+                            $spreadsheetId,
+                            $sheetId,
+                            $headerRow - 1,
+                            $currentGrandTotal,
+                            $insertAt,
+                            $insertAt + $blockHeight,
+                        );
+                    } catch (Throwable) {
+                        // Duplikasi blok gagal: lanjutkan tanpa menggagalkan simpan.
+                    }
+                }
+
+                $data[] = $this->singleValue(
+                    $tab,
+                    'C'.$destinationHeader,
+                    'OPTION '.($index + 1).' : '.$block['name'],
+                );
+
+                $destinationItems = $destinationHeader + ($startRow - $headerRow);
+                $this->writeItemCells(
+                    $data,
+                    $tab,
+                    array_values($block['product_rows'] ?? []),
+                    $company,
+                    $destinationItems,
+                    true,
+                );
+                $this->writeItemCells(
+                    $data,
+                    $tab,
+                    array_values($block['installation_rows'] ?? []),
+                    $company,
+                    $destinationItems + 1 + max(1, count($block['product_rows'] ?? [])),
+                    true,
+                );
+
+                $currentGrandTotal = $insertAt + $blockHeight;
+            }
+
+            // ---- Sembunyikan / tampilkan kolom ----
+            if ($sheetId !== null) {
+                $discColumn = QuotationSheetLayout::discColumn($company);
+                if ($discColumn) {
+                    $columnRequests[] = $this->dimensionRequest(
+                        $sheetId,
+                        'COLUMNS',
+                        $this->columnIndex($discColumn),
+                        $this->columnIndex($discColumn) + 1,
+                        ! $this->blocksHaveDiscount($blocks),
+                    );
+                }
+
+                $durationColumn = QuotationSheetLayout::serviceDurationColumn($company);
+                if ($durationColumn) {
+                    $columnRequests[] = $this->dimensionRequest(
+                        $sheetId,
+                        'COLUMNS',
+                        $this->columnIndex($durationColumn),
+                        $this->columnIndex($durationColumn) + 1,
+                        ! $this->blocksHaveServiceDuration($blocks),
+                    );
+                }
+
+                // ---- Shipping ----
+                $shipping = QuotationSheetLayout::shippingCell($company);
+                if ($shipping) {
+                    $shippingValue = (float) $proposal->effectiveShippingCost();
+                    if ($shippingValue > 0) {
+                        $data[] = $this->singleValue(
+                            $tab,
+                            $shipping['column'].$shipping['row'],
+                            $shippingValue,
+                        );
+                        $visibleRows[] = [$shipping['row'], $shipping['row']];
+                    } else {
+                        $hiddenRows[] = [$shipping['row'], $shipping['row']];
+                    }
+                }
+
+                foreach ($hiddenRows as [$from, $to]) {
+                    $columnRequests[] = $this->dimensionRequest($sheetId, 'ROWS', $from - 1, $to, true);
+                }
+                foreach ($visibleRows as [$from, $to]) {
+                    $columnRequests[] = $this->dimensionRequest($sheetId, 'ROWS', $from - 1, $to, false);
                 }
             }
 
-            foreach (QuotationSheetLayout::totalCells($proposal, $company, $extraRows) as $cell => $value) {
-                $data[] = new ValueRange([
-                    'range' => $this->a1Range($tab, $cell),
-                    'values' => [[$value]],
-                ]);
+            if ($data !== []) {
+                $sheets->spreadsheets_values->batchUpdate(
+                    $spreadsheetId,
+                    new BatchUpdateValuesRequest([
+                        'valueInputOption' => 'USER_ENTERED',
+                        'data' => $data,
+                    ])
+                );
             }
 
-            $sheets->spreadsheets_values->batchUpdate(
-                $spreadsheetId,
-                new BatchUpdateValuesRequest([
-                    'valueInputOption' => 'USER_ENTERED',
-                    'data' => $data,
-                ])
-            );
+            if ($sheetId !== null && $columnRequests !== []) {
+                $sheets->spreadsheets->batchUpdate(
+                    $spreadsheetId,
+                    new BatchUpdateSpreadsheetRequest(['requests' => $columnRequests])
+                );
+            }
         });
     }
 
     /**
-     * Sisipkan baris baru sebelum blok total; format baris di atasnya diwarisi.
+     * Tulis sel item ke daftar ValueRange.
+     *
+     * @param  array<int, ValueRange>  $data
+     * @param  array<int, array<int, mixed>>  $rows
      */
-    private function insertRows(Sheets $sheets, string $spreadsheetId, int $sheetId, int $startIndex, int $count): void
+    private function writeItemCells(array &$data, string $tab, array $rows, string $company, int $startRow, bool $write): void
     {
-        $request = new SheetsRequest([
-            'insertDimension' => new InsertDimensionRequest([
+        if (! $write || $rows === []) {
+            return;
+        }
+
+        foreach (QuotationSheetLayout::itemRowCells($rows, $company, $startRow) as $cells) {
+            foreach ($cells as $cell => $value) {
+                $data[] = $this->singleValue($tab, $cell, $value);
+            }
+        }
+    }
+
+    private function singleValue(string $tab, string $cell, mixed $value): ValueRange
+    {
+        return new ValueRange([
+            'range' => $this->a1Range($tab, $cell),
+            'values' => [[$value]],
+        ]);
+    }
+
+    /**
+     * Susun baris produk, PROFESSIONAL SERVICES, dan item instalasi.
+     *
+     * @return array{0:int, 1:int} [baris PROFESSIONAL SERVICES, baris item instalasi pertama]
+     */
+    private function layoutItemRows(
+        Sheets $sheets,
+        string $spreadsheetId,
+        ?int $sheetId,
+        int $startRow,
+        int $productCount,
+        int $installationCount,
+    ): array {
+        if ($productCount > 1 && $sheetId !== null) {
+            $this->insertRows($sheets, $spreadsheetId, $sheetId, $startRow, $productCount - 1);
+            $this->copyRows(
+                $sheets,
+                $spreadsheetId,
+                $sheetId,
+                $startRow - 1,
+                $startRow,
+                $startRow,
+                $startRow + $productCount - 1,
+            );
+        }
+
+        $professionalRow = $startRow + max(1, $productCount);
+        $installationStart = $professionalRow + 1;
+
+        if ($installationCount > 1 && $sheetId !== null) {
+            $this->insertRows($sheets, $spreadsheetId, $sheetId, $installationStart, $installationCount - 1);
+            $this->copyRows(
+                $sheets,
+                $spreadsheetId,
+                $sheetId,
+                $installationStart - 1,
+                $installationStart,
+                $installationStart,
+                $installationStart + $installationCount - 1,
+            );
+        }
+
+        return [$professionalRow, $installationStart];
+    }
+
+    /** @param array<int, array<string, mixed>> $blocks */
+    private function blocksHaveDiscount(array $blocks): bool
+    {
+        foreach ($blocks as $block) {
+            foreach ($block['rows'] ?? [] as $row) {
+                $discount = $row[8] ?? 0;
+                if (is_string($discount)) {
+                    $discount = (float) str_replace('%', '', $discount);
+                }
+
+                if ((float) $discount > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /** @param array<int, array<string, mixed>> $blocks */
+    private function blocksHaveServiceDuration(array $blocks): bool
+    {
+        foreach ($blocks as $block) {
+            foreach ($block['rows'] ?? [] as $row) {
+                if (trim((string) ($row[3] ?? '')) !== '') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private function columnIndex(string $letters): int
+    {
+        $letters = strtoupper($letters);
+        $index = 0;
+
+        foreach (str_split($letters) as $letter) {
+            $index = $index * 26 + (ord($letter) - 64);
+        }
+
+        return $index - 1;
+    }
+
+    private function dimensionRequest(int $sheetId, string $dimension, int $startIndex, int $endIndex, bool $hidden): SheetsRequest
+    {
+        return new SheetsRequest([
+            'updateDimensionProperties' => new UpdateDimensionPropertiesRequest([
                 'range' => new DimensionRange([
                     'sheetId' => $sheetId,
-                    'dimension' => 'ROWS',
+                    'dimension' => $dimension,
                     'startIndex' => $startIndex,
-                    'endIndex' => $startIndex + $count,
+                    'endIndex' => $endIndex,
                 ]),
-                'inheritFromBefore' => true,
+                'properties' => new DimensionProperties(['hiddenByUser' => $hidden]),
+                'fields' => 'hiddenByUser',
+            ]),
+        ]);
+    }
+
+    /** Salin blok baris utuh (format + rumus kiri maupun kanan). */
+    private function copyRows(
+        Sheets $sheets,
+        string $spreadsheetId,
+        int $sheetId,
+        int $sourceStart,
+        int $sourceEnd,
+        int $destinationStart,
+        int $destinationEnd,
+    ): void {
+        if ($sourceStart < 0 || $sourceEnd <= $sourceStart || $destinationEnd <= $destinationStart) {
+            return;
+        }
+
+        $request = new SheetsRequest([
+            'copyPaste' => new CopyPasteRequest([
+                'source' => new GridRange([
+                    'sheetId' => $sheetId,
+                    'startRowIndex' => $sourceStart,
+                    'endRowIndex' => $sourceEnd,
+                ]),
+                'destination' => new GridRange([
+                    'sheetId' => $sheetId,
+                    'startRowIndex' => $destinationStart,
+                    'endRowIndex' => $destinationEnd,
+                ]),
+                'pasteType' => 'PASTE_NORMAL',
+                'pasteOrientation' => 'NORMAL',
             ]),
         ]);
 

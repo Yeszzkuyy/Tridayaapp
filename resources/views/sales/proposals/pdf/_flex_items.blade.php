@@ -7,7 +7,7 @@
     <thead>
         <tr>
             <th style="width: 4%;">No</th>
-            <th style="width: 14%;">Scope of Supply</th>
+            <th style="width: 14%;">{{ $proposal->productColumnLabel() }}</th>
             <th style="width: 36%;">Description</th>
             <th style="width: 8%;">Estimated<br>Lead Time</th>
             <th style="width: 5%;">Qty</th>
@@ -33,7 +33,7 @@
                     $leadTime = $item->lead_time ?: ($item->stock_status
                         ? ($item->stock_status === 'indent' ? 'Indent'.($item->stock_eta ? ' '.$item->stock_eta : '') : ($item->stock_status === 'limited' ? 'Ready Limited' : 'Ready Stock'))
                         : '-');
-                    $productName = $item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-'));
+                    $productName = $item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-')));
                     $imagePath = $item->hasProductImage() ? $privateDisk->path($item->product_image_path) : null;
                     $imageExists = $imagePath && file_exists($imagePath);
                     $discountLabel = $item->discount_type === 'percent'

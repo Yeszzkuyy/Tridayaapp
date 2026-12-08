@@ -96,6 +96,7 @@ class QuotationRevisionService
                 $revision->items()->create([
                     'product_id' => $item->product_id,
                     'product_price_log_id' => $item->product_price_log_id,
+                    'item_code' => $item->item_code,
                     'description' => $item->description,
                     'scope_of_supply' => $item->scope_of_supply,
                     'lead_time' => $item->lead_time,

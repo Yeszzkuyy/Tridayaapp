@@ -217,7 +217,7 @@ class ProposalCostMarginTest extends TestCase
         $this->assertSame('indent', $item->stock_status);
         $this->assertSame('3 weeks', $item->stock_eta);
         $this->assertSame('1 year distributor', $item->warranty_info);
-        $this->assertSame('Indent 3 weeks', $proposal->delivery_terms);
+        $this->assertSame('3 weeks', $proposal->delivery_terms);
         $this->assertSame('1 year distributor', $proposal->warranty_terms);
     }
 

@@ -1,6 +1,9 @@
 <x-app-layout>
     @php
         $vatLabel = rtrim(rtrim(number_format((float) $taxRate, 2, ',', '.'), '0'), ',');
+        $insideCompany = old('letterhead_pt', $prefill['letterhead_pt'] ?? 'WANI');
+        $productLabel = \App\Support\QuotationHeader::productColumnLabel($insideCompany);
+        $itemCodePrefix = \App\Support\QuotationHeader::itemCodePrefix($insideCompany);
         $priceHistoryByProduct = \App\Models\ProductPriceLog::with('supplier')
             ->where('price_type', 'cost')
             ->whereIn('product_id', $items->pluck('product_id')->filter()->unique())
@@ -84,19 +87,17 @@
                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">{{ old('project_description', $prefill['project_description']) }}</textarea>
                 </div>
                 <div>
-                    <label for="payment_terms_text" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Payment') }}</label>
-                    <input id="payment_terms_text" type="text" name="payment_terms_text" maxlength="255" value="{{ old('payment_terms_text', $prefill['payment_terms_text']) }}"
-                           class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
+                    <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Payment') }}</label>
+                    <div class="flex h-10 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">{{ \App\Support\QuotationHeader::PAYMENT }}</div>
+                    <p class="mt-1 text-xs text-slate-400">{{ __('Locked on the PDF and Google Sheets.') }}</p>
                 </div>
                 <div>
-                    <label for="delivery_terms" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Delivery Terms') }}</label>
-                    <input id="delivery_terms" type="text" name="delivery_terms" maxlength="255" value="{{ old('delivery_terms', $prefill['delivery_terms']) }}"
-                           class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
-                    <label class="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <label class="mb-2 flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                         <input type="hidden" name="include_installation" value="0">
                         <input type="checkbox" name="include_installation" value="1" @checked(old('include_installation')) class="rounded border-slate-300 text-accent-600 focus:ring-accent-500">
                         {{ __('Include installation service') }}
                     </label>
+                    <p class="text-xs text-slate-400">{{ __('Installation items can be added on the task before generating the quotation.') }}</p>
                 </div>
                 <div>
                     <label for="warranty_terms" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Warranty Terms') }}</label>
@@ -157,7 +158,15 @@
                     @endphp
                     <div class="is-row rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-700/30" data-item="{{ $item->id }}">
                         <div class="grid grid-cols-12 gap-2">
-                            <div class="col-span-12 md:col-span-5">
+                            <div class="col-span-12 md:col-span-2">
+                                <label class="mb-0.5 block text-xs text-slate-500">{{ $productLabel }}</label>
+                                <input type="text" name="items[{{ $item->id }}][item_code]"
+                                       value="{{ $posted['item_code'] ?? $item->item_code ?? '' }}"
+                                       data-item-code data-code-prefix="{{ $itemCodePrefix }}"
+                                       placeholder="{{ $itemCodePrefix.'BRC-CX30' }}"
+                                       class="w-full rounded-xl border-slate-300 text-sm font-mono uppercase dark:border-slate-600 dark:bg-slate-800">
+                            </div>
+                            <div class="col-span-12 md:col-span-3">
                                 <p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ $item->description }}</p>
                                 <p class="text-xs text-slate-400">{{ $item->scope_of_supply ?: ($item->product?->sku ?: '-') }} · {{ $item->lead_time ?: '-' }}</p>
                                 @if($item->stock_status || $item->warranty_info)
@@ -342,6 +351,21 @@
         document.getElementById('is-global-discount')?.addEventListener('input', isRecalc);
         document.getElementById('is-tax-rate')?.addEventListener('input', isRecalc);
         document.querySelector('[name="global_discount_type"]')?.addEventListener('change', isRecalc);
+        const insideCodePrefixes = @json(\App\Support\QuotationHeader::ITEM_CODE_PREFIXES);
+        function insideApplyCodePrefix() {
+            const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
+            const prefix = insideCodePrefixes[pt] || insideCodePrefixes.WANI;
+            document.querySelectorAll('[data-item-code]').forEach(function (input) {
+                let value = (input.value || '').trim();
+                Object.values(insideCodePrefixes).forEach(function (oldPrefix) {
+                    if (value.toUpperCase().startsWith(oldPrefix.toUpperCase())) value = value.slice(oldPrefix.length);
+                });
+                value = value.replace(/^[-\s]+/, '');
+                input.dataset.codePrefix = prefix;
+                input.value = value === '' ? prefix : prefix + value;
+            });
+        }
+        document.querySelector('[name="letterhead_pt"]')?.addEventListener('change', insideApplyCodePrefix);
         isRecalc();
     </script>
 </x-app-layout>

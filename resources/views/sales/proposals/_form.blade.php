@@ -18,6 +18,8 @@
     $salesOwnerValue = old('sales_owner_id', $proposal->sales_owner_id ?? $lead?->assigned_to ?? auth()->id());
     $paymentTermsTextValue = old('payment_terms_text', $proposal->payment_terms_text ?? 'TT in Advance');
     $optionDefault = 'Opsi 1';
+    $productLabel = \App\Support\QuotationHeader::productColumnLabel($letterheadValue);
+    $itemCodePrefix = \App\Support\QuotationHeader::itemCodePrefix($letterheadValue);
 @endphp
 <div class="space-y-5">
     @if($lead ?? null)
@@ -124,59 +126,21 @@
                   class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('project_description', $proposal->project_description ?? '') }}</textarea>
     </div>
 
-    {{-- Payment terms --}}
-    <div x-data="{ scheme: '{{ old('payment_scheme', $proposal->payment_scheme ?? 'full') }}' }" class="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
-        <div>
-            <h3 class="text-sm font-semibold text-[var(--text-primary)]">{{ __('Payment Terms') }}</h3>
-            <p class="text-xs text-[var(--text-tertiary)]">{{ __('Admin Finance uses this to decide whether to invoice a DP or the full amount.') }}</p>
+    {{-- Payment dikunci TT in Advance; hanya ongkir & diskon global yang bisa diatur. --}}
+    <div class="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-semibold text-[var(--text-primary)]">{{ __('Payment') }}</h3>
+                <p class="text-xs text-[var(--text-tertiary)]">{{ __('Locked to TT in Advance on the PDF and Google Sheets.') }}</p>
+            </div>
+            <span class="rounded-full bg-accent-500/10 px-3 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ \App\Support\QuotationHeader::PAYMENT }}</span>
         </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div>
-                <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Payment Scheme') }}</label>
-                <x-glide-select name="payment_scheme" size="field" x-model="scheme"
-                    :options="collect(\App\Models\Proposal::PAYMENT_SCHEMES)->map(fn ($s) => ['value' => $s, 'label' => \App\Models\Proposal::paymentSchemeLabel($s)])->all()"
-                    :value="old('payment_scheme', $proposal->payment_scheme ?? 'full')" :empty-label="__('Not set yet')" />
-            </div>
-            <div x-show="scheme === 'dp'" x-cloak>
-                <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('DP Percentage') }} <span class="text-rose-500">*</span></label>
-                <input type="number" name="dp_percent" min="1" max="99" step="0.01" value="{{ old('dp_percent', $proposal->dp_percent ?? '') }}"
-                        class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-            </div>
-            <div x-show="scheme === 'tempo'" x-cloak>
-                <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Term Days') }} <span class="text-rose-500">*</span></label>
-                <input type="number" name="term_days" min="1" max="365" step="1" value="{{ old('term_days', $proposal->term_days ?? '') }}"
-                        class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-            </div>
-        </div>
-        <div>
-            <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Payment') }}</label>
-            <input type="text" name="payment_terms_text" maxlength="255" value="{{ $paymentTermsTextValue }}"
-                    class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-            <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Shown on the PDF and Google Sheets. Defaults to TT in Advance and stays editable.') }}</p>
-        </div>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div>
-                <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Payment Terms Note') }}</label>
-                <input type="text" name="payment_terms" maxlength="255" value="{{ old('payment_terms', $proposal->payment_terms ?? '') }}"
-                        class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-            </div>
-            <div>
-                <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Delivery Terms') }}</label>
-                <input type="text" name="delivery_terms" maxlength="255" value="{{ old('delivery_terms', $proposal->delivery_terms ?? '') }}"
-                        class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                <label class="mt-2 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-                    <input type="hidden" name="include_installation" value="0">
-                    <input type="checkbox" name="include_installation" value="1" @checked(old('include_installation', $proposal->include_installation ?? false)) class="rounded border-slate-300 text-accent-600 focus:ring-accent-500">
-                    {{ __('Include installation service') }}
-                </label>
-            </div>
             <div>
                 <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Warranty Terms') }}</label>
                 <input type="text" name="warranty_terms" maxlength="255" value="{{ old('warranty_terms', $proposal->warranty_terms ?? '') }}"
                         class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
             </div>
-        </div>
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
                 <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Shipping Cost (Rp)') }}</label>
                 <input type="number" id="proposal-shipping" name="shipping_cost" min="0" step="0.01" value="{{ old('shipping_cost', $proposal->shipping_cost ?? 0) }}"
@@ -224,6 +188,7 @@
                     'item_id' => $i->id,
                     'product_id' => $i->product_id,
                     'product_price_log_id' => $i->product_price_log_id,
+                    'item_code' => $i->item_code,
                     'description' => $i->description,
                     'scope_of_supply' => $i->scope_of_supply,
                     'lead_time' => $i->lead_time,
@@ -247,7 +212,7 @@
                 ]])->all() : []));
                 if ($optionGroups->isEmpty()) {
                     $optionGroups = [[
-                        'product_id' => null, 'product_price_log_id' => null, 'description' => '', 'scope_of_supply' => null,
+                        'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
                         'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'item_category' => 'product',
                         'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
                         'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
@@ -257,6 +222,9 @@
                 }
                 $groups = collect($optionGroups)->pluck('option_group')->filter()->unique()->values();
                 if ($groups->isEmpty()) { $groups = collect([$optionDefault]); }
+                $optionGroups = collect($optionGroups);
+                $productRows = $optionGroups->filter(fn ($row) => ($row['item_category'] ?? 'product') !== 'installation')->values();
+                $installationRows = $optionGroups->filter(fn ($row) => ($row['item_category'] ?? 'product') === 'installation')->values();
                 $historyByProduct = \App\Models\ProductPriceLog::with('supplier')
                     ->where('price_type', 'cost')
                     ->whereIn('product_id', collect($optionGroups)->pluck('product_id')->filter()->unique())
@@ -264,7 +232,7 @@
                     ->get()
                     ->groupBy('product_id');
             @endphp
-            @foreach($optionGroups as $i => $row)
+            @foreach($productRows as $i => $row)
                 @include('sales.proposals._item_row', [
                     'i' => $i,
                     'row' => $row,
@@ -272,11 +240,44 @@
                     'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
                     'itemsRequired' => $itemsRequired,
                     'defaultMargin' => $defaultMargin,
+                    'productLabel' => $productLabel,
+                    'itemCodePrefix' => $itemCodePrefix,
                 ])
             @endforeach
         </div>
         @error('items') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
         <div id="proposal-option-summary" class="mt-3 space-y-1 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-700/40"></div>
+
+        {{-- Installation / Professional Services --}}
+        <div class="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <label class="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                        <input type="hidden" name="include_installation" value="0">
+                        <input type="checkbox" id="proposal-include-installation" name="include_installation" value="1"
+                               @checked(old('include_installation', $proposal->include_installation ?? false))
+                               class="rounded border-slate-300 text-accent-600 focus:ring-accent-500">
+                        {{ __('Include Installation Service') }}
+                    </label>
+                    <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Quotation may contain products only, installation only, or both plus optional shipping.') }}</p>
+                </div>
+                <x-icon-button icon="add" label="{{ __('Add Installation') }}" title="{{ __('Add Installation Item') }}" type="button" onclick="proposalAddInstallationRow()" />
+            </div>
+            <div id="proposal-installation-items" class="mt-3 space-y-3">
+                @foreach($installationRows as $i => $row)
+                    @include('sales.proposals._item_row', [
+                        'i' => $i,
+                        'row' => $row,
+                        'groups' => $groups,
+                        'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
+                        'itemsRequired' => false,
+                        'defaultMargin' => $defaultMargin,
+                        'productLabel' => __('Service Code'),
+                        'itemCodePrefix' => 'VAS-INST-',
+                    ])
+                @endforeach
+            </div>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -314,7 +315,7 @@
     @include('sales.proposals._item_row', [
         'i' => '__INDEX__',
         'row' => [
-            'product_id' => null, 'product_price_log_id' => null, 'description' => '', 'scope_of_supply' => null,
+            'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
             'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'item_category' => 'product',
             'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
             'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
@@ -325,6 +326,8 @@
         'priceHistory' => collect(),
         'itemsRequired' => $itemsRequired,
         'defaultMargin' => $defaultMargin,
+        'productLabel' => $productLabel,
+        'itemCodePrefix' => $itemCodePrefix,
     ])
 </template>
 
@@ -334,6 +337,41 @@ let proposalOptionNames = @json($groups->values());
 const proposalFmt = new Intl.NumberFormat('id-ID');
 const proposalItemsRequired = {{ $itemsRequired ? 'true' : 'false' }};
 let proposalDefaultMargin = parseFloat(document.getElementById('proposal-default-margin')?.value || 0) || 0;
+const proposalCodePrefixes = @json(\App\Support\QuotationHeader::ITEM_CODE_PREFIXES);
+const proposalProductLabels = @json(\App\Support\QuotationHeader::PRODUCT_COLUMN_LABELS);
+const proposalInstallationPrefix = 'VAS-INST-';
+
+function proposalItemContainers() {
+    return [document.getElementById('proposal-items'), document.getElementById('proposal-installation-items')].filter(Boolean);
+}
+
+function proposalCurrentPrefix() {
+    const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
+    return proposalCodePrefixes[pt] || proposalCodePrefixes.WANI;
+}
+
+function proposalApplyItemCodePrefix(prefix) {
+    const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
+    const label = proposalProductLabels[pt] || proposalProductLabels.WANI;
+    document.querySelectorAll('[data-item-code-label]').forEach(function (el) {
+        if (!el.closest('#proposal-installation-items')) el.textContent = label;
+    });
+    document.querySelectorAll('[data-item-code]').forEach(function (input) {
+        if (input.closest('#proposal-installation-items')) {
+            input.dataset.codePrefix = proposalInstallationPrefix;
+            return;
+        }
+        let value = (input.value || '').trim();
+        Object.values(proposalCodePrefixes).concat([proposalInstallationPrefix]).forEach(function (oldPrefix) {
+            if (value.toUpperCase().startsWith(oldPrefix.toUpperCase())) {
+                value = value.slice(oldPrefix.length);
+            }
+        });
+        value = value.replace(/^[-\s]+/, '');
+        input.dataset.codePrefix = prefix;
+        input.value = value === '' ? '' : prefix + value;
+    });
+}
 
 function proposalVatRate() {
     return parseFloat(document.getElementById('proposal-tax-rate')?.value || 0) || 0;
@@ -399,7 +437,7 @@ function proposalRowMarginLabel(row) {
 function proposalRecalc() {
     let subtotal = 0;
     const byOption = {};
-    document.querySelectorAll('#proposal-items .proposal-row').forEach(function (row) {
+    document.querySelectorAll('.proposal-row').forEach(function (row) {
         const total = proposalRowTotal(row);
         subtotal += total;
         const label = row.querySelector('.proposal-row-total');
@@ -430,7 +468,7 @@ function proposalRecalc() {
 }
 
 function proposalSyncOptionSelects() {
-    document.querySelectorAll('#proposal-items select[name$="[option_group]"]').forEach(function (select) {
+    document.querySelectorAll('.proposal-row select[name$="[option_group]"]').forEach(function (select) {
         const current = select.value;
         select.innerHTML = proposalOptionNames.map(function (name) {
             return '<option value="' + name + '">' + name + '</option>';
@@ -449,9 +487,9 @@ function proposalAddOption() {
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function proposalAddRow(prefill) {
+function proposalAddRow(prefill, container, codePrefix) {
     prefill = prefill || {};
-    const wrap = document.getElementById('proposal-items');
+    const wrap = container || document.getElementById('proposal-items');
     let html = document.getElementById('proposal-row-template').innerHTML;
     const index = proposalRowIdx++;
     html = html.split('__INDEX__').join(index);
@@ -466,6 +504,12 @@ function proposalAddRow(prefill) {
             input.value = prefill[key];
         }
     });
+    const codeInput = row.querySelector('[data-item-code]');
+    if (codeInput) {
+        const prefix = codePrefix || proposalCurrentPrefix();
+        codeInput.dataset.codePrefix = prefix;
+        if (!codeInput.value) codeInput.value = prefix;
+    }
     if (!prefill.option_group && row.querySelector('select[name$="[option_group]"]')) {
         row.querySelector('select[name$="[option_group]"]').value = proposalOptionNames[0] || 'Opsi 1';
     }
@@ -524,17 +568,41 @@ function proposalBindRow(row) {
     });
 }
 
-document.querySelectorAll('#proposal-items .proposal-row').forEach(proposalBindRow);
-document.getElementById('proposal-items').addEventListener('input', function (event) {
-    if (event.target.name && (event.target.name.endsWith('[margin_percent]') || event.target.name.endsWith('[buying_price]') || event.target.name.endsWith('[roundup_step]') || event.target.name.endsWith('[buying_price_tax_mode]'))) {
-        const row = event.target.closest('.proposal-row');
-        const price = row?.querySelector('input[name$="[unit_price]"]');
-        if (price && price.dataset.auto !== '0') proposalApplyMargin(row);
-    }
-    proposalRecalc();
+function proposalAddInstallationRow(prefill) {
+    prefill = Object.assign({ item_category: 'installation', lead_time: '-', section: 'SERVICES' }, prefill || {});
+    const container = document.getElementById('proposal-installation-items');
+    const row = proposalAddRow(prefill, container, proposalInstallationPrefix);
+    const label = row?.querySelector('[data-item-code-label]');
+    if (label) label.textContent = @json(__('Service Code'));
+    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return row;
+}
+
+document.querySelectorAll('.proposal-row').forEach(proposalBindRow);
+proposalItemContainers().forEach(function (container) {
+    container.addEventListener('input', function (event) {
+        if (event.target.name && (event.target.name.endsWith('[margin_percent]') || event.target.name.endsWith('[buying_price]') || event.target.name.endsWith('[roundup_step]') || event.target.name.endsWith('[buying_price_tax_mode]'))) {
+            const row = event.target.closest('.proposal-row');
+            const price = row?.querySelector('input[name$="[unit_price]"]');
+            if (price && price.dataset.auto !== '0') proposalApplyMargin(row);
+        }
+        proposalRecalc();
+    });
+    container.addEventListener('change', function (event) {
+        proposalRecalc();
+    });
 });
-document.getElementById('proposal-items').addEventListener('change', function (event) {
-    proposalRecalc();
+
+document.querySelector('[name="letterhead_pt"]')?.addEventListener('change', function () {
+    proposalApplyItemCodePrefix(proposalCurrentPrefix());
+});
+document.getElementById('proposal-include-installation')?.addEventListener('change', function () {
+    const container = document.getElementById('proposal-installation-items');
+    if (!container) return;
+    container.classList.toggle('hidden', !this.checked);
+    if (this.checked && container.querySelectorAll('.proposal-row').length === 0) {
+        proposalAddInstallationRow();
+    }
 });
 document.getElementById('proposal-shipping')?.addEventListener('input', proposalRecalc);
 document.getElementById('proposal-global-discount')?.addEventListener('input', proposalRecalc);

@@ -818,7 +818,8 @@
                 syncNavFade();
                 window.__syncSidebarNavFade=syncNavFade;
             }
-            // Rail tipis di tepi sidebar (desktop): toggle yang sama.            var rail=document.getElementById('sidebarRail');
+            // Rail tipis di tepi sidebar (desktop): toggle yang sama.
+            var rail=document.getElementById('sidebarRail');
             if(rail&&!rail.dataset.bound){rail.dataset.bound='1';rail.addEventListener('click',function(){
                 if(window.innerWidth<1024)return;
                 setCollapsed(!root.classList.contains('sidebar-collapsed'));

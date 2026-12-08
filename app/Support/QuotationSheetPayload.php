@@ -4,24 +4,20 @@ namespace App\Support;
 
 use App\Models\Proposal;
 use App\Models\ProposalItem;
-use App\Services\QuotationPdfService;
 use Illuminate\Support\Facades\URL;
 
 /**
  * Menyusun isi tab Google Sheets untuk satu quotation.
  *
- * Dipisah dari pemanggilan API supaya urutan kolom (termasuk `Disc` setelah
- * `Price` sebelum `Total Price`) dan isi rekap 6 kolom bisa diuji tanpa
- * koneksi Google.
+ * Urutan payload mengikuti kontrak `config('quotation_sheets.payload_columns')`:
+ * No, Kode Produk, Description, Service Duration, Lead Time, Qty, Unit,
+ * Pricelist, Disc, Total Price, Image. Pemetaan ke kolom per PT dilakukan
+ * `QuotationSheetLayout`.
  */
 final class QuotationSheetPayload
 {
     /**
      * Nama tab aman: `{urut}-{produk utama}-{nama PT customer}`.
-     *
-     * Contoh: `001-Rittal-PT Indimas Karya Lestari`. Nama tab sengaja
-     * berbeda dari nomor quotation agar Sales mudah mencari file di Google
-     * Sheets, sementara nomor resmi tetap memakai format per PT.
      */
     public static function tabName(Proposal $proposal): string
     {
@@ -79,88 +75,84 @@ final class QuotationSheetPayload
     }
 
     /**
-     * @return array{header:array<int, array<int, mixed>>, item_header:array<int, mixed>, blocks:array<int, array<string, mixed>>, totals:array<int, array<int, mixed>>, values:array<int, array<int, mixed>>}
+     * @return array{
+     *     item_header:array<int, string>,
+     *     blocks:array<int, array<string, mixed>>,
+     *     values:array<int, array<int, mixed>>
+     * }
      */
     public static function build(Proposal $proposal): array
     {
         $proposal->loadMissing(['items.product', 'lead.customer', 'salesOwner', 'creator']);
-        $company = app(QuotationPdfService::class);
-        $sales = $proposal->ownerUser();
         $options = $proposal->optionTotals();
         $multi = $proposal->isMultiOption();
 
-        $header = [
-            ['NO. QUOTATION', $proposal->proposal_number, '', '', 'DATE', $proposal->proposal_date?->format('d/m/Y') ?: '-', '', 'TYPE', $proposal->typeLabel()],
-            ['CUSTOMER', $proposal->customer ?: '-', '', '', 'SALES', $sales?->name ?: '-', '', 'COMPANY', $company->companyCode($proposal)],
-            ['ADDRESS', $proposal->customer_address ?: '-'],
-            ['CONTACT', trim(implode(' · ', array_filter([$proposal->contact_name, $proposal->contact_phone, $proposal->contact_email]))) ?: '-'],
-            ['PROJECT', $proposal->project_description ?: ($proposal->notes ?: '-')],
-            ['PAYMENT', $proposal->payment_terms ?: ($proposal->payment_terms_text ?: 'TT in Advance')],
-            [],
-        ];
-
         $itemHeader = [
-            'No', 'Option', 'Scope of Supply', 'Description', 'Lead Time', 'Qty', 'Unit',
-            'Price / Pricelist', 'Disc', 'Total Price', 'Image',
+            'No',
+            $proposal->productColumnLabel(),
+            'Description',
+            'Service Duration',
+            'Lead Time',
+            'Qty',
+            'Unit',
+            'Price / Pricelist',
+            'Disc',
+            'Total Price',
         ];
 
         $blocks = [];
-        $values = array_merge($header, [$itemHeader]);
+        $values = [$itemHeader];
 
-        foreach ($options as $index => $option) {
+        foreach ($options as $option) {
+            $products = $option['items']
+                ->reject(fn (ProposalItem $item) => $item->isInstallation())
+                ->values();
+            $installations = $option['items']
+                ->filter(fn (ProposalItem $item) => $item->isInstallation())
+                ->values();
+
+            $productRows = [];
+            foreach ($products->values() as $rowIndex => $item) {
+                $productRows[] = self::itemRow($proposal, $item, $rowIndex + 1);
+            }
+
+            $installationRows = [];
+            foreach ($installations->values() as $rowIndex => $item) {
+                $installationRows[] = self::itemRow($proposal, $item, $rowIndex + 1);
+            }
+
+            $rows = array_merge($productRows, $installationRows);
+
             if ($multi) {
                 $values[] = [$option['name']];
             }
 
-            $rows = [];
-            foreach ($option['items']->values() as $rowIndex => $item) {
-                /** @var ProposalItem $item */
-                $rows[] = self::itemRow($proposal, $item, $rowIndex + 1, $multi ? $option['name'] : '');
-            }
-
-            $subtotalRow = ['', '', '', 'Subtotal '.($multi ? $option['name'] : ''), '', '', '', '', '', $option['subtotal']];
-            if ($multi) {
-                $values[] = $subtotalRow;
-            }
             $values = array_merge($values, $rows);
 
             if ($multi) {
-                $values[] = ['', '', '', 'Disc', '', '', '', '', '', -1 * $option['discount']];
-                $values[] = ['', '', '', 'VAT', '', '', '', '', '', $option['tax']];
+                $values[] = ['', '', 'Subtotal '.$option['name'], '', '', '', '', '', '', $option['subtotal']];
+                $values[] = ['', '', 'Disc', '', '', '', '', '', '', -1 * $option['discount']];
+                $values[] = ['', '', 'VAT', '', '', '', '', '', '', $option['tax']];
                 if ($option['shipping'] > 0) {
-                    $values[] = ['', '', '', 'Shipping', '', '', '', '', '', $option['shipping']];
+                    $values[] = ['', '', 'Shipping', '', '', '', '', '', '', $option['shipping']];
                 }
-                $values[] = ['', '', '', 'Grand Total '.$option['name'], '', '', '', '', '', $option['grand_total']];
+                $values[] = ['', '', 'Grand Total '.$option['name'], '', '', '', '', '', '', $option['grand_total']];
                 $values[] = [];
             }
 
-            $blocks[] = array_merge($option, ['rows' => $rows, 'subtotal_row' => $subtotalRow]);
+            $blocks[] = array_merge($option, [
+                'name' => $option['name'],
+                'products' => $products,
+                'installations' => $installations,
+                'product_rows' => $productRows,
+                'installation_rows' => $installationRows,
+                'rows' => $rows,
+            ]);
         }
-
-        $totals = [
-            ['', '', '', 'Total Unit', '', '', '', '', '', $proposal->subtotal],
-        ];
-
-        if ((float) $proposal->discount > 0) {
-            $totals[] = ['', '', '', 'Discount', '', '', '', '', '', -1 * (float) $proposal->discount];
-        }
-
-        $taxLabel = 'VAT/PPN'.($proposal->tax_rate !== null ? ' '.rtrim(rtrim(number_format((float) $proposal->tax_rate, 2, ',', '.'), '0'), ',').'%' : '');
-        $totals[] = ['', '', '', $taxLabel, '', '', '', '', '', $proposal->tax];
-
-        if ($proposal->effectiveShippingCost() > 0) {
-            $totals[] = ['', '', '', 'Shipping', '', '', '', '', '', $proposal->effectiveShippingCost()];
-        }
-
-        $totals[] = ['', '', '', 'Grand Total', '', '', '', '', '', $proposal->grand_total];
-
-        $values = array_merge($values, [['']], $totals);
 
         return [
-            'header' => $header,
             'item_header' => $itemHeader,
             'blocks' => $blocks,
-            'totals' => $totals,
             'values' => $values,
         ];
     }
@@ -168,7 +160,7 @@ final class QuotationSheetPayload
     /**
      * @return array<int, mixed>
      */
-    private static function itemRow(Proposal $proposal, ProposalItem $item, int $rowNo, string $optionName): array
+    private static function itemRow(Proposal $proposal, ProposalItem $item, int $rowNo): array
     {
         $image = '';
 
@@ -188,12 +180,14 @@ final class QuotationSheetPayload
             ? rtrim(rtrim(number_format((float) $item->discount_value, 2, ',', '.'), '0'), ',').'%'
             : (float) $item->discount_value;
 
+        $leadTime = $item->lead_time ?: self::stockLeadTime($item);
+
         return [
             $rowNo,
-            $optionName,
-            $item->scope_of_supply ?: ($item->product?->sku ?: ''),
+            $item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: '')),
             $item->description,
-            $item->lead_time ?: '',
+            '',
+            $leadTime ?: ($item->isInstallation() ? '-' : ''),
             (float) $item->quantity,
             $item->unit,
             (float) $item->unit_price,
@@ -201,6 +195,16 @@ final class QuotationSheetPayload
             $item->lineTotal(),
             $image,
         ];
+    }
+
+    private static function stockLeadTime(ProposalItem $item): ?string
+    {
+        return match (strtolower((string) $item->stock_status)) {
+            'indent' => 'Indent'.($item->stock_eta ? ' '.$item->stock_eta : ''),
+            'limited' => 'Ready Limited',
+            'ready' => 'Ready Stock',
+            default => null,
+        };
     }
 
     /**

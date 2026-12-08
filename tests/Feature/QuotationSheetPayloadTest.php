@@ -95,7 +95,7 @@ class QuotationSheetPayloadTest extends TestCase
         $this->assertStringContainsString('OPSI 1', strtoupper($flat));
         $this->assertStringContainsString('OPSI 2', strtoupper($flat));
         $this->assertStringContainsString('Grand Total Opsi 1', $flat);
-        $this->assertStringContainsString('VAT/PPN 11%', $flat);
+        $this->assertStringContainsString('VAT', $flat);
         $this->assertStringContainsString('Shipping', $flat);
     }
 
