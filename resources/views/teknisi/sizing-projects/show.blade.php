@@ -42,9 +42,20 @@
     </div>
 
     @if($isSimulation)
+        @php
+            $simNumber = function ($value) {
+                $clean = preg_replace('/[^0-9,.]/', '', (string) $value);
+
+                return (float) str_replace(',', '.', (string) $clean);
+            };
+            $panelCount = max(0, (int) ($simulation['panel_count'] ?? 0));
+            $hasBattery = $simNumber($simulation['battery_kwh'] ?? 0) > 0;
+            $usesGrid = ! str_contains(strtolower((string) ($simulation['system'] ?? '')), 'off');
+            $shownPanels = min($panelCount, 6);
+        @endphp
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr]">
-                <div class="flex min-h-[280px] items-center justify-center bg-slate-50 p-5 dark:bg-slate-900/50 sm:p-8">
+                <div class="flex min-h-[280px] flex-col items-center justify-center bg-slate-50 p-5 dark:bg-slate-900/50 sm:p-8">
                     <svg id="sizing-house-illustration" viewBox="0 0 520 340" class="h-auto w-full max-w-[560px] text-content-secondary" role="img" aria-labelledby="sizing-house-title sizing-house-description">
                         <title id="sizing-house-title">{{ __('Solar home simulation') }}</title>
                         <desc id="sizing-house-description">{{ __('Illustration of a house with rooftop solar panels, inverter, and battery based on this sizing result.') }}</desc>
@@ -66,18 +77,21 @@
                         <path d="M42 278h436" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
                         <path d="M74 151 191 67l118 84" fill="#b45335" stroke="#8f3825" stroke-width="5" stroke-linejoin="round"/>
                         <path d="M110 146 192 88l82 58" fill="#9a432c"/>
-                        <g transform="translate(142 111) skewX(-34)">
-                            <rect width="43" height="30" rx="3" fill="url(#solar-panel)" stroke="#dbeafe" stroke-width="2"/>
-                            <path d="M14 1v28M29 1v28M1 15h41" stroke="#bfdbfe" stroke-width="1.5"/>
-                        </g>
-                        <g transform="translate(192 111) skewX(-34)">
-                            <rect width="43" height="30" rx="3" fill="url(#solar-panel)" stroke="#dbeafe" stroke-width="2"/>
-                            <path d="M14 1v28M29 1v28M1 15h41" stroke="#bfdbfe" stroke-width="1.5"/>
-                        </g>
-                        <g transform="translate(242 111) skewX(-34)">
-                            <rect width="43" height="30" rx="3" fill="url(#solar-panel)" stroke="#dbeafe" stroke-width="2"/>
-                            <path d="M14 1v28M29 1v28M1 15h41" stroke="#bfdbfe" stroke-width="1.5"/>
-                        </g>
+                        @for ($i = 0; $i < $shownPanels; $i++)
+                            @php
+                                $row = intdiv($i, 3);
+                                $col = $i % 3;
+                                $panelX = 150 + $col * 46 - $row * 8;
+                                $panelY = 104 + $row * 23;
+                            @endphp
+                            <g transform="translate({{ $panelX }} {{ $panelY }}) skewX(-34)">
+                                <rect width="40" height="25" rx="3" fill="url(#solar-panel)" stroke="#dbeafe" stroke-width="2"/>
+                                <path d="M13 1v23M27 1v23M1 12.5h38" stroke="#bfdbfe" stroke-width="1.4"/>
+                            </g>
+                        @endfor
+                        @if($panelCount > $shownPanels)
+                            <text x="286" y="98" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">+{{ $panelCount - $shownPanels }}</text>
+                        @endif
                         <path d="M94 151h196v126H94z" fill="#fffdf7" stroke="#d6d3d1" stroke-width="3"/>
                         <path d="M165 203h46v74h-46z" fill="#8b5e3c"/>
                         <circle cx="201" cy="240" r="2.5" fill="#fef3c7"/>
@@ -89,18 +103,42 @@
                         <rect x="355" y="185" width="32" height="38" rx="5" fill="#1d4ed8"/>
                         <circle cx="371" cy="233" r="3" fill="#22c55e"/>
                         <text x="371" y="264" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">{{ __('Inverter') }}</text>
-                        <path d="M399 209h15v30" fill="none" stroke="#16a34a" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
-                        <path d="m408 234 6 8 6-8" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                        <rect x="418" y="239" width="48" height="32" rx="6" fill="#15803d"/>
-                        <rect x="424" y="232" width="36" height="8" rx="3" fill="#166534"/>
-                        <path d="M441 246v17M432 254h18" stroke="#dcfce7" stroke-width="3" stroke-linecap="round"/>
-                        <text x="442" y="290" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">{{ __('Battery') }}</text>
+                        @if($hasBattery)
+                            <path d="M399 209h15v30" fill="none" stroke="#16a34a" stroke-width="4" stroke-dasharray="6 6" stroke-linecap="round"/>
+                            <path d="m408 234 6 8 6-8" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <rect x="418" y="239" width="48" height="32" rx="6" fill="#15803d"/>
+                            <rect x="424" y="232" width="36" height="8" rx="3" fill="#166534"/>
+                            <path d="M441 246v17M432 254h18" stroke="#dcfce7" stroke-width="3" stroke-linecap="round"/>
+                            <text x="442" y="290" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">{{ __('Battery') }}</text>
+                        @else
+                            <rect x="418" y="239" width="48" height="32" rx="6" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 5"/>
+                            <path d="M432 247 452 263M452 247 432 263" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                            <text x="442" y="290" text-anchor="middle" fill="currentColor" font-size="12" font-weight="600">{{ __('No battery') }}</text>
+                        @endif
                         <rect x="32" y="292" width="456" height="24" rx="12" fill="#fff" fill-opacity=".92"/>
                         <circle cx="49" cy="304" r="5" fill="#2563eb"/>
                         <text x="61" y="308" fill="currentColor" font-size="12" font-weight="600">{{ __('Solar panels') }}</text>
-                        <circle cx="185" cy="304" r="5" fill="#16a34a"/>
-                        <text x="197" y="308" fill="currentColor" font-size="12" font-weight="600">{{ __('Energy storage') }}</text>
+                        @if($hasBattery)
+                            <circle cx="165" cy="304" r="5" fill="#16a34a"/>
+                            <text x="177" y="308" fill="currentColor" font-size="12" font-weight="600">{{ __('Battery') }}</text>
+                        @endif
+                        @if($usesGrid)
+                            <circle cx="{{ $hasBattery ? 262 : 165 }}" cy="304" r="5" fill="#f59e0b"/>
+                            <text x="{{ $hasBattery ? 274 : 177 }}" y="308" fill="currentColor" font-size="12" font-weight="600">PLN</text>
+                        @endif
                     </svg>
+                    <p class="mt-4 text-center text-xs font-medium text-content-tertiary">
+                        {{ $panelCount }} {{ __('panels') }}
+                        @if(filled($simulation['panel_wp'] ?? null))
+                            × {{ $simulation['panel_wp'] }} Wp
+                        @endif
+                        @if($hasBattery)
+                            · {{ $simulation['battery_kwh'] }}
+                        @endif
+                        @if(filled($simulation['inverter_kw'] ?? null))
+                            · {{ $simulation['inverter_kw'] }} {{ __('Inverter') }}
+                        @endif
+                    </p>
                 </div>
 
                 <div class="flex flex-col justify-center p-5 sm:p-8">

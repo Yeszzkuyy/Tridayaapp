@@ -122,11 +122,13 @@ class SizingSimulationTest extends TestCase
             'status' => 'draft',
             'simulation_type' => 'plts',
             'simulation_data' => [
-                'system' => 'Hybrid',
-                'panel_kwp' => '2.4 kWp',
-                'battery_kwh' => '5.1 kWh',
+                'system' => 'On Grid',
+                'panel_kwp' => '2.2 kWp',
+                'panel_count' => 4,
+                'panel_wp' => 550,
+                'battery_kwh' => '0 kWh',
                 'inverter_kw' => '3.6 kW',
-                'summary' => 'Panel 2.4 kWp, baterai 5.1 kWh',
+                'summary' => 'Panel 2.2 kWp tanpa baterai',
             ],
             'topology' => 'data topology lama',
             'technical_notes' => 'catatan teknis lama',
@@ -137,7 +139,9 @@ class SizingSimulationTest extends TestCase
             ->get(route('teknisi.sizing-projects.show', $sizing))
             ->assertOk()
             ->assertSee('sizing-house-illustration')
-            ->assertSee('2.4 kWp')
+            ->assertSee('4 panels')
+            ->assertSee('No battery')
+            ->assertSee('PLN')
             ->assertDontSee(__('Topology'))
             ->assertDontSee(__('Technical Notes'))
             ->assertDontSee(__('Notes'))
