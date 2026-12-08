@@ -4,10 +4,14 @@
     // Sama seperti layout utama: mode system dirender gelap dulu (optimistik),
     // lalu script head mengoreksi sesuai skema OS sebelum paint pertama.
     $initialDark = $themePref !== 'light';
-    $formErrors = collect($errors->getBag('default')->getMessages())
-        ->map(fn ($messages) => is_array($messages) ? ($messages[0] ?? null) : $messages)
-        ->filter()
-        ->all();
+    // Livewire bisa merender halaman 403/404 langsung tanpa middleware
+    // ShareErrorsFromSession, sehingga $errors belum tentu ada.
+    $formErrors = isset($errors)
+        ? collect($errors->getBag('default')->getMessages())
+            ->map(fn ($messages) => is_array($messages) ? ($messages[0] ?? null) : $messages)
+            ->filter()
+            ->all()
+        : [];
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-mode="{{ $themePref }}" data-theme="{{ $accentPref }}" class="{{ $initialDark ? 'dark' : '' }}">
