@@ -1871,7 +1871,7 @@ class ProposalController extends Controller
 
             foreach ($proposal->items as $item) {
                 $itemData = $item->only([
-                    'product_id', 'product_price_log_id', 'description', 'scope_of_supply', 'lead_time',
+                    'product_id', 'product_price_log_id', 'item_code', 'description', 'scope_of_supply', 'lead_time',
                     'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'item_category',
                     'product_image_path', 'quantity', 'unit', 'unit_price', 'unit_cost', 'buying_price',
                     'buying_price_tax_mode', 'margin_percent', 'roundup_step', 'target_margin_percent',
