@@ -6286,5 +6286,8 @@
     "Wall mount above or below the display, at seated eye level.": "Braket dinding di atas atau di bawah layar, sejajar mata saat duduk.",
     "Select a project before saving.": "Pilih project dulu sebelum menyimpan.",
     "Configure Room": "Atur Ruangan",
-    "Video conference room configuration saved successfully.": "Konfigurasi ruang video conference berhasil disimpan."
+    "Video conference room configuration saved successfully.": "Konfigurasi ruang video conference berhasil disimpan.",
+    "Drag to rotate the room": "Geser untuk memutar ruangan",
+    "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.": "Pratinjau ruangan mengikuti ukuran dan jumlah kursi. Ini ilustrasi perencanaan, bukan render produk.",
+    "Room preview with display, camera, table, seats, and microphones based on this configuration.": "Pratinjau ruangan dengan layar, kamera, meja, kursi, dan mikrofon sesuai konfigurasi ini."
 }
