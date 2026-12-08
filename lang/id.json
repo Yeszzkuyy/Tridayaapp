@@ -6082,5 +6082,7 @@
     "No battery": "Tanpa baterai",
     "Sizing Type": "Jenis Sizing",
     "Electric": "Electric",
-    "No sizing of this type yet.": "Belum ada sizing untuk jenis ini."
+    "No sizing of this type yet.": "Belum ada sizing untuk jenis ini.",
+    "Electrical sizing for panels, batteries, and power distribution.": "Sizing kelistrikan untuk panel, baterai, dan distribusi daya.",
+    "Room sizing for screen, camera, microphone, and network needs.": "Sizing ruangan untuk kebutuhan layar, kamera, mikrofon, dan jaringan."
 }

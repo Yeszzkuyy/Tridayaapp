@@ -52,7 +52,7 @@ class SizingSimulationTest extends TestCase
 
         $response = $this->actingAs($u)->get(route('teknisi.sizing-projects.index'))->assertOk();
 
-        $response->assertSee('role="tab"', false)
+        $response->assertSee('aria-label="'.__('Sizing Type').'"', false)
             ->assertSee('type=electric', false)
             ->assertSee('type=video_conference', false)
             ->assertSee(__('Electric'))
