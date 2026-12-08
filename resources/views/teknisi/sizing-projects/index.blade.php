@@ -61,7 +61,7 @@
                 <thead class="bg-slate-50 dark:bg-slate-700">
                     <tr>
                         @php
-                            $headers = [__('Project'), __('Customer'), __('Sales PIC'), __('Quantity'), __('Status'), __('Actions')];
+                            $headers = [__('Project'), __('Customer'), __('Quantity'), __('Status'), __('Actions')];
                         @endphp
                         @foreach ($headers as $header)
                             <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-300 uppercase tracking-wider">{{ $header }}</th>
@@ -76,9 +76,6 @@
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                                 {{ $sizing->project?->customer?->name ?? '-' }}
-                            </td>
-                            <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                {{ $sizing->sales_pic ?? '-' }}
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                                 {{ $sizing->quantity ?? '-' }}
@@ -103,7 +100,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6">
+                            <td colspan="5">
                                 <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
                                     <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-50 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300" aria-hidden="true">
                                         <x-icon name="tools" class="h-7 w-7" />
