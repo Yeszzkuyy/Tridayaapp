@@ -63,7 +63,7 @@
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Status') }} <span class="text-red-500">*</span></label>
                 <select name="status" required
                         class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                    @foreach(\App\Models\LeadTask::STATUSES as $status)
+                    @foreach(array_filter(\App\Models\LeadTask::STATUSES, fn ($status) => $status !== 'cancelled' || old('status', $task->status) === 'cancelled') as $status)
                         <option value="{{ $status }}" @selected(old('status', $task->status) === $status)>
                             {{ \App\Models\LeadTask::statusLabel($status) }}
                         </option>

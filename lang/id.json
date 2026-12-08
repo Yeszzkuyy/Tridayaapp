@@ -6300,5 +6300,22 @@
     "Up to 6": "Hingga 6",
     "Up to 12": "Hingga 12",
     "Up to 20": "Hingga 20",
-    "More than 20": "Lebih dari 20"
+    "More than 20": "Lebih dari 20",
+    "This request is already cancelled.": "Request ini sudah dibatalkan.",
+    "This request is already done.": "Request ini sudah selesai.",
+    "This request already has a quotation. Cancel the quotation instead.": "Request ini sudah punya quotation. Batalkan quotation-nya, bukan request ini.",
+    "Request cancelled.": "Request dibatalkan.",
+    "Use the Cancel Request action to cancel this request.": "Gunakan aksi Cancel Request untuk membatalkan request ini.",
+    "This request has been cancelled.": "Request ini sudah dibatalkan.",
+    "The request stays in the list with Cancelled status. Discussion and files are kept.": "Request tetap tersimpan di daftar dengan status Cancelled. Diskusi dan file tidak dihapus.",
+    "Reason for cancellation": "Alasan pembatalan",
+    "The request will be moved to Cancelled and removed from the active queue. Discussion and files stay saved.": "Request akan dipindahkan ke Cancelled dan dikeluarkan dari antrean aktif. Diskusi dan file tetap tersimpan.",
+    "Type Cancel to confirm": "Ketik Cancel untuk mengonfirmasi",
+    "Price Source from Estimator": "Sumber Harga dari Estimator",
+    "Without estimator price": "Tanpa harga estimator",
+    "All estimator items will be copied as cost price. Inside Sales sets the selling price.": "Semua item estimator akan disalin sebagai harga modal. Inside Sales menentukan harga jualnya.",
+    "Only accepted estimator requests can be attached to a request.": "Hanya request estimator yang sudah di-accept Sales yang bisa dilampirkan.",
+    "The estimator request belongs to a different customer.": "Request estimator tersebut milik customer yang berbeda.",
+    "The selected estimator request has no priced items.": "Request estimator yang dipilih belum punya item berharga.",
+    "Inside Sales fills the quotation items manually.": "Inside Sales mengisi item quotation secara manual."
 }

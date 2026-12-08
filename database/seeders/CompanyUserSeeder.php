@@ -45,7 +45,7 @@ class CompanyUserSeeder extends Seeder
             ['Irfan', 'irfan@tridayaapp.com', ['sales', 'sales-nti']],
             ['Deby', 'deby@tridayaapp.com', ['sales', 'sales-tps']],
             ['April', 'april@tridayaapp.com', ['admin']],
-            ['Audi', 'audi@tridayaapp.com', ['inside-sales', 'sales', 'sales-nti']],
+            ['Aldy', 'aldy@tridayaapp.com', ['inside-sales', 'sales', 'sales-nti']],
             ['Dini', 'dini@tridayaapp.com', ['inside-sales', 'sales', 'sales-nti']],
             ['Felisia', 'felisia@tridayaapp.com', ['sales', 'sales-wani']],
             ['Jeremy', 'jeremy@tridayaapp.com', ['sales', 'sales-nti']],

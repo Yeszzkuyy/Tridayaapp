@@ -130,7 +130,9 @@ class LeadTaskController extends Controller
             $leads = $leadsQuery->get();
         }
 
-        return view('lead-tasks.create', compact('lead', 'insideSales', 'leads'));
+        $estimatorRequests = $this->availableEstimatorRequests($lead?->customer_id, $request->user());
+
+        return view('lead-tasks.create', compact('lead', 'insideSales', 'leads', 'estimatorRequests'));
     }
 
     public function store(Request $request)
@@ -143,6 +145,7 @@ class LeadTaskController extends Controller
             'assigned_to' => 'required|exists:users,id',
             'due_date' => 'nullable|date',
             'priority' => 'nullable|in:'.implode(',', LeadTask::PRIORITIES),
+            'estimator_request_id' => 'nullable|integer|exists:estimator_requests,id',
             'request_files' => 'nullable|array|max:5',
             'request_files.*' => ['file', 'max:10240', SecureFile::documents()],
         ], [
@@ -161,9 +164,43 @@ class LeadTaskController extends Controller
             abort(422, __('The task target must be a user with the Inside Sales role.'));
         }
 
+        $estimatorRequest = null;
+        if (! empty($validated['estimator_request_id'])) {
+            $estimatorRequest = EstimatorRequest::with(['items.priceLog'])->findOrFail($validated['estimator_request_id']);
+            $this->authorize('view', $estimatorRequest);
+
+            abort_unless(
+                $estimatorRequest->status === 'completed',
+                422,
+                __('Only accepted estimator requests can be attached to a request.')
+            );
+
+            abort_unless(
+                (int) $estimatorRequest->customer_id === (int) $lead->customer_id,
+                422,
+                __('The estimator request belongs to a different customer.')
+            );
+
+            abort_if(
+                $estimatorRequest->items->whereIn('status', ['answered', 'accepted'])->isEmpty(),
+                422,
+                __('The selected estimator request has no priced items.')
+            );
+        }
+
+        $validated['estimator_request_id'] = $estimatorRequest?->id;
         $validated['created_by'] = auth()->id();
         unset($validated['request_files']);
-        $task = LeadTask::create($validated);
+
+        $task = DB::transaction(function () use ($validated, $estimatorRequest): LeadTask {
+            $task = LeadTask::create($validated);
+
+            if ($estimatorRequest) {
+                $this->copyEstimatorItems($estimatorRequest, $task);
+            }
+
+            return $task;
+        });
 
         $this->storeRequestFiles($request, $task);
 
@@ -211,15 +248,15 @@ class LeadTaskController extends Controller
             ],
         ])->all();
 
-        $estimatorRequest = EstimatorRequest::query()
-            ->where('lead_id', $leadTask->lead_id)
-            ->whereIn('status', ['answered', 'completed'])
-            ->with(['items' => fn ($query) => $query
+        $estimatorRequest = $leadTask->resolvedEstimatorRequest();
+        $estimatorRequest?->load([
+            'customer:id,name',
+            'requester:id,name',
+            'items' => fn ($query) => $query
                 ->whereIn('status', ['answered', 'accepted'])
                 ->with(['product', 'supplier', 'priceLog.supplier'])
-                ->orderBy('id')])
-            ->latest('id')
-            ->first();
+                ->orderBy('id'),
+        ]);
 
         $estimatorRowByItem = [];
         if ($estimatorRequest) {
@@ -277,6 +314,17 @@ class LeadTaskController extends Controller
         $assignee = User::find($validated['assigned_to']);
         if (! $assignee?->hasRole('inside-sales')) {
             abort(422, __('The task target must be a user with the Inside Sales role.'));
+        }
+
+        abort_if(
+            $validated['status'] === 'cancelled' && $leadTask->status !== 'cancelled',
+            422,
+            __('Use the Cancel Request action to cancel this request.')
+        );
+
+        if ($leadTask->status === 'cancelled' && $validated['status'] !== 'cancelled') {
+            $validated['cancel_reason'] = null;
+            $validated['cancelled_at'] = null;
         }
 
         $validated['opportunity_type'] = $validated['opportunity_type']
@@ -676,6 +724,71 @@ class LeadTaskController extends Controller
     }
 
     /**
+     * Batalkan request Inside Sales tanpa menghapus task. Jejak pekerjaan,
+     * diskusi, dan file tetap tersimpan. Hanya bisa saat belum ada quotation,
+     * karena quotation yang sudah jadi dibatalkan lewat menu Quotation.
+     */
+    public function cancel(Request $request, LeadTask $leadTask)
+    {
+        $user = $request->user();
+        // Pembatalan adalah keputusan Sales pemilik request. Inside Sales
+        // tetap mengerjakan task, tetapi tidak boleh menutup request.
+        $canCancel = $user && (
+            (int) $leadTask->created_by === (int) $user->id
+            || $user->can('manage-sales-leads')
+        );
+
+        abort_unless($canCancel, 403);
+
+        if ($leadTask->status === 'cancelled') {
+            return redirect()->back()->with('info', __('This request is already cancelled.'));
+        }
+
+        abort_if($leadTask->status === 'done', 422, __('This request is already done.'));
+
+        abort_if(
+            $leadTask->proposal()->exists(),
+            422,
+            __('This request already has a quotation. Cancel the quotation instead.')
+        );
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:50',
+        ]);
+
+        if (strcasecmp(trim($validated['reason']), 'Cancel') !== 0) {
+            throw ValidationException::withMessages([
+                'reason' => __('Type Cancel to confirm'),
+            ]);
+        }
+
+        $oldStatus = $leadTask->status;
+        $leadTask->update([
+            'status' => 'cancelled',
+            'cancel_reason' => 'Cancel',
+            'cancelled_at' => now(),
+        ]);
+
+        LeadActivity::create([
+            'lead_id' => $leadTask->lead_id,
+            'user_id' => $user->id,
+            'action' => 'task_status_changed',
+            'changes' => [
+                'task_status' => ['old' => $oldStatus, 'new' => 'cancelled'],
+                'cancel_reason' => 'Cancel',
+            ],
+        ]);
+
+        foreach ([$leadTask->creator, $leadTask->assignee] as $recipient) {
+            if ($recipient && (int) $recipient->id !== (int) $user->id) {
+                $recipient->notify(new LeadTaskNotification($leadTask, 'status'));
+            }
+        }
+
+        return redirect()->back()->with('success', __('Request cancelled.'));
+    }
+
+    /**
      * Terima file quotation Inside Sales → otomatis buat Quotation (proposal)
      * draft yang tertaut ke lead/customer task, lalu file dipasang sebagai
      * lampiran quotation tersebut. Akses menu Quotation mengikuti lead
@@ -926,6 +1039,72 @@ class LeadTaskController extends Controller
         }
 
         abort(403);
+    }
+
+    /** Pilihan request estimator yang sudah di-accept dan boleh dipakai Sales. */
+    private function availableEstimatorRequests(?int $customerId, ?User $user)
+    {
+        if (! $user) {
+            return collect();
+        }
+
+        $query = EstimatorRequest::query()
+            ->where('status', 'completed')
+            ->with([
+                'customer:id,name',
+                'requester:id,name',
+                'items' => fn ($items) => $items
+                    ->whereIn('status', ['answered', 'accepted'])
+                    ->with('priceLog'),
+            ])
+            ->latest('completed_at')
+            ->latest('id');
+
+        if ($customerId) {
+            $query->where('customer_id', $customerId);
+        }
+
+        $canSeeAll = $user->can('manage-sales-leads')
+            || $user->can('manage-price-requests')
+            || $user->can('manage-admin')
+            || $user->hasRole('ceo');
+
+        if (! $canSeeAll) {
+            $query->where('requested_by', $user->id);
+        }
+
+        return $query->limit(50)->get();
+    }
+
+    /** Salin semua item berharga dari request estimator sebagai harga modal. */
+    private function copyEstimatorItems(EstimatorRequest $estimatorRequest, LeadTask $leadTask): void
+    {
+        $margin = AppSetting::defaultMarginPercent();
+
+        foreach ($estimatorRequest->items as $item) {
+            if (! in_array($item->status, ['answered', 'accepted'], true)) {
+                continue;
+            }
+
+            $quantity = (float) $item->quantity;
+            $unitCost = (float) ($item->priceLog?->price ?? $item->price_before_tax ?? $item->price);
+
+            $leadTask->items()->create([
+                'product_id' => $item->product_id,
+                'product_price_log_id' => $item->priceLog?->id,
+                'description' => $item->description,
+                'quantity' => $quantity,
+                'unit' => $item->unit ?: 'pcs',
+                'unit_cost' => $unitCost,
+                'unit_price' => $unitCost,
+                'target_margin_percent' => $margin,
+                'discount' => 0,
+                'subtotal' => LeadTaskItem::subtotalFor($quantity, $unitCost, 0),
+                'stock_status' => $item->stock_status,
+                'stock_eta' => $item->stock_eta,
+                'warranty_info' => $item->warranty_info,
+            ]);
+        }
     }
 
     private function storeRequestFiles(Request $request, LeadTask $leadTask): void

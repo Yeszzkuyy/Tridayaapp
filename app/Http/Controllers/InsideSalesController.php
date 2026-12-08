@@ -17,6 +17,7 @@ class InsideSalesController extends Controller
         $taskBase = LeadTask::query()->where('assigned_to', $user->id);
 
         $tasks = (clone $taskBase)
+            ->where('status', '!=', 'cancelled')
             ->with(['lead.customer', 'creator', 'proposal'])
             ->withCount('items')
             ->latest()
