@@ -6,7 +6,7 @@
 
 @php
     $user = auth()->user();
-    $canComplete = $user && $task->status !== 'done' && (
+    $canComplete = $user && ! in_array($task->status, ['done', 'cancelled'], true) && (
         (int) $task->assigned_to === (int) $user->id
         || $user->can('manage-sales-leads')
     );

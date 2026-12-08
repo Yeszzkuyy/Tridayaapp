@@ -11,6 +11,13 @@
             || (int) $task->created_by === (int) $backUser->id
             || $backUser->can('manage-sales-leads')
         );
+        $canCancelRequest = $backUser
+            && ! in_array($task->status, ['done', 'cancelled'], true)
+            && ! $task->proposal
+            && (
+                (int) $task->created_by === (int) $backUser->id
+                || $backUser->can('manage-sales-leads')
+            );
     @endphp
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
@@ -31,6 +38,44 @@
             <x-back-button :href="$backUrl" />
         </div>
     </div>
+
+    @if($task->status === 'cancelled')
+        <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm dark:border-red-800/60 dark:bg-red-950/40">
+            <p class="text-sm font-semibold text-red-700 dark:text-red-300">{{ __('This request has been cancelled.') }}</p>
+            @if($task->cancel_reason)
+                <p class="mt-1 text-sm text-red-700 dark:text-red-300">{{ $task->cancel_reason }}</p>
+            @endif
+            @if($task->cancelled_at)
+                <p class="mt-1 text-xs text-red-700 dark:text-red-300">{{ $task->cancelled_at->format('d M Y H:i') }}</p>
+            @endif
+        </div>
+    @elseif($canCancelRequest)
+        <section id="cancel-request" class="mb-6 rounded-2xl border border-red-200 bg-white p-5 shadow-sm dark:border-red-800/60 dark:bg-slate-800">
+            <h2 class="text-base font-semibold text-red-700 dark:text-red-300">{{ __('Cancel Request') }}</h2>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                {{ __('The request stays in the list with Cancelled status. Discussion and files are kept.') }}
+            </p>
+            <form action="{{ route('lead-tasks.cancel', $task) }}" method="POST" class="mt-4"
+                  data-confirm="{{ __('The request will be moved to Cancelled and removed from the active queue. Discussion and files stay saved.') }}"
+                  data-confirm-title="{{ __('Cancel this request?') }}"
+                  data-confirm-tone="danger"
+                  data-confirm-label="{{ __('Yes, cancel request') }}"
+                  data-confirm-details="{{ json_encode([
+                      ['label' => __('Request'), 'value' => $task->title],
+                      ['label' => __('Customer'), 'value' => $task->lead?->customer?->name ?? '-'],
+                  ], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}">
+                @csrf
+                <label for="cancel-reason" class="block text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Type Cancel to confirm') }} <span class="text-red-500">*</span></label>
+                <input id="cancel-reason" name="reason" type="text" required autocomplete="off" placeholder="Cancel"
+                       class="mt-1 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                @error('reason') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+
+                <div class="mt-4">
+                    <x-danger-button type="submit">{{ __('Yes, cancel request') }}</x-danger-button>
+                </div>
+            </form>
+        </section>
+    @endif
 
     @php
         $hasItems = $task->items->isNotEmpty();
@@ -101,7 +146,7 @@
                         <label class="block text-xs font-medium text-slate-500 mb-1">{{ __('Change Status') }}</label>
                         <select name="status"
                                 class="rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                            @foreach(\App\Models\LeadTask::STATUSES as $status)
+                            @foreach(array_filter(\App\Models\LeadTask::STATUSES, fn ($status) => $status !== 'cancelled' || $task->status === 'cancelled') as $status)
                                 <option value="{{ $status }}" @selected($task->status === $status)>
                                     {{ \App\Models\LeadTask::statusLabel($status) }}
                                 </option>

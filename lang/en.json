@@ -6300,5 +6300,22 @@
     "Up to 6": "Up to 6",
     "Up to 12": "Up to 12",
     "Up to 20": "Up to 20",
-    "More than 20": "More than 20"
+    "More than 20": "More than 20",
+    "This request is already cancelled.": "This request is already cancelled.",
+    "This request is already done.": "This request is already done.",
+    "This request already has a quotation. Cancel the quotation instead.": "This request already has a quotation. Cancel the quotation instead.",
+    "Request cancelled.": "Request cancelled.",
+    "Use the Cancel Request action to cancel this request.": "Use the Cancel Request action to cancel this request.",
+    "This request has been cancelled.": "This request has been cancelled.",
+    "The request stays in the list with Cancelled status. Discussion and files are kept.": "The request stays in the list with Cancelled status. Discussion and files are kept.",
+    "Reason for cancellation": "Reason for cancellation",
+    "The request will be moved to Cancelled and removed from the active queue. Discussion and files stay saved.": "The request will be moved to Cancelled and removed from the active queue. Discussion and files stay saved.",
+    "Type Cancel to confirm": "Type Cancel to confirm",
+    "Price Source from Estimator": "Price Source from Estimator",
+    "Without estimator price": "Without estimator price",
+    "All estimator items will be copied as cost price. Inside Sales sets the selling price.": "All estimator items will be copied as cost price. Inside Sales sets the selling price.",
+    "Only accepted estimator requests can be attached to a request.": "Only accepted estimator requests can be attached to a request.",
+    "The estimator request belongs to a different customer.": "The estimator request belongs to a different customer.",
+    "The selected estimator request has no priced items.": "The selected estimator request has no priced items.",
+    "Inside Sales fills the quotation items manually.": "Inside Sales fills the quotation items manually."
 }

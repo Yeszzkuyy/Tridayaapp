@@ -37,6 +37,7 @@ class InsideSalesRequestController extends Controller
             'in_progress' => LeadTask::where('assigned_to', $user->id)->where('status', 'in_progress')->count(),
             'review' => LeadTask::where('assigned_to', $user->id)->where('status', 'review')->count(),
             'done' => LeadTask::where('assigned_to', $user->id)->where('status', 'done')->count(),
+            'cancelled' => LeadTask::where('assigned_to', $user->id)->where('status', 'cancelled')->count(),
         ];
 
         return view('inside-sales.requests.index', compact('tasks', 'counts'));

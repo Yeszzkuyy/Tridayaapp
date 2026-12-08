@@ -968,7 +968,7 @@ dari quotation `accepted` yang PO-nya sudah diverifikasi.
 | Goods delivery | `prepared`, `shipped`, `delivered` |
 | Goods receipt | `draft`, `verified` |
 | Invoice | `unpaid`, `partial`, `paid`, `cancelled` |
-| Lead task | `todo`, `in_progress`, `review`, `done` |
+| Lead task | `todo`, `in_progress`, `review`, `done`, `cancelled` |
 
 Jangan mengarang status baru. Tambah konstanta, label, badge, dan test lebih dulu.
 

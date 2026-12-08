@@ -55,6 +55,83 @@
                 @error('opportunity_type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
+            @if($estimatorRequests->isNotEmpty())
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+                    <div class="flex items-start gap-3">
+                        <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300">
+                            <x-icon name="cube" class="h-5 w-5" />
+                        </span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Price Source from Estimator') }}</p>
+                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ __('All estimator items will be copied as cost price. Inside Sales sets the selling price.') }}</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-2">
+                        <label class="flex cursor-pointer items-start gap-3">
+                            <input type="radio" name="estimator_request_id" value="" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
+                                   @checked(old('estimator_request_id') === null || old('estimator_request_id') === '')>
+                            <span class="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                                    <x-icon name="edit" class="h-4 w-4" />
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Without estimator price') }}</span>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('Inside Sales fills the quotation items manually.') }}</span>
+                                </span>
+                            </span>
+                        </label>
+
+                        @foreach($estimatorRequests as $estimatorRequest)
+                            @php
+                                $estimatorTotal = $estimatorRequest->items->sum(fn ($item) => (float) $item->quantity * (float) ($item->priceLog?->price ?? $item->price_before_tax ?? $item->price));
+                            @endphp
+                            <label class="flex cursor-pointer items-start gap-3">
+                                <input type="radio" name="estimator_request_id" value="{{ $estimatorRequest->id }}" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
+                                       @checked((string) old('estimator_request_id') === (string) $estimatorRequest->id)>
+                                <span class="block min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
+                                    <span class="flex flex-wrap items-start justify-between gap-3">
+                                        <span class="min-w-0">
+                                            <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                                #{{ $estimatorRequest->id }} · {{ $estimatorRequest->customer?->name ?? '-' }}
+                                            </span>
+                                            <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                                                {{ \App\Models\EstimatorRequest::statusLabel($estimatorRequest->status) }}
+                                                @if($estimatorRequest->completed_at)
+                                                    &middot; {{ $estimatorRequest->completed_at->format('d M Y') }}
+                                                @endif
+                                                &middot; {{ $estimatorRequest->items->count() }} {{ __('item(s)') }}
+                                            </span>
+                                        </span>
+                                        <span class="shrink-0 text-right">
+                                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Cost') }}</span>
+                                            <span class="block text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">Rp {{ number_format($estimatorTotal, 0, ',', '.') }}</span>
+                                        </span>
+                                    </span>
+
+                                    <span class="mt-3 block divide-y divide-slate-100 border-t border-slate-100 pt-2 dark:divide-slate-700/60 dark:border-slate-700/60">
+                                        @foreach($estimatorRequest->items as $estimatorItem)
+                                            @php
+                                                $estimatorCost = (float) ($estimatorItem->priceLog?->price ?? $estimatorItem->price_before_tax ?? $estimatorItem->price);
+                                            @endphp
+                                            <span class="flex items-center justify-between gap-3 py-1.5 text-xs">
+                                                <span class="min-w-0 truncate text-slate-600 dark:text-slate-300">{{ $estimatorItem->description }}</span>
+                                                <span class="shrink-0 tabular-nums text-slate-700 dark:text-slate-200">
+                                                    {{ rtrim(rtrim(number_format((float) $estimatorItem->quantity, 2, ',', '.'), '0'), ',') }} {{ $estimatorItem->unit ?: 'pcs' }}
+                                                    &middot; Rp {{ number_format($estimatorCost, 0, ',', '.') }}
+                                                </span>
+                                            </span>
+                                        @endforeach
+                                    </span>
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    @error('estimator_request_id') <p class="mt-2 text-xs text-red-500">{{ $message }}</p> @enderror
+                </div>
+            @endif
+
             <div>
                 <div class="mb-2 flex flex-wrap items-center gap-2">
                     <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Supporting Attachments') }}</span>
