@@ -60,7 +60,7 @@
         </p>
         @if($type === 'electric')
             @can('view-technician')
-                <x-icon-button as="a" variant="solid" reveal icon="sun"
+                <x-icon-button as="a" variant="solid" icon="sun"
                                href="{{ route('teknisi.sizing-projects.simulasi') }}"
                                label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
                                class="shrink-0" />
