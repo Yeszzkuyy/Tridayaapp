@@ -43,9 +43,61 @@ class SizingProjectController extends Controller
 
         $sizings = $query->paginate(15)->withQueryString();
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
-        $sizingCount = SizingProject::count();
 
-        return view('teknisi.sizing-projects.index', compact('sizings', 'projects', 'sizingCount'));
+        return view('teknisi.sizing-projects.index', compact('sizings', 'projects'));
+    }
+
+    /**
+     * Wizard Simulasi Sizing (mis. PLTS). Read-only untuk role teknisi;
+     * penyimpanan hasil dijaga di storeSimulation.
+     */
+    public function simulation(Request $request)
+    {
+        $projects = Project::with('customer:id,name')
+            ->orderBy('project_name')
+            ->limit(200)
+            ->get(['id', 'project_name', 'customer_id']);
+
+        return view('teknisi.sizing-projects.simulasi', compact('projects'));
+    }
+
+    /**
+     * Simpan hasil simulasi menjadi satu baris Sizing Project.
+     */
+    public function storeSimulation(Request $request)
+    {
+        $validated = $request->validate([
+            'project_id' => 'required|exists:projects,id',
+            'simulation_type' => 'required|string|max:50',
+            'simulation_data' => ['required', function (string $attribute, mixed $value, \Closure $fail) {
+                if (is_array($value)) {
+                    return;
+                }
+
+                if (! is_string($value) || ! is_array(json_decode($value, true))) {
+                    $fail(__('The simulation data is invalid.'));
+                }
+            }],
+        ]);
+
+        $data = is_array($validated['simulation_data'])
+            ? $validated['simulation_data']
+            : json_decode($validated['simulation_data'], true);
+
+        $sizingProject = SizingProject::create([
+            'project_id' => $validated['project_id'],
+            'technician_user_id' => auth()->id(),
+            'status' => 'draft',
+            'sizing_type' => 'electric',
+            'simulation_type' => $validated['simulation_type'],
+            'simulation_data' => $data,
+            'recommendation' => $data['summary'] ?? null,
+            'specifications' => $data['specs'] ?? null,
+            'quantity' => (int) ($data['panel_count'] ?? 0),
+        ]);
+
+        return redirect()->route('teknisi.sizing-projects.show', $sizingProject)
+            ->with('success', __('Sizing simulation saved successfully.'));
     }
 
     public function create(Request $request)
@@ -61,6 +113,7 @@ class SizingProjectController extends Controller
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'sizing_type' => 'sometimes|in:electric,video_conference',
             'technician_user_id' => 'nullable|exists:users,id',
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',
@@ -84,6 +137,7 @@ class SizingProjectController extends Controller
         }
 
         $validated['technician_user_id'] = $validated['technician_user_id'] ?? auth()->id();
+        $validated['sizing_type'] = $validated['sizing_type'] ?? 'electric';
 
         $sizingProject = SizingProject::create($validated);
 
@@ -114,6 +168,7 @@ class SizingProjectController extends Controller
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'sizing_type' => 'sometimes|in:electric,video_conference',
             'technician_user_id' => 'nullable|exists:users,id',
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',

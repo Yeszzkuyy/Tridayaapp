@@ -23,13 +23,14 @@
                 {{ $sizings->total() }} {{ __('sizing') }}
             </span>
         </div>
-        @can('manage-technician')
-            <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create') }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
-        @endcan
-    </div>
-
-    <div class="mt-5">
-        <x-project-section-tabs active="sizing" :sizing-count="$sizingCount ?? 0" />
+        <div class="flex items-center gap-2">
+            @can('view-technician')
+                <x-icon-button as="a" icon="sparkles" label="{{ __('Simulasi PLTS') }}" title="{{ __('Simulasi PLTS') }}" href="{{ route('teknisi.sizing-projects.simulasi') }}" />
+            @endcan
+            @can('manage-technician')
+                <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create') }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
+            @endcan
+        </div>
     </div>
 
     {{-- Filter --}}
@@ -60,7 +61,7 @@
                 <thead class="bg-slate-50 dark:bg-slate-700">
                     <tr>
                         @php
-                            $headers = [__('Project'), __('Customer'), __('Sales PIC'), __('Quantity'), __('Status'), __('Actions')];
+                            $headers = [__('Project'), __('Customer'), __('Sizing Type'), __('Quantity'), __('Status'), __('Actions')];
                         @endphp
                         @foreach ($headers as $header)
                             <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 dark:text-slate-300 uppercase tracking-wider">{{ $header }}</th>
@@ -76,8 +77,8 @@
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                                 {{ $sizing->project?->customer?->name ?? '-' }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
-                                {{ $sizing->sales_pic ?? '-' }}
+                            <td class="px-4 py-3 text-sm font-medium text-content-primary">
+                                {{ \App\Models\SizingProject::sizingTypeLabel($sizing->sizing_type) }}
                             </td>
                             <td class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300">
                                 {{ $sizing->quantity ?? '-' }}

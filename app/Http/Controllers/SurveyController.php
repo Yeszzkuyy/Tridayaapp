@@ -68,22 +68,26 @@ class SurveyController extends Controller
 
     public function create(Request $request)
     {
-        $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
+        // Dari timeline project: bawa project + customer-nya otomatis, dan
+        // bidang teknis project ikut terpilih sebagai nilai awal.
+        $presetProjectId = $request->query('project_id');
+        $presetProject = $presetProjectId
+            ? Project::select('id', 'customer_id', 'technical_field_id')->find($presetProjectId)
+            : null;
+        $presetCustomerId = $request->query('customer_id') ?? $presetProject?->customer_id;
+        $presetWorkTypeId = $presetProject?->technical_field_id;
+
+        $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)
+            ->get(['id', 'project_name', 'customer_id', 'technical_field_id']);
         $customers = Customer::active()->orderBy('name')->limit(200)->get(['id', 'name']);
         $salesUsers = User::whereHas('roles', fn ($q) => $q->where('name', 'sales')->orWhere('name', 'like', 'sales-%'))
             ->orderBy('name')->limit(200)->get(['id', 'name']);
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
-        // Dari timeline project: bawa project + customer-nya otomatis,
-        // teknisi cukup mengisi judul + sales (tidak ada pilihan project yang membingungkan).
-        $presetProjectId = $request->query('project_id');
-        $presetCustomerId = $request->query('customer_id')
-            ?? Project::find($presetProjectId)?->customer_id;
-
         $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
 
-        return view('teknisi.surveys.create', compact('projects', 'customers', 'salesUsers', 'technicians', 'presetProjectId', 'presetCustomerId', 'workTypes'));
+        return view('teknisi.surveys.create', compact('projects', 'customers', 'salesUsers', 'technicians', 'presetProjectId', 'presetCustomerId', 'presetWorkTypeId', 'workTypes'));
     }
 
     public function store(Request $request)
@@ -121,7 +125,10 @@ class SurveyController extends Controller
                 'title' => $validated['title'],
                 'customer_id' => $validated['customer_id'] ?? null,
                 'project_id' => $validated['project_id'] ?? null,
-                'work_type_id' => $validated['work_type_id'] ?? null,
+                'work_type_id' => $validated['work_type_id']
+                    ?? (filled($validated['project_id'] ?? null)
+                        ? Project::find($validated['project_id'])?->technical_field_id
+                        : null),
                 'sales_user_id' => $validated['sales_user_id'],
                 'technician_user_id' => $technician?->id,
                 'survey_date' => $validated['survey_date'] ?? null,

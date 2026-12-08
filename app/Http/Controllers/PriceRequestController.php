@@ -52,11 +52,17 @@ class PriceRequestController extends Controller
                 ? route('sales.price-requests.index')
                 : route('sales.requests.index', ['tab' => 'price']));
 
+        $presetProjectId = $request->query('project_id');
+        $presetWorkTypeId = $presetProjectId
+            ? Project::whereKey($presetProjectId)->value('technical_field_id')
+            : null;
+
         return view('sales.price-requests.create', [
             'customers' => $this->customerOptions($user),
-            'projects' => Project::orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']),
+            'projects' => Project::orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id', 'technical_field_id']),
             'workTypes' => WorkType::active()->fields()->orderBy('name')->get(['id', 'name']),
-            'presetProjectId' => $request->query('project_id'),
+            'presetProjectId' => $presetProjectId,
+            'presetWorkTypeId' => $presetWorkTypeId,
             'backUrl' => $backUrl,
         ]);
     }
@@ -84,7 +90,7 @@ class PriceRequestController extends Controller
         $priceRequest = PriceRequest::create([
             'customer_id' => $customer->id,
             'project_id' => $projectId,
-            'work_type_id' => $validated['work_type_id'] ?? null,
+            'work_type_id' => $validated['work_type_id'] ?? (($project ?? null)?->technical_field_id),
             'requested_by' => $request->user()->id,
             'notes' => $validated['notes'] ?? null,
             'assigned_to' => $pricingEngineer?->id,

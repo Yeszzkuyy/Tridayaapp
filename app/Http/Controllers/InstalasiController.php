@@ -56,14 +56,18 @@ class InstalasiController extends Controller
 
     public function create(Request $request)
     {
-        $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
+        $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)
+            ->get(['id', 'project_name', 'customer_id', 'technical_field_id']);
         $selectedProject = $request->query('project_id');
+        $presetWorkTypeId = $selectedProject
+            ? Project::whereKey($selectedProject)->value('technical_field_id')
+            : null;
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')->get(['id', 'name']);
 
         $workTypes = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
 
-        return view('teknisi.instalasis.create', compact('projects', 'selectedProject', 'technicians', 'workTypes'));
+        return view('teknisi.instalasis.create', compact('projects', 'selectedProject', 'presetWorkTypeId', 'technicians', 'workTypes'));
     }
 
     public function store(Request $request)
@@ -95,6 +99,7 @@ class InstalasiController extends Controller
         $project = Project::find($validated['project_id']);
         $validated['customer_id'] = $project?->customer_id;
         $validated['sales_user_id'] = $project?->sales_user_id;
+        $validated['work_type_id'] ??= $project?->technical_field_id;
 
         // "Selesai secara teknis" wajib punya bukti: file laporan instalasi.
         // Tanpa itu Admin tidak bisa memeriksa kelengkapan sebelum membuat BAST.

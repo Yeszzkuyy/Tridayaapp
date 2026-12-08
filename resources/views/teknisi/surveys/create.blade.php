@@ -54,6 +54,7 @@
                     <div>
                         <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Project') }}</label>
                         <select name="project_id"
+                                data-project-field-source
                                 class="w-full rounded-xl border-slate-300 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 focus:border-accent-500 focus:ring-accent-500">
                             <option value="">{{ __('No project yet') }}</option>
                             @foreach($projects as $project)
@@ -66,7 +67,9 @@
                 </div>
 
                 {{-- Bidang teknis: dasar pemisahan daftar pekerjaan di papan Work. --}}
-                <x-work-type-select :work-types="$workTypes" :value="old('work_type_id')" required />
+                <div data-project-field-target>
+                    <x-work-type-select :work-types="$workTypes" :value="old('work_type_id', $presetWorkTypeId ?? null)" required />
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {{-- Survey Date --}}
@@ -132,4 +135,5 @@
         </form>
     </div>
 </div>
+@include('partials.project-technical-field', ['projects' => $projects])
 </x-app-layout>

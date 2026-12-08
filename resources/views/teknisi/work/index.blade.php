@@ -11,6 +11,7 @@
             'q' => $search ?: null,
             'type' => $type,
             'work_type' => $workTypeFilter,
+            'project_scope' => $projectScope === 'all' ? null : $projectScope,
             'scope' => $scope === 'mine' ? 'mine' : null,
             'technician_id' => $technicianFilter,
         ]);
@@ -19,7 +20,6 @@
 
         $typeOptions = [
             'request' => __('Sales Request'),
-            'schedule' => __('Schedule'),
             'survey' => __('Survey'),
             'installation' => __('Installation'),
             'price' => __('Installation Price'),
@@ -99,6 +99,13 @@
                     <div class="w-full sm:w-48">
                         <x-glide-select name="type" size="field" :options="$typeOptions" :value="$type ?? ''"
                                         :empty-label="__('All job types')" autosubmit />
+                    </div>
+
+                    <div class="w-full sm:w-48">
+                        <x-glide-select name="project_scope" size="field"
+                                        :options="['project' => __('Linked to project'), 'non_project' => __('Non-project')]"
+                                        :value="$projectScope === 'all' ? '' : $projectScope"
+                                        :empty-label="__('All tasks')" autosubmit />
                     </div>
 
                     @if($canCoordinate)
@@ -186,6 +193,15 @@
                                         @if($row['work_type_name'] ?? null)
                                             <span class="rounded-lg bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">
                                                 {{ $row['work_type_name'] }}
+                                            </span>
+                                        @endif
+                                        @if($row['project_id'] ?? null)
+                                            <span class="max-w-40 truncate rounded-lg bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
+                                                {{ $row['project_code'] ?: $row['project'] }}
+                                            </span>
+                                        @else
+                                            <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700/70 dark:text-slate-300">
+                                                {{ __('Non-project') }}
                                             </span>
                                         @endif
                                         <span class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700/70 dark:text-slate-300">

@@ -17,6 +17,7 @@ class Project extends Model
         'teknisi_user_id',
         'account_manager_id',
         'work_type_id',
+        'technical_field_id',
         'project_status_id',
         'pic_engineer', // ← ganti dari pic_engineer_id
         'support_technicians', // ← tambahkan
@@ -91,10 +92,16 @@ class Project extends Model
         return $this->belongsTo(AccountManager::class);
     }
 
-    // Relasi ke WorkType
+    // Relasi ke WorkType (jenis/tahapan pekerjaan project)
     public function workType()
     {
         return $this->belongsTo(WorkType::class);
+    }
+
+    // Bidang teknis (teknologi) project, dipakai sebagai default Work.
+    public function technicalField()
+    {
+        return $this->belongsTo(WorkType::class, 'technical_field_id');
     }
 
     // Relasi ke ProjectStatus (kalau pake)

@@ -15,9 +15,6 @@
         </div>
     </div>
 
-    {{-- Section switch: Project | Sizing --}}
-    <x-project-section-tabs active="project" :sizing-count="$sizingCount ?? 0" />
-
     {{-- Tab & filter (FR-PROJ-03) --}}
     @php
         $projectTabs = [];

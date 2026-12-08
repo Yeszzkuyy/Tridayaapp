@@ -45,7 +45,7 @@ class EngineerWorkBoardTest extends TestCase
         ]));
     }
 
-    public function test_technician_sidebar_has_five_engineer_menus(): void
+    public function test_technician_sidebar_has_engineer_menus(): void
     {
         $technician = $this->userWithRole('technician');
 
@@ -61,6 +61,22 @@ class EngineerWorkBoardTest extends TestCase
 
         $this->assertStringNotContainsString(route('teknisi.requests.index'), $html);
         $this->assertStringNotContainsString('Request Sales', $html);
+
+        // Sizing punya menu sendiri, letaknya tepat di bawah Work.
+        $navHtml = str_contains($html, 'id="sidebar-navigation"')
+            ? substr($html, strpos($html, 'id="sidebar-navigation"'))
+            : $html;
+        $navHtml = substr($navHtml, 0, strpos($navHtml, '</nav>') ?: null);
+
+        $workPos = strpos($navHtml, route('teknisi.work.index'));
+        $sizingPos = strpos($navHtml, route('teknisi.sizing-projects.index'));
+        $schedulePos = strpos($navHtml, route('teknisi.jadwal'));
+
+        $this->assertNotFalse($workPos, 'Menu Work harus tampil di sidebar Teknisi.');
+        $this->assertNotFalse($sizingPos, 'Menu Sizing harus tampil di sidebar Teknisi.');
+        $this->assertNotFalse($schedulePos, 'Menu Schedule harus tampil di sidebar Teknisi.');
+        $this->assertTrue($workPos < $sizingPos, 'Menu Sizing harus berada setelah Work.');
+        $this->assertTrue($sizingPos < $schedulePos, 'Menu Sizing harus berada sebelum Schedule.');
     }
 
     public function test_old_engineer_list_pages_redirect_to_work_board(): void
@@ -170,7 +186,7 @@ class EngineerWorkBoardTest extends TestCase
         $this->actingAs($owner)->get(route('teknisi.instalasis.edit', $installation))->assertOk();
     }
 
-    public function test_project_page_has_sizing_tab_with_count(): void
+    public function test_sizing_is_not_a_project_tab_anymore(): void
     {
         $technician = $this->userWithRole('technician');
         $project = $this->makeProject('PT Tab Sizing');
@@ -186,15 +202,14 @@ class EngineerWorkBoardTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString(route('teknisi.sizing-projects.index'), $projectHtml);
-        $this->assertStringContainsString(__('Sizing'), $projectHtml);
+        $this->assertStringNotContainsString(__('Project sections'), $projectHtml);
 
         $sizingHtml = $this->actingAs($technician)
             ->get(route('teknisi.sizing-projects.index'))
             ->assertOk()
             ->getContent();
 
-        $this->assertStringContainsString(route('projects.index'), $sizingHtml);
-        $this->assertStringContainsString(__('Project'), $sizingHtml);
+        $this->assertStringNotContainsString(__('Project sections'), $sizingHtml);
+        $this->assertStringContainsString(__('Add Sizing'), $sizingHtml);
     }
 }
