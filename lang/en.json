@@ -6286,5 +6286,8 @@
     "Wall mount above or below the display, at seated eye level.": "Wall mount above or below the display, at seated eye level.",
     "Select a project before saving.": "Select a project before saving.",
     "Configure Room": "Configure Room",
-    "Video conference room configuration saved successfully.": "Video conference room configuration saved successfully."
+    "Video conference room configuration saved successfully.": "Video conference room configuration saved successfully.",
+    "Drag to rotate the room": "Drag to rotate the room",
+    "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.": "The room preview follows your size and seat count. It is a planning illustration, not a product rendering.",
+    "Room preview with display, camera, table, seats, and microphones based on this configuration.": "Room preview with display, camera, table, seats, and microphones based on this configuration."
 }

@@ -55,9 +55,10 @@
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
         <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr]">
             <div class="flex min-h-[280px] flex-col items-center justify-center bg-slate-50 p-5 dark:bg-slate-900/50 sm:p-8">
-                <svg viewBox="0 0 520 340" class="h-auto w-full max-w-[560px]" role="img" aria-labelledby="vicon-room-title vicon-room-desc">
+                <div data-vicon-illustration class="w-full max-w-[560px]">
+                <svg data-vicon-fallback viewBox="0 0 520 340" class="h-auto w-full" role="img" aria-labelledby="vicon-room-title vicon-room-desc">
                     <title id="vicon-room-title">{{ __('Video conference room layout') }}</title>
-                    <desc id="vicon-room-desc">{{ __('Top view of the room with display, camera, table, seats, and microphones based on this configuration.') }}</desc>
+                    <desc id="vicon-room-desc">{{ __('Room preview with display, camera, table, seats, and microphones based on this configuration.') }}</desc>
 
                     <rect x="14" y="12" width="492" height="316" rx="24" class="vic-room-bg"/>
 
@@ -106,6 +107,14 @@
                         @endif
                     </g>
                 </svg>
+                <div data-vicon-room-3d
+                     data-length="{{ $length }}" data-width="{{ $width }}" data-seats="{{ $seats }}"
+                     data-mics="{{ $micQty }}" data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
+                     data-display-qty="{{ $displayQty }}" data-display-in="{{ $display['size_in'] ?? 65 }}"
+                     data-ceiling="{{ $room['ceiling_m'] ?? 3 }}"
+                     class="hidden h-72 w-full" aria-hidden="true"></div>
+                <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
+                </div>
                 <p class="mt-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                     {{ $room['type_label'] ?? __('Video conference room') }}
                     · {{ $seats }} {{ __('seats') }}
@@ -217,3 +226,5 @@
         </div>
     </div>
 </div>
+
+@include('teknisi.sizing-projects._vicon-room-3d-script')

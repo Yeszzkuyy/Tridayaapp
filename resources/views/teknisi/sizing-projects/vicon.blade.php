@@ -184,7 +184,12 @@
                         <h2 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room preview') }}</h2>
                         <span id="roomTypePill" class="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">{{ __('Small Room') }}</span>
                     </div>
-                    <svg id="roomArt" viewBox="0 0 420 320" class="mt-3 h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
+                    <div data-vicon-illustration class="mt-3">
+                        <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
+                        <div id="room3d" data-vicon-room-3d data-length="6" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3"
+                             class="hidden h-72 w-full" aria-hidden="true"></div>
+                        <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
+                    </div>
                     <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 text-center dark:border-slate-700">
                         <div>
                             <dt class="text-xs text-slate-500 dark:text-slate-400">{{ __('Area') }}</dt>
@@ -199,7 +204,7 @@
                             <dd id="liveDistance" class="text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">-</dd>
                         </div>
                     </dl>
-                    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ __('The drawing follows your room size and seat count. It is a top view, not a product rendering.') }}</p>
+                    <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ __('The room preview follows your size and seat count. It is a planning illustration, not a product rendering.') }}</p>
                 </div>
             </aside>
         </div>
@@ -400,6 +405,29 @@
         document.getElementById('liveDistance').textContent = fmt(length, ' m');
         const pill = document.getElementById('roomTypePill');
         pill.textContent = roomTypeLabels[checked('room_type')] || '-';
+
+        const threeD = document.getElementById('room3d');
+        if (threeD) {
+            const data = {
+                length: length,
+                width: width,
+                seats: seats,
+                mics: micQty,
+                dual: dual,
+                displayQty: plan && plan.display ? Number(plan.display.qty) || 1 : (dual ? 2 : 1),
+                displayIn: plan && plan.display ? Number(plan.display.size_in) || 65 : 65,
+                ceiling: Number(val('ceiling_m')) || 3,
+            };
+            threeD.dataset.length = data.length;
+            threeD.dataset.width = data.width;
+            threeD.dataset.seats = data.seats;
+            threeD.dataset.mics = data.mics;
+            threeD.dataset.dual = data.dual ? '1' : '0';
+            threeD.dataset.displayQty = data.displayQty;
+            threeD.dataset.displayIn = data.displayIn;
+            threeD.dataset.ceiling = data.ceiling;
+            if (window.Vicon3D) window.Vicon3D.update(threeD, data);
+        }
     }
 
     function resultCard(label, value, note) {
@@ -533,4 +561,5 @@
     drawRoom();
 })();
 </script>
+@include('teknisi.sizing-projects._vicon-room-3d-script')
 </x-app-layout>
