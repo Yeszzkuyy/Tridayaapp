@@ -298,7 +298,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             };
 
             const frontCamera = buildCameraBar(1);
-            frontCamera.position.set(0, Math.min(wallHeight - 0.2, screenY + screenHeight / 2 + 0.2), -length / 2 + 0.15);
+            frontCamera.position.set(0, Math.max(0.55, screenY - screenHeight / 2 - 0.16), -length / 2 + 0.15);
             group.add(frontCamera);
 
             if (state.cameras > 1) {
