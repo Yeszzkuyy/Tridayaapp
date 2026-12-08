@@ -6079,5 +6079,9 @@
     "Battery": "Baterai",
     "Solar panels": "Panel surya",
     "Energy storage": "Penyimpanan energi",
-    "No battery": "Tanpa baterai"
+    "No battery": "Tanpa baterai",
+    "Sizing Type": "Jenis Sizing",
+    "Electric": "Electric",
+    "Electrical sizing": "Sizing kelistrikan",
+    "Video conference sizing": "Sizing Video Conference"
 }

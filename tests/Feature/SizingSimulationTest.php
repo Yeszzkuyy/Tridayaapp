@@ -46,6 +46,99 @@ class SizingSimulationTest extends TestCase
             ->assertDontSee(__('Sales PIC'));
     }
 
+    public function test_sizing_form_shows_electric_and_video_conference_choices(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.create'))
+            ->assertOk()
+            ->assertSee('name="sizing_type"', false)
+            ->assertSee('value="electric"', false)
+            ->assertSee('value="video_conference"', false)
+            ->assertSee(__('Electric'))
+            ->assertSee(__('Video Conference'));
+    }
+
+    public function test_sizing_type_is_saved_and_shown_in_list_and_detail(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+
+        $response = $this->actingAs($u)->post(route('teknisi.sizing-projects.store'), [
+            'project_id' => $project->id,
+            'sizing_type' => 'video_conference',
+            'status' => 'draft',
+            'quantity' => 1,
+        ]);
+
+        $response->assertRedirect(route('teknisi.sizing-projects.index'));
+        $this->assertDatabaseHas('sizing_projects', [
+            'project_id' => $project->id,
+            'sizing_type' => 'video_conference',
+        ]);
+
+        $sizing = SizingProject::where('sizing_type', 'video_conference')->firstOrFail();
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index'))
+            ->assertOk()
+            ->assertSee(__('Video Conference'));
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee(__('Video Conference'));
+    }
+
+    public function test_sizing_type_rejects_unknown_values(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.store'), [
+                'project_id' => $project->id,
+                'sizing_type' => 'unknown',
+                'status' => 'draft',
+            ])
+            ->assertSessionHasErrors('sizing_type');
+
+        $this->assertDatabaseCount('sizing_projects', 0);
+    }
+
+    public function test_sizing_type_is_selected_when_editing(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'sizing_type' => 'video_conference',
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.edit', $sizing))
+            ->assertOk()
+            ->assertSee('id="sizing_type_video_conference"', false)
+            ->assertSee('checked', false);
+
+        $this->actingAs($u)
+            ->put(route('teknisi.sizing-projects.update', $sizing), [
+                'project_id' => $project->id,
+                'sizing_type' => 'electric',
+                'status' => 'draft',
+                'quantity' => 1,
+            ])
+            ->assertRedirect(route('teknisi.sizing-projects.show', $sizing));
+
+        $this->assertDatabaseHas('sizing_projects', [
+            'id' => $sizing->id,
+            'sizing_type' => 'electric',
+        ]);
+    }
+
     public function test_sales_cannot_open_simulation_page(): void
     {
         $u = $this->makeUserWithRole([], 'sales');
@@ -84,6 +177,7 @@ class SizingSimulationTest extends TestCase
         $sizing = SizingProject::where('simulation_type', 'plts')->first();
         $this->assertNotNull($sizing);
         $this->assertSame('draft', $sizing->status);
+        $this->assertSame('electric', $sizing->sizing_type);
         $this->assertSame('Hybrid', $sizing->simulation_data['system']);
         $this->assertSame('Panel 1.5 kWp, baterai Lithium 5.1 kWh', $sizing->recommendation);
     }

@@ -88,6 +88,7 @@ class SizingProjectController extends Controller
             'project_id' => $validated['project_id'],
             'technician_user_id' => auth()->id(),
             'status' => 'draft',
+            'sizing_type' => 'electric',
             'simulation_type' => $validated['simulation_type'],
             'simulation_data' => $data,
             'recommendation' => $data['summary'] ?? null,
@@ -112,6 +113,7 @@ class SizingProjectController extends Controller
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'sizing_type' => 'sometimes|in:electric,video_conference',
             'technician_user_id' => 'nullable|exists:users,id',
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',
@@ -135,6 +137,7 @@ class SizingProjectController extends Controller
         }
 
         $validated['technician_user_id'] = $validated['technician_user_id'] ?? auth()->id();
+        $validated['sizing_type'] = $validated['sizing_type'] ?? 'electric';
 
         $sizingProject = SizingProject::create($validated);
 
@@ -165,6 +168,7 @@ class SizingProjectController extends Controller
     {
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
+            'sizing_type' => 'sometimes|in:electric,video_conference',
             'technician_user_id' => 'nullable|exists:users,id',
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',

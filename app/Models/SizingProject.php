@@ -9,10 +9,15 @@ class SizingProject extends Model
 {
     use SoftDeletes;
 
+    public const SIZING_TYPES = [
+        'electric' => 'Electric',
+        'video_conference' => 'Video Conference',
+    ];
+
     protected $fillable = [
         'project_id', 'technician_user_id', 'sales_pic', 'customer_needs', 'recommendation',
         'specifications', 'quantity', 'topology', 'technical_notes',
-        'attachments', 'status', 'simulation_type', 'simulation_data',
+        'attachments', 'status', 'sizing_type', 'simulation_type', 'simulation_data',
     ];
 
     protected $casts = [
@@ -20,6 +25,11 @@ class SizingProject extends Model
         'attachments' => 'array',
         'simulation_data' => 'array',
     ];
+
+    public static function sizingTypeLabel(?string $type): string
+    {
+        return __(self::SIZING_TYPES[$type] ?? self::SIZING_TYPES['electric']);
+    }
 
     public function project()
     {
