@@ -112,6 +112,40 @@ class SizingSimulationTest extends TestCase
         $this->assertDatabaseCount('sizing_projects', 0);
     }
 
+    public function test_simulation_detail_shows_house_visual_and_hides_generic_notes(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'simulation_type' => 'plts',
+            'simulation_data' => [
+                'system' => 'Hybrid',
+                'panel_kwp' => '2.4 kWp',
+                'battery_kwh' => '5.1 kWh',
+                'inverter_kw' => '3.6 kW',
+                'summary' => 'Panel 2.4 kWp, baterai 5.1 kWh',
+            ],
+            'topology' => 'data topology lama',
+            'technical_notes' => 'catatan teknis lama',
+            'recommendation' => 'rekomendasi simulasi',
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('sizing-house-illustration')
+            ->assertSee('2.4 kWp')
+            ->assertDontSee(__('Topology'))
+            ->assertDontSee(__('Technical Notes'))
+            ->assertDontSee(__('Notes'))
+            ->assertDontSee(__('Attachments'))
+            ->assertDontSee('data topology lama')
+            ->assertDontSee('catatan teknis lama');
+    }
+
     public function test_view_only_technician_cannot_save(): void
     {
         $u = $this->makeUserWithRole([], 'prakerin-technician');
