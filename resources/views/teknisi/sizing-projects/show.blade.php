@@ -25,6 +25,9 @@
             <x-status-badge color="{{ $statusColors[$sizingProject->status] ?? 'slate' }}">
                 {{ $statuses[$sizingProject->status] ?? $sizingProject->status }}
             </x-status-badge>
+            <span class="rounded-full border border-accent-200 bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 dark:border-accent-500/30 dark:bg-accent-500/10 dark:text-accent-300">
+                {{ __('Sizing Type') }}: {{ \App\Models\SizingProject::sizingTypeLabel($sizingProject->sizing_type) }}
+            </span>
             </div>
             @if($isSimulation)
                 <p class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">
