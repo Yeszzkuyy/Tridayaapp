@@ -67,7 +67,12 @@
         window.__workspaceFlash = @json($embedFlash);
         window.__formErrors = @json($formErrors);
         document.documentElement.classList.add('js', 'sidebar-settled');
-        try { sessionStorage.removeItem('ws-embed-retry:' + location.pathname); } catch (e) {}
+        // Bersihkan hitungan koreksi embed hanya setelah halaman ini bertahan
+        // cukup lama. Kalau langsung dihapus, loop penuh <-> embed bisa terjadi
+        // tanpa henti karena hitungan selalu kembali ke nol.
+        setTimeout(function () {
+            try { sessionStorage.removeItem('ws-embed-retry:' + location.pathname); } catch (e) {}
+        }, 10000);
     </script>
 
     @livewireStyles

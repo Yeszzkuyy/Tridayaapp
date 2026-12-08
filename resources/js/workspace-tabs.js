@@ -16,7 +16,7 @@ const STORAGE_KEY_PREFIX = 'workspace-tabs:v1:';
  * browser mengambil aset baru: file di public/build di-cache immutable
  * satu tahun, jadi nama file harus berubah agar perbaikan ikut terpakai.
  */
-const WORKSPACE_TABS_BUILD = '2026-12-03-inside-sales-tab-fix';
+const WORKSPACE_TABS_BUILD = '2026-12-08-tab-reconcile-fix';
 
 /** Identitas tiap divisi: kode badge, nama tampilan, ikon, dan warna badge. */
 const DEPT_META = {
@@ -109,12 +109,19 @@ function normalizePath(rawUrl) {
 
 function cleanUrl(rawUrl) {
     try {
-        const u = new URL(rawUrl, window.location.origin);
+        const origin = (typeof window !== 'undefined' && window.location?.origin) || 'http://localhost';
+        const u = new URL(rawUrl, origin);
         u.searchParams.delete('embed');
         return u.pathname + (u.search || '') + (u.hash || '');
     } catch (e) {
         return rawUrl || '/dashboard';
     }
+}
+
+/** Dua URL menunjuk halaman workspace yang sama (parameter embed diabaikan). */
+export function sameWorkspaceUrl(a, b) {
+    if (!a || !b) return false;
+    return cleanUrl(a) === cleanUrl(b);
 }
 
 function embedUrl(rawUrl) {
@@ -820,6 +827,13 @@ export function registerWorkspaceStore(Alpine) {
             const frame = pane?.querySelector('iframe');
             if (frame) {
                 try {
+                    // Jangan muat ulang bila iframe memang sudah di URL tujuan.
+                    // Tanpa penjagaan ini, reset tab yang berulang memicu
+                    // halaman yang sama dimuat terus-menerus.
+                    if (sameWorkspaceUrl(frame.contentWindow.location.href, url)) {
+                        this.persist();
+                        return;
+                    }
                     frame.contentWindow.location.replace(embedUrl(url));
                 } catch (e) {
                     frame.src = embedUrl(url);
@@ -830,10 +844,46 @@ export function registerWorkspaceStore(Alpine) {
             this.scheduleOverflowHints();
         },
 
+        /** Samakan identitas tab dengan menu yang sedang ditampilkan. */
+        renameTab(tab, menu) {
+            if (!tab || !menu || tab.id === menu.id) return;
+
+            const oldId = tab.id;
+            const escape = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(oldId) : oldId;
+            const pane = document.querySelector(`[data-workspace-pane="${escape}"]`);
+            if (pane) {
+                pane.setAttribute('data-workspace-pane', menu.id);
+                pane.querySelector('iframe')?.setAttribute('data-workspace-frame', menu.id);
+            }
+
+            tab.id = menu.id;
+            if (menu.menuPath) tab.homeUrl = menu.menuPath;
+            if (menu.title) tab.title = menu.title;
+            if (menu.dept) tab.dept = menu.dept;
+            if (menu.deptName) tab.deptName = menu.deptName;
+            if (menu.icon) tab.icon = menu.icon;
+            if (menu.dot) tab.dot = menu.dot;
+
+            if (this.activeId === oldId) this.activeId = menu.id;
+            if (this.leftTabId === oldId) this.leftTabId = menu.id;
+            if (this.rightTabId === oldId) this.rightTabId = menu.id;
+        },
+
         /** Kembalikan iframe tab ke halaman menu asalnya. */
         resetTabToHome(tab) {
             const home = tab.homeUrl || tab.url;
             if (!home) return;
+
+            const pane = document.querySelector(`[data-workspace-pane="${CSS.escape(tab.id)}"]`);
+            const frame = pane?.querySelector('iframe');
+            try {
+                if (frame && sameWorkspaceUrl(frame.contentWindow.location.href, home)) {
+                    return;
+                }
+            } catch (e) {}
+
+            if (sameWorkspaceUrl(tab.url, home)) return;
+
             this.navigateTab(tab, home);
         },
 
@@ -844,6 +894,7 @@ export function registerWorkspaceStore(Alpine) {
          */
         reconcileMenuNavigation(tab, targetMenu) {
             if (!targetMenu) return;
+            if (targetMenu.id === tab.id) return;
 
             const wasActive = this.activeId === tab.id;
             const targetTab = this.tabs.find((item) => item.id === targetMenu.id);
@@ -898,8 +949,9 @@ export function registerWorkspaceStore(Alpine) {
             try {
                 const raw = sessionStorage.getItem(userKey);
                 const parsed = raw ? JSON.parse(raw) : null;
-                restoredSplit = parsed?.split || null;
-                if (Array.isArray(parsed?.tabs)) {
+                const currentBuild = parsed?.build === WORKSPACE_TABS_BUILD;
+                restoredSplit = currentBuild ? (parsed?.split || null) : null;
+                if (currentBuild && Array.isArray(parsed?.tabs)) {
                     const seenIds = new Set(['dashboard']);
                     restored = parsed.tabs
                         .filter(
@@ -988,6 +1040,9 @@ export function registerWorkspaceStore(Alpine) {
                 if (existing) {
                     existing.url = currentUrl;
                     existing.path = currentPath;
+                    if (homeMenu && existing.id !== homeMenu.id) {
+                        this.renameTab(existing, homeMenu);
+                    }
                     if (!existing.homeUrl) {
                         existing.homeUrl =
                             this.resolveMenuForUrl(existing.id)?.menuPath ||
@@ -1048,6 +1103,7 @@ export function registerWorkspaceStore(Alpine) {
                 sessionStorage.setItem(
                     userKey,
                     JSON.stringify({
+                        build: WORKSPACE_TABS_BUILD,
                         activeId: this.activeId,
                         tabs: slim,
                         split: this.splitMode
@@ -1138,6 +1194,25 @@ export function registerWorkspaceStore(Alpine) {
 
             const existing = this.tabs.find((tab) => tab.id === id || tab.path === path);
             if (existing) {
+                // Tab lama bisa ber-id beda dari menu karena riwayat/versi
+                // sebelumnya. Samakan identitasnya sebelum diaktifkan agar
+                // tidak memicu reset-ke-home berulang.
+                if (existing.id !== id && targetMenu) {
+                    const duplicate = this.tabs.find((tab) => tab !== existing && tab.id === id);
+                    if (duplicate) {
+                        document.querySelector(`[data-workspace-pane="${CSS.escape(existing.id)}"]`)?.remove();
+                        this.tabs = this.tabs.filter((tab) => tab !== existing);
+                        if (this.activeId === existing.id) this.activeId = duplicate.id;
+                        if (this.leftTabId === existing.id) this.leftTabId = duplicate.id;
+                        if (this.rightTabId === existing.id) this.rightTabId = duplicate.id;
+                        duplicate.homeUrl = targetMenu.menuPath || duplicate.homeUrl;
+                        this.activate(duplicate.id);
+                        return duplicate;
+                    }
+
+                    this.renameTab(existing, targetMenu);
+                }
+
                 const resolved = this.resolveMetaForPath(path);
                 if (resolved) {
                     existing.title = resolved.title;
@@ -1538,8 +1613,23 @@ export function registerWorkspaceStore(Alpine) {
 
                         // Navigasi ke menu lain: jangan bajak tab ini.
                         if (nextMenu && nextMenu.id !== tab.id) {
-                            this.reconcileMenuNavigation(tab, nextMenu);
-                            return;
+                            // URL yang dilaporkan sama dengan URL tab berarti
+                            // hanya identitas tab yang basi (mis. sisa versi
+                            // lama). Perbaiki identitasnya, jangan reset iframe
+                            // ke home karena itu memicu reload berulang.
+                            if (sameWorkspaceUrl(nextUrl, tab.url)) {
+                                const duplicate = this.tabs.find(
+                                    (item) => item !== tab && item.id === nextMenu.id,
+                                );
+                                if (duplicate) {
+                                    if (this.activeId === tab.id) this.activate(duplicate.id);
+                                    return;
+                                }
+                                this.renameTab(tab, nextMenu);
+                            } else {
+                                this.reconcileMenuNavigation(tab, nextMenu);
+                                return;
+                            }
                         }
 
                         tab.url = nextUrl;

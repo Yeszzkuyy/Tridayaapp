@@ -136,6 +136,10 @@ $cum = 0.0;
         // ulang manual tiap navigasi (pola sama dengan modul lain di repo).
         // Ikut terpanggil saat load awal — harmless (sweep sekali main).
         function restartSweep() {
+            if (document.readyState !== 'complete') {
+                window.addEventListener('load', () => requestAnimationFrame(restartSweep), { once: true });
+                return;
+            }
             document.querySelectorAll('svg.donut-svg .donut-seg').forEach(function (seg) {
                 seg.style.animation = 'none';
                 seg.getBoundingClientRect();
