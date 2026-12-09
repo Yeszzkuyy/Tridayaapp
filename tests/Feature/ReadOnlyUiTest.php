@@ -134,7 +134,13 @@ class ReadOnlyUiTest extends TestCase
         $this->actingAs($technician)
             ->get(route('teknisi.sizing-projects.index'))
             ->assertOk()
-            ->assertSee(route('teknisi.sizing-projects.create'), false);
+            ->assertDontSee(route('teknisi.sizing-projects.create'), false);
+
+        // Tombol tambah sudah tidak ada di daftar Sizing; teknisi tetap boleh
+        // membuka formnya langsung dari halaman Project.
+        $this->actingAs($technician)
+            ->get(route('teknisi.sizing-projects.create'))
+            ->assertOk();
     }
 
     public function test_ceo_does_not_see_meeting_create_actions(): void
