@@ -121,7 +121,7 @@
         <aside class="scene card" aria-label="{{ __('Gambaran sistem') }}">
             <div class="plts-house3d">
                 <svg id="art" viewBox="0 0 420 300" width="100%" role="img" aria-label="{{ __('Rumah dengan panel surya dan baterai') }}"></svg>
-                <div id="pltsHouse3d" data-plts-house-3d data-panels="3" data-batteries="0" data-inverters="1" data-grid="1" hidden></div>
+                <div id="pltsHouse3d" data-plts-house-3d data-panels="3" data-batteries="0" data-inverters="1" data-grid="1" data-space="dak" hidden></div>
             </div>
             <p class="small mut" style="margin:6px 0 0" data-plts-3d-hint hidden>{{ __('Drag to rotate, scroll to zoom') }}</p>
             <div class="live" id="live"><div><span>{{ __('Panel surya') }}</span><b>—</b></div><div><span>{{ __('Baterai') }}</span><b>—</b></div><div><span>{{ __('Inverter') }}</span><b>—</b></div></div>
@@ -234,7 +234,7 @@
         let bt="";for(let i=0;i<b;i++)bt+=`<rect x="${324}" y="${246-i*12}" width="46" height="10" rx="2" fill="${r&&r.bat=="sla"?"#6b7280":"#0b7a4b"}"/>`;
         const house3d=document.getElementById('pltsHouse3d');
         const house3dReady=!!(house3d&&house3d.dataset.ready==='1'&&window.Plts3D);
-        if(house3dReady)window.Plts3D.update(house3d,{panels:r?r.nPanel:3,batteries:r?r.nMod:0,inverters:r?r.nInv:1,grid:r?r.sys!=="Off-Grid":true});
+        if(house3dReady)window.Plts3D.update(house3d,{panels:r?r.nPanel:3,batteries:r?r.nMod:0,inverters:r?r.nInv:1,grid:r?r.sys!=="Off-Grid":true,space:S.space});
         if(!house3dReady)$("#art").innerHTML=`<defs><radialGradient id="sg"><stop offset="0" stop-color="#ffd84d"/><stop offset="1" stop-color="#ffc21a" stop-opacity="0"/></radialGradient></defs>
         <circle cx="360" cy="58" r="${46*glow+20}" fill="url(#sg)" opacity=".7"/><circle cx="360" cy="58" r="24" fill="#ffc21a"/>
         <path d="M30 262h380" stroke="currentColor" stroke-opacity=".2" stroke-width="2"/>
@@ -320,6 +320,8 @@
             panel_kwp:f1(r.WP/1000)+" kWp",
             panel_count:r.nPanel,
             panel_wp:C.panel.wp,
+            panel_location:S.space,
+            panel_location_label:ruang,
             battery_kwh:f1(r.batKWh)+" kWh",
             battery_modules:r.nMod,
             inverter_kw:f1(r.inv)+" kW",

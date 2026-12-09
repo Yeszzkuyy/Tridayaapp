@@ -44,6 +44,9 @@ class SizingSimulationTest extends TestCase
 
         $response->assertSee('data-plts-house-3d', false)
             ->assertSee('id="pltsHouse3d"', false)
+            ->assertSee('data-space="dak"', false)
+            ->assertSee('space:S.space', false)
+            ->assertSee('panel_location:S.space', false)
             ->assertSee('data-plts-3d-hint', false)
             ->assertSee(__('Drag to rotate, scroll to zoom'))
             ->assertSee('/vendor/three/three.module.min.js', false);
@@ -63,6 +66,8 @@ class SizingSimulationTest extends TestCase
                 'panel_kwp' => '4.4 kWp',
                 'panel_count' => 8,
                 'panel_wp' => 550,
+                'panel_location' => 'lahan',
+                'panel_location_label' => 'Lahan / halaman',
                 'battery_kwh' => '10.2 kWh',
                 'battery_modules' => 4,
                 'inverter_kw' => '3.6 kW',
@@ -78,7 +83,33 @@ class SizingSimulationTest extends TestCase
             ->assertSee('data-panels="8"', false)
             ->assertSee('data-batteries="4"', false)
             ->assertSee('data-inverters="1"', false)
-            ->assertSee('data-grid="1"', false);
+            ->assertSee('data-grid="1"', false)
+            ->assertSee('data-space="lahan"', false)
+            ->assertSee(__('Panel location'))
+            ->assertSee('Lahan / halaman');
+    }
+
+    public function test_legacy_simulation_without_panel_location_uses_pitched_roof(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'simulation_type' => 'plts',
+            'simulation_data' => [
+                'panel_count' => 6,
+                'battery_modules' => 2,
+                'inverter_count' => 1,
+            ],
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-space="genteng"', false)
+            ->assertDontSee('>'.__('Panel location').'</dt>', false);
     }
 
 
