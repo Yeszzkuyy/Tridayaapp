@@ -154,6 +154,36 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(1, $plan['compute']['controller_qty']);
     }
 
+    public function test_device_choice_can_force_ptz_in_a_small_room(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'device_type' => 'separate',
+        ]));
+
+        $this->assertSame('separate', $plan['device']['type']);
+        $this->assertSame('separate', $plan['device']['resolved']);
+        $this->assertStringContainsString(__('PTZ camera (4K, 5x zoom or better)'), $plan['camera']['type']);
+        $this->assertGreaterThanOrEqual(1, $plan['audio']['mic_qty']);
+        $this->assertNotNull($plan['device']['note']);
+    }
+
+    public function test_device_choice_can_force_a_video_bar_in_a_large_room(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'medium',
+            'length_m' => 8,
+            'width_m' => 5,
+            'seats' => 10,
+            'device_type' => 'bar',
+        ]));
+
+        $this->assertSame('bar', $plan['device']['type']);
+        $this->assertSame('bar', $plan['device']['resolved']);
+        $this->assertStringContainsString(__('All-in-one video bar (4K, wide angle)'), $plan['camera']['type']);
+        $this->assertSame(0, $plan['audio']['mic_qty']);
+        $this->assertNotNull($plan['device']['note']);
+    }
+
     public function test_large_alternative_room_gets_ceiling_audio_and_second_camera(): void
     {
         $plan = app(ViconRoomPlanner::class)->plan($this->room([
@@ -228,8 +258,8 @@ class ViconConfiguratorTest extends TestCase
         $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.show', $sizing))
             ->assertOk()
-            ->assertSee(__('Bill of materials'))
-            ->assertSee(__('Room readiness notes'))
+            ->assertSee(__('Equipment details'))
+            ->assertSee(__('Room notes'))
             ->assertSee(__('Video Conference'));
     }
 

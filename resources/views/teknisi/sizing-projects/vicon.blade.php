@@ -7,6 +7,7 @@
     $roomColors = \App\Services\ViconRoomPlanner::roomColors();
     $usages = \App\Services\ViconRoomPlanner::usages();
     $platforms = \App\Services\ViconRoomPlanner::platforms();
+    $deviceTypes = \App\Services\ViconRoomPlanner::deviceTypes();
 @endphp
 
 <div class="px-4 sm:px-6 lg:px-8">
@@ -150,6 +151,19 @@
                             @endforeach
                         </div>
 
+                        <span class="mt-5 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Camera & audio setup') }}</span>
+                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            @foreach ($deviceTypes as $value => $label)
+                                <label class="vicon-opt">
+                                    <input type="radio" name="device_type" value="{{ $value }}" @checked($value === 'auto')>
+                                    <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
+                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                        {{ ['auto' => __('Follows the room size: small rooms use one video bar, larger rooms get a PTZ camera with separate microphone and speaker.'), 'bar' => __('Camera, microphone, and speaker in one unit. Cleanest look for small rooms.'), 'separate' => __('Best reach for larger rooms. More devices and cabling, but easier to upgrade.')][$value] }}
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+
                         <div class="mt-4 space-y-2">
                             <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                                 <input type="checkbox" name="content_sharing" value="1" checked class="vicon-toggle mt-0.5 h-4 w-4 rounded border-slate-300">
@@ -208,7 +222,7 @@
                         </div>
                         <div data-vicon-illustration class="mt-3">
                             <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
-                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}"
+                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar"
                                  class="hidden h-72 w-full" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                         </div>
@@ -246,10 +260,15 @@
 
                     <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards"></div>
 
-                    <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                        <div>
-                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Bill of materials') }}</h3>
-                            <div class="mt-2 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                    <p id="resultDevice" class="mt-3 hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"></p>
+
+                    <div class="mt-5 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4 dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
+                        <details class="group py-3">
+                            <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden dark:text-slate-100">
+                                <span>{{ __('Equipment details') }}</span>
+                                <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                                 <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
                                     <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-700/60 dark:text-slate-300">
                                         <tr>
@@ -260,11 +279,14 @@
                                     <tbody class="divide-y divide-slate-100 dark:divide-slate-700" id="resultBom"></tbody>
                                 </table>
                             </div>
-                        </div>
-                        <div>
-                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room readiness notes') }}</h3>
-                            <ul id="resultNotes" class="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
-                        </div>
+                        </details>
+                        <details class="group py-3">
+                            <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden dark:text-slate-100">
+                                <span>{{ __('Room notes') }}</span>
+                                <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                            </summary>
+                            <ul id="resultNotes" class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
+                        </details>
                     </div>
 
                     <p class="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400" id="resultAssumption"></p>
@@ -325,6 +347,7 @@
     const roomColorMap = @json($roomColors);
     const usageLabels = @json($usages);
     const platformLabels = @json($platforms);
+    const deviceLabels = @json($deviceTypes);
 
     const preset = () => roomSizePresets[checked('room_type')] || roomSizePresets.small;
 
@@ -350,6 +373,7 @@
             [@json(__('Seats')), fmt(size.seats)],
             [@json(__('Usage')), usageLabels[checked('usage')] || '-'],
             [@json(__('Platform')), platformLabels[checked('platform')] || '-'],
+            [@json(__('Camera & audio setup')), deviceLabels[checked('device_type')] || '-'],
             [@json(__('Content sharing')), form.elements['content_sharing'].checked ? @json(__('Yes')) : @json(__('No'))],
             [@json(__('Two screens')), form.elements['dual_display'].checked ? @json(__('Yes')) : @json(__('No'))],
         ];
@@ -367,7 +391,23 @@
         const width = Math.max(2, Number(size.width) || 4);
         const seats = Math.max(1, Math.min(40, Number(size.seats) || 6));
         const dual = form.elements['dual_display'].checked;
-        const micQty = plan && plan.audio ? Number(plan.audio.mic_qty) || 0 : 0;
+        const chosenDevice = checked('device_type') || 'auto';
+        const device = chosenDevice === 'auto'
+            ? ((seats <= 6 && length <= 6) ? 'bar' : 'separate')
+            : chosenDevice;
+        // Perkiraan mikrofon untuk pratinjau langsung. Backend memakai aturan
+        // yang sama, jadi angka ini hanya untuk gambar sebelum "See recommendation".
+        const estimateMics = () => {
+            if (device === 'bar') return 0;
+            const area = length * width;
+            if (area > 55 || checked('room_type') === 'alternative') {
+                return Math.min(4, Math.max(1, Math.ceil(area / 60)));
+            }
+            return Math.min(4, Math.max(1, Math.ceil(area / 25)));
+        };
+        const micQty = chosenDevice === 'auto'
+            ? (plan && plan.audio ? Number(plan.audio.mic_qty) || 0 : 0)
+            : estimateMics();
 
         const boxW = 340, boxH = 230, padTop = 42;
         const scale = Math.min(boxW / width, boxH / length);
@@ -440,6 +480,7 @@
                 cameras: plan && plan.camera ? Number(plan.camera.qty) || 1 : 1,
                 wall: roomColorMap[checked('room_type')] || roomColorMap.small,
                 platform: checked('platform') || (plan && plan.compute ? plan.compute.platform : ''),
+                device: device,
             };
             threeD.dataset.length = data.length;
             threeD.dataset.width = data.width;
@@ -452,6 +493,7 @@
             threeD.dataset.cameras = data.cameras;
             threeD.dataset.wall = data.wall;
             threeD.dataset.platform = data.platform || '';
+            threeD.dataset.device = data.device || '';
             if (window.Vicon3D) window.Vicon3D.update(threeD, data);
         }
     }
@@ -497,6 +539,11 @@
         )).join('');
 
         document.getElementById('resultAssumption').textContent = data.assumption;
+
+        const deviceNote = data.device && data.device.note ? data.device.note : '';
+        const deviceBox = document.getElementById('resultDevice');
+        deviceBox.textContent = deviceNote;
+        deviceBox.classList.toggle('hidden', !deviceNote);
         wizard.classList.add('hidden');
         result.hidden = false;
         drawRoom();

@@ -92,6 +92,16 @@ class ViconRoomPlanner
         ];
     }
 
+    /** Pilihan jenis perangkat kamera dan audio. */
+    public static function deviceTypes(): array
+    {
+        return [
+            'auto' => __('Automatic (follows room size)'),
+            'bar' => __('All-in-one video bar'),
+            'separate' => __('PTZ camera + separate mic & speaker'),
+        ];
+    }
+
     public static function rules(): array
     {
         return [
@@ -102,6 +112,7 @@ class ViconRoomPlanner
             'seats' => 'nullable|integer|min:1|max:100',
             'usage' => 'required|in:'.implode(',', array_keys(self::usages())),
             'platform' => 'required|in:'.implode(',', array_keys(self::platforms())),
+            'device_type' => 'nullable|in:'.implode(',', array_keys(self::deviceTypes())),
             'content_sharing' => 'nullable|boolean',
             'dual_display' => 'nullable|boolean',
         ];
@@ -134,10 +145,12 @@ class ViconRoomPlanner
         $roomType = $input['room_type'];
         $usage = $input['usage'];
         $platform = $input['platform'];
+        $device = $input['device_type'] ?? 'auto';
 
         $roomLabels = self::roomTypes();
         $usageLabels = self::usages();
         $platformLabels = self::platforms();
+        $deviceLabels = self::deviceTypes();
 
         // ---- Layar -------------------------------------------------------
         // Aturan jarak pandang: tinggi gambar = jarak penonton terjauh / 6
@@ -164,9 +177,13 @@ class ViconRoomPlanner
         }
 
         // ---- Kamera ------------------------------------------------------
+        // Pilihan perangkat: "auto" ikut ukuran ruangan, sedangkan "bar" dan
+        // "separate" dipaksa sesuai pilihan user. Ruangan yang terlalu besar
+        // untuk video bar tetap dihitung, tapi diberi catatan keterbatasan.
+        $barFits = $seats <= 6 && $length <= 6;
         $presenterCamQty = 0;
         $audienceCamQty = 0;
-        if ($seats <= 6 && $length <= 6) {
+        if ($device === 'bar' || ($device === 'auto' && $barFits)) {
             $cameraType = __('All-in-one video bar (4K, wide angle)');
             $cameraClass = 'bar';
         } elseif ($seats <= 12 && $length <= 9) {
@@ -175,6 +192,13 @@ class ViconRoomPlanner
         } else {
             $cameraType = __('PTZ camera (4K, 12x zoom or better)');
             $cameraClass = 'ptz-long';
+        }
+
+        $deviceNote = null;
+        if ($device === 'bar' && ! $barFits) {
+            $deviceNote = __('An all-in-one video bar is meant for rooms up to about 6 seats. This room is larger, so expect limited camera and audio coverage, or switch to a PTZ camera with a separate microphone and speaker.');
+        } elseif ($device === 'separate' && $barFits) {
+            $deviceNote = __('This room is still small enough for one all-in-one video bar. Separate PTZ camera, microphone, and speaker give more headroom but add more devices and cabling.');
         }
 
         $cameraNote = null;
@@ -189,12 +213,14 @@ class ViconRoomPlanner
         $cameraQty = 1 + $presenterCamQty + $audienceCamQty;
 
         // ---- Audio -------------------------------------------------------
-        $usesBarAudio = $cameraClass === 'bar' && $seats <= 6 && $area <= 30;
+        $usesBarAudio = $cameraClass === 'bar';
         if ($usesBarAudio) {
             $micType = __('Built-in microphone and speaker (video bar)');
             $micQty = 0;
             $speakerQty = 0;
-            $audioNote = __('The video bar already covers a small room. Add a table mic only if the table is longer than 4 metres.');
+            $audioNote = $barFits
+                ? __('The video bar already covers a small room. Add a table mic only if the table is longer than 4 metres.')
+                : __('The video bar handles its own microphone and speaker. In a room this size, check that the far seats are still heard.');
         } elseif ($area > 55 || $roomType === 'alternative') {
             $micType = __('Ceiling microphone array (auto-mix)');
             $micQty = min(4, max(1, (int) ceil($area / 60)));
@@ -342,6 +368,12 @@ class ViconRoomPlanner
                 'type' => $cameraType,
                 'qty' => $cameraQty,
                 'note' => $cameraNote,
+            ],
+            'device' => [
+                'type' => $device,
+                'label' => $deviceLabels[$device],
+                'resolved' => $cameraClass === 'bar' ? 'bar' : 'separate',
+                'note' => $deviceNote,
             ],
             'audio' => [
                 'mic_type' => $micType,

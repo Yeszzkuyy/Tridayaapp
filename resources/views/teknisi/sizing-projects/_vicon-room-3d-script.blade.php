@@ -42,6 +42,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         cameras: Math.max(1, number(el.dataset.cameras, 1)),
         wall: el.dataset.wall || null,
         platform: el.dataset.platform || '',
+        device: el.dataset.device || '',
     });
 
     const disposeGroup = (group) => {
@@ -306,12 +307,62 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 return bar;
             };
 
-            const frontCamera = buildCameraBar(1);
+            // Kamera PTZ: badan dinding dengan kepala putar dan lensa bulat,
+            // dipakai saat perangkat dipilih terpisah (PTZ + mic & speaker).
+            const buildPtzCamera = (scale = 1) => {
+                const cam = new THREE.Group();
+
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.24 * scale, 0.15 * scale, 0.22 * scale),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.4, metalness: 0.5 }),
+                );
+                body.castShadow = true;
+                cam.add(body);
+
+                const head = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.095 * scale, 0.11 * scale, 0.1 * scale, 28),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.35, metalness: 0.55 }),
+                );
+                head.rotation.x = Math.PI / 2;
+                head.position.set(0, -0.055 * scale, 0.07 * scale);
+                head.castShadow = true;
+                cam.add(head);
+
+                const lens = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.05 * scale, 0.05 * scale, 0.022 * scale, 24),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x0f172a,
+                        roughness: 0.15,
+                        metalness: 0.4,
+                        emissive: 0x0369a1,
+                        emissiveIntensity: 0.4,
+                    }),
+                );
+                lens.rotation.x = Math.PI / 2;
+                lens.position.set(0, -0.055 * scale, 0.125 * scale);
+                cam.add(lens);
+
+                const bracket = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.14 * scale, 0.1 * scale, 0.05 * scale),
+                    new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.4 }),
+                );
+                bracket.position.set(0, 0.11 * scale, -0.09 * scale);
+                cam.add(bracket);
+
+                return cam;
+            };
+
+            const deviceKind = state.device === 'bar' || state.device === 'separate'
+                ? state.device
+                : (state.mics > 0 ? 'separate' : 'bar');
+            const buildFrontCamera = deviceKind === 'bar' ? buildCameraBar : buildPtzCamera;
+
+            const frontCamera = buildFrontCamera(1);
             frontCamera.position.set(0, Math.max(0.55, screenY - screenHeight / 2 - 0.19), -length / 2 + 0.16);
             group.add(frontCamera);
 
             if (state.cameras > 1) {
-                const rearCamera = buildCameraBar(0.9);
+                const rearCamera = (deviceKind === 'bar' ? buildCameraBar : buildPtzCamera)(0.9);
                 rearCamera.position.set(0, Math.min(wallHeight - 0.25, 2.35), length / 2 - 0.07);
                 rearCamera.rotation.y = Math.PI;
                 group.add(rearCamera);
@@ -922,6 +973,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             el.dataset.ceiling = data.ceiling;
             el.dataset.cameras = data.cameras;
             el.dataset.wall = data.wall;
+            el.dataset.device = data.device || '';
             const instance = instances.get(el);
             if (instance) instance.update(data);
         },
