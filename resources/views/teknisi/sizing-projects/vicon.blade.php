@@ -154,15 +154,16 @@
                         <span class="mt-5 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Camera & audio setup') }}</span>
                         <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                             @foreach ($deviceTypes as $value => $label)
-                                <label class="vicon-opt">
+                                <label class="vicon-opt" data-device-choice="{{ $value }}" @if ($value === 'separate') hidden @endif>
                                     <input type="radio" name="device_type" value="{{ $value }}" @checked($value === 'auto')>
                                     <b class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $label }}</b>
                                     <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                        {{ ['auto' => __('Follows the room size: small rooms use one video bar, larger rooms get a PTZ camera with separate microphone and speaker.'), 'bar' => __('Camera, microphone, and speaker in one unit. Cleanest look for small rooms.'), 'separate' => __('Best reach for larger rooms. More devices and cabling, but easier to upgrade.')][$value] }}
+                                        {{ ['auto' => __('Small rooms use a video bar; Medium Room and larger use a PTZ camera with a lens matched to the room.'), 'bar' => __('Camera, microphone, and speaker in one unit.'), 'separate' => __('PTZ camera with separate microphones and speakers. Available from Medium Room and larger.')][$value] }}
                                     </span>
                                 </label>
                             @endforeach
                         </div>
+                        <p data-device-guidance class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ __('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.') }}</p>
 
                         <div class="mt-4 space-y-2">
                             <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -222,7 +223,7 @@
                         </div>
                         <div data-vicon-illustration class="mt-3">
                             <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
-                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar"
+                            <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-speakers="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar" data-room-type="small" data-mic-mode="table"
                                  class="hidden h-72 w-full" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                         </div>
@@ -350,6 +351,24 @@
     const deviceLabels = @json($deviceTypes);
 
     const preset = () => roomSizePresets[checked('room_type')] || roomSizePresets.small;
+    const ptzRoomTypes = ['medium', 'large', 'alternative'];
+
+    function syncDeviceChoices() {
+        const roomType = checked('room_type');
+        const ptzEligible = ptzRoomTypes.includes(roomType);
+        const separateChoice = form.querySelector('[data-device-choice="separate"]');
+        const guidance = form.querySelector('[data-device-guidance]');
+
+        if (separateChoice) separateChoice.hidden = !ptzEligible;
+        if (!ptzEligible && checked('device_type') === 'separate') {
+            form.querySelector('input[name="device_type"][value="auto"]').checked = true;
+        }
+        if (guidance) {
+            guidance.textContent = ptzEligible
+                ? @json(__('PTZ is recommended from Medium Room upward. The lens, camera count, and audio list follow the selected room size.'))
+                : @json(__('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.'));
+        }
+    }
 
     function showError(message) {
         errorBox.textContent = message;
@@ -391,23 +410,31 @@
         const width = Math.max(2, Number(size.width) || 4);
         const seats = Math.max(1, Math.min(40, Number(size.seats) || 6));
         const dual = form.elements['dual_display'].checked;
+        const roomType = checked('room_type');
         const chosenDevice = checked('device_type') || 'auto';
-        const device = chosenDevice === 'auto'
-            ? ((seats <= 6 && length <= 6) ? 'bar' : 'separate')
-            : chosenDevice;
+        const ptzEligible = ptzRoomTypes.includes(roomType);
+        const device = !ptzEligible && chosenDevice === 'separate'
+            ? 'bar'
+            : chosenDevice === 'auto'
+                ? (ptzEligible ? 'separate' : 'bar')
+                : chosenDevice;
         // Perkiraan mikrofon untuk pratinjau langsung. Backend memakai aturan
         // yang sama, jadi angka ini hanya untuk gambar sebelum "See recommendation".
         const estimateMics = () => {
             if (device === 'bar') return 0;
-            const area = length * width;
-            if (area > 55 || checked('room_type') === 'alternative') {
-                return Math.min(4, Math.max(1, Math.ceil(area / 60)));
-            }
-            return Math.min(4, Math.max(1, Math.ceil(area / 25)));
+            if (roomType === 'alternative') return 2;
+            if (roomType === 'large') return 3;
+            return 2;
         };
-        const micQty = chosenDevice === 'auto'
-            ? (plan && plan.audio ? Number(plan.audio.mic_qty) || 0 : 0)
+        const micQty = plan && plan.audio
+            ? Number(plan.audio.mic_qty) || 0
             : estimateMics();
+        const micMode = plan && plan.audio
+            ? plan.audio.mic_placement
+            : (roomType === 'alternative' ? 'ceiling' : 'table');
+        const speakerQty = plan && plan.audio
+            ? Number(plan.audio.speaker_qty) || 0
+            : (device === 'bar' ? 0 : (roomType === 'alternative' ? 4 : 2));
 
         const boxW = 340, boxH = 230, padTop = 42;
         const scale = Math.min(boxW / width, boxH / length);
@@ -473,14 +500,17 @@
                 width: width,
                 seats: seats,
                 mics: micQty,
+                speakers: speakerQty,
                 dual: dual,
                 displayQty: plan && plan.display ? Number(plan.display.qty) || 1 : (dual ? 2 : 1),
                 displayIn: plan && plan.display ? Number(plan.display.size_in) || 65 : 65,
                 ceiling: Number(val('ceiling_m')) || 3,
-                cameras: plan && plan.camera ? Number(plan.camera.qty) || 1 : 1,
+                cameras: plan && plan.camera ? Number(plan.camera.qty) || 1 : (roomType === 'alternative' && device !== 'bar' ? 2 : 1),
                 wall: roomColorMap[checked('room_type')] || roomColorMap.small,
                 platform: checked('platform') || (plan && plan.compute ? plan.compute.platform : ''),
                 device: device,
+                roomType: roomType,
+                micMode: micMode,
             };
             threeD.dataset.length = data.length;
             threeD.dataset.width = data.width;
@@ -590,12 +620,16 @@
         wizard.classList.remove('hidden');
         plan = null;
         showStep(0);
+        syncDeviceChoices();
         drawRoom();
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     form.addEventListener('input', drawRoom);
-    form.addEventListener('change', drawRoom);
+    form.addEventListener('change', (event) => {
+        if (event.target.name === 'room_type') syncDeviceChoices();
+        drawRoom();
+    });
 
     form.addEventListener('submit', (event) => {
         if (!plan) {
@@ -610,6 +644,7 @@
     });
 
     showStep(0);
+    syncDeviceChoices();
     drawRoom();
 })();
 </script>
