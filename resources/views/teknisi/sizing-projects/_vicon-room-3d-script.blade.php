@@ -91,10 +91,15 @@ import * as THREE from '/vendor/three/three.module.min.js';
         let keyLight = null;
         let fillLight = null;
 
-        const target = new THREE.Vector3(0, 0.95, 0);
+        // Kamera pratinjau disetel setinggi mata orang berdiri (1,55 m) supaya
+        // ruangan terlihat seperti saat teknisi berdiri di depannya.
+        const EYE_HEIGHT = 1.55;
+        const target = new THREE.Vector3(0, 1.35, 0);
         let theta = 0.5;
-        let phi = 1.12;
+        let phi = 1.54;
         let radius = 12;
+
+        const eyePhi = () => Math.acos(Math.min(0.6, Math.max(-0.15, (EYE_HEIGHT - target.y) / radius)));
 
         const resize = () => {
             const width = el.clientWidth || 420;
@@ -119,12 +124,12 @@ import * as THREE from '/vendor/three/three.module.min.js';
         let fitRadius = 8;
         const fit = (resetView) => {
             const maxDim = Math.max(state.length, state.width);
-            const distance = (maxDim / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.94;
+            const distance = (maxDim / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.76;
             radius = Math.max(6.5, distance);
             fitRadius = radius;
             if (resetView) {
                 theta = 0.55;
-                phi = 1.02;
+                phi = eyePhi();
             }
             placeCamera();
         };
@@ -366,60 +371,53 @@ import * as THREE from '/vendor/three/three.module.min.js';
             } else if (state.roomType === 'medium') {
                 frontCamera.position.set(0, 1.35, -length / 2 + 0.16);
             } else {
+                // PTZ selalu di bawah layar pada ketinggian mata peserta.
                 const screenBottom = screenY - screenHeight / 2;
-                const canFitBelow = screenBottom >= 1.45;
-                const cameraY = canFitBelow
-                    ? Math.min(1.35, screenBottom - 0.12)
-                    : Math.min(wallHeight - 0.18, screenY + screenHeight / 2 + 0.13);
+                const cameraY = Math.max(1.15, Math.min(1.4, screenBottom - 0.14));
                 frontCamera.position.set(0, cameraY, -length / 2 + 0.16);
-                if (!canFitBelow) frontCamera.rotation.x = Math.PI / 12;
             }
             group.add(frontCamera);
 
             if (state.cameras > 1) {
                 const rearCamera = (deviceKind === 'bar' ? buildCameraBar : buildPtzCamera)(0.9);
-                rearCamera.position.set(0, 1.4, length / 2 - 0.07);
-                rearCamera.rotation.y = Math.PI;
+                // Kamera kedua ditempel ke dinding samping yang terlihat, bukan
+                // melayang di sisi ruangan yang dipotong.
+                rearCamera.position.set(-width / 2 + 0.1, 1.5, length * 0.2);
+                rearCamera.rotation.y = Math.PI / 2;
                 group.add(rearCamera);
             }
 
-            // ---- Speaker dinding atau plafon ----
+            // ---- Speaker dinding ----
+            // Semua speaker ditempel ke dinding yang digambar supaya tidak ada
+            // perangkat yang tampak melayang di ruangan potongan.
             if (state.speakers > 0) {
                 const speakerBodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, metalness: 0.15 });
                 const speakerGrilleMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
 
-                if (state.roomType === 'alternative') {
-                    const positions = [
-                        [-width * 0.22, -length * 0.2],
-                        [width * 0.22, -length * 0.2],
-                        [-width * 0.22, length * 0.2],
-                        [width * 0.22, length * 0.2],
-                    ];
-                    positions.slice(0, Math.min(6, state.speakers)).forEach(([x, z]) => {
-                        const speaker = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.24), speakerBodyMaterial);
-                        speaker.position.set(x, wallHeight - 0.06, z);
-                        speaker.castShadow = true;
-                        group.add(speaker);
+                const wallSpeaker = (x, y, z, rotationY = 0) => {
+                    const speakerGroup = new THREE.Group();
+                    const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.12), speakerBodyMaterial);
+                    body.castShadow = true;
+                    speakerGroup.add(body);
 
-                        const grille = new THREE.Mesh(new THREE.CircleGeometry(0.07, 20), speakerGrilleMaterial);
-                        grille.rotation.x = Math.PI / 2;
-                        grille.position.set(x, wallHeight - 0.105, z);
-                        group.add(grille);
+                    [0.06, -0.06].forEach((offset) => {
+                        const grille = new THREE.Mesh(new THREE.CircleGeometry(0.045, 18), speakerGrilleMaterial);
+                        grille.position.set(0, offset, 0.065);
+                        speakerGroup.add(grille);
                     });
-                } else {
-                    const speakerX = Math.min(width * 0.38, screenWidth / 2 + 0.4);
-                    [-speakerX, speakerX].slice(0, Math.min(2, state.speakers)).forEach((x) => {
-                        const speaker = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.3, 0.12), speakerBodyMaterial);
-                        speaker.position.set(x, 1.9, -length / 2 + 0.1);
-                        speaker.castShadow = true;
-                        group.add(speaker);
 
-                        [1.84, 1.96].forEach((y) => {
-                            const grille = new THREE.Mesh(new THREE.CircleGeometry(0.045, 18), speakerGrilleMaterial);
-                            grille.position.set(x, y, -length / 2 + 0.165);
-                            group.add(grille);
-                        });
-                    });
+                    speakerGroup.position.set(x, y, z);
+                    speakerGroup.rotation.y = rotationY;
+                    group.add(speakerGroup);
+                };
+
+                const speakerX = Math.min(width * 0.38, screenWidth / 2 + 0.4);
+                wallSpeaker(-speakerX, 1.9, -length / 2 + 0.1);
+                if (state.speakers > 1) wallSpeaker(speakerX, 1.9, -length / 2 + 0.1);
+
+                if (state.speakers > 2) {
+                    wallSpeaker(-width / 2 + 0.12, 2.0, -length * 0.18, Math.PI / 2);
+                    if (state.speakers > 3) wallSpeaker(-width / 2 + 0.12, 2.0, length * 0.18, Math.PI / 2);
                 }
             }
 
@@ -519,54 +517,15 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 });
             }
 
-            // ---- Mikrofon meja atau array plafon ----
-            if (state.mics > 0) {
-                const count = Math.min(4, state.mics);
-                const micTopMaterial = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4, metalness: 0.2 });
-                const micStemMaterial = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6, metalness: 0.2 });
-                if (state.micMode === 'ceiling') {
-                    for (let i = 0; i < count; i++) {
-                        const z = -length * 0.18 + (i * length * 0.36) / Math.max(1, count - 1);
-                        const drop = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.012, 0.012, 0.22, 10),
-                            micStemMaterial,
-                        );
-                        drop.position.set(0, wallHeight - 0.23, z);
-                        group.add(drop);
-
-                        const array = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.16, 0.16, 0.045, 28),
-                            micTopMaterial,
-                        );
-                        array.position.set(0, wallHeight - 0.36, z);
-                        array.castShadow = true;
-                        group.add(array);
-                    }
-                } else {
-                    for (let i = 0; i < count; i++) {
-                        const z = -tableDepth / 2 + ((i + 1) * tableDepth) / (count + 1);
-
-                        const puck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.018, 24), micTopMaterial);
-                        puck.position.set(0, tableTop + 0.01, z);
-                        puck.castShadow = true;
-                        group.add(puck);
-
-                        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 12), micStemMaterial);
-                        stem.position.set(0, tableTop + 0.06, z);
-                        group.add(stem);
-
-                        const top = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), micTopMaterial);
-                        top.position.set(0, tableTop + 0.115, z);
-                        top.castShadow = true;
-                        group.add(top);
-                    }
-                }
-            }
+            // Mikrofon tidak digambar sebagai properti 3D: mikrofon meja terlihat
+            // seperti objek asing di atas meja dan array plafon akan melayang
+            // karena ruangan ditampilkan sebagai potongan tanpa plafon. Jumlah
+            // dan jenisnya tetap tampil di daftar perangkat dan catatan audio.
 
             // ---- Laptop tamu (BYOD): laptop terbuka di meja + kabel ke layar ----
             if (state.platform === 'byod') {
                 const laptopX = Math.min(tableWidth * 0.3, 0.4);
-                const laptopZ = -tableDepth / 2 + 0.3;
+                const laptopZ = tableDepth / 2 - 0.32;
                 const laptopBody = new THREE.MeshStandardMaterial({
                     color: isDark() ? 0x475569 : 0x94a3b8,
                     roughness: 0.4,
@@ -655,6 +614,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
         const applyZoom = (next) => {
             radius = Math.min(fitRadius * 1.6, Math.max(fitRadius * 0.55, next));
+            // Zoom tetap mempertahankan tinggi kamera setinggi mata.
+            phi = eyePhi();
             placeCamera();
             renderer.render(scene, camera);
         };
@@ -695,7 +656,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             lastX = event.clientX;
             lastY = event.clientY;
             theta -= dx * 0.007;
-            phi = Math.min(1.42, Math.max(0.38, phi - dy * 0.006));
+            phi = Math.min(1.56, Math.max(0.55, phi - dy * 0.006));
             placeCamera();
             renderer.render(scene, camera);
         });
