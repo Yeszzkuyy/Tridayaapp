@@ -29,43 +29,33 @@
 @endphp
 
 <div class="px-4 sm:px-6 lg:px-8">
-    <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    {{-- Tombol tambah sengaja tidak ada di halaman ini: sizing dibuat dari
+         halaman Project agar selalu terhubung ke proyek yang benar. --}}
+    <div class="mb-6">
         <h1 class="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl">{{ __('Sizing') }}</h1>
-        <div class="flex items-center gap-2">
-            @can('view-technician')
-                @if($type === 'video_conference')
-                    <x-icon-button as="a" variant="solid" icon="camera"
-                                   href="{{ route('teknisi.sizing-projects.vicon') }}"
-                                   label="{{ __('Configure Room') }}" title="{{ __('Configure Room') }}"
-                                   class="shrink-0" />
-                @endif
-            @endcan
-            @can('manage-technician')
-                @if ($type === 'video_conference')
-                    <x-icon-button as="a" icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
-                @else
-                    <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}" label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
-                @endif
-            @endcan
-        </div>
     </div>
 
     <x-request-hub-tabs :tabs="$typeTabs" :active="$type" :counts="$typeCounts"
                         route-name="teknisi.sizing-projects.index" :show-zero="true"
                         param="type" :aria-label="__('Sizing Type')" />
 
-    <div class="mb-6 flex flex-col gap-3 {{ $type === 'electric' ? 'sm:flex-row sm:items-center sm:justify-between' : 'text-center' }}">
+    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="mx-auto max-w-lg text-sm text-slate-500 dark:text-slate-400 sm:mx-0">
             {{ $typeTabs[$type]['desc'] }}
         </p>
-        @if($type === 'electric')
-            @can('view-technician')
+        @can('view-technician')
+            @if($type === 'electric')
                 <x-icon-button as="a" variant="solid" icon="sun"
                                href="{{ route('teknisi.sizing-projects.simulasi') }}"
                                label="{{ __('Start Simulation') }}" title="{{ __('PLTS Simulation') }}"
                                class="shrink-0" />
-            @endcan
-        @endif
+            @elseif($type === 'video_conference')
+                <x-icon-button as="a" variant="solid" icon="camera"
+                               href="{{ route('teknisi.sizing-projects.vicon') }}"
+                               label="{{ __('Configure Room') }}" title="{{ __('Configure Room') }}"
+                               class="shrink-0" />
+            @endif
+        @endcan
     </div>
 
     {{-- Filter --}}
@@ -143,13 +133,6 @@
                             </div>
                             <p class="mt-3 text-sm font-medium text-slate-500 dark:text-slate-300">{{ __('No sizing of this type yet.') }}</p>
                             <p class="mt-1 text-xs text-slate-400 dark:text-slate-400">{{ __('Add sizing from a project to see it here.') }}</p>
-                            @can('manage-technician')
-                                <div class="mt-4">
-                                    <x-icon-button as="a" variant="solid" icon="add"
-                                                   href="{{ route('teknisi.sizing-projects.create', ['sizing_type' => $type]) }}"
-                                                   label="{{ __('Add Sizing') }}" title="{{ __('Add Sizing') }}" />
-                                </div>
-                            @endcan
                         </td>
                     </tr>
                 @endforelse

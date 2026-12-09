@@ -15,6 +15,7 @@ use App\Http\Controllers\DocumentCenterController;
 use App\Http\Controllers\DocumentRepositoryController;
 use App\Http\Controllers\EngineerWorkController;
 use App\Http\Controllers\EstimatorRequestController;
+use App\Http\Controllers\EstimatorSupplierController;
 use App\Http\Controllers\FieldWorkController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\GoodsDeliveryController;
@@ -327,12 +328,25 @@ Route::middleware('auth')->group(function () {
             Route::post('requests/{estimatorRequest}/answer', [EstimatorRequestController::class, 'answer'])->name('requests.answer');
         });
 
+    // Estimator mengelola master supplier sendiri (tambah/ubah/nonaktifkan)
+    // tanpa menunggu Admin. Modul procurement supplier tetap di menu Admin.
+    Route::middleware('permission:manage-suppliers|manage-admin')
+        ->prefix('estimator')->name('estimator.')
+        ->group(function () {
+            Route::get('suppliers/create', [EstimatorSupplierController::class, 'create'])->name('suppliers.create');
+            Route::post('suppliers', [EstimatorSupplierController::class, 'store'])->name('suppliers.store');
+            Route::get('suppliers/{supplier}/edit', [EstimatorSupplierController::class, 'edit'])->name('suppliers.edit');
+            Route::put('suppliers/{supplier}', [EstimatorSupplierController::class, 'update'])->name('suppliers.update');
+            Route::delete('suppliers/{supplier}', [EstimatorSupplierController::class, 'destroy'])->name('suppliers.destroy');
+        });
+
     Route::middleware('permission:manage-sales|manage-sales-leads')
         ->prefix('estimator')->name('estimator.')
         ->group(function () {
             Route::post('requests/{estimatorRequest}/accept', [EstimatorRequestController::class, 'accept'])->name('requests.accept');
             Route::post('requests/{estimatorRequest}/revision', [EstimatorRequestController::class, 'revision'])->name('requests.revision');
             Route::post('requests/{estimatorRequest}/cancel', [EstimatorRequestController::class, 'cancel'])->name('requests.cancel');
+            Route::post('requests/{estimatorRequest}/restore', [EstimatorRequestController::class, 'restore'])->name('requests.restore');
         });
 
     // ============================================

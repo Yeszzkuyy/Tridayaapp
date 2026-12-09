@@ -30,6 +30,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         batteries: Math.max(0, Math.round(number(el.dataset.batteries, 0))),
         inverters: Math.max(1, Math.round(number(el.dataset.inverters, 1))),
         grid: el.dataset.grid !== '0',
+        space: el.dataset.space || 'genteng',
     });
 
     const palette = () => isDark()
@@ -39,6 +40,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             door: 0x92400e, panel: 0x1e3a8a, panelLine: 0x60a5fa,
             battery: 0x0f766e, batterySlot: 0x34d399, inverter: 0x2563eb,
             pole: 0x64748b, cable: 0x94a3b8, solar: 0xfacc15,
+            concrete: 0x475569, concreteEdge: 0x64748b,
             leaf: 0x15803d, leafDark: 0x166534, sun: 0xfbbf24, sunGlow: 0x78350f,
         }
         : {
@@ -47,6 +49,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             door: 0x8b5e3c, panel: 0x1d4ed8, panelLine: 0x93c5fd,
             battery: 0x15803d, batterySlot: 0x22c55e, inverter: 0x1d4ed8,
             pole: 0x94a3b8, cable: 0x64748b, solar: 0xffc21a,
+            concrete: 0x9ca3af, concreteEdge: 0x6b7280,
             leaf: 0x22c55e, leafDark: 0x15803d, sun: 0xfbbf24, sunGlow: 0xfde68a,
         };
 
@@ -113,7 +116,9 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const aspect = Math.max(0.6, (el.clientWidth || 420) / (el.clientHeight || 300));
             const fov = THREE.MathUtils.degToRad(camera.fov);
             const vertical = (6.9 / 2) / Math.tan(fov / 2);
-            const horizontal = (12.4 / 2) / (Math.tan(fov / 2) * aspect);
+            // Rangka panel di halaman butuh ruang lebih lebar dari atap rumah.
+            const spread = state.space === 'lahan' ? 17.2 : 12.4;
+            const horizontal = (spread / 2) / (Math.tan(fov / 2) * aspect);
             radius = Math.max(vertical, horizontal) * 1.16;
             fitRadius = radius;
             placeCamera();
@@ -270,49 +275,151 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 group.add(mullionH);
             });
 
-            // ---- Atap pelana ----
-            const slope = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.7, 0.14, SLOPE_LEN + 0.26), roofMaterial);
-            slope.rotation.x = SLOPE_ANGLE;
-            slope.position.set(0, HOUSE_H + ROOF_RISE / 2, HOUSE_D / 4);
-            slope.castShadow = true;
-            slope.receiveShadow = true;
-            group.add(slope);
+            // ---- Atap sesuai lokasi pemasangan panel ----
+            const space = state.space || 'genteng';
+            const flatRoof = space === 'dak';
+            const roofPanels = space !== 'lahan';
 
-            const backSlope = slope.clone();
-            backSlope.rotation.x = -SLOPE_ANGLE;
-            backSlope.position.z = -HOUSE_D / 4;
-            group.add(backSlope);
+            if (flatRoof) {
+                // Dak beton: atap rumah dibuat datar dengan parapet, panel
+                // diletakkan di atasnya seperti instalasi di dak beton.
+                const concreteMaterial = new THREE.MeshStandardMaterial({ color: colors.concrete, roughness: 0.9, metalness: 0.02 });
+                const concreteEdgeMaterial = new THREE.MeshStandardMaterial({ color: colors.concreteEdge, roughness: 0.82, metalness: 0.04 });
 
-            const ridge = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.78, 0.12, 0.16), roofEdgeMaterial);
-            ridge.position.set(0, HOUSE_H + ROOF_RISE + 0.04, 0);
-            group.add(ridge);
+                const slab = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.5, 0.2, HOUSE_D + 0.5), concreteMaterial);
+                slab.position.set(0, HOUSE_H + 0.1, 0);
+                slab.castShadow = true;
+                slab.receiveShadow = true;
+                group.add(slab);
 
-            [1, -1].forEach((side) => {
-                const eave = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.8, 0.12, 0.18), roofEdgeMaterial);
-                eave.position.set(0, HOUSE_H - 0.03, side * (HOUSE_D / 2 + 0.06));
-                group.add(eave);
-            });
+                const parapetHeight = 0.34;
+                const parapetY = HOUSE_H + 0.2 + parapetHeight / 2;
+                [1, -1].forEach((side) => {
+                    const parapet = new THREE.Mesh(
+                        new THREE.BoxGeometry(HOUSE_W + 0.5, parapetHeight, 0.12),
+                        concreteEdgeMaterial,
+                    );
+                    parapet.position.set(0, parapetY, side * (HOUSE_D + 0.5) / 2);
+                    group.add(parapet);
+                });
+                [1, -1].forEach((side) => {
+                    const parapet = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.12, parapetHeight, HOUSE_D + 0.5),
+                        concreteEdgeMaterial,
+                    );
+                    parapet.position.set(side * (HOUSE_W + 0.5) / 2, parapetY, 0);
+                    group.add(parapet);
+                });
 
-            // Segitiga penutup atap di kedua sisi.
-            const gableShape = new THREE.Shape();
-            gableShape.moveTo(-HOUSE_D / 2, 0);
-            gableShape.lineTo(HOUSE_D / 2, 0);
-            gableShape.lineTo(0, ROOF_RISE);
-            gableShape.closePath();
-            const gableGeometry = new THREE.ShapeGeometry(gableShape);
-            [1, -1].forEach((side) => {
-                const gable = new THREE.Mesh(gableGeometry, wallMaterial);
-                gable.rotation.y = side * Math.PI / 2;
-                gable.position.set(side * HOUSE_W / 2, HOUSE_H, 0);
-                gable.castShadow = true;
-                group.add(gable);
-            });
+                if (roofPanels) {
+                    addPanelArray(Math.min(state.panels, 18), -0.12, HOUSE_H + 0.36, 0);
+                }
+            } else {
+                // Atap pelana untuk genteng/seng atau saat lokasi belum pasti.
+                const slope = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.7, 0.14, SLOPE_LEN + 0.26), roofMaterial);
+                slope.rotation.x = SLOPE_ANGLE;
+                slope.position.set(0, HOUSE_H + ROOF_RISE / 2, HOUSE_D / 4);
+                slope.castShadow = true;
+                slope.receiveShadow = true;
+                group.add(slope);
 
-            // ---- Panel surya di atap ----
-            const frontPanels = Math.min(state.panels, 12);
-            const backPanels = Math.min(Math.max(state.panels - 12, 0), 12);
-            addPanelArray(frontPanels, SLOPE_ANGLE, HOUSE_H + ROOF_RISE / 2, HOUSE_D / 4);
-            addPanelArray(backPanels, -SLOPE_ANGLE, HOUSE_H + ROOF_RISE / 2, -HOUSE_D / 4);
+                const backSlope = slope.clone();
+                backSlope.rotation.x = -SLOPE_ANGLE;
+                backSlope.position.z = -HOUSE_D / 4;
+                group.add(backSlope);
+
+                const ridge = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.78, 0.12, 0.16), roofEdgeMaterial);
+                ridge.position.set(0, HOUSE_H + ROOF_RISE + 0.04, 0);
+                group.add(ridge);
+
+                [1, -1].forEach((side) => {
+                    const eave = new THREE.Mesh(new THREE.BoxGeometry(HOUSE_W + 0.8, 0.12, 0.18), roofEdgeMaterial);
+                    eave.position.set(0, HOUSE_H - 0.03, side * (HOUSE_D / 2 + 0.06));
+                    group.add(eave);
+                });
+
+                // Segitiga penutup atap di kedua sisi.
+                const gableShape = new THREE.Shape();
+                gableShape.moveTo(-HOUSE_D / 2, 0);
+                gableShape.lineTo(HOUSE_D / 2, 0);
+                gableShape.lineTo(0, ROOF_RISE);
+                gableShape.closePath();
+                const gableGeometry = new THREE.ShapeGeometry(gableShape);
+                [1, -1].forEach((side) => {
+                    const gable = new THREE.Mesh(gableGeometry, wallMaterial);
+                    gable.rotation.y = side * Math.PI / 2;
+                    gable.position.set(side * HOUSE_W / 2, HOUSE_H, 0);
+                    gable.castShadow = true;
+                    group.add(gable);
+                });
+
+                if (roofPanels) {
+                    const frontPanels = Math.min(state.panels, 12);
+                    const backPanels = Math.min(Math.max(state.panels - 12, 0), 12);
+                    addPanelArray(frontPanels, SLOPE_ANGLE, HOUSE_H + ROOF_RISE / 2, HOUSE_D / 4);
+                    addPanelArray(backPanels, -SLOPE_ANGLE, HOUSE_H + ROOF_RISE / 2, -HOUSE_D / 4);
+                }
+            }
+
+            // Lahan/halaman: panel dipasang di rangka berdiri di samping rumah.
+            if (space === 'lahan') {
+                const count = Math.min(state.panels, 12);
+                const columns = Math.min(6, Math.max(1, count));
+                const rows = Math.ceil(count / columns);
+                const spreadX = 0.95;
+                const spreadZ = 1.42;
+                const frameMaterial = new THREE.MeshStandardMaterial({ color: colors.pole, roughness: 0.45, metalness: 0.6 });
+
+                // Rangka berdiri di halaman depan-kiri, tidak menutup fasad.
+                const stand = new THREE.Group();
+                stand.position.set(-5.6, 0, 4.2);
+                stand.rotation.y = 0.2;
+                group.add(stand);
+
+                const frameWidth = (columns - 1) * spreadX + 0.96;
+                const frameDepth = (rows - 1) * spreadZ + 1.36;
+                const tiltAngle = 0.28;
+                const tiltCenterY = 1.12;
+                const edgeDrop = Math.sin(tiltAngle) * (frameDepth / 2 + 0.62);
+                const frontY = tiltCenterY - edgeDrop;
+                const backY = tiltCenterY + edgeDrop;
+
+                const tilt = new THREE.Group();
+                tilt.rotation.x = tiltAngle;
+                tilt.position.y = tiltCenterY;
+                stand.add(tilt);
+
+                let placed = 0;
+                for (let row = 0; row < rows; row++) {
+                    for (let column = 0; column < columns; column++) {
+                        if (placed >= count) break;
+                        const panel = new THREE.Mesh(panelGeometry, panelMaterial);
+                        panel.position.set(
+                            -((columns - 1) * spreadX) / 2 + column * spreadX,
+                            0.08,
+                            rows === 1 ? 0 : (row - 0.5) * spreadZ,
+                        );
+                        panel.castShadow = true;
+                        tilt.add(panel);
+                        placed++;
+                    }
+                }
+
+                [[-1, frontY], [1, backY]].forEach(([side, height]) => {
+                    const rail = new THREE.Mesh(new THREE.BoxGeometry(frameWidth, 0.07, 0.07), frameMaterial);
+                    rail.position.set(0, height, side * (frameDepth / 2 - 0.12));
+                    stand.add(rail);
+                });
+
+                [1, -1].forEach((sx) => {
+                    [[1, frontY], [-1, backY]].forEach(([sz, height]) => {
+                        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, height, 10), frameMaterial);
+                        leg.position.set(sx * (frameWidth / 2 - 0.12), height / 2, sz * (frameDepth / 2 - 0.12));
+                        leg.castShadow = true;
+                        stand.add(leg);
+                    });
+                });
+            }
 
             // ---- Baterai ----
             if (state.batteries > 0) {
@@ -417,7 +524,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
             // ---- Matahari + taman ----
             const leafMaterial = new THREE.MeshStandardMaterial({ color: colors.leaf, roughness: 0.85 });
             const leafDarkMaterial = new THREE.MeshStandardMaterial({ color: colors.leafDark, roughness: 0.85 });
-            [[-2.6, 3.4, 0.6, 0], [2.9, 3.6, 0.45, 1], [-3.4, 2.2, 0.38, 1]].forEach(([x, z, size, dark]) => {
+            const bushSpots = space === 'lahan'
+                ? [[-1.3, 2.9, 0.5, 0], [2.9, 3.6, 0.45, 1], [-3.4, 2.0, 0.38, 1]]
+                : [[-2.6, 3.4, 0.6, 0], [2.9, 3.6, 0.45, 1], [-3.4, 2.2, 0.38, 1]];
+            bushSpots.forEach(([x, z, size, dark]) => {
                 const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), dark ? leafDarkMaterial : leafMaterial);
                 bush.position.set(x, size * 0.85, z);
                 bush.castShadow = true;
@@ -596,6 +706,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             el.dataset.batteries = data.batteries;
             el.dataset.inverters = data.inverters;
             el.dataset.grid = data.grid ? '1' : '0';
+            el.dataset.space = data.space || 'genteng';
 
             const instance = instances.get(el);
             if (instance) instance.update(data);

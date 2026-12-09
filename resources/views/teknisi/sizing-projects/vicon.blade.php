@@ -51,6 +51,8 @@
     .dark .vicon-badge{background:rgb(var(--accent-500) / .20);color:rgb(var(--accent-300))}
     .vicon-toggle{accent-color:rgb(var(--accent-600))}
     .vicon-preview{position:relative}
+    [data-vicon-room-3d]{background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%)}
+    .dark [data-vicon-room-3d]{background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%)}
     @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}.vicon-size-card,.vicon-pill,.vicon-thumb{transition:none}}
     .vicon-aside{position:static}
     .vic-room-bg{fill:var(--card-bg-hover)}
@@ -67,7 +69,8 @@
     </style>
 
     <div class="mx-auto max-w-5xl" style="padding-bottom:4rem">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <x-back-button href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}" />
             <a href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}"
                class="vicon-breadcrumb">
                 {{ __('Sizing') }} / {{ __('Video Conference') }}
@@ -207,7 +210,7 @@
                         <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Review your room') }}</h2>
                         <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Check the details before we calculate the recommendation.') }}</p>
                     </div>
-                    <dl id="reviewList" class="mx-auto mt-6 max-w-xl divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
+                    <dl id="reviewList" data-auto-animate class="mx-auto mt-6 max-w-xl divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
                 </div>
 
                 <p id="viconError" class="mx-auto mt-4 hidden max-w-xl rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300" role="alert"></p>
@@ -225,9 +228,9 @@
                             <span id="roomTypePill" class="vicon-badge">{{ __('Small Room') }}</span>
                         </div>
                         <div data-vicon-illustration class="mt-3">
-                            <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
+                            <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="hidden h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
                             <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-speakers="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar" data-room-type="small" data-mic-mode="table"
-                                 class="hidden h-72 w-full" aria-hidden="true"></div>
+                                 class="hidden h-72 w-full rounded-xl sm:h-[26rem]" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                         </div>
                         <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 text-center dark:border-slate-700">
@@ -262,7 +265,7 @@
                         <button type="button" id="viconChange" class="vicon-pill vicon-pill--back shrink-0">{{ __('Change answers') }}</button>
                     </div>
 
-                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards"></div>
+                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards" data-auto-animate></div>
 
                     <p id="resultDevice" class="mt-3 hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"></p>
 
@@ -289,7 +292,7 @@
                                 <span>{{ __('Room notes') }}</span>
                                 <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
                             </summary>
-                            <ul id="resultNotes" class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
+                            <ul id="resultNotes" data-auto-animate class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
                         </details>
                     </div>
 

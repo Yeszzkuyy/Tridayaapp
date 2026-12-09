@@ -44,6 +44,9 @@ class SizingSimulationTest extends TestCase
 
         $response->assertSee('data-plts-house-3d', false)
             ->assertSee('id="pltsHouse3d"', false)
+            ->assertSee('data-space="dak"', false)
+            ->assertSee('space:S.space', false)
+            ->assertSee('panel_location:S.space', false)
             ->assertSee('data-plts-3d-hint', false)
             ->assertSee(__('Drag to rotate, scroll to zoom'))
             ->assertSee('/vendor/three/three.module.min.js', false);
@@ -63,6 +66,8 @@ class SizingSimulationTest extends TestCase
                 'panel_kwp' => '4.4 kWp',
                 'panel_count' => 8,
                 'panel_wp' => 550,
+                'panel_location' => 'lahan',
+                'panel_location_label' => 'Lahan / halaman',
                 'battery_kwh' => '10.2 kWh',
                 'battery_modules' => 4,
                 'inverter_kw' => '3.6 kW',
@@ -78,7 +83,33 @@ class SizingSimulationTest extends TestCase
             ->assertSee('data-panels="8"', false)
             ->assertSee('data-batteries="4"', false)
             ->assertSee('data-inverters="1"', false)
-            ->assertSee('data-grid="1"', false);
+            ->assertSee('data-grid="1"', false)
+            ->assertSee('data-space="lahan"', false)
+            ->assertSee(__('Panel location'))
+            ->assertSee('Lahan / halaman');
+    }
+
+    public function test_legacy_simulation_without_panel_location_uses_pitched_roof(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'simulation_type' => 'plts',
+            'simulation_data' => [
+                'panel_count' => 6,
+                'battery_modules' => 2,
+                'inverter_count' => 1,
+            ],
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-space="genteng"', false)
+            ->assertDontSee('>'.__('Panel location').'</dt>', false);
     }
 
 
@@ -103,6 +134,23 @@ class SizingSimulationTest extends TestCase
             ->assertSee('type=video_conference', false)
             ->assertSee(__('Electric'))
             ->assertSee(__('Video Conference'));
+    }
+
+    public function test_room_configuration_action_is_in_the_same_row_as_simulation_action(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $response = $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
+            ->assertOk()
+            ->assertSee(route('teknisi.sizing-projects.vicon'), false);
+
+        $html = $response->getContent();
+        $descriptionPosition = strpos($html, __('Room sizing for screen, camera, microphone, and network needs.'));
+        $buttonPosition = strpos($html, route('teknisi.sizing-projects.vicon'));
+
+        $this->assertNotFalse($descriptionPosition);
+        $this->assertNotFalse($buttonPosition);
+        $this->assertGreaterThan($descriptionPosition, $buttonPosition);
     }
 
     public function test_plts_simulation_button_only_on_electric_tab(): void
@@ -193,7 +241,8 @@ class SizingSimulationTest extends TestCase
         $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.show', $sizing))
             ->assertOk()
-            ->assertSee(__('Video Conference'));
+            ->assertSee(__('Video Conference'))
+            ->assertSee('prose-3dy', false);
     }
 
     public function test_sizing_type_rejects_unknown_values(): void

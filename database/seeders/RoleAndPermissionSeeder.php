@@ -49,6 +49,10 @@ class RoleAndPermissionSeeder extends Seeder
         // Ekosistem Estimator: mengelola tiket Price Request + mencatat harga.
         $permissions[] = 'manage-price-requests';
 
+        // Master supplier: Estimator menambah/mengubah pemasok sendiri
+        // (menu Estimator -> Suppliers). Admin tetap lewat manage-admin.
+        $permissions[] = 'manage-suppliers';
+
         // Monitoring anggota divisi (lead & manage tiap divisi)
         $permissions[] = 'monitor-marketing';
         $permissions[] = 'monitor-technical';
@@ -138,8 +142,9 @@ class RoleAndPermissionSeeder extends Seeder
         // Inside Sales: hanya task yang di-assign kepadanya (lead terlihat bila ada task)
         $mk('inside-sales', ['manage-inside-sales', ...$common]);
 
-        // Estimator: memproses tiket Price Request dan mencatat histori harga.
-        $mk('estimator', ['manage-price-requests', 'manage-products', ...$common]);
+        // Estimator: memproses tiket Price Request, mencatat histori harga,
+        // dan mengelola master supplier sendiri tanpa menunggu Admin.
+        $mk('estimator', ['manage-price-requests', 'manage-products', 'manage-suppliers', ...$common]);
 
         // Prakerin: read-only di divisinya masing-masing
         $mk('prakerin-technician', ['view-technician', ...$common]);

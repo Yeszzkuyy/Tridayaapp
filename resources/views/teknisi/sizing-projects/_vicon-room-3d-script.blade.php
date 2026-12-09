@@ -15,8 +15,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
     const palette = (state) => {
         const base = isDark()
-            ? { floor: 0x1e293b, rug: 0x334155, table: 0x8a5a2b, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0x64748b, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x475569 }
-            : { floor: 0xe2e8f0, rug: 0xe7e5e4, table: 0xb08968, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0xcbd5e1, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
+            ? { floor: 0x5a4130, rug: 0x3b4a5f, table: 0x8a5a2b, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0x64748b, sideWall: 0x263449, plinth: 0x1e293b, ground: 0x111827, panel: 0x111827, door: 0x78350f, plant: 0x166534, pot: 0x7c2d12, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x475569 }
+            : { floor: 0xd9c3a3, rug: 0xcfc5b6, table: 0xb08968, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0xcbd5e1, sideWall: 0xe2e8f0, plinth: 0xcbd5e1, ground: 0xf1f5f9, panel: 0x0f172a, door: 0x8b5e3c, plant: 0x22c55e, pot: 0x92400e, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
 
         return {
             ...base,
@@ -52,7 +52,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
         group.traverse((object) => {
             if (object.geometry) object.geometry.dispose();
             if (object.material) {
-                (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => material.dispose());
+                (Array.isArray(object.material) ? object.material : [object.material]).forEach((material) => {
+                    if (material.map) material.map.dispose();
+                    material.dispose();
+                });
             }
         });
         while (group.children.length) group.remove(group.children[0]);
@@ -140,41 +143,67 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const colors = palette(state);
             disposeGroup(group);
 
-            if (hemisphereLight) hemisphereLight.intensity = isDark() ? 1.7 : 1.1;
-            if (keyLight) keyLight.intensity = isDark() ? 1.9 : 1.4;
-            if (fillLight) fillLight.intensity = isDark() ? 0.6 : 0.35;
+            if (hemisphereLight) hemisphereLight.intensity = isDark() ? 1.9 : 1.25;
+            if (keyLight) keyLight.intensity = isDark() ? 2.0 : 1.55;
+            if (fillLight) fillLight.intensity = isDark() ? 0.7 : 0.42;
 
             const length = state.length;
             const width = state.width;
             const wallHeight = Math.min(Math.max(state.ceiling, 2.4), 3.6);
 
-            // Lantai + garis denah.
+            // Lantai kayu dengan alas (plinth) dan tanah di sekelilingnya,
+            // supaya ruangan tidak terlihat seperti kotak yang melayang.
+            const floorCanvas = document.createElement('canvas');
+            floorCanvas.width = 512;
+            floorCanvas.height = 512;
+            const floorCtx = floorCanvas.getContext('2d');
+            floorCtx.fillStyle = isDark() ? '#5a4130' : '#d9c3a3';
+            floorCtx.fillRect(0, 0, 512, 512);
+            const plankH = 64;
+            for (let row = 0; row < 8; row++) {
+                floorCtx.fillStyle = row % 2 === 0
+                    ? (isDark() ? '#6a4d38' : '#e0cbaa')
+                    : (isDark() ? '#503a2b' : '#d3bb97');
+                floorCtx.fillRect(0, row * plankH, 512, plankH - 2);
+                floorCtx.fillStyle = 'rgba(15, 23, 42, .18)';
+                floorCtx.fillRect(0, row * plankH + plankH - 2, 512, 2);
+                const offset = row % 2 === 0 ? 0 : 128;
+                for (let x = offset; x < 512; x += 256) {
+                    floorCtx.fillStyle = 'rgba(15, 23, 42, .12)';
+                    floorCtx.fillRect(x, row * plankH, 2, plankH - 2);
+                }
+            }
+            const floorTexture = new THREE.CanvasTexture(floorCanvas);
+            floorTexture.wrapS = THREE.RepeatWrapping;
+            floorTexture.wrapT = THREE.RepeatWrapping;
+            floorTexture.repeat.set(Math.max(1, width / 2.4), Math.max(1, length / 2.4));
+            floorTexture.colorSpace = THREE.SRGBColorSpace;
+
+            const ground = new THREE.Mesh(
+                new THREE.PlaneGeometry(width + 9, length + 9),
+                new THREE.MeshStandardMaterial({ color: colors.ground, roughness: 1, metalness: 0 }),
+            );
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.2;
+            ground.receiveShadow = true;
+            group.add(ground);
+
+            const plinth = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 0.8, 0.16, length + 0.8),
+                new THREE.MeshStandardMaterial({ color: colors.plinth, roughness: 0.9, metalness: 0 }),
+            );
+            plinth.position.y = -0.08;
+            plinth.receiveShadow = true;
+            group.add(plinth);
+
             const floor = new THREE.Mesh(
                 new THREE.PlaneGeometry(width, length),
-                new THREE.MeshStandardMaterial({ color: colors.floor, roughness: 0.95, metalness: 0 }),
+                new THREE.MeshStandardMaterial({ map: floorTexture, roughness: 0.82, metalness: 0.02 }),
             );
             floor.rotation.x = -Math.PI / 2;
-            floor.position.y = 0;
+            floor.position.y = 0.002;
             floor.receiveShadow = true;
             group.add(floor);
-
-            const lineMaterial = new THREE.LineBasicMaterial({ color: colors.line, transparent: true, opacity: 0.55 });
-            const outlinePoints = [
-                new THREE.Vector3(-width / 2, 0.01, -length / 2),
-                new THREE.Vector3(width / 2, 0.01, -length / 2),
-                new THREE.Vector3(width / 2, 0.01, length / 2),
-                new THREE.Vector3(-width / 2, 0.01, length / 2),
-            ];
-            group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(outlinePoints), lineMaterial));
-
-            const gridPoints = [];
-            for (let x = -width / 2 + 1; x < width / 2; x += 1) {
-                gridPoints.push(new THREE.Vector3(x, 0.005, -length / 2), new THREE.Vector3(x, 0.005, length / 2));
-            }
-            for (let z = -length / 2 + 1; z < length / 2; z += 1) {
-                gridPoints.push(new THREE.Vector3(-width / 2, 0.005, z), new THREE.Vector3(width / 2, 0.005, z));
-            }
-            group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gridPoints), new THREE.LineBasicMaterial({ color: colors.line, transparent: true, opacity: 0.22 })));
 
             // ---- Dinding potongan dengan warna sesuai jenis ruangan ----
             const wallMaterial = new THREE.MeshStandardMaterial({ color: colors.wall, roughness: 0.9, metalness: 0, side: THREE.FrontSide });
@@ -182,7 +211,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
             backWall.position.set(0, wallHeight / 2, -length / 2 + 0.002);
             group.add(backWall);
 
-            const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), wallMaterial);
+            const sideWallMaterial = new THREE.MeshStandardMaterial({ color: colors.sideWall, roughness: 0.95, metalness: 0, side: THREE.FrontSide });
+            const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), sideWallMaterial);
             sideWall.rotation.y = Math.PI / 2;
             sideWall.position.set(-width / 2 + 0.002, wallHeight / 2, 0);
             group.add(sideWall);
@@ -195,13 +225,38 @@ import * as THREE from '/vendor/three/three.module.min.js';
             sideTrim.position.set(-width / 2 + 0.018, 0.05, 0);
             group.add(sideTrim);
 
+            const backTopTrim = new THREE.Mesh(new THREE.BoxGeometry(width, 0.06, 0.03), trimMaterial);
+            backTopTrim.position.set(0, wallHeight - 0.03, -length / 2 + 0.018);
+            group.add(backTopTrim);
+            const sideTopTrim = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, length), trimMaterial);
+            sideTopTrim.position.set(-width / 2 + 0.018, wallHeight - 0.03, 0);
+            group.add(sideTopTrim);
+
+            // ---- Pintu di dinding samping, memberi skala ruangan ----
+            const doorZ = Math.min(length * 0.12, length / 2 - 0.9);
+            const doorWidth = 0.92;
+            const doorHeight = 2.08;
+            const doorMaterial = new THREE.MeshStandardMaterial({ color: colors.door, roughness: 0.7, metalness: 0.05 });
+            const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.05, doorHeight + 0.12, doorWidth + 0.14), trimMaterial);
+            doorFrame.position.set(-width / 2 + 0.026, (doorHeight + 0.12) / 2, doorZ);
+            group.add(doorFrame);
+            const doorPanel = new THREE.Mesh(new THREE.BoxGeometry(0.035, doorHeight, doorWidth), doorMaterial);
+            doorPanel.position.set(-width / 2 + 0.055, doorHeight / 2, doorZ);
+            group.add(doorPanel);
+            const handle = new THREE.Mesh(
+                new THREE.SphereGeometry(0.04, 12, 10),
+                new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.7 }),
+            );
+            handle.position.set(-width / 2 + 0.1, 1.03, doorZ + doorWidth / 2 - 0.12);
+            group.add(handle);
+
             // ---- Ukuran meja dan karpet ----
             const visibleSeats = Math.min(20, state.seats);
             const tableDepth = Math.min(Math.max(state.seats * 0.38, 1.4), Math.min(length * 0.6, 5.0));
-            const tableWidth = Math.min(width * 0.34, 1.2);
+            const tableWidth = Math.min(Math.max(width * 0.42, 1.05), 1.55);
 
             const rug = new THREE.Mesh(
-                new THREE.BoxGeometry(Math.min(width - 0.3, tableWidth + 2.4), 0.012, Math.min(length - 0.3, tableDepth + 1.4)),
+                new THREE.BoxGeometry(Math.min(width - 0.3, tableWidth + 2.6), 0.012, Math.min(length - 0.3, tableDepth + 1.6)),
                 new THREE.MeshStandardMaterial({ color: colors.rug, roughness: 1, metalness: 0 }),
             );
             rug.position.set(0, 0.006, 0);
@@ -217,8 +272,17 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const displayScale = totalWidth > maxWidth ? maxWidth / totalWidth : 1;
             const screenWidth = physicalWidth * displayScale;
             const screenHeight = physicalHeight * displayScale;
-            const screenY = Math.min(2.05, wallHeight - screenHeight / 2 - 0.25);
+            const screenY = Math.min(1.85, wallHeight - screenHeight / 2 - 0.2);
             let screenX = -(screenWidth * state.displayQty + gap * (state.displayQty - 1)) / 2;
+
+            // Panel dinding gelap di belakang layar supaya TV terlihat menyatu
+            // dan warna ruangan tidak mendominasi seluruh pandangan.
+            const mediaPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.min(width - 0.4, screenWidth * state.displayQty + gap * (state.displayQty - 1) + 0.8), Math.min(wallHeight - 0.35, screenHeight + 0.8), 0.05),
+                new THREE.MeshStandardMaterial({ color: colors.panel, roughness: 0.72, metalness: 0.08 }),
+            );
+            mediaPanel.position.set(0, screenY, -length / 2 + 0.028);
+            group.add(mediaPanel);
 
             const createScreenTexture = () => {
                 const canvas = document.createElement('canvas');
@@ -583,6 +647,63 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 group.add(lid);
             }
 
+            // ---- Sideboard di dinding samping untuk ruangan besar ----
+            if (width >= 6) {
+                const credenzaLength = Math.min(2.4, length * 0.28);
+                const credenzaZ = -length * 0.24;
+                const bodyMaterial = new THREE.MeshStandardMaterial({ color: colors.door, roughness: 0.65, metalness: 0.05 });
+                const topMaterial = new THREE.MeshStandardMaterial({ color: colors.table, roughness: 0.55, metalness: 0.08 });
+                const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, credenzaLength), bodyMaterial);
+                body.position.set(-width / 2 + 0.23, 0.36, credenzaZ);
+                body.castShadow = true;
+                body.receiveShadow = true;
+                group.add(body);
+                const top = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, credenzaLength + 0.08), topMaterial);
+                top.position.set(-width / 2 + 0.23, 0.74, credenzaZ);
+                top.castShadow = true;
+                group.add(top);
+
+                const vase = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.075, 0.1, 0.22, 16),
+                    new THREE.MeshStandardMaterial({ color: colors.pot, roughness: 0.6, metalness: 0.1 }),
+                );
+                vase.position.set(-width / 2 + 0.23, 0.87, credenzaZ + credenzaLength * 0.28);
+                vase.castShadow = true;
+                group.add(vase);
+            }
+
+            // ---- Tanaman di sudut, pengisi ruang dan penanda skala ----
+            if (width >= 3.4 && length >= 3.4) {
+                const plantX = width / 2 - 0.55;
+                const plantZ = -length / 2 + 0.7;
+                const potMaterial = new THREE.MeshStandardMaterial({ color: colors.pot, roughness: 0.8, metalness: 0.05 });
+                const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.3, 18), potMaterial);
+                pot.position.set(plantX, 0.15, plantZ);
+                pot.castShadow = true;
+                group.add(pot);
+
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.02, 0.027, 0.5, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }),
+                );
+                trunk.position.set(plantX, 0.52, plantZ);
+                group.add(trunk);
+
+                const leafMaterial = new THREE.MeshStandardMaterial({ color: colors.plant, roughness: 0.85 });
+                [
+                    [0, 0.84, 0, 0.19],
+                    [0.14, 0.78, 0.05, 0.15],
+                    [-0.13, 0.8, -0.04, 0.15],
+                    [0.04, 0.93, -0.1, 0.13],
+                    [-0.05, 0.9, 0.12, 0.14],
+                ].forEach(([dx, y, dz, size]) => {
+                    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), leafMaterial);
+                    leaf.position.set(plantX + dx, y, plantZ + dz);
+                    leaf.castShadow = true;
+                    group.add(leaf);
+                });
+            }
+
             fit(resetView);
             renderer.render(scene, camera);
         };
@@ -723,6 +844,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         try {
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
         } catch (error) {
+            document.querySelectorAll('.vicon-thumb').forEach((svg) => svg.classList.remove('hidden'));
             return;
         }
 
@@ -758,11 +880,19 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const wallHeight = 3;
             const scene = new THREE.Scene();
 
+            const plinth = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 0.6, 0.12, length + 0.6),
+                new THREE.MeshStandardMaterial({ color: colors.plinth, roughness: 0.9 }),
+            );
+            plinth.position.y = -0.06;
+            scene.add(plinth);
+
             const floor = new THREE.Mesh(
                 new THREE.PlaneGeometry(width, length),
-                new THREE.MeshStandardMaterial({ color: isDark() ? 0x1e293b : 0xe2e8f0, roughness: 0.95 }),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x5a4130 : 0xd9c3a3, roughness: 0.85 }),
             );
             floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0.002;
             scene.add(floor);
 
             const rug = new THREE.Mesh(
@@ -776,7 +906,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const backWall = new THREE.Mesh(new THREE.PlaneGeometry(width, wallHeight), wallMaterial);
             backWall.position.set(0, wallHeight / 2, -length / 2 + 0.002);
             scene.add(backWall);
-            const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), wallMaterial);
+            const sideWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(length, wallHeight),
+                new THREE.MeshStandardMaterial({ color: colors.sideWall, roughness: 0.95 }),
+            );
             sideWall.rotation.y = Math.PI / 2;
             sideWall.position.set(-width / 2 + 0.002, wallHeight / 2, 0);
             scene.add(sideWall);
@@ -790,6 +923,13 @@ import * as THREE from '/vendor/three/three.module.min.js';
             );
             frame.position.set(0, screenY, -length / 2 + 0.06);
             scene.add(frame);
+
+            const mediaPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.min(width - 0.3, screenWidth + 0.8), Math.min(wallHeight - 0.4, screenHeight + 0.8), 0.05),
+                new THREE.MeshStandardMaterial({ color: colors.panel, roughness: 0.72 }),
+            );
+            mediaPanel.position.set(0, screenY, -length / 2 + 0.028);
+            scene.add(mediaPanel);
 
             const screen = new THREE.Mesh(
                 new THREE.PlaneGeometry(screenWidth, screenHeight),
@@ -834,7 +974,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             scene.add(led);
 
             const tableDepth = Math.min(Math.max(state.seats * 0.38, 1.4), Math.min(length * 0.6, 5.0));
-            const tableWidth = Math.min(width * 0.34, 1.2);
+            const tableWidth = Math.min(Math.max(width * 0.42, 1.05), 1.55);
             const tableTop = 0.74;
 
             const shape = new THREE.Shape();
@@ -917,6 +1057,40 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 });
             }
 
+            // Pintu di dinding samping agar skala ruangan terbaca.
+            const doorZ = Math.min(length * 0.12, length / 2 - 0.9);
+            const doorWidth = 0.92;
+            const doorHeight = 2.08;
+            const doorFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, doorHeight + 0.12, doorWidth + 0.14),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x0f172a : 0xf1f5f9, roughness: 0.6 }),
+            );
+            doorFrame.position.set(-width / 2 + 0.026, (doorHeight + 0.12) / 2, doorZ);
+            scene.add(doorFrame);
+            const doorPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(0.035, doorHeight, doorWidth),
+                new THREE.MeshStandardMaterial({ color: colors.door, roughness: 0.7 }),
+            );
+            doorPanel.position.set(-width / 2 + 0.055, doorHeight / 2, doorZ);
+            scene.add(doorPanel);
+
+            if (width >= 3.4 && length >= 3.4) {
+                const plantX = width / 2 - 0.55;
+                const plantZ = -length / 2 + 0.7;
+                const pot = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.19, 0.15, 0.3, 16),
+                    new THREE.MeshStandardMaterial({ color: colors.pot, roughness: 0.8 }),
+                );
+                pot.position.set(plantX, 0.15, plantZ);
+                scene.add(pot);
+                const leafMaterial = new THREE.MeshStandardMaterial({ color: colors.plant, roughness: 0.85 });
+                [[0, 0.84, 0, 0.19], [0.13, 0.78, 0.05, 0.14], [-0.12, 0.8, -0.04, 0.14]].forEach(([dx, y, dz, size]) => {
+                    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), leafMaterial);
+                    leaf.position.set(plantX + dx, y, plantZ + dz);
+                    scene.add(leaf);
+                });
+            }
+
             const hemisphere = new THREE.HemisphereLight(0xffffff, isDark() ? 0x334155 : 0xcbd5e1, 1.4);
             scene.add(hemisphere);
             const key = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -988,7 +1162,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const hint = wrapper ? wrapper.querySelector('[data-vicon-3d-hint]') : null;
 
             const api = createRoom(el);
-            if (!api) return;
+            if (!api) {
+                if (fallback) fallback.classList.remove('hidden');
+                return;
+            }
 
             el.classList.remove('hidden');
             if (fallback) fallback.classList.add('hidden');

@@ -210,6 +210,7 @@ class EngineerWorkBoardTest extends TestCase
             ->getContent();
 
         $this->assertStringNotContainsString(__('Project sections'), $sizingHtml);
-        $this->assertStringContainsString(__('Add Sizing'), $sizingHtml);
+        // Daftar Sizing tidak lagi punya tombol tambah sendiri.
+        $this->assertStringNotContainsString(__('Add Sizing'), $sizingHtml);
     }
 }

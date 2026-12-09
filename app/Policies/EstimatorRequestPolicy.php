@@ -42,6 +42,12 @@ class EstimatorRequestPolicy
             && ! in_array($request->status, ['completed', 'rejected', 'cancelled'], true);
     }
 
+    public function restore(User $user, EstimatorRequest $request): bool
+    {
+        return $this->decide($user, $request)
+            && $request->status === 'cancelled';
+    }
+
     public function export(User $user): bool
     {
         return $user->can('manage-price-requests') || $user->can('manage-sales-leads');

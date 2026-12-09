@@ -1,6 +1,7 @@
 
 
 import AlpineBundle from 'alpinejs';
+import autoAnimate from '@formkit/auto-animate';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { mountLoginGalaxy } from './galaxy.js';
@@ -435,6 +436,22 @@ document.addEventListener('submit', async (e) => {
 
 /* Sidebar grup buka/tutup mengikuti halaman aktif; transisi buka-tutup
    sepenuhnya CSS (sidebar-nav.css). Tidak ada lagi garis bercabang SVG. */
+
+/* Animasi daftar/kartu yang ditandai data-auto-animate (mis. hasil
+   konfigurator). AutoAnimate hanya ~3 KB dan menghormati reduced-motion. */
+const initAutoAnimate = () => {
+    document.querySelectorAll('[data-auto-animate]').forEach((el) => {
+        if (el.dataset.autoAnimateReady) return;
+        el.dataset.autoAnimateReady = '1';
+        autoAnimate(el);
+    });
+};
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAutoAnimate);
+} else {
+    initAutoAnimate();
+}
+document.addEventListener('livewire:navigated', initAutoAnimate);
 
 /* Galaxy starfield — hanya di halaman yang menyediakan #galaxy (login). */
 if (document.getElementById('galaxy')) {

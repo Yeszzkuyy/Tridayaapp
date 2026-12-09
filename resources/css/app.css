@@ -762,3 +762,24 @@ input[type="radio"].form-validation-invalid {
 .dark .form-validation-message {
     color: #f87171;
 }
+
+/* Tipografi teks panjang (dipakai bersama @tailwindcss/typography).
+   Warna memakai token aplikasi supaya tetap ikut light/dark dan accent. */
+.prose-3dy {
+    --tw-prose-body: var(--text-secondary);
+    --tw-prose-headings: var(--text-primary);
+    --tw-prose-lead: var(--text-secondary);
+    --tw-prose-links: var(--accent-text);
+    --tw-prose-bold: var(--text-primary);
+    --tw-prose-counters: var(--accent-text);
+    --tw-prose-bullets: rgb(var(--accent-500));
+    --tw-prose-hr: var(--card-border);
+    --tw-prose-quotes: var(--text-primary);
+    --tw-prose-quote-borders: rgb(var(--accent-500));
+    --tw-prose-captions: var(--text-tertiary);
+    --tw-prose-code: var(--text-primary);
+    --tw-prose-pre-code: #e2e8f0;
+    --tw-prose-pre-bg: rgb(15 23 42 / .92);
+    --tw-prose-th-borders: var(--card-border);
+    --tw-prose-td-borders: var(--card-border);
+}

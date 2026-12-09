@@ -139,7 +139,7 @@
                             <text x="{{ $hasBattery ? 274 : 177 }}" y="308" fill="currentColor" font-size="12" font-weight="600">PLN</text>
                         @endif
                     </svg>
-                    <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" hidden></div>
+                    <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" data-space="{{ $simulation['panel_location'] ?? 'genteng' }}" hidden></div>
                     </div>
                     </div>
                     <p class="mt-2 hidden text-center text-xs font-medium text-content-tertiary" data-plts-3d-hint>{{ __('Drag to rotate, scroll to zoom') }}</p>
@@ -172,6 +172,7 @@
                         @foreach ([
                             __('Solar panel capacity') => $simulation['panel_kwp'] ?? null,
                             __('Panel quantity') => isset($simulation['panel_count']) ? $simulation['panel_count'].' '.__('panels') : null,
+                            __('Panel location') => $simulation['panel_location_label'] ?? null,
                             __('Battery capacity') => $simulation['battery_kwh'] ?? null,
                             __('Inverter capacity') => isset($simulation['inverter_count'], $simulation['inverter_kw'])
                                 ? ($simulation['inverter_count'] > 1 ? $simulation['inverter_count'].' × ' : '').$simulation['inverter_kw']
@@ -271,7 +272,7 @@
             @foreach ($sections as $label => $value)
                 <div>
                     <dt class="text-xs font-semibold text-slate-500 dark:text-slate-300 uppercase tracking-wider">{{ $label }}</dt>
-                    <dd class="mt-1 text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line">
+                    <dd class="prose prose-sm prose-3dy mt-1 max-w-none whitespace-pre-line">
                         {{ $value ?: '—' }}
                     </dd>
                 </div>
