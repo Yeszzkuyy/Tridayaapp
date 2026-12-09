@@ -1,6 +1,6 @@
 # PLAN-ESTIMATOR-PRICELIST-FLOW: Pricelist Bertambah dari Price Request
 
-**Status Pengerjaan:** Siap Dikerjakan
+**Status Pengerjaan:** Selesai
 **Work:** ESTIMATOR-PRICELIST
 **PIC:** Yeski
 **Menu:** Estimator / Queue, Price History, Pricelist
