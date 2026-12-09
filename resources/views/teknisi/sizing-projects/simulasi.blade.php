@@ -123,7 +123,7 @@
                 <svg id="art" viewBox="0 0 420 300" width="100%" role="img" aria-label="{{ __('Rumah dengan panel surya dan baterai') }}"></svg>
                 <div id="pltsHouse3d" data-plts-house-3d data-panels="3" data-batteries="0" data-inverters="1" data-grid="1" hidden></div>
             </div>
-            <p class="small mut" style="margin:6px 0 0" data-plts-3d-hint hidden>{{ __('Drag to rotate the house') }}</p>
+            <p class="small mut" style="margin:6px 0 0" data-plts-3d-hint hidden>{{ __('Drag to rotate, scroll to zoom') }}</p>
             <div class="live" id="live"><div><span>{{ __('Panel surya') }}</span><b>—</b></div><div><span>{{ __('Baterai') }}</span><b>—</b></div><div><span>{{ __('Inverter') }}</span><b>—</b></div></div>
             <p class="small mut" style="margin:10px 0 0" id="liveNote">{{ __('Gambar ini ikut menyesuaikan jawaban Anda.') }}</p>
         </aside>

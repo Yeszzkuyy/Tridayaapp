@@ -115,7 +115,7 @@
                      data-cameras="{{ $camera['qty'] ?? 1 }}"
                      data-wall="{{ $room['wall_color'] ?? '#15803d' }}"
                      class="hidden h-72 w-full" aria-hidden="true"></div>
-                <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
+                <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                 </div>
                 <p class="mt-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                     {{ $room['type_label'] ?? __('Video conference room') }}

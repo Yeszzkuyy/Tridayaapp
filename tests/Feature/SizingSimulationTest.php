@@ -45,7 +45,7 @@ class SizingSimulationTest extends TestCase
         $response->assertSee('data-plts-house-3d', false)
             ->assertSee('id="pltsHouse3d"', false)
             ->assertSee('data-plts-3d-hint', false)
-            ->assertSee(__('Drag to rotate the house'))
+            ->assertSee(__('Drag to rotate, scroll to zoom'))
             ->assertSee('/vendor/three/three.module.min.js', false);
     }
 

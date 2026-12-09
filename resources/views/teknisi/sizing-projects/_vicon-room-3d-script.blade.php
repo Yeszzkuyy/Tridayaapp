@@ -111,10 +111,12 @@ import * as THREE from '/vendor/three/three.module.min.js';
             camera.lookAt(target);
         };
 
+        let fitRadius = 8;
         const fit = (resetView) => {
             const maxDim = Math.max(state.length, state.width);
             const distance = (maxDim / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.94;
             radius = Math.max(6.5, distance);
+            fitRadius = radius;
             if (resetView) {
                 theta = 0.55;
                 phi = 1.02;
@@ -455,19 +457,50 @@ import * as THREE from '/vendor/three/three.module.min.js';
         fillLight.position.set(-6, 5, -4);
         scene.add(fillLight);
 
-        // Orbit sederhana: geser untuk memutar, scroll untuk zoom.
+        // Orbit sederhana: geser untuk memutar, scroll atau cubit untuk zoom.
+        const pointers = new Map();
         let dragging = false;
         let lastX = 0;
         let lastY = 0;
+        let pinchStart = 0;
+        let pinchRadius = 0;
+
+        const applyZoom = (next) => {
+            radius = Math.min(fitRadius * 1.6, Math.max(fitRadius * 0.55, next));
+            placeCamera();
+            renderer.render(scene, camera);
+        };
 
         renderer.domElement.addEventListener('pointerdown', (event) => {
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            renderer.domElement.setPointerCapture(event.pointerId);
+
+            if (pointers.size === 2) {
+                const [a, b] = [...pointers.values()];
+                pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
+                pinchRadius = radius;
+                dragging = false;
+                return;
+            }
+
             dragging = true;
             lastX = event.clientX;
             lastY = event.clientY;
             renderer.domElement.style.cursor = 'grabbing';
-            renderer.domElement.setPointerCapture(event.pointerId);
         });
         renderer.domElement.addEventListener('pointermove', (event) => {
+            if (!pointers.has(event.pointerId)) return;
+            pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+
+            if (pointers.size === 2) {
+                const [a, b] = [...pointers.values()];
+                const distance = Math.hypot(a.x - b.x, a.y - b.y);
+                if (pinchStart > 0 && distance > 0) {
+                    applyZoom(pinchRadius * (pinchStart / distance));
+                }
+                return;
+            }
+
             if (!dragging) return;
             const dx = event.clientX - lastX;
             const dy = event.clientY - lastY;
@@ -479,6 +512,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
             renderer.render(scene, camera);
         });
         const stopDrag = (event) => {
+            pointers.delete(event.pointerId);
+            if (pointers.size < 2) pinchStart = 0;
             dragging = false;
             renderer.domElement.style.cursor = 'grab';
             if (event && renderer.domElement.hasPointerCapture(event.pointerId)) {
@@ -487,6 +522,17 @@ import * as THREE from '/vendor/three/three.module.min.js';
         };
         renderer.domElement.addEventListener('pointerup', stopDrag);
         renderer.domElement.addEventListener('pointercancel', stopDrag);
+
+        // Scroll untuk zoom, klik ganda untuk kembali ke tampilan awal.
+        renderer.domElement.addEventListener('wheel', (event) => {
+            event.preventDefault();
+            applyZoom(radius * Math.exp(event.deltaY * 0.0011));
+        }, { passive: false });
+
+        renderer.domElement.addEventListener('dblclick', () => {
+            fit(true);
+            renderer.render(scene, camera);
+        });
 
         const api = {
             state,

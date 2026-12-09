@@ -142,7 +142,7 @@
                     <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" hidden></div>
                     </div>
                     </div>
-                    <p class="mt-2 hidden text-center text-xs font-medium text-content-tertiary" data-plts-3d-hint>{{ __('Drag to rotate the house') }}</p>
+                    <p class="mt-2 hidden text-center text-xs font-medium text-content-tertiary" data-plts-3d-hint>{{ __('Drag to rotate, scroll to zoom') }}</p>
                     <p class="mt-4 text-center text-xs font-medium text-content-tertiary">
                         {{ $panelCount }} {{ __('panels') }}
                         @if(filled($simulation['panel_wp'] ?? null))
