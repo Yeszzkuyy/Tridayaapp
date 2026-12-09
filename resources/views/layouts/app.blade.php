@@ -313,13 +313,16 @@
         :root{
             --sb-w:17rem;
             --sb-w-rail:4.25rem;
-            --sb-dur:.32s;
-            --sb-ease:linear(0.000, 0.100, 0.289, 0.475, 0.629, 0.745, 0.829, 0.887, 0.926, 0.952, 0.969, 0.981, 0.988, 0.992, 0.995);
+            --sb-dur:.28s;
+            /* Kurva yang sama dengan lipatan sub-menu (sidebar-nav.css) supaya
+               gerak panel, label, dan isi terasa satu tarikan. Sengaja bukan
+               linear(): ekor linear() lama membuat panel menggantung di akhir. */
+            --sb-ease:cubic-bezier(.16,1,.3,1);
             --sb-ease-soft:cubic-bezier(.16,1,.3,1);
-            /* Label: enter lebih lambat (200ms + delay 80ms), exit cepat (120ms) */
+            /* Label: enter sedikit menyusul, exit lebih cepat dari panel. */
             --sb-label-in:200ms;
-            --sb-label-in-delay:80ms;
-            --sb-label-out:120ms;
+            --sb-label-in-delay:60ms;
+            --sb-label-out:150ms;
         }
 
         /* Label sidebar: memudar + geser, asimetris enter/exit ala template.
@@ -344,10 +347,15 @@
         html,body{height:100%;overflow:hidden}
         .app-wrapper{display:flex;width:100%;height:100vh;height:100dvh;min-height:0;overflow:hidden}
         .app-header,.main-content > footer{flex-shrink:0}
-        .sidebar{position:fixed;top:0;left:0;height:100vh;height:100dvh;width:var(--sb-w);background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);z-index:999;transform:translateX(-100%);transition:transform .3s ease-in-out,width var(--sb-dur) var(--sb-ease);overflow:hidden}
+        .sidebar{position:fixed;top:0;left:0;height:100vh;height:100dvh;width:var(--sb-w);background:var(--sidebar-bg);border-right:1px solid var(--sidebar-border);z-index:999;transform:translateX(-100%);transition:transform var(--sb-dur) var(--sb-ease),width var(--sb-dur) var(--sb-ease);overflow:hidden}
         .sidebar.open{transform:translateX(0)}
-        .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:998}
-        .sidebar-overlay.active{display:block}
+        /* Overlay HP: memudar, bukan muncul/hilang seketika (dulu display:none
+           membuat layar langsung menghitam saat sidebar dibuka). */
+        .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:998;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+        .sidebar-overlay.active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s linear 0s}
+        /* Padding kartu user ikut dianimasikan supaya avatar bergeser halus
+           ke tengah rail, bukan melompat. */
+        .sidebar .sidebar-user{transition:padding-left var(--sb-dur) var(--sb-ease),padding-right var(--sb-dur) var(--sb-ease),border-color .2s ease,background-color .2s ease}
         .main-content{margin-left:0;width:100%;height:100vh;height:100dvh;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;transition:margin-left var(--sb-dur) var(--sb-ease),width var(--sb-dur) var(--sb-ease)}
 
         /* Rail hover: strip tipis di tepi sidebar, muncul garis saat hover.
@@ -372,7 +380,11 @@
         }
 
         @media(min-width:1024px){
-            /* Sidebar rail (icons only) — width jujur ditransisi */
+            /* Sidebar rail (icons only) — hanya LEBAR yang dianimasikan.
+               Padding, gap, dan justify-content sengaja tidak diubah saat
+               collapse: dulu ikon/logo/kartu user dipaksa center seketika,
+               sehingga isi panel melompat ke tengah lalu meluncur balik.
+               Sekarang posisi ikon tetap, panelnya saja yang menyempit. */
             html.sidebar-collapsed{--sb-w:var(--sb-w-rail)}
             html.sidebar-collapsed .sidebar-hide,
             html.sidebar-collapsed .sidebar nav a > span,
@@ -386,37 +398,21 @@
                     transform var(--sb-label-out) ease,
                     max-width var(--sb-label-out) ease;
             }
-            html.sidebar-collapsed .sidebar nav button > svg.ml-auto{display:none!important}
-            html.sidebar-collapsed .sidebar nav a,
-            html.sidebar-collapsed .sidebar nav button{justify-content:center;padding-left:0;padding-right:0}
-            /* gap:0 WAJIB:Utility gap-3 tetap menghitung 12px walau label
-               max-width:0, jadi ikon terdorong ~6px dari tengah rail.
-               Tanpa ini semua ikon menu terlihat tidak simetris. */
-            html.sidebar-collapsed .sidebar nav a,
-            html.sidebar-collapsed .sidebar nav button,
+            /* Label ikut menyusut, jadi gap di belakangnya tidak menyisakan
+               ruang yang mendorong ikon keluar dari rail. Gap pada tautan menu
+               sengaja dibiarkan supaya teks label tidak bergeser saat memudar. */
             html.sidebar-collapsed .sidebar .sb-head,
             html.sidebar-collapsed .sidebar-user,
             html.sidebar-collapsed .sidebar-collapse{gap:0}
             /* ml-auto pada span notif/label tetap menyerap ruang kosong meski
-               max-width:0 → ikon terdorong ke tepi kiri. Setel margin 0. */
+               lebarnya 0 → setel margin 0 supaya tidak mendorong isi. */
             html.sidebar-collapsed .sidebar nav a > span.ml-auto,
             html.sidebar-collapsed .sidebar nav button > span.ml-auto{margin-left:0!important;margin-right:0!important}
-            /* Toggle sub-menu tak ada gunanya di rail (sub-menu tersembunyi)
-               dan diameternya bikin header grup tidak simetris. */
-            html.sidebar-collapsed .sidebar .sb-toggle{display:none!important}
-            html.sidebar-collapsed .sidebar .sb-head{padding-left:0;padding-right:0;justify-content:center}
-            html.sidebar-collapsed .sidebar nav{padding-left:.5rem;padding-right:.5rem}
-            html.sidebar-collapsed .sidebar-logo{padding-left:.5rem;padding-right:.5rem;justify-content:center}
-            html.sidebar-collapsed .sidebar-logo img{height:1.75rem}
+            /* Kartu user: chrome-nya memudar, avatar tetap di tempat (tidak
+               mengecil jadi kotak 40px yang melompat ke tengah). */
+            html.sidebar-collapsed .sidebar-user{padding-left:.25rem;padding-right:.25rem;border-color:transparent;background:transparent}
             html.sidebar-collapsed .icon-collapse{display:none}
             html.sidebar-collapsed .icon-expand{display:block}
-            html.sidebar-collapsed .sidebar-user,
-            html.sidebar-collapsed .sidebar-collapse{justify-content:center;padding-left:0;padding-right:0}
-            /* Rail: kartu user jadi kotak avatar 40px. Tanpa ini kartu
-               menyusut jadi pil gepeng 38x60 karena label nama masih
-               menyumbang tinggi walau lebarnya 0. */
-            html.sidebar-collapsed .sidebar-user{width:2.5rem;height:2.5rem;margin:0 auto;padding:0;border-color:transparent;background:transparent}
-            html.sidebar-collapsed .sidebar-user .sidebar-hide{display:none}
         }
         @media(max-width:1023px){
             .sidebar{width:18rem;height:100vh;height:100dvh}
@@ -795,13 +791,21 @@
                     if(collapsed&&t){el.setAttribute('title',t)}else{el.removeAttribute('title')}
                 });
             }
+            // syncTitles menulis atribut title ke puluhan elemen. Dulu dipanggil
+            // tepat saat kelas collapse dipasang, sehingga frame pertama animasi
+            // tertahan (terlihat patah). Sekarang dijalankan setelah panel diam.
+            var titleTimer=null;
+            function scheduleTitles(){
+                if(titleTimer)clearTimeout(titleTimer);
+                titleTimer=setTimeout(syncTitles,320);
+            }
             function setCollapsed(v){
                 root.classList.toggle('sidebar-collapsed',v);
                 try{localStorage.setItem('sidebar-collapsed',v?'1':'0')}catch(e){}
                 var btn=document.getElementById('sidebarCollapseBtn');
                 if(btn){btn.setAttribute('aria-expanded',String(!v));btn.setAttribute('aria-label',v?@json(__('Expand sidebar')):@json(__('Collapse sidebar')))}
-            syncTitles();
-            if(window.__syncSidebarNavFade){setTimeout(window.__syncSidebarNavFade,360);}
+                scheduleTitles();
+                if(window.__syncSidebarNavFade){setTimeout(window.__syncSidebarNavFade,360);}
             }
             // Dipakai workspace split view untuk mengecilkan/mengembalikan sidebar.
             window.__workspaceSetSidebarCollapsed=function(v){try{setCollapsed(Boolean(v))}catch(e){}};
