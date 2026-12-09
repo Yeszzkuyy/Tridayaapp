@@ -439,6 +439,7 @@
                 ceiling: Number(val('ceiling_m')) || 3,
                 cameras: plan && plan.camera ? Number(plan.camera.qty) || 1 : 1,
                 wall: roomColorMap[checked('room_type')] || roomColorMap.small,
+                platform: checked('platform') || (plan && plan.compute ? plan.compute.platform : ''),
             };
             threeD.dataset.length = data.length;
             threeD.dataset.width = data.width;
@@ -450,6 +451,7 @@
             threeD.dataset.ceiling = data.ceiling;
             threeD.dataset.cameras = data.cameras;
             threeD.dataset.wall = data.wall;
+            threeD.dataset.platform = data.platform || '';
             if (window.Vicon3D) window.Vicon3D.update(threeD, data);
         }
     }

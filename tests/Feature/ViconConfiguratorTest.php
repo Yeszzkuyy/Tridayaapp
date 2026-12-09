@@ -233,6 +233,27 @@ class ViconConfiguratorTest extends TestCase
             ->assertSee(__('Video Conference'));
     }
 
+    public function test_saved_byod_room_asks_the_3d_preview_for_a_laptop(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+        $project = $this->makeProject();
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $this->room([
+                'project_id' => $project->id,
+                'platform' => 'byod',
+            ]))
+            ->assertRedirect();
+
+        $sizing = SizingProject::firstOrFail();
+        $this->assertSame('byod', $sizing->simulation_data['compute']['platform']);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-platform="byod"', false);
+    }
+
     public function test_saving_requires_a_project(): void
     {
         $u = $this->makeUserWithRole([], 'lead-technician');

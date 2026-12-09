@@ -114,6 +114,7 @@
                      data-ceiling="{{ $room['ceiling_m'] ?? 3 }}"
                      data-cameras="{{ $camera['qty'] ?? 1 }}"
                      data-wall="{{ $room['wall_color'] ?? '#15803d' }}"
+                     data-platform="{{ $compute['platform'] ?? '' }}"
                      class="hidden h-72 w-full" aria-hidden="true"></div>
                 <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                 </div>

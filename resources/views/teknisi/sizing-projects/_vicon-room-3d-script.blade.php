@@ -41,6 +41,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         ceiling: Math.max(2.2, number(el.dataset.ceiling, 3)),
         cameras: Math.max(1, number(el.dataset.cameras, 1)),
         wall: el.dataset.wall || null,
+        platform: el.dataset.platform || '',
     });
 
     const disposeGroup = (group) => {
@@ -434,6 +435,86 @@ import * as THREE from '/vendor/three/three.module.min.js';
                     top.castShadow = true;
                     group.add(top);
                 }
+            }
+
+            // ---- Laptop tamu (BYOD): laptop terbuka di meja + kabel ke layar ----
+            if (state.platform === 'byod') {
+                const laptopX = Math.min(tableWidth * 0.3, 0.4);
+                const laptopZ = -tableDepth / 2 + 0.3;
+                const laptopBody = new THREE.MeshStandardMaterial({
+                    color: isDark() ? 0x475569 : 0x94a3b8,
+                    roughness: 0.4,
+                    metalness: 0.55,
+                });
+                const laptopDeck = new THREE.MeshStandardMaterial({
+                    color: isDark() ? 0x1e293b : 0x64748b,
+                    roughness: 0.6,
+                    metalness: 0.3,
+                });
+                const laptopScreen = new THREE.MeshStandardMaterial({
+                    color: 0x0f172a,
+                    emissive: colors.accent,
+                    emissiveIntensity: 0.5,
+                    roughness: 0.35,
+                    metalness: 0.1,
+                });
+
+                const base = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.016, 0.25), laptopBody);
+                base.position.set(laptopX, tableTop + 0.018, laptopZ);
+                base.castShadow = true;
+                group.add(base);
+
+                const deck = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.004, 0.16), laptopDeck);
+                deck.position.set(laptopX, tableTop + 0.028, laptopZ + 0.02);
+                group.add(deck);
+
+                const keyboard = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.26, 0.004, 0.1),
+                    new THREE.MeshStandardMaterial({ color: isDark() ? 0x0f172a : 0x334155, roughness: 0.75 }),
+                );
+                keyboard.position.set(laptopX, tableTop + 0.031, laptopZ + 0.035);
+                group.add(keyboard);
+
+                const trackpad = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.09, 0.004, 0.05),
+                    new THREE.MeshStandardMaterial({ color: isDark() ? 0x1e293b : 0x475569, roughness: 0.65 }),
+                );
+                trackpad.position.set(laptopX, tableTop + 0.031, laptopZ + 0.095);
+                group.add(trackpad);
+
+                const lid = new THREE.Group();
+                lid.position.set(laptopX, tableTop + 0.026, laptopZ - 0.125);
+                lid.rotation.x = -0.24;
+
+                const lidShell = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.23, 0.012), laptopBody);
+                lidShell.position.set(0, 0.115, 0);
+                lidShell.castShadow = true;
+                lid.add(lidShell);
+
+                const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.325, 0.195), laptopScreen);
+                screen.position.set(0, 0.115, 0.0075);
+                lid.add(screen);
+
+                group.add(lid);
+
+                // Kabel USB-C: dari belakang laptop, turun dari meja, menyusur
+                // lantai, lalu naik di dinding di samping layar (tidak menutup kamera).
+                const cableX = -(screenWidth / 2) + 0.1;
+                const cablePath = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(laptopX + 0.1, tableTop + 0.02, laptopZ - 0.11),
+                    new THREE.Vector3(laptopX + 0.16, tableTop - 0.08, laptopZ - 0.28),
+                    new THREE.Vector3(laptopX + 0.2, 0.06, laptopZ - 0.5),
+                    new THREE.Vector3(laptopX * 0.5, 0.02, -tableDepth / 2 - 0.55),
+                    new THREE.Vector3(cableX + 0.35, 0.02, -length / 2 + 0.55),
+                    new THREE.Vector3(cableX, 0.32, -length / 2 + 0.12),
+                    new THREE.Vector3(cableX, Math.max(0.45, screenY - screenHeight / 2 - 0.03), -length / 2 + 0.11),
+                ]);
+                const cable = new THREE.Mesh(
+                    new THREE.TubeGeometry(cablePath, 64, 0.007, 8, false),
+                    new THREE.MeshStandardMaterial({ color: isDark() ? 0x64748b : 0x334155, roughness: 0.7, metalness: 0.1 }),
+                );
+                cable.castShadow = false;
+                group.add(cable);
             }
 
             fit(resetView);
