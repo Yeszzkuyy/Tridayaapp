@@ -120,7 +120,8 @@ class EstimatorRequestController extends Controller
             ? $newRequestsQuery
                 ->with(['customer:id,name,pt_group', 'requester:id,name'])
                 ->withCount('items')
-                ->orderBy('created_at')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->limit(12)
                 ->get()
             : collect();
@@ -132,8 +133,10 @@ class EstimatorRequestController extends Controller
         }
 
         $requests = $query
-            ->orderByRaw("CASE WHEN status IN ('completed', 'rejected', 'cancelled') THEN 1 ELSE 0 END")
-            ->orderBy('created_at')
+            // Aktivitas terakhir selalu di atas: request yang baru dijawab,
+            // direvisi, atau dipulihkan langsung terlihat oleh Estimator.
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
             ->paginate(15)
             ->withQueryString();
 
@@ -187,7 +190,7 @@ class EstimatorRequestController extends Controller
 
         return view('estimator.requests.create', [
             'customers' => $this->customerOptions($user),
-            'products' => Product::saleable()->orderBy('name')->limit(500)->get(['id', 'sku', 'name', 'unit']),
+            'products' => Product::saleable()->orderBy('name')->limit(500)->get(['id', 'brand', 'name', 'sku', 'unit']),
             'presetCustomerId' => $presetCustomerId,
             'presetLeadId' => $request->query('lead_id'),
             'presetProjectId' => $request->query('project_id'),
@@ -214,7 +217,9 @@ class EstimatorRequestController extends Controller
             'items' => 'required|array|min:1|max:100',
             'items.*.product_id' => 'nullable|exists:products,id',
             'items.*.description' => 'required|string|max:255',
-            'items.*.quantity' => 'required|numeric|min:0.01|max:999999',
+            // Jumlah barang selalu angka bulat; kabel memakai panjang meter
+            // standar (2, 5, 10, dst) tanpa desimal.
+            'items.*.quantity' => 'required|integer|min:1|max:999999',
             'items.*.unit' => 'nullable|string|max:16',
             'items.*.notes' => 'nullable|string|max:255',
         ]);
@@ -314,6 +319,20 @@ class EstimatorRequestController extends Controller
             : collect();
         $suppliers = $allSuppliers;
 
+        // Pilihan produk lama saat item belum ada di pricelist. Estimator bisa
+        // menghubungkan item ke produk ini alih-alih membuat produk ganda.
+        $linkableProducts = $user->can('answer', $estimatorRequest)
+            ? Product::saleable()
+                ->orderBy('name')
+                ->limit(1000)
+                ->get(['id', 'brand', 'name', 'model', 'sku', 'unit'])
+                ->mapWithKeys(fn (Product $product) => [
+                    (string) $product->id => $product->displayName()
+                        .($product->sku ? ' · '.$product->sku : ''),
+                ])
+                ->all()
+            : [];
+
         $canManageEstimatorQueue = $user->can('manage-price-requests')
             || $user->can('manage-sales-leads')
             || $user->can('manage-admin')
@@ -339,7 +358,16 @@ class EstimatorRequestController extends Controller
                         ? route('projects.show', $estimatorRequest->project_id)
                         : $fallbackBackUrl)));
 
-        return view('estimator.requests.show', compact('estimatorRequest', 'suppliers', 'allSuppliers', 'backUrl'));
+        return view('estimator.requests.show', compact('estimatorRequest', 'suppliers', 'allSuppliers', 'linkableProducts', 'backUrl') + [
+            'brandOptions' => Product::query()
+                ->whereNotNull('brand')
+                ->where('brand', '<>', '')
+                ->distinct()
+                ->orderBy('brand')
+                ->limit(200)
+                ->pluck('brand')
+                ->all(),
+        ]);
     }
 
     /**
@@ -411,6 +439,18 @@ class EstimatorRequestController extends Controller
             'items.*.warranty_info' => 'required|string|max:255',
             'items.*.valid_until' => 'nullable|date',
             'items.*.notes' => 'nullable|string|max:255',
+            // Item yang belum ada di pricelist: Estimator memilih membuat
+            // produk baru atau menghubungkan ke produk katalog yang ada.
+            'items.*.product_mode' => 'nullable|in:new,existing,skip',
+            'items.*.product_id' => 'nullable|integer|exists:products,id',
+            'items.*.product' => 'nullable|array',
+            'items.*.product.brand' => 'nullable|string|max:255',
+            'items.*.product.name' => 'nullable|string|max:255',
+            'items.*.product.model' => 'nullable|string|max:255',
+            'items.*.product.part_number' => 'nullable|string|max:120',
+            'items.*.product.sku' => 'nullable|string|max:255',
+            'items.*.product.category' => 'nullable|in:'.implode(',', Product::SALE_CATEGORIES),
+            'items.*.product.unit' => 'nullable|string|max:16',
         ]);
 
         foreach ($validated['items'] as $index => $item) {
@@ -430,7 +470,7 @@ class EstimatorRequestController extends Controller
             $items = $locked->items()->whereIn('id', $itemIds)->get()->keyBy('id');
             abort_if($items->isEmpty(), 422, __('No valid items selected.'));
 
-            foreach ($validated['items'] as $data) {
+            foreach ($validated['items'] as $index => $data) {
                 $item = $items->get((int) $data['id']);
                 if (! $item) {
                     continue;
@@ -440,9 +480,17 @@ class EstimatorRequestController extends Controller
                 $includesTax = (bool) ($data['price_includes_tax'] ?? false);
                 $priceBeforeTax = Pricing::netCost($priceEntered, $includesTax, $vatRate);
 
-                if ($item->product_id) {
+                $product = $item->product;
+
+                if (! $product) {
+                    $product = $this->resolveProductForAnswerItem($item, $data, $index, $priceBeforeTax);
+                }
+
+                if ($product) {
+                    $this->attachSupplierToProduct($product, (int) $data['supplier_id'], $priceBeforeTax);
+
                     ProductPriceLog::create([
-                        'product_id' => $item->product_id,
+                        'product_id' => $product->id,
                         'supplier_id' => $data['supplier_id'],
                         'price' => $priceBeforeTax,
                         'price_entered' => $priceEntered,
@@ -459,13 +507,14 @@ class EstimatorRequestController extends Controller
                         'notes' => $data['notes'] ?? null,
                     ]);
 
-                    Product::whereKey($item->product_id)->update([
+                    Product::whereKey($product->id)->update([
                         'cost_price' => $priceBeforeTax,
                         'cost_includes_tax' => false,
                     ]);
                 }
 
                 $item->update([
+                    'product_id' => $product?->id ?? $item->product_id,
                     'supplier_id' => $data['supplier_id'],
                     'price' => $priceEntered,
                     'price_includes_tax' => $includesTax,
@@ -627,6 +676,7 @@ class EstimatorRequestController extends Controller
         $validated = $request->validate([
             'product_id' => 'nullable|exists:products,id',
             'supplier_id' => 'nullable|exists:suppliers,id',
+            'brand' => 'nullable|string|max:255',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',
         ]);
@@ -634,13 +684,15 @@ class EstimatorRequestController extends Controller
         $logs = ProductPriceLog::query()
             ->where('price_type', 'cost')
             ->with([
-                'product:id,name,sku',
+                'product:id,brand,name,sku',
                 'supplier:id,name',
                 'updater:id,name',
                 'estimatorRequestItem.estimatorRequest.customer:id,name',
             ])
             ->when($validated['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
             ->when($validated['supplier_id'] ?? null, fn ($query, $id) => $query->where('supplier_id', $id))
+            ->when($validated['brand'] ?? null, fn ($query, $brand) => $query
+                ->whereHas('product', fn ($product) => $product->where('brand', $brand)))
             ->when($validated['date_from'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '>=', $date))
             ->when($validated['date_to'] ?? null, fn ($query, $date) => $query->whereDate('created_at', '<=', $date))
             ->latest('created_at')
@@ -650,8 +702,15 @@ class EstimatorRequestController extends Controller
 
         return view('estimator.price-history.index', [
             'logs' => $logs,
-            'products' => Product::saleable()->orderBy('name')->limit(500)->get(['id', 'name', 'sku']),
+            'products' => Product::saleable()->orderBy('name')->limit(500)->get(['id', 'brand', 'name', 'model', 'sku']),
             'suppliers' => Supplier::active()->orderBy('name')->get(['id', 'name']),
+            'brandOptions' => Product::query()
+                ->whereNotNull('brand')
+                ->where('brand', '<>', '')
+                ->distinct()
+                ->orderBy('brand')
+                ->pluck('brand', 'brand')
+                ->all(),
         ]);
     }
 
@@ -749,6 +808,131 @@ class EstimatorRequestController extends Controller
         return response()->download($temp, $filename, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Tentukan produk untuk item jawaban yang belum punya product_id.
+     *
+     * - mode "new": produk baru dibuat dari detail yang diisi Estimator,
+     *   supaya pricelist ikut bertambah saat harga dikirim ke Sales.
+     * - mode "existing": tautkan ke produk katalog yang dipilih.
+     * - mode "skip"/kosong: perilaku lama (tanpa produk), dipakai pemanggil
+     *   lama atau API yang belum mengirim detail produk.
+     */
+    private function resolveProductForAnswerItem(
+        EstimatorRequestItem $item,
+        array $data,
+        int $index,
+        float $costPrice,
+    ): ?Product {
+        $mode = $data['product_mode'] ?? 'skip';
+
+        if ($mode === 'skip') {
+            return null;
+        }
+
+        if ($mode === 'existing') {
+            $productId = (int) ($data['product_id'] ?? 0);
+
+            if ($productId <= 0) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.product_id" => __('Choose the catalog product to link.'),
+                ]);
+            }
+
+            $product = Product::query()->whereKey($productId)->first();
+
+            if (! $product) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.product_id" => __('The selected product is not available.'),
+                ]);
+            }
+
+            return $product;
+        }
+
+        $new = $data['product'] ?? [];
+        $brand = trim((string) ($new['brand'] ?? ''));
+        $name = trim((string) ($new['name'] ?? $item->description));
+        $model = trim((string) ($new['model'] ?? ''));
+        $partNumber = trim((string) ($new['part_number'] ?? ''));
+        $sku = trim((string) ($new['sku'] ?? ''));
+        $category = (string) ($new['category'] ?? 'barang');
+        $unit = trim((string) ($new['unit'] ?? ($item->unit ?: 'pcs')));
+
+        if (! in_array($category, Product::SALE_CATEGORIES, true)) {
+            $category = 'barang';
+        }
+
+        // Barang/software wajib punya brand; jasa boleh tanpa brand.
+        if ($brand === '' && $category !== 'jasa') {
+            throw ValidationException::withMessages([
+                "items.{$index}.product.brand" => __('Brand is required for a new product.'),
+            ]);
+        }
+
+        if ($name === '') {
+            throw ValidationException::withMessages([
+                "items.{$index}.product.name" => __('Product name is required for a new product.'),
+            ]);
+        }
+
+        // Cegah produk ganda: brand + nama + model sama dianggap produk yang
+        // sama. Estimator diarahkan memakai "Link existing" bila sudah ada.
+        $duplicate = Product::query()
+            ->whereRaw("LOWER(COALESCE(brand, '')) = ?", [Str::lower($brand)])
+            ->whereRaw('LOWER(name) = ?', [Str::lower($name)])
+            ->whereRaw("LOWER(COALESCE(model, '')) = ?", [Str::lower($model)])
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                "items.{$index}.product.name" => __('A product with this brand and name already exists. Link it instead.'),
+            ]);
+        }
+
+        if ($sku !== '' && Product::query()->where('sku', $sku)->exists()) {
+            throw ValidationException::withMessages([
+                "items.{$index}.product.sku" => __('The SKU is already used by another product.'),
+            ]);
+        }
+
+        return Product::create([
+            'brand' => $brand !== '' ? $brand : null,
+            'name' => $name,
+            'model' => $model !== '' ? $model : null,
+            'part_number' => $partNumber !== '' ? $partNumber : null,
+            'sku' => $sku !== '' ? $sku : null,
+            'category' => $category,
+            'description' => $item->description,
+            'unit' => $unit !== '' ? $unit : 'pcs',
+            'status' => Product::STATUS_APPROVED,
+            'is_active' => true,
+            'cost_price' => $costPrice,
+            'cost_includes_tax' => false,
+        ]);
+    }
+
+    /** Pastikan supplier yang dipilih tercatat di produk (utama bila belum ada). */
+    private function attachSupplierToProduct(Product $product, int $supplierId, float $costPrice): void
+    {
+        $hasPrimary = $product->suppliers()
+            ->wherePivot('is_primary', true)
+            ->exists();
+
+        $product->suppliers()->syncWithoutDetaching([
+            $supplierId => ['is_primary' => ! $hasPrimary],
+        ]);
+
+        $product->suppliers()->updateExistingPivot($supplierId, [
+            'last_cost_price' => $costPrice,
+        ]);
+
+        if (! $hasPrimary) {
+            $product->suppliers()->updateExistingPivot($supplierId, [
+                'is_primary' => true,
+            ]);
+        }
     }
 
     private function customerOptions(User $user): array

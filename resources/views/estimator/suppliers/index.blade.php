@@ -7,7 +7,7 @@
             <div class="flex shrink-0 flex-wrap items-center gap-2">
                 <x-back-button :href="route('estimator.requests.index')" />
                 @can('manage-suppliers')
-                    <x-icon-button variant="solid" as="a" icon="add" href="{{ route('estimator.suppliers.create') }}" label="{{ __('Add Supplier') }}" title="{{ __('Add Supplier') }}" reveal />
+                    <x-flow-button as="a" href="{{ route('estimator.suppliers.create') }}" icon="add" label="{{ __('Add Supplier') }}" title="{{ __('Add Supplier') }}" />
                 @endcan
             </div>
         </div>

@@ -42,9 +42,12 @@ class ProductController extends Controller
         $base = Product::query()
             ->when($request->filled('search'), fn ($q) => $q->where(
                 fn ($w) => $w->whereLike('name', "%{$request->search}%")
+                    ->orWhereLike('brand', "%{$request->search}%")
+                    ->orWhereLike('model', "%{$request->search}%")
                     ->orWhereLike('sku', "%{$request->search}%")
                     ->orWhereLike('part_number', "%{$request->search}%")
             ))
+            ->when($request->filled('brand'), fn ($q) => $q->where('brand', $request->brand))
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category));
 
         $counts = [
@@ -70,6 +73,13 @@ class ProductController extends Controller
             'counts' => $counts,
             'quick' => $quick,
             'canManageCost' => $canManageCost,
+            'brandOptions' => Product::query()
+                ->whereNotNull('brand')
+                ->where('brand', '<>', '')
+                ->distinct()
+                ->orderBy('brand')
+                ->pluck('brand', 'brand')
+                ->all(),
         ]);
     }
 
@@ -81,14 +91,18 @@ class ProductController extends Controller
             ->with(['costLogs' => fn ($q) => $q->with('supplier')->limit(6)])
             ->when($request->filled('q'), fn ($q) => $q->where(
                 fn ($w) => $w->whereLike('name', "%{$request->q}%")
+                    ->orWhereLike('brand', "%{$request->q}%")
+                    ->orWhereLike('model', "%{$request->q}%")
                     ->orWhereLike('sku', "%{$request->q}%")
             ))
             ->orderBy('name')
             ->limit(20)
-            ->get(['id', 'sku', 'name', 'category', 'unit', 'default_price']);
+            ->get(['id', 'brand', 'model', 'sku', 'name', 'category', 'unit', 'default_price']);
 
         return response()->json($items->map(fn (Product $product) => [
             'id' => $product->id,
+            'brand' => $product->brand,
+            'model' => $product->model,
             'sku' => $product->sku,
             'name' => $product->name,
             'category' => $product->category,
@@ -258,6 +272,14 @@ class ProductController extends Controller
                 : [],
             'primarySupplierId' => $product?->primarySupplier()?->id,
             'latestPriceLog' => $product?->latestCostLog,
+            'brandOptions' => Product::query()
+                ->whereNotNull('brand')
+                ->where('brand', '<>', '')
+                ->distinct()
+                ->orderBy('brand')
+                ->limit(200)
+                ->pluck('brand')
+                ->all(),
         ];
     }
 
@@ -282,6 +304,8 @@ class ProductController extends Controller
         );
 
         $rules = [
+            'brand' => 'nullable|string|max:255',
+            'model' => 'nullable|string|max:255',
             'sku' => 'nullable|string|max:255|unique:products,sku',
             'name' => 'required|string|max:255',
             'part_number' => 'nullable|string|max:120',
@@ -339,6 +363,8 @@ class ProductController extends Controller
         );
 
         $rules = [
+            'brand' => 'nullable|string|max:255',
+            'model' => 'nullable|string|max:255',
             'sku' => 'nullable|string|max:255|unique:products,sku,'.$product->id,
             'name' => 'required|string|max:255',
             'part_number' => 'nullable|string|max:120',

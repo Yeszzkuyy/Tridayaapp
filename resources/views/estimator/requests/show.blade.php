@@ -26,6 +26,11 @@
             ['value' => 'ready', 'label' => __('Ready')],
             ['value' => 'indent', 'label' => __('Indent')],
         ];
+        $productCategoryOptions = [
+            'barang' => __('Barang'),
+            'jasa' => __('Services'),
+            'software' => __('Software'),
+        ];
         $keepDates = [
             '3d' => now()->timezone('Asia/Jakarta')->addDays(3)->format('Y-m-d'),
             '7d' => now()->timezone('Asia/Jakarta')->addDays(7)->format('Y-m-d'),
@@ -374,7 +379,7 @@
                                             </div>
                                         </td>
                                         <td class="px-5 py-4 text-left">
-                                            <input type="text" name="items[{{ $index }}][warranty_info]" maxlength="255" required value="{{ old("items.{$index}.warranty_info", $item->warranty_info) }}" placeholder="{{ __('e.g. 1 year distributor') }}"
+                                            <input type="text" name="items[{{ $index }}][warranty_info]" maxlength="255" required data-field-label="{{ __('Warranty') }}" value="{{ old("items.{$index}.warranty_info", $item->warranty_info) }}" placeholder="{{ __('e.g. 1 year distributor') }}"
                                                    class="h-10 w-full min-w-[170px] rounded-xl border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500">
                                         </td>
                                         <td class="px-5 py-4 text-center">
@@ -392,6 +397,115 @@
                                                    class="h-10 w-full min-w-[160px] rounded-xl border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500">
                                         </td>
                                     </tr>
+                                    @unless($item->product_id)
+                                        @php
+                                            $productMode = old("items.{$index}.product_mode", 'new');
+                                            // Item jasa biasanya tidak punya brand; default kategori jasa
+                                            // agar Estimator tidak diminta mengisi brand.
+                                            $defaultCategory = old(
+                                                "items.{$index}.product.category",
+                                                stripos(ltrim((string) $item->description), 'jasa') === 0 ? 'jasa' : 'barang'
+                                            );
+                                        @endphp
+                                        <tr class="bg-slate-50/70 dark:bg-slate-900/30"
+                                            x-data="{ mode: @js($productMode) }">
+                                            <td colspan="7" class="px-5 pb-5 pt-1 text-left">
+                                                <div class="rounded-xl border border-dashed border-accent-300 bg-white p-4 dark:border-accent-700/60 dark:bg-slate-900/50">
+                                                    <div class="flex flex-wrap items-start justify-between gap-3">
+                                                        <div class="min-w-0">
+                                                            <p class="text-xs font-bold uppercase tracking-wider text-accent-700 dark:text-accent-300">{{ __('Not in pricelist yet') }}</p>
+                                                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ __('This item will be added to the pricelist when you send the prices.') }}</p>
+                                                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Goods and software need a brand. Services can be saved without a brand.') }}</p>
+                                                        </div>
+                                                        <div class="flex shrink-0 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-600 dark:bg-slate-800">
+                                                            <label class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                                                                   :class="mode === 'new' ? 'bg-white text-accent-700 shadow-sm dark:bg-slate-700 dark:text-accent-300' : 'text-slate-500 dark:text-slate-400'">
+                                                                <input type="radio" class="sr-only" name="items[{{ $index }}][product_mode]" value="new" x-model="mode">
+                                                                {{ __('New product') }}
+                                                            </label>
+                                                            <label class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition"
+                                                                   :class="mode === 'existing' ? 'bg-white text-accent-700 shadow-sm dark:bg-slate-700 dark:text-accent-300' : 'text-slate-500 dark:text-slate-400'">
+                                                                <input type="radio" class="sr-only" name="items[{{ $index }}][product_mode]" value="existing" x-model="mode">
+                                                                {{ __('Link existing') }}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+
+                                                    <div x-show="mode === 'new'" class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Brand') }}</label>
+                                                            <input type="text" name="items[{{ $index }}][product][brand]" maxlength="255"
+                                                                   data-field-label="{{ __('Brand') }}"
+                                                                   value="{{ old("items.{$index}.product.brand", '') }}" list="brand-options-{{ $index }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                            <datalist id="brand-options-{{ $index }}">
+                                                                @foreach($brandOptions ?? [] as $brandOption)
+                                                                    <option value="{{ $brandOption }}"></option>
+                                                                @endforeach
+                                                            </datalist>
+                                                            @error("items.{$index}.product.brand") <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Product Name') }} <span class="text-rose-500">*</span></label>
+                                                            <input type="text" name="items[{{ $index }}][product][name]" maxlength="255"
+                                                                   data-field-label="{{ __('Product Name') }}"
+                                                                   value="{{ old("items.{$index}.product.name", $item->description) }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                            @error("items.{$index}.product.name") <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Model') }}</label>
+                                                            <input type="text" name="items[{{ $index }}][product][model]" maxlength="255"
+                                                                   data-field-label="{{ __('Model') }}"
+                                                                   value="{{ old("items.{$index}.product.model", '') }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Part Number') }}</label>
+                                                            <input type="text" name="items[{{ $index }}][product][part_number]" maxlength="120"
+                                                                   data-field-label="{{ __('Part Number') }}"
+                                                                   value="{{ old("items.{$index}.product.part_number", '') }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('SKU') }}</label>
+                                                            <input type="text" name="items[{{ $index }}][product][sku]" maxlength="255"
+                                                                   data-field-label="{{ __('SKU') }}"
+                                                                   value="{{ old("items.{$index}.product.sku", '') }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                            @error("items.{$index}.product.sku") <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Category') }}</label>
+                                                            <x-glide-select :name="'items['.$index.'][product][category]'"
+                                                                            :options="$productCategoryOptions"
+                                                                            :value="$defaultCategory"
+                                                                            :label="__('Category')"
+                                                                            size="field" />
+                                                        </div>
+                                                        <div>
+                                                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Unit') }}</label>
+                                                            <input type="text" name="items[{{ $index }}][product][unit]" maxlength="16"
+                                                                   data-field-label="{{ __('Unit') }}"
+                                                                   value="{{ old("items.{$index}.product.unit", $item->unit ?: 'pcs') }}"
+                                                                   class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                                        </div>
+                                                    </div>
+
+                                                    <div x-show="mode === 'existing'" class="mt-4 max-w-xl">
+                                                        <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Catalog product') }} <span class="text-rose-500">*</span></label>
+                                                        <x-glide-select :name="'items['.$index.'][product_id]'"
+                                                                        :options="$linkableProducts"
+                                                                        :value="old('items.'.$index.'.product_id')"
+                                                                        :placeholder="__('Search product...')"
+                                                                        size="field" searchable :search-placeholder="__('Search product...')" />
+                                                        <p class="mt-1 text-xs text-content-tertiary">{{ __('Use this when the product already exists in the pricelist. The price will be added to its history.') }}</p>
+                                                        @error("items.{$index}.product_id") <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
+                                                    </div>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    @endunless
                                 @endforeach
                             </tbody>
                         </table>
