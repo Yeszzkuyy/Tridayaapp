@@ -1,274 +1,125 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ __('Reset Password') }} - {{ config('app.name', 'Tridaya App') }}</title>
+@extends('layouts.auth')
 
-    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('favicon.png') }}">
-    <link rel="apple-touch-icon" href="{{ asset('images/logo/Logo3dydark.png') }}">
+@section('title', __('Reset Password'))
+@section('heading', __('Reset Password'))
+@section('subheading', __('Choose a new password for your account'))
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+@section('content')
+<form
+    method="POST"
+    action="{{ route('password.store') }}"
+    x-data="{ isSubmitting: false }"
+    x-on:submit="isSubmitting = true"
+    novalidate
+>
+    @csrf
+    <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-    @include('layouts.partials.workspace-frame-guard')
-
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <style>
-        :root {
-            --accent: 37, 99, 235;
-            --accent-strong: 29, 78, 216;
-        }
-
-        html, body {
-            height: 100%;
-            margin: 0;
-            font-family: 'Figtree', sans-serif;
-        }
-
-        .bg-video-layer {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            opacity: 0;
-            transition: opacity 1.5s ease-in-out;
-            z-index: 1;
-        }
-
-        .bg-video-layer.is-active {
-            opacity: 1;
-        }
-
-        .bg-fallback-gradient {
-            position: absolute;
-            inset: 0;
-            z-index: 0;
-            background: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 60%, #000000 100%);
-        }
-
-        .bg-overlay {
-            position: absolute;
-            inset: 0;
-            z-index: 2;
-            background: linear-gradient(to bottom, rgba(0,0,0,0.45), rgba(0,0,0,0.7));
-        }
-
-        .glass-card {
-            background: rgba(15, 15, 15, 0.55);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(var(--accent), 0.18);
-        }
-
-        .input-glass {
-            background: rgba(255,255,255,0.06);
-            border: 1px solid rgba(255,255,255,0.14);
-            transition: border-color .2s ease;
-        }
-
-        .input-glass:focus-within {
-            border-color: rgba(var(--accent), 0.7);
-        }
-
-        .accent-text {
-            color: rgb(var(--accent));
-        }
-
-        .accent-icon {
-            color: rgba(var(--accent), 0.85);
-        }
-
-        .accent-btn {
-            background: linear-gradient(to right, rgb(var(--accent-strong)), rgb(var(--accent)));
-        }
-
-        .accent-btn:hover {
-            filter: brightness(1.1);
-        }
-    </style>
-</head>
-<body class="text-white antialiased">
-
-    <div
-        x-data="{
-            videos: {{ Illuminate\Support\Js::from([
-                'videos/backgrounds/scene-1.mp4',
-                'videos/backgrounds/scene-2.mp4',
-                'videos/backgrounds/scene-3.mp4',
-                'videos/backgrounds/scene-4.mp4',
-                'videos/backgrounds/scene-5.mp4',
-            ]) }},
-            activeIndex: 0,
-            reducedMotion: false,
-            timer: null,
-            init() {
-                this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                if (this.reducedMotion || this.videos.length <= 1) return;
-                this.timer = setInterval(() => {
-                    this.activeIndex = (this.activeIndex + 1) % this.videos.length;
-                }, 8000);
-            },
-            showPassword: false,
-            showConfirmPassword: false
-        }"
-        class="relative min-h-screen w-full overflow-hidden flex items-center justify-center px-4 py-10"
-    >
-        <div class="bg-fallback-gradient"></div>
-
-        <template x-if="!reducedMotion">
-            <template x-for="(src, index) in videos" :key="index">
-                <video
-                    :src="'{{ asset('') }}' + src"
-                    class="bg-video-layer"
-                    :class="{ 'is-active': activeIndex === index }"
-                    autoplay
-                    muted
-                    loop
-                    playsinline
-                    preload="auto"
-                    x-on:error="$el.style.display = 'none'"
-                ></video>
-            </template>
-        </template>
-
-        <div class="bg-overlay"></div>
-
-        <div class="relative z-10 w-full max-w-md">
-
-            <div class="glass-card rounded-2xl shadow-2xl p-5 sm:p-8">
-
-                <div class="flex flex-col items-center text-center mb-6">
-                    <div x-data="{ logoFailed: false }" class="mb-3">
-                        <img
-                            x-show="!logoFailed"
-                            x-on:error="logoFailed = true"
-                            src="{{ asset('images/logo/Logo3dydark-256.webp') }}"
-                            alt="{{ __('Logo') }}"
-                            class="w-14 h-14 object-contain"
-                        >
-                        <div
-                            x-show="logoFailed"
-                            x-cloak
-                            class="accent-btn w-14 h-14 rounded-xl flex items-center justify-center text-xl font-bold"
-                        >W</div>
-                    </div>
-                    <h1 class="text-2xl font-bold">{{ config('app.name', 'Tridaya App') }}</h1>
-                    <p class="text-sm text-white/60 mt-1">{{ __('Internal Engineer Management System') }}</p>
-                </div>
-
-                <div class="text-center mb-6">
-                    <h2 class="text-lg font-semibold">{{ __('Reset Password') }}</h2>
-                    <p class="text-sm text-white/50 mt-1">{{ __('Choose a new password for your account') }}</p>
-                </div>
-
-                <form method="POST" action="{{ route('password.store') }}" class="space-y-4">
-                    @csrf
-
-                    <input type="hidden" name="token" value="{{ $request->route('token') }}">
-
-                    <div>
-                        <div class="input-glass rounded-lg flex items-center px-3 py-2.5">
-                            <svg class="w-5 h-5 accent-icon mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            </svg>
-                            <input
-                                id="email"
-                                type="email"
-                                name="email"
-                                value="{{ old('email', $request->email) }}"
-                                required
-                                autofocus
-                                autocomplete="email"
-                                placeholder="{{ __('Email address') }}"
-                                class="bg-transparent border-0 focus:ring-0 w-full text-white placeholder-white/35 p-0"
-                            >
-                        </div>
-                        <x-input-error :messages="$errors->get('email')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <div class="input-glass rounded-lg flex items-center px-3 py-2.5">
-                            <svg class="w-5 h-5 accent-icon mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            <input
-                                id="password"
-                                type="password"
-                                :type="showPassword ? 'text' : 'password'"
-                                name="password"
-                                required
-                                autocomplete="new-password"
-                                placeholder="{{ __('New Password') }}"
-                                class="bg-transparent border-0 focus:ring-0 w-full text-white placeholder-white/35 p-0"
-                            >
-                            <button type="button" x-on:click="showPassword = !showPassword" class="text-white/50 hover:text-white ml-2 shrink-0">
-                                <svg x-show="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                <svg x-show="showPassword" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
-                                </svg>
-                            </button>
-                        </div>
-                        <x-input-error :messages="$errors->get('password')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <div class="input-glass rounded-lg flex items-center px-3 py-2.5">
-                            <svg class="w-5 h-5 accent-icon mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                            </svg>
-                            <input
-                                id="password_confirmation"
-                                type="password"
-                                :type="showConfirmPassword ? 'text' : 'password'"
-                                name="password_confirmation"
-                                required
-                                autocomplete="new-password"
-                                placeholder="{{ __('Confirm new password') }}"
-                                class="bg-transparent border-0 focus:ring-0 w-full text-white placeholder-white/35 p-0"
-                            >
-                            <button type="button" x-on:click="showConfirmPassword = !showConfirmPassword" class="text-white/50 hover:text-white ml-2 shrink-0">
-                                <svg x-show="!showConfirmPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                <svg x-show="showConfirmPassword" x-cloak class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.878 9.878L3 3m6.878 6.878L21 21" />
-                                </svg>
-                            </button>
-                        </div>
-                        <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="accent-btn w-full text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        {{ __('Reset Password') }}
-                    </button>
-
-                    <div class="text-center pt-2">
-                        <a href="{{ route('login') }}" class="text-sm accent-text hover:opacity-80">
-                            {{ __('Back to Login') }}
-                        </a>
-                    </div>
-                </form>
-            </div>
-
-            <p class="text-center text-xs text-white/35 mt-6">
-                &copy; {{ date('Y') }} {{ config('app.name', 'Tridaya App') }}. {{ __('All rights reserved.') }}
-            </p>
+    <div class="field" style="--i:1">
+        <label class="t" for="email">{{ __('Email') }}</label>
+        <div class="box{{ $errors->has('email') ? ' bad' : '' }}">
+            <input
+                id="email"
+                type="email"
+                name="email"
+                value="{{ old('email', $request->email) }}"
+                placeholder="name@company.com"
+                required
+                inputmode="email"
+                autocomplete="email"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                aria-describedby="email-error"
+            >
+        </div>
+        <div id="email-error" aria-live="polite">
+            <x-input-error :messages="$errors->get('email')" class="msg" />
         </div>
     </div>
 
-</body>
-</html>
+    <div x-data="{ showPassword: false }" class="field" style="--i:2">
+        <label class="t" for="password">{{ __('New Password') }}</label>
+        <div class="box{{ $errors->has('password') ? ' bad' : '' }}">
+            <input
+                id="password"
+                type="password"
+                :type="showPassword ? 'text' : 'password'"
+                name="password"
+                required
+                autocomplete="new-password"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
+                aria-describedby="password-error"
+            >
+            <button
+                type="button"
+                x-on:click="showPassword = !showPassword"
+                aria-label="{{ __('Show password') }}"
+                :aria-label="showPassword ? '{{ __('Hide password') }}' : '{{ __('Show password') }}'"
+                :aria-pressed="showPassword"
+                aria-controls="password"
+                class="eye"
+            >
+                <svg x-show="!showPassword" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg x-show="showPassword" x-cloak viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4M6.5 6.7C3.7 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+            </button>
+        </div>
+        <div id="password-error" aria-live="polite">
+            <x-input-error :messages="$errors->get('password')" class="msg" />
+        </div>
+    </div>
+
+    <div x-data="{ showConfirmPassword: false }" class="field" style="--i:3">
+        <label class="t" for="password_confirmation">{{ __('Confirm new password') }}</label>
+        <div class="box{{ $errors->has('password_confirmation') ? ' bad' : '' }}">
+            <input
+                id="password_confirmation"
+                type="password"
+                :type="showConfirmPassword ? 'text' : 'password'"
+                name="password_confirmation"
+                required
+                autocomplete="new-password"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-invalid="{{ $errors->has('password_confirmation') ? 'true' : 'false' }}"
+                aria-describedby="password_confirmation-error"
+            >
+            <button
+                type="button"
+                x-on:click="showConfirmPassword = !showConfirmPassword"
+                aria-label="{{ __('Show password') }}"
+                :aria-label="showConfirmPassword ? '{{ __('Hide password') }}' : '{{ __('Show password') }}'"
+                :aria-pressed="showConfirmPassword"
+                aria-controls="password_confirmation"
+                class="eye"
+            >
+                <svg x-show="!showConfirmPassword" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg x-show="showConfirmPassword" x-cloak viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9.7 9.7 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4M6.5 6.7C3.7 8.5 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1M9.9 9.9a3 3 0 004.2 4.2"/></svg>
+            </button>
+        </div>
+        <div id="password_confirmation-error" aria-live="polite">
+            <x-input-error :messages="$errors->get('password_confirmation')" class="msg" />
+        </div>
+    </div>
+
+    <button
+        type="submit"
+        class="btn"
+        aria-label="{{ __('Reset Password') }}"
+        style="--i:4"
+        x-bind:disabled="isSubmitting"
+        x-bind:aria-busy="isSubmitting"
+        x-bind:class="{ 'loading': isSubmitting }"
+    >
+        <span class="lab" x-show="!isSubmitting">{{ __('Reset Password') }}</span>
+        <span class="spn" x-show="isSubmitting" x-cloak aria-hidden="true"><i></i></span>
+    </button>
+
+    <p class="foot-link" style="--i:5">
+        <a class="login-link" href="{{ route('login') }}">{{ __('Back to Login') }}</a>
+    </p>
+
+</form>
+@endsection

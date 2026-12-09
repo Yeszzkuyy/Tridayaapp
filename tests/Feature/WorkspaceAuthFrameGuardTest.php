@@ -27,15 +27,36 @@ class WorkspaceAuthFrameGuardTest extends TestCase
         'auth/pending-approval.blade.php',
     ];
 
-    public function test_every_auth_view_includes_the_frame_guard(): void
+    public function test_shared_auth_layout_includes_the_frame_guard(): void
+    {
+        $content = file_get_contents(resource_path('views/layouts/auth.blade.php'));
+
+        $this->assertStringContainsString(
+            "@include('layouts.partials.workspace-frame-guard')",
+            $content,
+            'Layout bersama auth harus memuat pengaman iframe workspace.',
+        );
+    }
+
+    public function test_every_auth_view_uses_the_shared_layout(): void
     {
         foreach (self::AUTH_VIEWS as $view) {
             $content = file_get_contents(resource_path('views/'.$view));
 
+            if ($view === 'auth/register.blade.php') {
+                // Register masih halaman mandiri (route dimatikan), tetap punya guard sendiri.
+                $this->assertStringContainsString(
+                    "@include('layouts.partials.workspace-frame-guard')",
+                    $content,
+                    $view.' harus memuat pengaman iframe workspace.',
+                );
+                continue;
+            }
+
             $this->assertStringContainsString(
-                "@include('layouts.partials.workspace-frame-guard')",
+                "@extends('layouts.auth')",
                 $content,
-                $view.' harus memuat pengaman iframe workspace.',
+                $view.' harus memakai layout auth bersama.',
             );
         }
     }
