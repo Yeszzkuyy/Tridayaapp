@@ -59,6 +59,8 @@ class ViconConfiguratorTest extends TestCase
             ->assertSee('data-device-choice="separate"', false)
             ->assertSee('data-device-guidance', false)
             ->assertSee('data-auto-animate', false)
+            ->assertSee('aria-label="'.__('Back').'"', false)
+            ->assertSee('sm:h-[26rem]', false)
             ->assertSee('7 × 5 m', false)
             ->assertDontSee('name="length_m"', false)
             ->assertDontSee('name="width_m"', false)

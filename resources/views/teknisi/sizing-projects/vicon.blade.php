@@ -51,6 +51,8 @@
     .dark .vicon-badge{background:rgb(var(--accent-500) / .20);color:rgb(var(--accent-300))}
     .vicon-toggle{accent-color:rgb(var(--accent-600))}
     .vicon-preview{position:relative}
+    [data-vicon-room-3d]{background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%)}
+    .dark [data-vicon-room-3d]{background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%)}
     @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}.vicon-size-card,.vicon-pill,.vicon-thumb{transition:none}}
     .vicon-aside{position:static}
     .vic-room-bg{fill:var(--card-bg-hover)}
@@ -67,7 +69,8 @@
     </style>
 
     <div class="mx-auto max-w-5xl" style="padding-bottom:4rem">
-        <div class="mb-5">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <x-back-button href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}" />
             <a href="{{ route('teknisi.sizing-projects.index', ['type' => 'video_conference']) }}"
                class="vicon-breadcrumb">
                 {{ __('Sizing') }} / {{ __('Video Conference') }}
@@ -227,7 +230,7 @@
                         <div data-vicon-illustration class="mt-3">
                             <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
                             <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-speakers="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar" data-room-type="small" data-mic-mode="table"
-                                 class="hidden h-72 w-full" aria-hidden="true"></div>
+                                 class="hidden h-72 w-full rounded-xl sm:h-[26rem]" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                         </div>
                         <dl class="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200 pt-3 text-center dark:border-slate-700">

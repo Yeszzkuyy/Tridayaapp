@@ -119,7 +119,7 @@
                      data-device="{{ $plan['device']['resolved'] ?? '' }}"
                      data-room-type="{{ $room['type'] ?? 'small' }}"
                      data-mic-mode="{{ $audio['mic_placement'] ?? (($room['type'] ?? '') === 'alternative' ? 'ceiling' : 'table') }}"
-                     class="hidden h-72 w-full" aria-hidden="true"></div>
+                     class="hidden h-72 w-full rounded-xl sm:h-80" aria-hidden="true"></div>
                 <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                 </div>
                 <p class="mt-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
