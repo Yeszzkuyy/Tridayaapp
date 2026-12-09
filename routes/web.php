@@ -933,6 +933,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/dashboard', [InsideSalesController::class, 'dashboard'])->name('dashboard');
 
             Route::get('/requests', [InsideSalesRequestController::class, 'index'])->name('requests.index');
+            Route::get('/requests/{leadTask}', [InsideSalesRequestController::class, 'show'])->name('requests.show');
 
             Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
             Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');

@@ -17,6 +17,7 @@ use App\Models\ProposalAttachment;
 use App\Models\User;
 use App\Notifications\LeadTaskNotification;
 use App\Rules\SecureFile;
+use App\Services\LeadOpportunityRouter;
 use App\Services\QuotationNumberService;
 use App\Services\QuotationVersionService;
 use App\Support\PtAccess;
@@ -32,6 +33,7 @@ class LeadTaskController extends Controller
     public function __construct(
         private QuotationNumberService $numbers,
         private QuotationVersionService $versions,
+        private LeadOpportunityRouter $router,
     ) {}
 
     /** Boleh request/kelola task: management, marketing, atau sales pemilik lead. */
@@ -140,7 +142,9 @@ class LeadTaskController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'opportunity_type' => 'nullable|in:'.implode(',', LeadTask::OPPORTUNITY_TYPES),
-            'assigned_to' => 'required|exists:users,id',
+            // Kosong = antrean umum; sistem memilih PIC Inside Sales paling longgar.
+            'assigned_to' => 'nullable|exists:users,id',
+            'request_type' => 'nullable|in:task,quotation',
             'due_date' => 'nullable|date',
             'priority' => 'nullable|in:'.implode(',', LeadTask::PRIORITIES),
             'request_files' => 'nullable|array|max:5',
@@ -156,12 +160,22 @@ class LeadTaskController extends Controller
         $validated['opportunity_type'] = $validated['opportunity_type']
             ?? ($lead->opportunity_type ?: 'project');
 
+        if (empty($validated['assigned_to'])) {
+            $assignee = $this->router->leastBusyInsideSales();
+            abort_if(! $assignee, 422, __('No Inside Sales user is available for the general queue.'));
+            $validated['assigned_to'] = $assignee->id;
+        }
+
         $assignee = User::find($validated['assigned_to']);
         if (! $assignee?->hasRole('inside-sales')) {
             abort(422, __('The task target must be a user with the Inside Sales role.'));
         }
 
+        $isQuotationRequest = ($validated['request_type'] ?? null) === 'quotation';
+        unset($validated['request_type']);
+
         $validated['created_by'] = auth()->id();
+        $validated['status'] = $isQuotationRequest ? 'waiting_inside_sales' : 'todo';
         unset($validated['request_files']);
         $task = LeadTask::create($validated);
 
@@ -588,7 +602,7 @@ class LeadTaskController extends Controller
      */
     private function markTaskInProgress(LeadTask $task): void
     {
-        if (! in_array($task->status, [null, '', 'todo'], true)) {
+        if (! in_array($task->status, [null, '', 'todo', 'waiting_inside_sales'], true)) {
             return;
         }
 

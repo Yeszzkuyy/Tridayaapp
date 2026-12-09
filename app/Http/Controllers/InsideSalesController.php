@@ -28,7 +28,7 @@ class InsideSalesController extends Controller
             ->whereHas('leadTask', fn ($task) => $task->where('assigned_to', $user->id));
 
         $kpi = [
-            'open' => (clone $taskBase)->where('status', 'todo')->count(),
+            'open' => (clone $taskBase)->whereIn('status', ['todo', 'waiting_inside_sales'])->count(),
             'in_progress' => (clone $taskBase)->where('status', 'in_progress')->count(),
             'quotation_ready' => (clone $proposalBase)->count(),
             'done' => (clone $taskBase)->where('status', 'done')->count(),

@@ -112,20 +112,25 @@ class LeadTaskNotification extends Notification implements ShouldQueue
      */
     private function databaseUrl(object $notifiable): string
     {
-        // Inside Sales (termasuk multi-role sales + inside) selalu diarahkan
-        // ke task di workspace Inside Sales, bukan ke hub Request milik Sales.
-        $useInsideWorkspace = $notifiable instanceof User
-            && $notifiable->can('manage-inside-sales');
+        if ($notifiable instanceof User && $notifiable->hasRole('super-admin')) {
+            return $this->task->assignee?->can('manage-inside-sales')
+                ? route('inside-sales.requests.show', $this->task->id, false)
+                : route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $this->task->id], false);
+        }
 
-        $useRequestHub = ! $useInsideWorkspace
-            && $notifiable instanceof User
-            && ($notifiable->can('view-sales')
-                || $notifiable->can('manage-sales')
-                || $notifiable->can('manage-sales-leads'));
+        if ($notifiable instanceof User && $notifiable->can('manage-inside-sales')) {
+            return route('inside-sales.requests.show', $this->task->id, false);
+        }
 
-        return $useRequestHub
-            ? route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $this->task->id], false)
-            : route('lead-tasks.show', $this->task->id, false);
+        if ($notifiable instanceof User && $notifiable->can('manage-sales-leads') && ! $notifiable->can('manage-sales')) {
+            return route('manage-sales.index', [], false);
+        }
+
+        if ($notifiable instanceof User && ($notifiable->can('view-sales') || $notifiable->can('manage-sales'))) {
+            return route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $this->task->id], false);
+        }
+
+        return route('lead-tasks.show', $this->task->id, false);
     }
 
     public function toMail(object $notifiable): MailMessage

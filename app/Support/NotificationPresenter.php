@@ -355,8 +355,45 @@ final class NotificationPresenter
             'followup' => self::relativeUrl(FollowUpOverdueNotification::indexUrl()),
             'whatsapp' => self::relativeUrl(route('whatsapp-center.index')),
             'task' => self::taskUrl($data, $notifiable),
+            'proposal' => self::proposalUrl($data, $notifiable),
             default => self::relativeUrl(is_string($data['url'] ?? null) ? $data['url'] : null),
         };
+    }
+
+    /**
+     * Arah klik notifikasi quotation mengikuti role user yang sedang login:
+     * Inside Sales ke workspace-nya, Management ke halaman assignment,
+     * Sales ke detail quotation. Super Admin mengikuti konteks request.
+     */
+    private static function proposalUrl(array $data, mixed $notifiable = null): ?string
+    {
+        $proposalId = (int) ($data['proposal_id'] ?? 0);
+        $fallback = self::relativeUrl(is_string($data['url'] ?? null) ? $data['url'] : null);
+
+        if ($proposalId <= 0 || ! $notifiable instanceof User) {
+            return $fallback;
+        }
+
+        $proposal = \App\Models\Proposal::query()->find($proposalId);
+        if (! $proposal) {
+            return $fallback;
+        }
+
+        if ($notifiable->hasRole('super-admin')) {
+            return $proposal->lead_task_id
+                ? route('inside-sales.quotations.show', $proposal->id, false)
+                : route('sales.proposals.show', $proposal->id, false);
+        }
+
+        if ($notifiable->can('manage-inside-sales')) {
+            return route('inside-sales.quotations.show', $proposal->id, false);
+        }
+
+        if ($notifiable->can('manage-sales-leads')) {
+            return route('manage-sales.index', [], false);
+        }
+
+        return route('sales.proposals.show', $proposal->id, false);
     }
 
     /**
@@ -379,14 +416,33 @@ final class NotificationPresenter
             return self::relativeUrl(is_string($data['url'] ?? null) ? $data['url'] : null);
         }
 
-        $useRequestHub = $notifiable instanceof User
-            && ($notifiable->can('view-sales')
-                || $notifiable->can('manage-sales')
-                || $notifiable->can('manage-sales-leads'));
+        if (! $notifiable instanceof User) {
+            return route('lead-tasks.show', $taskId, false);
+        }
 
-        return $useRequestHub
-            ? route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $taskId], false)
-            : route('lead-tasks.show', $taskId, false);
+        // Super Admin: arahkan sesuai konteks request. Task yang dipegang PIC
+        // Inside Sales dibuka di workspace Inside Sales; sisanya di hub Sales.
+        if ($notifiable->hasRole('super-admin')) {
+            $task = \App\Models\LeadTask::with('assignee')->find($taskId);
+
+            return $task?->assignee?->can('manage-inside-sales')
+                ? route('inside-sales.requests.show', $taskId, false)
+                : route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $taskId], false);
+        }
+
+        if ($notifiable->can('manage-inside-sales')) {
+            return route('inside-sales.requests.show', $taskId, false);
+        }
+
+        if ($notifiable->can('manage-sales-leads') && ! $notifiable->can('manage-sales')) {
+            return route('manage-sales.index', [], false);
+        }
+
+        if ($notifiable->can('view-sales') || $notifiable->can('manage-sales')) {
+            return route('sales.requests.index', ['tab' => 'inside-sales', 'task' => $taskId], false);
+        }
+
+        return route('lead-tasks.show', $taskId, false);
     }
 
     /**

@@ -170,7 +170,7 @@ class InsideSalesDivisionMenuTest extends TestCase
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.create-draft'))
             ->assertOk()
-            ->assertSee('Choose the lead you want to create a quotation for.');
+            ->assertSee(__('Create Retail Quotation'));
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.recap'))

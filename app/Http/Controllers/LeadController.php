@@ -417,10 +417,11 @@ class LeadController extends Controller
         $segments = self::SEGMENTS;
         $sources = self::SOURCES;
         $ptGroups = $this->writablePtGroups();
+        $insideSales = User::role('inside-sales')->orderBy('name')->get(['id', 'name']);
 
         $prefill = $this->prefillFromWhatsapp($request);
 
-        return view('leads.create', compact('customers', 'partners', 'segments', 'sources', 'ptGroups', 'prefill'));
+        return view('leads.create', compact('customers', 'partners', 'segments', 'sources', 'ptGroups', 'prefill', 'insideSales'));
     }
 
     /**
@@ -498,6 +499,7 @@ class LeadController extends Controller
             'partner_id' => 'nullable|exists:partners,id',
             'pt_group' => 'required|in:'.implode(',', $this->writablePtGroups()),
             'assigned_to' => 'nullable|exists:users,id',
+            'inside_sales_id' => 'nullable|exists:users,id',
             'whatsapp_account_id' => 'nullable|exists:whatsapp_accounts,id',
             'segment' => 'required|in:'.implode(',', self::SEGMENTS),
             'opportunity_type' => 'nullable|in:'.implode(',', Lead::OPPORTUNITY_TYPES),
@@ -524,6 +526,18 @@ class LeadController extends Controller
         // mengosongkan assignee agar masuk antrean Management.
         if (! $request->user()->can('manage-marketing')) {
             $validated['assigned_to'] = $request->user()->id;
+        }
+
+        // Retail: Marketing langsung memilih PIC Inside Sales agar lead masuk
+        // antrean Inside Sales tanpa lewat Management Sales. Project tetap
+        // dibiarkan kosong supaya Management Sales yang meng-assign.
+        $retailPicId = $validated['inside_sales_id'] ?? null;
+        unset($validated['inside_sales_id']);
+
+        if (($validated['opportunity_type'] ?? 'project') === 'retail' && $retailPicId) {
+            $pic = User::find($retailPicId);
+            abort_unless($pic?->hasRole('inside-sales'), 422, __('The Retail PIC must be an Inside Sales user.'));
+            $validated['assigned_to'] = $pic->id;
         }
 
         if ($validated['customer_mode'] === 'new') {
@@ -692,8 +706,9 @@ class LeadController extends Controller
         $segments = self::SEGMENTS;
         $sources = self::SOURCES;
         $ptGroups = $this->writablePtGroups();
+        $insideSales = User::role('inside-sales')->orderBy('name')->get(['id', 'name']);
 
-        return view('leads.edit', compact('lead', 'customers', 'partners', 'segments', 'sources', 'ptGroups'));
+        return view('leads.edit', compact('lead', 'customers', 'partners', 'segments', 'sources', 'ptGroups', 'insideSales'));
     }
 
     public function update(Request $request, Lead $lead)
@@ -713,6 +728,7 @@ class LeadController extends Controller
             'partner_id' => 'nullable|exists:partners,id',
             'pt_group' => 'required|in:'.implode(',', $this->writablePtGroups()),
             'assigned_to' => 'nullable|exists:users,id',
+            'inside_sales_id' => 'nullable|exists:users,id',
             'segment' => 'required|in:'.implode(',', self::SEGMENTS),
             'opportunity_type' => 'nullable|in:'.implode(',', Lead::OPPORTUNITY_TYPES),
             'source' => 'nullable|in:'.implode(',', self::SOURCES),
@@ -735,8 +751,15 @@ class LeadController extends Controller
         $this->guardSalesAssignee($validated['assigned_to'] ?? null);
 
         // Sales tidak boleh memindahkan lead ke orang lain lewat form edit.
+        $retailPicId = $validated['inside_sales_id'] ?? null;
+        unset($validated['inside_sales_id']);
+
         if (! $request->user()->can('manage-marketing')) {
             unset($validated['assigned_to']);
+        } elseif (($validated['opportunity_type'] ?? 'project') === 'retail' && $retailPicId) {
+            $pic = User::find($retailPicId);
+            abort_unless($pic?->hasRole('inside-sales'), 422, __('The Retail PIC must be an Inside Sales user.'));
+            $validated['assigned_to'] = $pic->id;
         }
 
         if ($validated['customer_mode'] === 'new') {

@@ -9,7 +9,23 @@ class LeadTask extends Model
 {
     use SoftDeletes;
 
-    public const STATUSES = ['todo', 'in_progress', 'review', 'done'];
+    public const STATUSES = [
+        'todo',
+        'waiting_inside_sales',
+        'in_progress',
+        'quotation_ready',
+        'review',
+        'done',
+    ];
+
+    /** Status task yang masih dianggap berjalan (belum selesai/dibatalkan). */
+    public const OPEN_STATUSES = [
+        'todo',
+        'waiting_inside_sales',
+        'in_progress',
+        'quotation_ready',
+        'review',
+    ];
 
     public const PRIORITIES = ['low', 'medium', 'high'];
 
@@ -79,7 +95,9 @@ class LeadTask extends Model
     public static function statusLabel(?string $status): string
     {
         return match ($status) {
+            'waiting_inside_sales' => __('Menunggu Inside Sales'),
             'in_progress' => __('In Progress'),
+            'quotation_ready' => __('Quotation Siap'),
             'review' => __('Review'),
             'done' => __('Done'),
             default => __('Todo'),
@@ -94,5 +112,51 @@ class LeadTask extends Model
     public static function opportunityTypeLabel(?string $type): string
     {
         return Lead::opportunityTypeLabel($type);
+    }
+
+    /**
+     * Kategori request dengan fallback ke lead: task retail berasal dari
+     * follow-up Marketing, task project dikirim Sales lapangan.
+     */
+    public function isRetailRequest(): bool
+    {
+        return ($this->opportunity_type ?: $this->lead?->opportunity_type) === 'retail';
+    }
+
+    /** Nama pengirim request sesuai asal divisinya. */
+    public function senderLabel(): string
+    {
+        $name = $this->creator?->name ?? '-';
+
+        return $this->isRetailRequest()
+            ? __('Dari Marketing: :name', ['name' => $name])
+            : __('Request dari Sales: :name', ['name' => $name]);
+    }
+
+    /**
+     * Penanggung jawab komersial:
+     * - RETAIL: Inside Sales pemegang task (Aldy/Dini).
+     * - PROJEK: Sales lapangan pemegang lead.
+     */
+    public function salesOwner(): ?User
+    {
+        return $this->isRetailRequest()
+            ? ($this->assignee ?? $this->lead?->assignee)
+            : ($this->lead?->assignee ?? $this->assignee);
+    }
+
+    /** Task dari follow-up Marketing (RETAIL). */
+    public function scopeRetailRequests($query)
+    {
+        return $query->where('opportunity_type', 'retail');
+    }
+
+    /** Request quotation dari Sales lapangan (PROJEK atau data lama). */
+    public function scopeSalesRequests($query)
+    {
+        return $query->where(function ($query) {
+            $query->whereNull('opportunity_type')
+                ->orWhere('opportunity_type', '!=', 'retail');
+        });
     }
 }

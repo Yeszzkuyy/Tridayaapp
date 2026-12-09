@@ -95,7 +95,7 @@
     <section aria-label="{{ __('Lead Summary') }}" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-5">
         <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold {{ \App\Models\Lead::statusBadgeClasses($lead->status) }}">
-                {{ ucfirst($lead->status) }}
+                {{ in_array($lead->status, ['won', 'lost'], true) ? \App\Models\Lead::closingStatusLabel($lead->status) : ucfirst($lead->status) }}
             </span>
             @if($lead->segment)
                 <span class="text-xs font-medium text-content-secondary">{{ \App\Http\Controllers\LeadController::label($lead->segment) }}</span>
@@ -164,7 +164,7 @@
                     <div class="mt-3">
                         @if($lead->status === 'won')
                             <div class="p-3 bg-green-50 dark:bg-green-900/20 rounded-xl text-sm text-content-secondary">
-                                <p class="font-semibold text-green-700 dark:text-green-300">{{ __('Won') }}
+                                <p class="font-semibold text-green-700 dark:text-green-300">{{ \App\Models\Lead::closingStatusLabel('won') }}
                                     @if($lead->closed_at)
                                         <span class="font-normal text-content-secondary">• {{ $lead->closed_at->setTimezone('Asia/Jakarta')->format('d M Y H:i') }}</span>
                                     @endif
@@ -175,7 +175,7 @@
                             </div>
                         @else
                             <div class="p-3 bg-red-50 dark:bg-red-900/20 rounded-xl text-sm text-content-secondary">
-                                <p class="font-semibold text-red-700 dark:text-red-300">{{ __('Lost') }}
+                                <p class="font-semibold text-red-700 dark:text-red-300">{{ \App\Models\Lead::closingStatusLabel('lost') }}
                                     @if($lead->lost_reason)
                                         <span class="font-normal">• {{ \App\Models\Lead::lostReasonLabel($lead->lost_reason) }}</span>
                                     @endif

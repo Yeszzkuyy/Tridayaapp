@@ -82,7 +82,7 @@
                 <div class="w-72 shrink-0 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-600">
                     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-600">
                         <span class="inline-flex px-2.5 py-1 rounded-full text-xs font-medium {{ $colors[$status] ?? 'bg-slate-100 text-slate-800' }}">
-                            {{ ucfirst($status) }}
+                            {{ in_array($status, ['won', 'lost'], true) ? \App\Models\Lead::closingStatusLabel($status) : ucfirst($status) }}
                         </span>
                         <span class="text-sm font-semibold text-slate-500" data-count>{{ $columnLeads->count() }}</span>
                         @if(in_array($status, ['won', 'lost'], true) && !($showAllClosed ?? false))

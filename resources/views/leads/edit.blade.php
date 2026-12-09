@@ -69,13 +69,26 @@
             <div>
                 <label for="opportunity_type" class="flex items-center gap-1.5 text-sm font-medium text-content-secondary mb-1">
                     {{ __('Opportunity Type') }} <span class="text-red-500">*</span>
-                    <x-info-tip tip="{{ __('Retail goes straight to the Inside Sales queue. Project goes to field Sales.') }}" />
+                    <x-info-tip tip="{{ __('RETAIL goes straight to the Inside Sales queue. PROJEK goes to Management Sales for assignment.') }}" />
                 </label>
                 <x-glide-select name="opportunity_type" :label="__('Opportunity Type')" required
                     :options="collect(\App\Models\Lead::OPPORTUNITY_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\Lead::opportunityTypeLabel($type)])->all()"
                     :value="old('opportunity_type', $lead->opportunity_type ?? 'project')"
                     :placeholder="__('Select Opportunity Type')" :error="$errors->first('opportunity_type')" />
             </div>
+
+            @if(auth()->user()?->can('manage-marketing'))
+                <div>
+                    <label for="inside_sales_id" class="flex items-center gap-1.5 text-sm font-medium text-content-secondary mb-1">
+                        {{ __('RETAIL Inside Sales PIC') }}
+                        <x-info-tip tip="{{ __('Choose Aldy/Dini for RETAIL. Leave empty for a PROJEK so Management Sales can assign it.') }}" />
+                    </label>
+                    <x-glide-select name="inside_sales_id" :label="__('RETAIL Inside Sales PIC')"
+                        :options="($insideSales ?? collect())->map(fn ($user) => ['value' => (string) $user->id, 'label' => $user->name])->all()"
+                        :value="(string) old('inside_sales_id', $lead->assigned_to)"
+                        :placeholder="__('General queue / Management Sales')" :error="$errors->first('inside_sales_id')" />
+                </div>
+            @endif
         </section>
 
         {{-- Data Customer --}}

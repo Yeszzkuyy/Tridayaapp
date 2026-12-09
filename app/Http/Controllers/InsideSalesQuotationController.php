@@ -28,13 +28,9 @@ class InsideSalesQuotationController extends Controller
         private QuotationRevisionService $revisions,
     ) {}
 
-    public function create(LeadTask $leadTask)
+    public function create(Request $request, LeadTask $leadTask)
     {
         $this->authorizeTask($leadTask);
-
-        $leadTask->load(['lead.customer', 'lead.assignee', 'items.product']);
-
-        abort_if($leadTask->items->isEmpty(), 422, __('Add at least one quotation item before creating a quotation.'));
 
         if ($leadTask->proposal()->exists()) {
             return redirect()
@@ -42,65 +38,12 @@ class InsideSalesQuotationController extends Controller
                 ->with('success', __('This task already has a quotation.'));
         }
 
-        $customer = $leadTask->lead?->customer;
-        $previewPt = strtoupper((string) ($customer?->pt_group ?? $leadTask->lead?->pt_group ?? 'WANI'));
-        $warrantyTerms = $this->warrantySummary($leadTask->items);
-
-        $estimatorRequest = EstimatorRequest::query()
-            ->where('lead_id', $leadTask->lead_id)
-            ->whereIn('status', ['answered', 'completed'])
-            ->with(['items' => fn ($query) => $query->whereIn('status', ['answered', 'accepted'])])
-            ->latest('id')
-            ->first();
-
-        $quantityWarnings = [];
-        foreach ($estimatorRequest?->items ?? [] as $estimatorItem) {
-            if (! $estimatorItem->product_id) {
-                continue;
-            }
-
-            $taskItem = $leadTask->items->firstWhere('product_id', $estimatorItem->product_id);
-            if (! $taskItem) {
-                $quantityWarnings[] = __(':item from Estimator is not in the task items.', [
-                    'item' => $estimatorItem->description,
-                ]);
-
-                continue;
-            }
-
-            if (abs((float) $taskItem->quantity - (float) $estimatorItem->quantity) > 0.0001) {
-                $quantityWarnings[] = __(':item quantity differs: Estimator :estimator, task :task.', [
-                    'item' => $estimatorItem->description,
-                    'estimator' => rtrim(rtrim(number_format((float) $estimatorItem->quantity, 2, ',', '.'), '0'), ','),
-                    'task' => rtrim(rtrim(number_format((float) $taskItem->quantity, 2, ',', '.'), '0'), ','),
-                ]);
-            }
-        }
-
-        return view('inside-sales.quotations.create', [
-            'task' => $leadTask,
-            'items' => $leadTask->items,
-            'companies' => array_keys(config('companies')),
-            'taxRate' => AppSetting::vatRate(),
-            'defaultMargin' => AppSetting::defaultMarginPercent(),
-            'estimatorRequest' => $estimatorRequest,
-            'quantityWarnings' => $quantityWarnings,
-            'prefill' => [
-                'proposal_number' => $this->numbers->generate($previewPt, $leadTask->lead?->assignee ?? $leadTask->creator ?? auth()->user()),
-                'proposal_date' => today()->toDateString(),
-                'customer' => $customer?->name ?? '-',
-                'customer_address' => $customer?->billingAddress(),
-                'contact_name' => $customer?->picName(),
-                'contact_email' => $customer?->picEmail(),
-                'contact_phone' => $customer?->picPhone(),
-                'project_description' => $leadTask->lead?->kebutuhan ?: $leadTask->description,
-                'payment_terms_text' => QuotationHeader::PAYMENT,
-                'delivery_terms' => QuotationHeader::deliveryTime($leadTask->items),
-                'warranty_terms' => $warrantyTerms,
-                'letterhead_pt' => $previewPt,
-                'is_retail' => $leadTask->isRetail() || (bool) $leadTask->lead?->isRetailOpportunity(),
-            ],
-        ]);
+        // Satu komponen form yang sama dengan Sales: kirim task sebagai
+        // konteks agar Customer, PIC, Sales Owner, dan item Estimator terisi.
+        return app(ProposalController::class)->create($request->merge([
+            'lead_id' => $leadTask->lead_id,
+            'lead_task_id' => $leadTask->id,
+        ]));
     }
 
     /** Tarik harga modal + stok + garansi terbaru dari price request ke item task. */
@@ -364,7 +307,7 @@ class InsideSalesQuotationController extends Controller
 
             $pdfService->generate($proposal);
 
-            $leadTask->update(['status' => 'done']);
+            $leadTask->update(['status' => 'quotation_ready']);
 
             return $proposal;
         });
@@ -485,8 +428,7 @@ class InsideSalesQuotationController extends Controller
         abort_unless(
             $user && (
                 $user->hasRole('super-admin')
-                || ($user->can('manage-inside-sales')
-                    && (int) $task->assigned_to === (int) $user->id)
+                || $user->can('manage-inside-sales')
             ),
             403
         );

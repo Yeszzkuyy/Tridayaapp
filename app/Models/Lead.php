@@ -26,9 +26,22 @@ class Lead extends Model
     public static function opportunityTypeLabel(?string $type): string
     {
         return match ($type) {
-            'retail' => __('Retail'),
-            'project' => __('Project'),
-            default => __('Project'),
+            'retail' => __('RETAIL'),
+            'project' => __('PROJEK'),
+            default => __('PROJEK'),
+        };
+    }
+
+    /**
+     * Label status pasca-closing yang dipakai di layar Sales/Marketing.
+     * Cukup dua hasil: jadi PO (won) atau tidak jadi PO (lost/cancel).
+     */
+    public static function closingStatusLabel(?string $status): string
+    {
+        return match ($status) {
+            'won' => __('Jadi PO (Won)'),
+            'lost' => __('Tidak Jadi PO (Lost/Cancel)'),
+            default => self::salesStatusLabel($status),
         };
     }
 

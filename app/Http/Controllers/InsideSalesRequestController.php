@@ -11,11 +11,26 @@ class InsideSalesRequestController extends Controller
     {
         $user = $request->user();
 
-        $query = LeadTask::query()
-            ->where('assigned_to', $user->id)
-            ->with(['lead.customer', 'creator', 'proposal'])
+        $base = LeadTask::query();
+        if (! $user->hasRole('super-admin')) {
+            $base->where('assigned_to', $user->id);
+        }
+
+        $source = (string) $request->query('source', 'all');
+        if (! in_array($source, ['all', 'marketing', 'sales'], true)) {
+            $source = 'all';
+        }
+
+        $query = (clone $base)
+            ->with(['lead.customer', 'lead.assignee', 'assignee', 'creator', 'proposal'])
             ->withCount(['items', 'attachments'])
             ->latest();
+
+        if ($source === 'marketing') {
+            $query->retailRequests();
+        } elseif ($source === 'sales') {
+            $query->salesRequests();
+        }
 
         if ($request->filled('status') && in_array($request->status, LeadTask::STATUSES, true)) {
             $query->where('status', $request->status);
@@ -32,13 +47,21 @@ class InsideSalesRequestController extends Controller
         $tasks = $query->paginate(15)->withQueryString();
 
         $counts = [
-            'all' => LeadTask::where('assigned_to', $user->id)->count(),
-            'todo' => LeadTask::where('assigned_to', $user->id)->where('status', 'todo')->count(),
-            'in_progress' => LeadTask::where('assigned_to', $user->id)->where('status', 'in_progress')->count(),
-            'review' => LeadTask::where('assigned_to', $user->id)->where('status', 'review')->count(),
-            'done' => LeadTask::where('assigned_to', $user->id)->where('status', 'done')->count(),
+            'all' => (clone $base)->count(),
+            'marketing' => (clone $base)->retailRequests()->count(),
+            'sales' => (clone $base)->salesRequests()->count(),
+            'waiting_inside_sales' => (clone $base)->where('status', 'waiting_inside_sales')->count(),
+            'in_progress' => (clone $base)->where('status', 'in_progress')->count(),
+            'quotation_ready' => (clone $base)->where('status', 'quotation_ready')->count(),
+            'done' => (clone $base)->where('status', 'done')->count(),
         ];
 
-        return view('inside-sales.requests.index', compact('tasks', 'counts'));
+        return view('inside-sales.requests.index', compact('tasks', 'counts', 'source'));
+    }
+
+    /** Detail request di workspace Inside Sales (notifikasi role-aware). */
+    public function show(LeadTask $leadTask)
+    {
+        return app(LeadTaskController::class)->show($leadTask);
     }
 }

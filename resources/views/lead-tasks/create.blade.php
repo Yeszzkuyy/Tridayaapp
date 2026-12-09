@@ -1,9 +1,10 @@
 <x-app-layout>
     <div class="flex items-center justify-between mb-6">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('Request Inside Sales') }}</h1>
+            <h1 class="text-3xl font-bold text-slate-800">{{ __('Request Quotation ke Inside Sales') }}</h1>
             <p class="text-slate-500 mt-1">
                 {{ isset($lead) && $lead ? ($lead->customer?->name ?? 'Lead #'.$lead->id) : __('Select a lead first.') }}
+                · {{ __('Status setelah dikirim: Menunggu Inside Sales') }}
             </p>
         </div>
         <x-icon-button as="a" icon="back" href="{{ url()->previous() }}" title="{{ __('Back') }}" />
@@ -12,6 +13,7 @@
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
         <form action="{{ route('lead-tasks.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
+            <input type="hidden" name="request_type" value="quotation">
             @if(isset($lead) && $lead)
                 <input type="hidden" name="lead_id" value="{{ $lead->id }}">
             @else
@@ -67,14 +69,15 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Assign to Inside Sales') }} <span class="text-red-500">*</span></label>
-                    <select name="assigned_to" required
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('PIC Inside Sales') }}</label>
+                    <select name="assigned_to"
                             class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        <option value="">{{ __('Antrean umum (otomatis)') }}</option>
                         @foreach($insideSales as $user)
                             <option value="{{ $user->id }}" @selected(old('assigned_to') == $user->id)>{{ $user->name }}</option>
                         @endforeach
                     </select>
-                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Selected user will see this request in the Inside Sales menu.') }}</p>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Pilih Aldy/Dini, atau biarkan antrean umum agar sistem memilih PIC paling longgar.') }}</p>
                     @error('assigned_to') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>

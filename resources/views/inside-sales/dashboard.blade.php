@@ -183,14 +183,14 @@
                                         <div class="flex items-center justify-end gap-2">
                                             @if($task->proposal)
                                                 <x-task-complete-button :task="$task" />
-                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Open Task') }}" />
+                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('inside-sales.requests.show', $task) }}" title="{{ __('Open Task') }}" />
                                             @elseif($task->items_count > 0)
                                                 <x-icon-button as="a" variant="solid" icon="file-text" label="{{ __('Create Quotation') }}"
                                                                href="{{ route('inside-sales.quotations.create', $task) }}" title="{{ __('Create Quotation') }}" />
-                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Open Task') }}" />
+                                                <x-icon-button as="a" icon="view" label="{{ __('Open Task') }}" href="{{ route('inside-sales.requests.show', $task) }}" title="{{ __('Open Task') }}" />
                                             @else
                                                 <x-icon-button as="a" variant="solid" icon="edit" label="{{ __('Work on Task') }}"
-                                                               href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Work on Task') }}" />
+                                                               href="{{ route('inside-sales.requests.show', $task) }}" title="{{ __('Work on Task') }}" />
                                             @endif
                                         </div>
                                     </td>
