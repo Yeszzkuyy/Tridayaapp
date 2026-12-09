@@ -109,13 +109,16 @@
                 </svg>
                 <div data-vicon-room-3d
                      data-length="{{ $length }}" data-width="{{ $width }}" data-seats="{{ $seats }}"
-                     data-mics="{{ $micQty }}" data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
+                     data-mics="{{ $micQty }}" data-speakers="{{ $audio['speaker_qty'] ?? 0 }}"
+                     data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
                      data-display-qty="{{ $displayQty }}" data-display-in="{{ $display['size_in'] ?? 65 }}"
                      data-ceiling="{{ $room['ceiling_m'] ?? 3 }}"
                      data-cameras="{{ $camera['qty'] ?? 1 }}"
                      data-wall="{{ $room['wall_color'] ?? '#15803d' }}"
                      data-platform="{{ $compute['platform'] ?? '' }}"
                      data-device="{{ $plan['device']['resolved'] ?? '' }}"
+                     data-room-type="{{ $room['type'] ?? 'small' }}"
+                     data-mic-mode="{{ $audio['mic_placement'] ?? (($room['type'] ?? '') === 'alternative' ? 'ceiling' : 'table') }}"
                      class="hidden h-72 w-full" aria-hidden="true"></div>
                 <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                 </div>

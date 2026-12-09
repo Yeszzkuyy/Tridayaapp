@@ -56,11 +56,17 @@ class ViconConfiguratorTest extends TestCase
             ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false)
             ->assertSee('data-vicon-card', false)
             ->assertSee('data-vicon-card-img', false)
+            ->assertSee('data-device-choice="separate"', false)
+            ->assertSee(__('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.'))
             ->assertSee('7 × 5 m', false)
             ->assertDontSee('name="length_m"', false)
             ->assertDontSee('name="width_m"', false)
             ->assertDontSee('name="seats"', false);
 
+        $this->assertMatchesRegularExpression(
+            '/<label[^>]*data-device-choice="separate"[^>]*\bhidden\b/s',
+            $response->getContent(),
+        );
         $this->assertSame(6, substr_count($response->getContent(), 'class="vicon-size-card"'));
     }
 
@@ -103,6 +109,20 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(6.0, $plan['room']['width_m']);
     }
 
+    public function test_alternative_room_defaults_to_more_than_twenty_seats_and_standard_dimensions(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan([
+            'room_type' => 'alternative',
+            'usage' => 'hybrid',
+            'platform' => 'teams',
+            'content_sharing' => 1,
+        ]);
+
+        $this->assertSame(24, $plan['room']['seats']);
+        $this->assertSame(12.0, $plan['room']['length_m']);
+        $this->assertSame(8.0, $plan['room']['width_m']);
+    }
+
     public function test_saving_uses_the_room_type_standard_size(): void
     {
         $u = $this->makeUserWithRole([], 'lead-technician');
@@ -142,38 +162,56 @@ class ViconConfiguratorTest extends TestCase
     {
         $plan = app(ViconRoomPlanner::class)->plan($this->room([
             'room_type' => 'medium',
-            'length_m' => 8,
+            'length_m' => 7,
             'width_m' => 5,
-            'seats' => 10,
+            'seats' => 12,
         ]));
 
-        $this->assertStringContainsString(__('PTZ camera (4K, 5x zoom or better)'), $plan['camera']['type']);
+        $this->assertStringContainsString(__('PTZ camera (4K, 12x optical zoom, 70°-80° FOV)'), $plan['camera']['type']);
+        $this->assertSame(1, $plan['camera']['qty']);
         $this->assertSame(2, $plan['audio']['mic_qty']);
-        $this->assertSame(1, $plan['audio']['speaker_qty']);
+        $this->assertSame(2, $plan['audio']['speaker_qty']);
+        $this->assertSame('table', $plan['audio']['mic_placement']);
+        $this->assertCount(3, $plan['notes']);
         $this->assertSame(1, $plan['compute']['appliance_qty']);
         $this->assertSame(1, $plan['compute']['controller_qty']);
+        $this->assertStringContainsString(
+            __('Mount one PTZ camera centered below the main display, 1.2-1.5 m above the floor. Use at least 12x optical zoom and 70°-80° field of view.'),
+            $plan['camera']['note'],
+        );
+        $this->assertContains(__('PTZ wall mount bracket'), array_column($plan['bom'], 'item'));
+        $this->assertContains(__('HDMI/USB cable (up to 10 m)'), array_column($plan['bom'], 'item'));
+        $this->assertNotContains(__('HDMI/USB extender over Cat6 when run exceeds 10 m'), array_column($plan['bom'], 'item'));
+        $this->assertContains(
+            __('Use an extender over Cat6 when the cable run is longer than 10 m.'),
+            array_column($plan['bom'], 'note'),
+        );
     }
 
-    public function test_device_choice_can_force_ptz_in_a_small_room(): void
+    public function test_small_rooms_resolve_to_video_bar_even_if_ptz_is_requested(): void
     {
-        $plan = app(ViconRoomPlanner::class)->plan($this->room([
-            'device_type' => 'separate',
-        ]));
+        foreach (['phone_booth', 'huddle', 'small'] as $roomType) {
+            $plan = app(ViconRoomPlanner::class)->plan($this->room([
+                'room_type' => $roomType,
+                'device_type' => 'separate',
+            ]));
 
-        $this->assertSame('separate', $plan['device']['type']);
-        $this->assertSame('separate', $plan['device']['resolved']);
-        $this->assertStringContainsString(__('PTZ camera (4K, 5x zoom or better)'), $plan['camera']['type']);
-        $this->assertGreaterThanOrEqual(1, $plan['audio']['mic_qty']);
-        $this->assertNotNull($plan['device']['note']);
+            $this->assertSame('bar', $plan['device']['type'], $roomType);
+            $this->assertSame('bar', $plan['device']['resolved'], $roomType);
+            $this->assertStringContainsString(__('All-in-one video bar (4K, wide angle)'), $plan['camera']['type'], $roomType);
+            $this->assertSame(0, $plan['audio']['mic_qty'], $roomType);
+            $this->assertNotNull($plan['device']['note'], $roomType);
+            $this->assertTrue(array_is_list($plan['notes']), $roomType);
+        }
     }
 
     public function test_device_choice_can_force_a_video_bar_in_a_large_room(): void
     {
         $plan = app(ViconRoomPlanner::class)->plan($this->room([
-            'room_type' => 'medium',
-            'length_m' => 8,
-            'width_m' => 5,
-            'seats' => 10,
+            'room_type' => 'large',
+            'length_m' => 9,
+            'width_m' => 6,
+            'seats' => 20,
             'device_type' => 'bar',
         ]));
 
@@ -184,25 +222,129 @@ class ViconConfiguratorTest extends TestCase
         $this->assertNotNull($plan['device']['note']);
     }
 
+    public function test_large_room_gets_tracking_ptz_dsp_and_installation_cables(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'large',
+            'length_m' => 9,
+            'width_m' => 6,
+            'seats' => 20,
+        ]));
+
+        $items = array_column($plan['bom'], 'item');
+
+        $this->assertStringContainsString(__('PTZ camera (4K, 12x-20x optical zoom, auto/voice tracking)'), $plan['camera']['type']);
+        $this->assertSame(1, $plan['camera']['qty']);
+        $this->assertSame(3, $plan['audio']['mic_qty']);
+        $this->assertSame(2, $plan['audio']['speaker_qty']);
+        $this->assertSame(1, $plan['audio']['dsp_qty']);
+        $this->assertCount(3, $plan['notes']);
+        $this->assertContains(__('Audio DSP'), $items);
+        $this->assertContains(__('Cat6 cable (PoE+ and VISCA over IP)'), $items);
+        $this->assertContains(__('HDMI/SDI cable and extender if required'), $items);
+    }
+
+    public function test_medium_room_only_adds_cat6_extender_when_the_run_exceeds_ten_metres(): void
+    {
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'medium',
+            'length_m' => 11,
+            'width_m' => 5,
+            'seats' => 12,
+        ]));
+
+        $this->assertContains(
+            __('HDMI/USB extender over Cat6 when run exceeds 10 m'),
+            array_column($plan['bom'], 'item'),
+        );
+    }
+
     public function test_large_alternative_room_gets_ceiling_audio_and_second_camera(): void
     {
         $plan = app(ViconRoomPlanner::class)->plan($this->room([
             'room_type' => 'alternative',
             'length_m' => 12,
             'width_m' => 8,
-            'seats' => 20,
+            'seats' => 24,
             'usage' => 'everyone',
             'platform' => 'byod',
         ]));
 
-        $this->assertStringContainsString(__('PTZ camera (4K, 12x zoom or better)'), $plan['camera']['type']);
+        $items = array_column($plan['bom'], 'item');
+
+        $this->assertStringContainsString(__('PTZ camera (4K, 20x-30x optical zoom)'), $plan['camera']['type']);
         $this->assertSame(2, $plan['camera']['qty']);
         $this->assertStringContainsString(__('Ceiling microphone array (auto-mix)'), $plan['audio']['mic_type']);
         $this->assertSame(2, $plan['audio']['mic_qty']);
+        $this->assertSame('ceiling', $plan['audio']['mic_placement']);
+        $this->assertSame(4, $plan['audio']['speaker_qty']);
+        $this->assertCount(3, $plan['notes']);
         $this->assertSame(2, $plan['network']['drops']);
         $this->assertSame(20, $plan['network']['bandwidth_mbps']);
         $this->assertSame(1, $plan['compute']['hub_qty']);
         $this->assertSame(0, $plan['compute']['appliance_qty']);
+        $this->assertContains(__('PTZ joystick controller'), $items);
+        $this->assertContains(__('Video switcher / matrix'), $items);
+        $this->assertContains(__('Power amplifier'), $items);
+        $this->assertContains(__('Protective cable conduit'), $items);
+        $this->assertContains(__('SDI cable for runs over 15 m'), $items);
+    }
+
+    public function test_saved_alternative_room_preserves_two_ptz_cameras_and_ceiling_mics(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+        $project = $this->makeProject();
+        $payload = $this->room([
+            'project_id' => $project->id,
+            'room_type' => 'alternative',
+            'device_type' => 'auto',
+        ]);
+        unset($payload['length_m'], $payload['width_m'], $payload['seats']);
+
+        $this->actingAs($u)
+            ->post(route('teknisi.sizing-projects.vicon.store'), $payload)
+            ->assertRedirect();
+
+        $sizing = SizingProject::firstOrFail();
+        $this->assertSame(2, $sizing->simulation_data['camera']['qty']);
+        $this->assertSame('ceiling', $sizing->simulation_data['audio']['mic_placement']);
+        $this->assertSame(4, $sizing->simulation_data['audio']['speaker_qty']);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-device="separate"', false)
+            ->assertSee('data-room-type="alternative"', false)
+            ->assertSee('data-mic-mode="ceiling"', false)
+            ->assertSee('data-speakers="4"', false);
+    }
+
+    public function test_legacy_alternative_result_infers_ceiling_array_location(): void
+    {
+        $u = $this->makeUserWithRole([], 'lead-technician');
+        $project = $this->makeProject();
+        $plan = app(ViconRoomPlanner::class)->plan($this->room([
+            'room_type' => 'alternative',
+            'length_m' => 12,
+            'width_m' => 8,
+            'seats' => 24,
+        ]));
+        unset($plan['audio']['mic_placement'], $plan['device']);
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'sizing_type' => 'video_conference',
+            'simulation_type' => 'vicon',
+            'simulation_data' => $plan,
+            'recommendation' => $plan['summary'],
+            'quantity' => 24,
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-mic-mode="ceiling"', false);
     }
 
     public function test_preview_returns_a_plan_as_json(): void
