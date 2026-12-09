@@ -63,8 +63,12 @@
             @if($quick !== 'all')
                 <input type="hidden" name="quick" value="{{ $quick }}">
             @endif
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search name / SKU...') }}"
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search brand / name / SKU...') }}"
                    class="h-10 min-w-[220px] flex-1 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
+            <div class="w-full sm:w-44">
+                <x-glide-select name="brand" :options="$brandOptions" :value="request('brand')"
+                                :placeholder="__('All brands')" size="field" />
+            </div>
             <div class="w-full sm:w-44">
                 <x-glide-select name="category" :options="$categoryOptions" :value="request('category')"
                                 :placeholder="__('All categories')" size="field" />
@@ -160,6 +164,9 @@
                             </div>
 
                             <p class="mt-1 text-[12px] font-medium text-slate-600 dark:text-slate-300">
+                                @if($product->brand)
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $product->brand }}</span> •
+                                @endif
                                 {{ $product->sku ?? '-' }} • {{ \App\Models\Product::saleCategoryLabel($product->category) }} • /{{ $product->unit }}
                             </p>
 

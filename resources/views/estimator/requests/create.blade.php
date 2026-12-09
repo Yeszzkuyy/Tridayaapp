@@ -3,9 +3,10 @@
         $productOptions = $products->map(fn ($p) => [
             'id' => (string) $p->id,
             'name' => $p->name,
+            'brand' => $p->brand ?? '',
             'sku' => $p->sku ?? '',
             'unit' => $p->unit ?: 'pcs',
-            'label' => $p->name.($p->sku ? ' · '.$p->sku : ''),
+            'label' => trim(($p->brand ? $p->brand.' ' : '').$p->name).($p->sku ? ' · '.$p->sku : ''),
         ])->values()->all();
         $presetPid = isset($presetProductId) && $presetProductId !== '' ? (string) $presetProductId : '';
         $presetMatched = $presetPid !== '' ? collect($productOptions)->firstWhere('id', $presetPid) : null;
@@ -35,7 +36,7 @@
                     'browse' => false,
                     'active' => 0,
                     'description' => $row['description'] ?? '',
-                    'quantity' => $row['quantity'] ?? 1,
+                    'quantity' => max(1, (int) ceil((float) ($row['quantity'] ?? 1))),
                     'unit' => $row['unit'] ?? 'pcs',
                     'notes' => $row['notes'] ?? '',
                 ];
@@ -108,9 +109,9 @@
                      },
                      pickProduct(row, product) {
                          row.product_id = String(product.id);
-                         row.product_label = product.name;
+                         row.product_label = product.label || product.name;
                          row.product_sku = product.sku || '';
-                         row.description = product.name;
+                         row.description = (product.brand ? product.brand + ' ' : '') + product.name;
                          row.unit = product.unit || 'pcs';
                          row.open = false;
                          row.browse = false;
@@ -137,6 +138,26 @@
                          row.product_label = '';
                          row.product_sku = '';
                          row.open = false;
+                     },
+                     isMeterUnit(unit) {
+                         const value = String(unit || '').toLowerCase().trim();
+                         return value === 'm' || value === 'meter' || value === 'mtr' || value === 'meter (m)';
+                     },
+                     setQuantity(row, value) {
+                         row.quantity = Math.max(1, Math.trunc(Number(value) || 1));
+                     },
+                     bumpQuantity(row, step) {
+                         this.setQuantity(row, (parseInt(row.quantity, 10) || 0) + step);
+                     },
+                     cleanQuantity(row) {
+                         // Buang desimal sejak awal: contoh 1,5 dibaca 1, bukan 15.
+                         const whole = String(row.quantity ?? '')
+                             .split(/[.,]/)[0]
+                             .replace(/[^0-9]/g, '');
+                         row.quantity = whole;
+                     },
+                     commitQuantity(row) {
+                         this.setQuantity(row, row.quantity);
                      },
                      addRow() {
                          this.rows.push({ product_id: '', product_label: '', product_sku: '', open: false, browse: false, active: 0, description: '', quantity: 1, unit: 'pcs', notes: '' });
@@ -215,13 +236,42 @@
 
                                 <div class="col-span-4 md:col-span-2">
                                     <label class="mb-1.5 block text-xs font-medium text-content-secondary">{{ __('Qty') }} <span class="text-rose-500">*</span></label>
-                                    <input type="number" :name="`items[${index}][quantity]`" x-model="row.quantity" min="0.01" step="0.01" required
-                                           placeholder="{{ __('Qty') }}"
-                                           class="h-10 w-full rounded-xl border-slate-300 text-sm tabular-nums text-content-primary placeholder:text-content-tertiary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                    <div class="flex h-10 overflow-hidden rounded-xl border border-slate-300 bg-white focus-within:border-accent-500 focus-within:ring-1 focus-within:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                                        <button type="button" @click="bumpQuantity(row, -1)"
+                                                title="{{ __('Decrease quantity') }}" aria-label="{{ __('Decrease quantity') }}"
+                                                class="flex w-9 shrink-0 items-center justify-center border-r border-slate-200 text-base font-bold text-content-secondary transition hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:hover:bg-slate-700">
+                                            &minus;
+                                        </button>
+                                        <input type="text" inputmode="numeric" pattern="[0-9]*" :name="`items[${index}][quantity]`"
+                                               x-model="row.quantity"
+                                               @keydown="if (['.', ','].includes($event.key)) $event.preventDefault()"
+                                               @input="cleanQuantity(row)"
+                                               @blur="commitQuantity(row)"
+                                               required
+                                               placeholder="{{ __('Qty') }}"
+                                               class="h-full w-full border-0 bg-transparent px-2 text-center text-sm font-semibold tabular-nums text-content-primary placeholder:text-content-tertiary focus:ring-0 dark:text-slate-100">
+                                        <button type="button" @click="bumpQuantity(row, 1)"
+                                                title="{{ __('Increase quantity') }}" aria-label="{{ __('Increase quantity') }}"
+                                                class="flex w-9 shrink-0 items-center justify-center border-l border-slate-200 text-base font-bold text-content-secondary transition hover:bg-slate-50 active:scale-95 dark:border-slate-600 dark:hover:bg-slate-700">
+                                            +
+                                        </button>
+                                    </div>
+                                    <p class="mt-1 text-xs text-content-tertiary">{{ __('Whole numbers only, no decimals.') }}</p>
+                                    <div x-show="isMeterUnit(row.unit)" x-cloak class="mt-1.5 flex flex-wrap gap-1">
+                                        <template x-for="len in [2, 5, 10, 15, 20, 25, 50, 100]" :key="len">
+                                            <button type="button" @click="setQuantity(row, len)"
+                                                    class="rounded-lg border px-2 py-0.5 text-xs font-semibold transition active:scale-95"
+                                                    :class="Number(row.quantity) === len
+                                                        ? 'border-accent-500 bg-accent-50 text-accent-700 dark:border-accent-400 dark:bg-accent-500/10 dark:text-accent-300'
+                                                        : 'border-slate-200 bg-white text-slate-500 hover:border-accent-400 hover:text-accent-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300'"
+                                                    x-text="len + ' m'"></button>
+                                        </template>
+                                    </div>
+                                    <p x-show="isMeterUnit(row.unit)" x-cloak class="mt-1 text-xs text-content-tertiary">{{ __('Cable uses standard lengths in meters.') }}</p>
                                 </div>
                                 <div class="col-span-8 md:col-span-2">
                                     <label class="mb-1.5 block text-xs font-medium text-content-secondary">{{ __('Unit') }}</label>
-                                    <input type="text" :name="`items[${index}][unit]`" x-model="row.unit" maxlength="16"
+                                    <input type="text" :name="`items[${index}][unit]`" x-model="row.unit" maxlength="16" list="unit-options"
                                            placeholder="{{ __('Unit') }}"
                                            class="h-10 w-full rounded-xl border-slate-300 text-sm text-content-primary placeholder:text-content-tertiary focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                                 </div>
@@ -235,6 +285,12 @@
                         </div>
                     </template>
                 </div>
+
+                <datalist id="unit-options">
+                    @foreach(['pcs', 'unit', 'set', 'meter', 'roll', 'box', 'lot', 'm2'] as $unitOption)
+                        <option value="{{ $unitOption }}"></option>
+                    @endforeach
+                </datalist>
 
                 <button type="button" @click="addRow()"
                         class="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line px-4 text-sm font-medium text-content-secondary transition-colors hover:border-accent-500 hover:bg-surface-elevated hover:text-content-primary active:scale-95">

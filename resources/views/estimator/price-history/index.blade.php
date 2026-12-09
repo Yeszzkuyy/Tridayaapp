@@ -13,7 +13,16 @@
                 <select id="history-product" name="product_id" class="h-10 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
                     <option value="">{{ __('All products') }}</option>
                     @foreach($products as $product)
-                        <option value="{{ $product->id }}" @selected((string) request('product_id') === (string) $product->id)>{{ $product->name }}{{ $product->sku ? ' · '.$product->sku : '' }}</option>
+                        <option value="{{ $product->id }}" @selected((string) request('product_id') === (string) $product->id)>{{ $product->displayName() }}{{ $product->sku ? ' · '.$product->sku : '' }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="history-brand" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Brand') }}</label>
+                <select id="history-brand" name="brand" class="h-10 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
+                    <option value="">{{ __('All brands') }}</option>
+                    @foreach($brandOptions as $brand => $label)
+                        <option value="{{ $brand }}" @selected((string) request('brand') === (string) $brand)>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>
@@ -60,7 +69,9 @@
                                 <td class="px-5 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{{ $log->created_at?->timezone('Asia/Jakarta')->format('d M Y, H:i') ?? '-' }}</td>
                                 <td class="px-5 py-3">
                                     <p class="font-medium text-slate-800 dark:text-slate-100">{{ $log->product?->name ?? '-' }}</p>
-                                    <p class="text-[11px] text-slate-400">{{ $log->product?->sku ?: '-' }}</p>
+                                    <p class="text-xs text-slate-400">
+                                        @if($log->product?->brand){{ $log->product->brand }} &middot; @endif{{ $log->product?->sku ?: '-' }}
+                                    </p>
                                 </td>
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $log->supplier?->name ?? '-' }}</td>
                                 <td class="px-5 py-3 text-right font-semibold tabular-nums text-slate-800 dark:text-slate-100">

@@ -1,5 +1,11 @@
 <div class="space-y-4">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Brand') }}</label>
+            <input type="text" name="brand" value="{{ old('brand', $product->brand ?? '') }}" list="brand-options"
+                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
+            @error('brand') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        </div>
         <div>
             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Product Name') }} <span class="text-red-500">*</span></label>
             <input type="text" name="name" required value="{{ old('name', $product->name ?? '') }}"
@@ -14,7 +20,13 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Model') }}</label>
+            <input type="text" name="model" value="{{ old('model', $product->model ?? '') }}"
+                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
+            @error('model') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        </div>
         <div>
             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Part Number') }}</label>
             <input type="text" name="part_number" value="{{ old('part_number', $product->part_number ?? '') }}" placeholder="{{ __('Manufacturer / supplier part number') }}"
@@ -124,4 +136,10 @@
             {{ __('Active (selectable in BOQ)') }}
         </label>
     @endisset
+
+    <datalist id="brand-options">
+        @foreach($brandOptions ?? [] as $brandOption)
+            <option value="{{ $brandOption }}"></option>
+        @endforeach
+    </datalist>
 </div>
