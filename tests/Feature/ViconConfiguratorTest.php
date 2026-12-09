@@ -45,7 +45,7 @@ class ViconConfiguratorTest extends TestCase
     {
         $u = $this->makeUserWithRole([], 'technician');
 
-        $this->actingAs($u)
+        $response = $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.vicon'))
             ->assertOk()
             ->assertSee(__('Video Conference Room Configurator'))
@@ -54,10 +54,14 @@ class ViconConfiguratorTest extends TestCase
             ->assertSee(__('Up to 12'))
             ->assertSee(__('More than 20'))
             ->assertSee(route('teknisi.sizing-projects.index', ['type' => 'video_conference']), false)
+            ->assertSee('data-vicon-card', false)
+            ->assertSee('data-vicon-card-img', false)
             ->assertSee('7 × 5 m', false)
             ->assertDontSee('name="length_m"', false)
             ->assertDontSee('name="width_m"', false)
             ->assertDontSee('name="seats"', false);
+
+        $this->assertSame(6, substr_count($response->getContent(), 'class="vicon-size-card"'));
     }
 
     public function test_video_conference_tab_links_to_the_configurator(): void

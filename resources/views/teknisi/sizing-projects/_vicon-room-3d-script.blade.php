@@ -15,8 +15,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
     const palette = (state) => {
         const base = isDark()
-            ? { floor: 0x1e293b, rug: 0x334155, table: 0x8a5a2b, chair: 0x94a3b8, wall: 0x64748b, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x475569 }
-            : { floor: 0xe2e8f0, rug: 0xe7e5e4, table: 0xb08968, chair: 0x94a3b8, wall: 0xcbd5e1, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
+            ? { floor: 0x1e293b, rug: 0x334155, table: 0x8a5a2b, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0x64748b, accent: 0x38bdf8, screen: 0x020617, frame: 0x0f172a, metal: 0x94a3b8, line: 0x475569 }
+            : { floor: 0xe2e8f0, rug: 0xe7e5e4, table: 0xb08968, chair: 0x64748b, chairBack: 0x94a3b8, wall: 0xcbd5e1, accent: 0x0284c7, screen: 0x0f172a, frame: 0x1e293b, metal: 0x64748b, line: 0xcbd5e1 };
 
         return {
             ...base,
@@ -185,7 +185,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
             // ---- Ukuran meja dan karpet ----
             const visibleSeats = Math.min(20, state.seats);
-            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
+            const tableDepth = Math.min(Math.max(state.seats * 0.38, 1.4), Math.min(length * 0.6, 5.0));
             const tableWidth = Math.min(width * 0.34, 1.2);
 
             const rug = new THREE.Mesh(
@@ -259,46 +259,52 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const buildCameraBar = (scale = 1) => {
                 const bar = new THREE.Group();
                 const body = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.54 * scale, 0.085 * scale, 0.09 * scale),
+                    new THREE.BoxGeometry(0.68 * scale, 0.11 * scale, 0.12 * scale),
                     new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.35, metalness: 0.5 }),
                 );
                 body.castShadow = true;
                 bar.add(body);
 
                 const lens = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.038 * scale, 0.038 * scale, 0.03 * scale, 24),
-                    new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15, metalness: 0.6 }),
+                    new THREE.CylinderGeometry(0.045 * scale, 0.045 * scale, 0.035 * scale, 24),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x0ea5e9,
+                        roughness: 0.18,
+                        metalness: 0.25,
+                        emissive: 0x0369a1,
+                        emissiveIntensity: 0.45,
+                    }),
                 );
                 lens.rotation.x = Math.PI / 2;
-                lens.position.set(0, 0, 0.055 * scale);
+                lens.position.set(0, 0, 0.105 * scale);
                 bar.add(lens);
 
                 const ring = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.04 * scale, 0.005 * scale, 8, 24),
-                    new THREE.MeshStandardMaterial({ color: colors.accent, roughness: 0.3, metalness: 0.4 }),
+                    new THREE.TorusGeometry(0.052 * scale, 0.009 * scale, 8, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x7dd3fc }),
                 );
-                ring.position.set(0, 0, 0.056 * scale);
+                ring.position.set(0, 0, 0.102 * scale);
                 bar.add(ring);
 
                 const led = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.009 * scale, 10, 10),
+                    new THREE.SphereGeometry(0.013 * scale, 10, 10),
                     new THREE.MeshBasicMaterial({ color: 0x22c55e }),
                 );
-                led.position.set(0.2 * scale, 0.02 * scale, 0.05 * scale);
+                led.position.set(0.25 * scale, 0.025 * scale, 0.085 * scale);
                 bar.add(led);
 
                 const bracket = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.06, 0.16, 0.035),
+                    new THREE.BoxGeometry(0.08, 0.12, 0.05),
                     new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.4 }),
                 );
-                bracket.position.set(0, 0.02, -0.055);
+                bracket.position.set(0, 0.075, -0.075);
                 bar.add(bracket);
 
                 return bar;
             };
 
             const frontCamera = buildCameraBar(1);
-            frontCamera.position.set(0, Math.max(0.55, screenY - screenHeight / 2 - 0.16), -length / 2 + 0.15);
+            frontCamera.position.set(0, Math.max(0.55, screenY - screenHeight / 2 - 0.19), -length / 2 + 0.16);
             group.add(frontCamera);
 
             if (state.cameras > 1) {
@@ -364,42 +370,44 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
             // ---- Kursi dengan sandaran, dudukan, dan kaki ----
             const perSide = Math.ceil(visibleSeats / 2);
-            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.85, metalness: 0.02 });
+            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.8, metalness: 0.03 });
+            const chairBackMaterial = new THREE.MeshStandardMaterial({ color: colors.chairBack, roughness: 0.82, metalness: 0.02 });
             const chairLegMaterial = new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.45 });
-            const chairWidth = visibleSeats > 14 ? 0.38 : 0.42;
-            const chairDepth = 0.42;
-            const seatGeometry = new THREE.BoxGeometry(chairWidth, 0.055, chairDepth);
-            const backGeometry = new THREE.BoxGeometry(chairWidth, 0.44, 0.05);
-            const chairLegGeometry = new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10);
+            const seatSpacing = tableDepth / (perSide + 1);
+            const chairWidth = Math.min(0.42, seatSpacing * 0.68); // keep a visible gap between chairs
+            const chairDepth = 0.42; // from the table edge outward
+            const seatGeometry = new THREE.BoxGeometry(chairDepth, 0.07, chairWidth);
+            const backGeometry = new THREE.BoxGeometry(0.07, 0.42, chairWidth);
+            const chairLegGeometry = new THREE.CylinderGeometry(0.018, 0.018, 0.43, 10);
 
             for (let i = 0; i < visibleSeats; i++) {
                 const side = i < perSide ? -1 : 1;
                 const indexInSide = i < perSide ? i : i - perSide;
                 const countInSide = side === -1 ? perSide : visibleSeats - perSide;
                 const z = -tableDepth / 2 + ((indexInSide + 1) * tableDepth) / (countInSide + 1);
+                const chairX = side * (tableWidth / 2 + chairDepth / 2 + 0.08);
 
-                const chair = new THREE.Group();
-
+                // Dudukan menghadap meja; sandaran berada di sisi luar kursi.
                 const seat = new THREE.Mesh(seatGeometry, chairFabric);
-                seat.position.set(0, 0.46, 0);
+                seat.position.set(chairX, 0.47, z);
                 seat.castShadow = true;
-                chair.add(seat);
+                seat.receiveShadow = true;
+                group.add(seat);
 
-                const back = new THREE.Mesh(backGeometry, chairFabric);
-                back.position.set(0, 0.69, -chairDepth / 2 + 0.03);
-                back.rotation.x = -0.08;
+                const back = new THREE.Mesh(backGeometry, chairBackMaterial);
+                back.position.set(chairX + side * (chairDepth / 2 - 0.025), 0.72, z);
                 back.castShadow = true;
-                chair.add(back);
+                group.add(back);
 
                 [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
                     const leg = new THREE.Mesh(chairLegGeometry, chairLegMaterial);
-                    leg.position.set(sx * (chairWidth / 2 - 0.055), 0.22, sz * (chairDepth / 2 - 0.055));
-                    chair.add(leg);
+                    leg.position.set(
+                        chairX + sx * (chairDepth / 2 - 0.07),
+                        0.215,
+                        z + sz * (chairWidth / 2 - 0.07),
+                    );
+                    group.add(leg);
                 });
-
-                chair.position.set(side * (tableWidth / 2 + 0.38), 0, z);
-                chair.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-                group.add(chair);
             }
 
             // ---- Mikrofon meja ----
@@ -596,28 +604,41 @@ import * as THREE from '/vendor/three/three.module.min.js';
             scene.add(screen);
 
             const cameraBar = new THREE.Mesh(
-                new THREE.BoxGeometry(0.48, 0.075, 0.08),
+                new THREE.BoxGeometry(0.78, 0.12, 0.14),
                 new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }),
             );
-            cameraBar.position.set(0, screenY - screenHeight / 2 - 0.16, -length / 2 + 0.14);
+            cameraBar.position.set(0, screenY - screenHeight / 2 - 0.2, -length / 2 + 0.16);
             scene.add(cameraBar);
 
             const lens = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.033, 0.033, 0.028, 20),
-                new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.15, metalness: 0.6 }),
+                new THREE.CylinderGeometry(0.052, 0.052, 0.035, 20),
+                new THREE.MeshStandardMaterial({
+                    color: 0x0ea5e9,
+                    roughness: 0.18,
+                    metalness: 0.25,
+                    emissive: 0x0369a1,
+                    emissiveIntensity: 0.45,
+                }),
             );
             lens.rotation.x = Math.PI / 2;
-            lens.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.055);
+            lens.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.105);
             scene.add(lens);
 
+            const lensRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.058, 0.009, 8, 20),
+                new THREE.MeshBasicMaterial({ color: 0x7dd3fc }),
+            );
+            lensRing.position.set(0, cameraBar.position.y, cameraBar.position.z + 0.102);
+            scene.add(lensRing);
+
             const led = new THREE.Mesh(
-                new THREE.SphereGeometry(0.009, 8, 8),
+                new THREE.SphereGeometry(0.013, 8, 8),
                 new THREE.MeshBasicMaterial({ color: 0x22c55e }),
             );
-            led.position.set(0.18, cameraBar.position.y + 0.018, cameraBar.position.z + 0.045);
+            led.position.set(0.24, cameraBar.position.y + 0.025, cameraBar.position.z + 0.08);
             scene.add(led);
 
-            const tableDepth = Math.min(Math.max(state.seats * 0.30, 1.4), Math.min(length * 0.6, 5.0));
+            const tableDepth = Math.min(Math.max(state.seats * 0.38, 1.4), Math.min(length * 0.6, 5.0));
             const tableWidth = Math.min(width * 0.34, 1.2);
             const tableTop = 0.74;
 
@@ -661,38 +682,35 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 scene.add(leg);
             });
 
-            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.85 });
-            const chairLegMaterial = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.45 });
+            const chairFabric = new THREE.MeshStandardMaterial({ color: colors.chair, roughness: 0.8 });
+            const chairBackMaterial = new THREE.MeshStandardMaterial({ color: colors.chairBack, roughness: 0.82 });
+            const chairLegMaterial = new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.45 });
             const visibleSeats = Math.min(20, state.seats);
             const perSide = Math.ceil(visibleSeats / 2);
-            const chairWidth = visibleSeats > 14 ? 0.36 : 0.4;
-            const chairDepth = 0.4;
+            const seatSpacing = tableDepth / (perSide + 1);
+            const chairWidth = Math.min(0.42, seatSpacing * 0.68);
+            const chairDepth = 0.42;
 
             for (let i = 0; i < visibleSeats; i++) {
                 const side = i < perSide ? -1 : 1;
                 const indexInSide = i < perSide ? i : i - perSide;
                 const countInSide = side === -1 ? perSide : visibleSeats - perSide;
                 const z = -tableDepth / 2 + ((indexInSide + 1) * tableDepth) / (countInSide + 1);
-                const chair = new THREE.Group();
+                const chairX = side * (tableWidth / 2 + chairDepth / 2 + 0.08);
 
-                const seat = new THREE.Mesh(new THREE.BoxGeometry(chairWidth, 0.055, chairDepth), chairFabric);
-                seat.position.y = 0.46;
-                chair.add(seat);
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(chairDepth, 0.07, chairWidth), chairFabric);
+                seat.position.set(chairX, 0.47, z);
+                scene.add(seat);
 
-                const back = new THREE.Mesh(new THREE.BoxGeometry(chairWidth, 0.4, 0.05), chairFabric);
-                back.position.set(0, 0.66, -chairDepth / 2 + 0.03);
-                back.rotation.x = -0.08;
-                chair.add(back);
+                const back = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, chairWidth), chairBackMaterial);
+                back.position.set(chairX + side * (chairDepth / 2 - 0.025), 0.72, z);
+                scene.add(back);
 
                 [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
-                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.44, 8), chairLegMaterial);
-                    leg.position.set(sx * (chairWidth / 2 - 0.05), 0.22, sz * (chairDepth / 2 - 0.05));
-                    chair.add(leg);
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.43, 8), chairLegMaterial);
+                    leg.position.set(chairX + sx * (chairDepth / 2 - 0.07), 0.215, z + sz * (chairWidth / 2 - 0.07));
+                    scene.add(leg);
                 });
-
-                chair.position.set(side * (tableWidth / 2 + 0.36), 0, z);
-                chair.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-                scene.add(chair);
             }
 
             if (state.seats > 6) {
