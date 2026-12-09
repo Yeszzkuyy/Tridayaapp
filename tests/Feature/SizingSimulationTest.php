@@ -105,6 +105,23 @@ class SizingSimulationTest extends TestCase
             ->assertSee(__('Video Conference'));
     }
 
+    public function test_room_configuration_action_is_in_the_same_row_as_simulation_action(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $response = $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.index', ['type' => 'video_conference']))
+            ->assertOk()
+            ->assertSee(route('teknisi.sizing-projects.vicon'), false);
+
+        $html = $response->getContent();
+        $descriptionPosition = strpos($html, __('Room sizing for screen, camera, microphone, and network needs.'));
+        $buttonPosition = strpos($html, route('teknisi.sizing-projects.vicon'));
+
+        $this->assertNotFalse($descriptionPosition);
+        $this->assertNotFalse($buttonPosition);
+        $this->assertGreaterThan($descriptionPosition, $buttonPosition);
+    }
+
     public function test_plts_simulation_button_only_on_electric_tab(): void
     {
         $u = $this->makeUserWithRole([], 'technician');
