@@ -880,11 +880,19 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const wallHeight = 3;
             const scene = new THREE.Scene();
 
+            const plinth = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 0.6, 0.12, length + 0.6),
+                new THREE.MeshStandardMaterial({ color: colors.plinth, roughness: 0.9 }),
+            );
+            plinth.position.y = -0.06;
+            scene.add(plinth);
+
             const floor = new THREE.Mesh(
                 new THREE.PlaneGeometry(width, length),
-                new THREE.MeshStandardMaterial({ color: isDark() ? 0x1e293b : 0xe2e8f0, roughness: 0.95 }),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x5a4130 : 0xd9c3a3, roughness: 0.85 }),
             );
             floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0.002;
             scene.add(floor);
 
             const rug = new THREE.Mesh(
@@ -898,7 +906,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const backWall = new THREE.Mesh(new THREE.PlaneGeometry(width, wallHeight), wallMaterial);
             backWall.position.set(0, wallHeight / 2, -length / 2 + 0.002);
             scene.add(backWall);
-            const sideWall = new THREE.Mesh(new THREE.PlaneGeometry(length, wallHeight), wallMaterial);
+            const sideWall = new THREE.Mesh(
+                new THREE.PlaneGeometry(length, wallHeight),
+                new THREE.MeshStandardMaterial({ color: colors.sideWall, roughness: 0.95 }),
+            );
             sideWall.rotation.y = Math.PI / 2;
             sideWall.position.set(-width / 2 + 0.002, wallHeight / 2, 0);
             scene.add(sideWall);
@@ -912,6 +923,13 @@ import * as THREE from '/vendor/three/three.module.min.js';
             );
             frame.position.set(0, screenY, -length / 2 + 0.06);
             scene.add(frame);
+
+            const mediaPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.min(width - 0.3, screenWidth + 0.8), Math.min(wallHeight - 0.4, screenHeight + 0.8), 0.05),
+                new THREE.MeshStandardMaterial({ color: colors.panel, roughness: 0.72 }),
+            );
+            mediaPanel.position.set(0, screenY, -length / 2 + 0.028);
+            scene.add(mediaPanel);
 
             const screen = new THREE.Mesh(
                 new THREE.PlaneGeometry(screenWidth, screenHeight),
@@ -1036,6 +1054,40 @@ import * as THREE from '/vendor/three/three.module.min.js';
                     const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 16), micMaterial);
                     mic.position.set(0, tableTop + 0.02, z);
                     scene.add(mic);
+                });
+            }
+
+            // Pintu di dinding samping agar skala ruangan terbaca.
+            const doorZ = Math.min(length * 0.12, length / 2 - 0.9);
+            const doorWidth = 0.92;
+            const doorHeight = 2.08;
+            const doorFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, doorHeight + 0.12, doorWidth + 0.14),
+                new THREE.MeshStandardMaterial({ color: isDark() ? 0x0f172a : 0xf1f5f9, roughness: 0.6 }),
+            );
+            doorFrame.position.set(-width / 2 + 0.026, (doorHeight + 0.12) / 2, doorZ);
+            scene.add(doorFrame);
+            const doorPanel = new THREE.Mesh(
+                new THREE.BoxGeometry(0.035, doorHeight, doorWidth),
+                new THREE.MeshStandardMaterial({ color: colors.door, roughness: 0.7 }),
+            );
+            doorPanel.position.set(-width / 2 + 0.055, doorHeight / 2, doorZ);
+            scene.add(doorPanel);
+
+            if (width >= 3.4 && length >= 3.4) {
+                const plantX = width / 2 - 0.55;
+                const plantZ = -length / 2 + 0.7;
+                const pot = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.19, 0.15, 0.3, 16),
+                    new THREE.MeshStandardMaterial({ color: colors.pot, roughness: 0.8 }),
+                );
+                pot.position.set(plantX, 0.15, plantZ);
+                scene.add(pot);
+                const leafMaterial = new THREE.MeshStandardMaterial({ color: colors.plant, roughness: 0.85 });
+                [[0, 0.84, 0, 0.19], [0.13, 0.78, 0.05, 0.14], [-0.12, 0.8, -0.04, 0.14]].forEach(([dx, y, dz, size]) => {
+                    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), leafMaterial);
+                    leaf.position.set(plantX + dx, y, plantZ + dz);
+                    scene.add(leaf);
                 });
             }
 
