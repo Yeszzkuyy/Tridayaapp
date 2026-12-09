@@ -4,7 +4,6 @@
 <style>
 .plts-house3d{position:relative;width:100%;aspect-ratio:420/300;overflow:hidden;border-radius:16px;background:linear-gradient(165deg,#e0f2fe,#f8fafc)}
 .dark .plts-house3d{background:linear-gradient(165deg,#0b1220,#132033)}
-.plts-house3d>svg{position:absolute;inset:0;width:100%;height:100%}
 .plts-house3d>[data-plts-house-3d]{position:absolute;inset:0}
 .plts-house3d canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 </style>
@@ -677,9 +676,6 @@ import * as THREE from '/vendor/three/three.module.min.js';
         let mounted = false;
 
         document.querySelectorAll('[data-plts-house-3d]').forEach((el) => {
-            const wrapper = el.closest('.plts-house3d');
-            const fallback = wrapper ? wrapper.querySelector('svg') : null;
-
             const api = createHouse(el);
             if (!api) return;
 
@@ -687,7 +683,6 @@ import * as THREE from '/vendor/three/three.module.min.js';
             el.hidden = false;
             el.dataset.ready = '1';
             el.setAttribute('role', 'img');
-            if (fallback) fallback.style.display = 'none';
         });
 
         if (mounted) {
