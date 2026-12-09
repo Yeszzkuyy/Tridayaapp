@@ -76,6 +76,28 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(6, substr_count($html, 'class="vicon-size-card"'));
     }
 
+    public function test_configurator_uses_the_theme_accent_instead_of_a_fixed_purple(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $html = $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.vicon'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('text-violet-600', $html);
+        $this->assertStringNotContainsString('bg-violet-500', $html);
+        $this->assertStringNotContainsString('#7c3aed', $html);
+        $this->assertStringContainsString('rgb(var(--accent-500))', $html);
+        $this->assertStringContainsString('text-accent-600', $html);
+
+        $colors = ViconRoomPlanner::roomColors();
+        $this->assertCount(6, array_unique($colors));
+        foreach (['#6d28d9', '#7c3aed', '#8b5cf6', '#4c1d95'] as $purple) {
+            $this->assertNotContains($purple, $colors, $purple);
+        }
+    }
+
     public function test_video_conference_tab_links_to_the_configurator(): void
     {
         $u = $this->makeUserWithRole([], 'technician');
