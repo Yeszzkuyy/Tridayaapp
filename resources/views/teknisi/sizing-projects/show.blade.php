@@ -139,7 +139,7 @@
                             <text x="{{ $hasBattery ? 274 : 177 }}" y="308" fill="currentColor" font-size="12" font-weight="600">PLN</text>
                         @endif
                     </svg>
-                    <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" hidden></div>
+                    <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" data-space="{{ $simulation['panel_location'] ?? 'genteng' }}" hidden></div>
                     </div>
                     </div>
                     <p class="mt-2 hidden text-center text-xs font-medium text-content-tertiary" data-plts-3d-hint>{{ __('Drag to rotate, scroll to zoom') }}</p>
@@ -172,6 +172,7 @@
                         @foreach ([
                             __('Solar panel capacity') => $simulation['panel_kwp'] ?? null,
                             __('Panel quantity') => isset($simulation['panel_count']) ? $simulation['panel_count'].' '.__('panels') : null,
+                            __('Panel location') => $simulation['panel_location_label'] ?? null,
                             __('Battery capacity') => $simulation['battery_kwh'] ?? null,
                             __('Inverter capacity') => isset($simulation['inverter_count'], $simulation['inverter_kw'])
                                 ? ($simulation['inverter_count'] > 1 ? $simulation['inverter_count'].' × ' : '').$simulation['inverter_kw']
