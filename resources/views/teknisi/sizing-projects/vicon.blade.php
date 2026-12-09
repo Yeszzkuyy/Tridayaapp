@@ -16,6 +16,9 @@
     .vicon-step.on{display:block;animation:viconIn .35s ease}
     @keyframes viconIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
     .vicon-opt{display:block;cursor:pointer;border:1.5px solid var(--card-border);border-radius:12px;padding:12px 14px;background:var(--card-bg);transition:border-color .2s,background .2s,box-shadow .2s}
+    .vicon-opt[hidden],[data-device-guidance][hidden]{display:none}
+    .vicon-device-grid{display:grid;gap:8px;grid-template-columns:1fr}
+    @media(min-width:640px){.vicon-device-grid{grid-template-columns:repeat(var(--device-cols,3),minmax(0,1fr))}}
     .vicon-opt input{position:absolute;opacity:0;width:1px;height:1px}
     .vicon-opt:has(input:checked){border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 1px #7c3aed}
     .dark .vicon-opt:has(input:checked){background:rgb(76 29 149 / .25)}
@@ -152,7 +155,7 @@
                         </div>
 
                         <span class="mt-5 block text-xs font-semibold text-slate-500 dark:text-slate-400">{{ __('Camera & audio setup') }}</span>
-                        <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <div class="vicon-device-grid mt-2">
                             @foreach ($deviceTypes as $value => $label)
                                 <label class="vicon-opt" data-device-choice="{{ $value }}" @if ($value === 'separate') hidden @endif>
                                     <input type="radio" name="device_type" value="{{ $value }}" @checked($value === 'auto')>
@@ -163,7 +166,7 @@
                                 </label>
                             @endforeach
                         </div>
-                        <p data-device-guidance class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{{ __('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.') }}</p>
+                        <p data-device-guidance class="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400" hidden>{{ __('PTZ is recommended from Medium Room upward. The lens, camera count, and audio list follow the selected room size.') }}</p>
 
                         <div class="mt-4 space-y-2">
                             <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
@@ -358,15 +361,16 @@
         const ptzEligible = ptzRoomTypes.includes(roomType);
         const separateChoice = form.querySelector('[data-device-choice="separate"]');
         const guidance = form.querySelector('[data-device-guidance]');
+        const grid = separateChoice ? separateChoice.parentElement : null;
 
         if (separateChoice) separateChoice.hidden = !ptzEligible;
         if (!ptzEligible && checked('device_type') === 'separate') {
             form.querySelector('input[name="device_type"][value="auto"]').checked = true;
         }
+        if (grid) grid.style.setProperty('--device-cols', ptzEligible ? '3' : '2');
         if (guidance) {
-            guidance.textContent = ptzEligible
-                ? @json(__('PTZ is recommended from Medium Room upward. The lens, camera count, and audio list follow the selected room size.'))
-                : @json(__('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.'));
+            guidance.hidden = !ptzEligible;
+            guidance.textContent = @json(__('PTZ is recommended from Medium Room upward. The lens, camera count, and audio list follow the selected room size.'));
         }
     }
 

@@ -57,17 +57,23 @@ class ViconConfiguratorTest extends TestCase
             ->assertSee('data-vicon-card', false)
             ->assertSee('data-vicon-card-img', false)
             ->assertSee('data-device-choice="separate"', false)
-            ->assertSee(__('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants.'))
+            ->assertSee('data-device-guidance', false)
             ->assertSee('7 × 5 m', false)
             ->assertDontSee('name="length_m"', false)
             ->assertDontSee('name="width_m"', false)
             ->assertDontSee('name="seats"', false);
 
+        $html = $response->getContent();
         $this->assertMatchesRegularExpression(
             '/<label[^>]*data-device-choice="separate"[^>]*\bhidden\b/s',
-            $response->getContent(),
+            $html,
         );
-        $this->assertSame(6, substr_count($response->getContent(), 'class="vicon-size-card"'));
+        $this->assertMatchesRegularExpression(
+            '/<p[^>]*data-device-guidance[^>]*\bhidden\b/s',
+            $html,
+        );
+        $this->assertStringContainsString('.vicon-opt[hidden]', $html);
+        $this->assertSame(6, substr_count($html, 'class="vicon-size-card"'));
     }
 
     public function test_video_conference_tab_links_to_the_configurator(): void
