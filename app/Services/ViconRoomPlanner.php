@@ -50,12 +50,12 @@ class ViconRoomPlanner
     public static function roomColors(): array
     {
         return [
-            'phone_booth' => '#0f766e',
-            'huddle' => '#15803d',
-            'small' => '#1d4ed8',
-            'medium' => '#92400e',
-            'large' => '#475569',
-            'alternative' => '#334155',
+            'phone_booth' => '#7f9c96',
+            'huddle' => '#9caf88',
+            'small' => '#8fa9b8',
+            'medium' => '#b07a6a',
+            'large' => '#7c8fa3',
+            'alternative' => '#5f7d6c',
         ];
     }
 
