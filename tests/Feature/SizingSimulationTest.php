@@ -36,6 +36,52 @@ class SizingSimulationTest extends TestCase
             ->assertSee('href="'.route('teknisi.sizing-projects.index').'"', false);
     }
 
+    public function test_simulation_page_has_3d_house_scene(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+
+        $response = $this->actingAs($u)->get(route('teknisi.sizing-projects.simulasi'))->assertOk();
+
+        $response->assertSee('data-plts-house-3d', false)
+            ->assertSee('id="pltsHouse3d"', false)
+            ->assertSee('data-plts-3d-hint', false)
+            ->assertSee(__('Drag to rotate the house'))
+            ->assertSee('/vendor/three/three.module.min.js', false);
+    }
+
+    public function test_simulation_detail_passes_counts_to_3d_house(): void
+    {
+        $u = $this->makeUserWithRole([], 'technician');
+        $project = $this->makeProject();
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $u->id,
+            'status' => 'draft',
+            'simulation_type' => 'plts',
+            'simulation_data' => [
+                'system' => 'Hybrid',
+                'panel_kwp' => '4.4 kWp',
+                'panel_count' => 8,
+                'panel_wp' => 550,
+                'battery_kwh' => '10.2 kWh',
+                'battery_modules' => 4,
+                'inverter_kw' => '3.6 kW',
+                'inverter_count' => 1,
+                'summary' => 'Panel 4.4 kWp, baterai 10.2 kWh',
+            ],
+        ]);
+
+        $this->actingAs($u)
+            ->get(route('teknisi.sizing-projects.show', $sizing))
+            ->assertOk()
+            ->assertSee('data-plts-house-3d', false)
+            ->assertSee('data-panels="8"', false)
+            ->assertSee('data-batteries="4"', false)
+            ->assertSee('data-inverters="1"', false)
+            ->assertSee('data-grid="1"', false);
+    }
+
+
     public function test_sizing_list_hides_sales_pic_column(): void
     {
         $u = $this->makeUserWithRole([], 'technician');

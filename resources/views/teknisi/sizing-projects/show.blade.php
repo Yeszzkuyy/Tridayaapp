@@ -57,10 +57,17 @@
             $hasBattery = $simNumber($simulation['battery_kwh'] ?? 0) > 0;
             $usesGrid = ! str_contains(strtolower((string) ($simulation['system'] ?? '')), 'off');
             $shownPanels = min($panelCount, 6);
+            $batteryModules = (int) ($simulation['battery_modules'] ?? 0);
+            if ($batteryModules < 1 && $hasBattery) {
+                $batteryModules = max(1, min(6, (int) ceil($simNumber($simulation['battery_kwh'] ?? 0) / 2.56)));
+            }
+            $inverterCount = max(1, (int) ($simulation['inverter_count'] ?? 1));
         @endphp
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr]">
                 <div class="flex min-h-[280px] flex-col items-center justify-center bg-slate-50 p-5 dark:bg-slate-900/50 sm:p-8">
+                    <div class="w-full max-w-[560px]">
+                    <div class="plts-house3d">
                     <svg id="sizing-house-illustration" viewBox="0 0 520 340" class="h-auto w-full max-w-[560px] text-content-secondary" role="img" aria-labelledby="sizing-house-title sizing-house-description">
                         <title id="sizing-house-title">{{ __('Solar home simulation') }}</title>
                         <desc id="sizing-house-description">{{ __('Illustration of a house with rooftop solar panels, inverter, and battery based on this sizing result.') }}</desc>
@@ -132,6 +139,10 @@
                             <text x="{{ $hasBattery ? 274 : 177 }}" y="308" fill="currentColor" font-size="12" font-weight="600">PLN</text>
                         @endif
                     </svg>
+                    <div data-plts-house-3d data-panels="{{ $panelCount }}" data-batteries="{{ $batteryModules }}" data-inverters="{{ $inverterCount }}" data-grid="{{ $usesGrid ? '1' : '0' }}" hidden></div>
+                    </div>
+                    </div>
+                    <p class="mt-2 hidden text-center text-xs font-medium text-content-tertiary" data-plts-3d-hint>{{ __('Drag to rotate the house') }}</p>
                     <p class="mt-4 text-center text-xs font-medium text-content-tertiary">
                         {{ $panelCount }} {{ __('panels') }}
                         @if(filled($simulation['panel_wp'] ?? null))
@@ -294,4 +305,7 @@
     </div>
     @endif
 </div>
+@if($isSimulation && $sizingProject->simulation_type !== 'vicon')
+    @include('teknisi.sizing-projects._plts-house-3d-script')
+@endif
 </x-app-layout>
