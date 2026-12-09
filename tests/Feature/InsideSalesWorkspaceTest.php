@@ -173,7 +173,7 @@ class InsideSalesWorkspaceTest extends TestCase
             ->assertSee('WANI');
     }
 
-    public function test_quotation_form_requires_items(): void
+    public function test_quotation_form_opens_even_before_items_are_added(): void
     {
         $sales = $this->userWithRole('sales');
         $inside = $this->userWithRole('inside-sales');
@@ -181,7 +181,9 @@ class InsideSalesWorkspaceTest extends TestCase
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.create', $task))
-            ->assertStatus(422);
+            ->assertOk()
+            ->assertSee(__('Create Quotation'))
+            ->assertSee('name="items[0][description]"', false);
     }
 
     public function test_sales_cannot_generate_quotation_from_inside_sales(): void
@@ -248,7 +250,7 @@ class InsideSalesWorkspaceTest extends TestCase
         $this->actingAs($inside)
             ->get(route('lead-tasks.show', $task))
             ->assertOk()
-            ->assertSee(__('Cost Price (Estimator)'));
+            ->assertSee(__('Buat Quotation'));
 
         $this->actingAs($inside)->post(route('lead-tasks.items.store', $task), [
             'description' => 'Item MGK',
@@ -261,17 +263,25 @@ class InsideSalesWorkspaceTest extends TestCase
         $this->assertSame(1, $task->items()->count());
     }
 
-    public function test_task_creation_requires_inside_sales_assignee(): void
+    public function test_task_creation_supports_general_queue_or_named_inside_sales_pic(): void
     {
         $sales = $this->userWithRole('sales');
         $inside = $this->userWithRole('inside-sales');
         $task = $this->makeTask($sales, $inside);
         $lead = $task->lead;
 
+        // Tanpa PIC = antrean umum, sistem memilih Inside Sales paling longgar.
         $this->actingAs($sales)->post(route('lead-tasks.store'), [
             'lead_id' => $lead->id,
             'title' => 'Tanpa assignee',
-        ])->assertSessionHasErrors('assigned_to');
+            'request_type' => 'quotation',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('lead_tasks', [
+            'title' => 'Tanpa assignee',
+            'assigned_to' => $inside->id,
+            'status' => 'waiting_inside_sales',
+        ]);
 
         $this->actingAs($sales)->post(route('lead-tasks.store'), [
             'lead_id' => $lead->id,
@@ -337,9 +347,8 @@ class InsideSalesWorkspaceTest extends TestCase
         $this->makeItem($task);
 
         $this->actingAs($inside)
-            ->get(route('lead-tasks.show', $task))
+            ->get(route('inside-sales.quotations.create', $task))
             ->assertOk()
-            ->assertSee(__('Quotation Items'))
             ->assertSee($task->items->first()->description);
     }
 
@@ -369,7 +378,7 @@ class InsideSalesWorkspaceTest extends TestCase
         $this->assertSame($inside->id, (int) $proposal->versions()->first()->changed_by);
         $this->assertNotNull($proposal->pdf_path);
         Storage::disk('private')->assertExists($proposal->pdf_path);
-        $this->assertSame('done', $task->fresh()->status);
+        $this->assertSame('quotation_ready', $task->fresh()->status);
         Notification::assertSentTo($sales, QuotationGeneratedNotification::class);
         $this->assertSame(
             'proposal',

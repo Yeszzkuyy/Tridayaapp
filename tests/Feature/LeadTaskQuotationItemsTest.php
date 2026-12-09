@@ -211,9 +211,9 @@ class LeadTaskQuotationItemsTest extends TestCase
             ->assertOk()
             ->assertSee('Estimator Items')
             ->assertSee('Switch Estimator')
-            ->assertSee('data-use-estimator-item', false)
-            ->assertSee('data-estimator-item-row', false)
-            ->assertSee('Use All');
+            ->assertSee('Auto-prefilled')
+            ->assertDontSee('data-use-estimator-item', false)
+            ->assertDontSee('Upload Quotation File');
     }
 
     public function test_quotation_create_warns_when_quantity_differs_from_estimator(): void
@@ -377,7 +377,7 @@ class LeadTaskQuotationItemsTest extends TestCase
         $this->assertSame(100000000.0, (float) $item->fresh()->subtotal);
     }
 
-    public function test_task_show_renders_hidden_cost_as_whole_rupiah(): void
+    public function test_quotation_form_prefills_cost_from_task_without_inline_double_input(): void
     {
         $sales = $this->userWithRole('sales');
         $inside = $this->userWithRole('inside-sales');
@@ -392,7 +392,12 @@ class LeadTaskQuotationItemsTest extends TestCase
 
         $this->actingAs($inside)->get(route('lead-tasks.show', $task))
             ->assertOk()
-            ->assertSee('name="items[0][unit_cost]" value="20000000"', false);
+            ->assertDontSee('name="items[0][unit_cost]"', false);
+
+        $this->actingAs($inside)->get(route('inside-sales.quotations.create', $task))
+            ->assertOk()
+            ->assertSee('Item dengan modal')
+            ->assertSee('name="items[0][buying_price]"', false);
     }
 
     public function test_accepting_file_creates_quotation_with_items(): void
@@ -443,7 +448,7 @@ class LeadTaskQuotationItemsTest extends TestCase
         $this->assertSame(0, Proposal::count());
     }
 
-    public function test_task_show_displays_quotation_items(): void
+    public function test_request_page_uses_one_create_quotation_button_instead_of_inline_items_table(): void
     {
         $sales = $this->userWithRole('sales');
         $inside = $this->userWithRole('inside-sales');
@@ -454,16 +459,11 @@ class LeadTaskQuotationItemsTest extends TestCase
 
         $this->actingAs($inside)->get(route('lead-tasks.show', $task))
             ->assertOk()
-            ->assertSee('Quotation Items')
-            ->assertSee('Cisco IP Phone 780')
-            ->assertSee('Save Items')
-            ->assertSee(route('lead-tasks.items.batch', $task), false)
-            ->assertSee('Add Item')
-            ->assertSee('data-item-card', false)
-            ->assertSee('data-item-toggle', false)
-            ->assertSee('data-item-detail', false)
-            ->assertSee('data-item-number', false)
-            ->assertSee('data-target-margin', false);
+            ->assertSee(__('Buat Quotation'))
+            ->assertSee(route('inside-sales.quotations.create', $task), false)
+            ->assertDontSee('Save Items')
+            ->assertDontSee('data-item-card', false)
+            ->assertDontSee('Upload Quotation File');
     }
 
     public function test_task_show_renders_compact_numbers_without_trailing_zeros(): void
@@ -479,7 +479,7 @@ class LeadTaskQuotationItemsTest extends TestCase
             'target_margin_percent' => 20,
         ]);
 
-        $this->actingAs($inside)->get(route('lead-tasks.show', $task))
+        $this->actingAs($inside)->get(route('inside-sales.quotations.create', $task))
             ->assertOk()
             ->assertSee('value="100"', false)
             ->assertDontSee('value="100.00"', false)

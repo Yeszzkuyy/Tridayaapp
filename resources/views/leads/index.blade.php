@@ -91,7 +91,7 @@
                                         @default bg-slate-100 text-content-primary dark:bg-slate-700
                                     @endswitch
                                 ">
-                                    {{ ucfirst($lead->status) }}
+                                    {{ in_array($lead->status, ['won', 'lost'], true) ? \App\Models\Lead::closingStatusLabel($lead->status) : ucfirst($lead->status) }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 text-left">

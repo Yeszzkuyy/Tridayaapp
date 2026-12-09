@@ -73,8 +73,20 @@
             </div>
 
             <div class="mt-5 border-t border-line pt-4">
-                <p class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Grand Total') }}</p>
-                <p class="mt-1 font-outfit text-3xl font-extrabold tabular-nums text-content-primary">Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</p>
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-content-secondary">{{ __('Grand Total') }}</p>
+                        <p class="mt-1 font-outfit text-3xl font-extrabold tabular-nums text-content-primary">Rp {{ number_format($proposal->grand_total, 0, ',', '.') }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold" style="color: var(--success); background-color: color-mix(in srgb, var(--success) 12%, transparent);">
+                            {{ $proposal->status === 'accepted' ? __('Jadi PO') : __('Belum Jadi PO') }}
+                        </span>
+                        <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold" style="color: var(--danger); background-color: color-mix(in srgb, var(--danger) 12%, transparent);">
+                            {{ in_array($proposal->status, ['rejected', 'cancelled', 'expired'], true) ? __('Tidak Jadi PO') : __('Belum Tidak Jadi PO') }}
+                        </span>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -439,6 +451,9 @@
                 @if($proposal->pdf_path)
                     <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.pdf', $proposal) }}" label="{{ __('Download PDF') }}" title="{{ __('Download PDF') }}" />
                 @endif
+                @if($sheetUrl)
+                    <x-icon-button as="a" icon="view" href="{{ $sheetUrl }}" target="_blank" rel="noopener" label="{{ __('Buka Spreadsheet') }}" title="{{ __('Buka Spreadsheet') }}" />
+                @endif
                 @if($isOwner && (in_array($proposal->status, ['draft', 'revision'], true) || ($proposal->status === 'ready' && (float) $proposal->grand_total <= 0)))
                     <x-icon-button as="a" icon="edit" href="{{ $proposalEditRoute($proposal) }}" label="{{ __('Edit') }}" title="{{ __('Edit') }}" />
                 @endif
@@ -497,14 +512,15 @@
                         <x-icon-button type="submit" icon="mail" label="{{ __('Mark as Sent') }}" title="{{ __('Mark as Sent (confirmation only, does not send email)') }}" variant="solid" />
                     </form>
                 @endif
-                @if($isOwner && $proposal->status === 'ready' && ($wa = $proposal->lead?->customer?->whatsapp))
+                @if($isOwner && in_array($proposal->status, ['ready', 'sent', 'viewed', 'accepted'], true) && ($wa = ($proposal->lead?->customer?->whatsapp ?: $proposal->contact_phone)))
                     @php
                         $waNumber = preg_replace('/\D/', '', $wa);
                         if (str_starts_with($waNumber, '0')) $waNumber = '62' . substr($waNumber, 1);
-                        $waText = __('Halo, berikut penawaran *{number}* senilai Rp {total} (berlaku sampai {until}). Mohon konfirmasinya, terima kasih.', [
+                        $waText = __('Halo, berikut penawaran *{number}* senilai Rp {total} (berlaku sampai {until}). PDF: {pdf}. Mohon konfirmasinya, terima kasih.', [
                             'number' => $proposal->proposal_number,
                             'total' => number_format($proposal->grand_total, 0, ',', '.'),
                             'until' => $proposal->valid_until?->format('d M Y') ?? '-',
+                            'pdf' => route('sales.proposals.pdf', $proposal),
                         ]);
                     @endphp
                     <x-icon-button as="a" href="https://wa.me/{{ $waNumber }}?text={{ urlencode($waText) }}" target="_blank" rel="noopener"
@@ -515,7 +531,7 @@
                         </svg>
                     </x-icon-button>
                 @endif
-                @if($isOwner && $proposal->status === 'ready')
+                @if($isOwner && in_array($proposal->status, ['ready', 'sent', 'viewed', 'accepted'], true))
                     <x-icon-button icon="mail" label="{{ __('Draft Email') }}" title="{{ __('Draft Email') }}"
                                    x-on:click="$dispatch('open-modal', 'quotation-email-draft')" />
                 @endif
@@ -537,7 +553,7 @@
                           data-confirm-label="{{ __('Yes, mark accepted') }}">
                         @csrf
                         <input type="hidden" name="decision" value="accepted">
-                        <x-icon-button type="submit" icon="sparkles" label="{{ __('Accept') }}" title="{{ __('Accept') }}" variant="solid" />
+                        <x-icon-button type="submit" icon="sparkles" label="{{ __('Jadi PO') }}" title="{{ __('Jadi PO') }}" variant="solid" />
                     </form>
                     <form action="{{ route('sales.proposals.respond', $proposal) }}" method="POST" class="inline"
                           data-confirm="{{ __('The proposal is closed as rejected.') }}"
@@ -546,7 +562,7 @@
                           data-confirm-label="{{ __('Yes, mark rejected') }}">
                         @csrf
                         <input type="hidden" name="decision" value="rejected">
-                        <x-icon-button type="submit" icon="delete" label="{{ __('Reject') }}" title="{{ __('Reject') }}" />
+                        <x-icon-button type="submit" icon="delete" label="{{ __('Tidak Jadi PO') }}" title="{{ __('Tidak Jadi PO') }}" />
                     </form>
                 @endif
                 @if($proposal->status === 'accepted')

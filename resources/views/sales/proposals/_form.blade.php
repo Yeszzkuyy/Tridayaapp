@@ -2,7 +2,9 @@
     $itemsRequired = $itemsRequired ?? true;
     $retailMode = $retailMode ?? false;
     $lead = $lead ?? null;
+    $leadTask = $leadTask ?? null;
     $proposal = $proposal ?? null;
+    $prefillItems = $prefillItems ?? [];
     $defaultMargin = isset($proposal)
         ? ($proposal->default_margin_percent ?? \App\Models\AppSetting::defaultMarginPercent())
         : \App\Models\AppSetting::defaultMarginPercent();
@@ -12,10 +14,15 @@
             : \App\Models\AppSetting::vatRate()))
         : \App\Models\AppSetting::vatRate();
     $isRetailValue = (bool) old('is_retail', $proposal?->is_retail
-        ?? ($lead?->opportunity_type === 'retail' ? true : ($retailMode ? true : false)));
+        ?? (($leadTask?->opportunity_type === 'retail' || $lead?->opportunity_type === 'retail') ? true : ($retailMode ? true : false)));
     $companyOptions = array_keys(config('companies'));
     $letterheadValue = old('letterhead_pt', $proposal->letterhead_pt ?? $lead?->pt_group ?? $lead?->customer?->pt_group ?? 'WANI');
-    $salesOwnerValue = old('sales_owner_id', $proposal->sales_owner_id ?? $lead?->assigned_to ?? auth()->id());
+    $salesOwnerValue = old('sales_owner_id',
+        $proposal->sales_owner_id
+        ?? ($isRetailValue
+            ? ($leadTask?->assigned_to ?? $lead?->assigned_to)
+            : $lead?->assigned_to)
+        ?? auth()->id());
     $paymentTermsTextValue = old('payment_terms_text', $proposal->payment_terms_text ?? 'TT in Advance');
     $optionDefault = 'Opsi 1';
     $productLabel = \App\Support\QuotationHeader::productColumnLabel($letterheadValue);
@@ -41,8 +48,12 @@
         </div>
         <div>
             <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Quotation Type') }}</label>
+            <div class="mb-2 flex flex-wrap gap-1.5">
+                <span id="proposal-type-retail-badge" class="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">RETAIL</span>
+                <span id="proposal-type-project-badge" class="rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">PROJEK</span>
+            </div>
             <x-glide-select name="is_retail" size="field"
-                :options="[['value' => '1', 'label' => __('Retail / Direct Order')], ['value' => '0', 'label' => __('Project')]]"
+                :options="[['value' => '1', 'label' => 'RETAIL'], ['value' => '0', 'label' => 'PROJEK']]"
                 :value="$isRetailValue ? '1' : '0'" />
             <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Prefilled from the lead/task. You can change it manually.') }}</p>
         </div>
@@ -97,8 +108,12 @@
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
             <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Address') }}</label>
-            <textarea name="customer_address" rows="2" maxlength="2000"
-                      class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('customer_address', $proposal->customer_address ?? $lead?->customer?->billingAddress()) }}</textarea>
+            <div class="flex items-start gap-2">
+                <textarea id="proposal-customer-address" name="customer_address" rows="2" maxlength="2000"
+                          class="w-full flex-1 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('customer_address', $proposal->customer_address ?? $lead?->customer?->billingAddress()) }}</textarea>
+                <x-maps-open-button input="proposal-customer-address" title="{{ __('Lihat di Maps') }}" />
+            </div>
+            <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Lihat di Maps membuka alamat customer di Google Maps.') }}</p>
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -121,9 +136,14 @@
     </div>
 
     <div>
-        <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Project Description') }}</label>
-        <textarea name="project_description" rows="2" maxlength="3000"
-                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('project_description', $proposal->project_description ?? '') }}</textarea>
+        <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Project Description') }} <span class="text-rose-500">*</span></label>
+        <textarea id="proposal-project-description" name="project_description" rows="2" maxlength="3000" required
+                  data-retail-placeholder="{{ __('Contoh: Rittal for PT Aqua Klaten') }}"
+                  data-project-placeholder="{{ __('Nama Proyek / Lokasi') }}"
+                  placeholder="{{ $isRetailValue ? __('Contoh: Rittal for PT Aqua Klaten') : __('Nama Proyek / Lokasi') }}"
+                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('project_description', $proposal->project_description ?? ($prefillDescription ?? '')) }}</textarea>
+        <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Fill a short description so the quotation is easy to trace.') }}</p>
+        @error('project_description') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
     </div>
 
     {{-- Payment dikunci TT in Advance; hanya ongkir & diskon global yang bisa diatur. --}}
@@ -184,7 +204,7 @@
 
         <div id="proposal-items" class="space-y-3">
             @php
-                $optionGroups = collect(old('items', isset($proposal) ? $proposal->items->mapWithKeys(fn ($i, $key) => [$key => [
+                $optionGroups = collect(old('items', ! empty($prefillItems) ? $prefillItems : (isset($proposal) ? $proposal->items->mapWithKeys(fn ($i, $key) => [$key => [
                     'item_id' => $i->id,
                     'product_id' => $i->product_id,
                     'product_price_log_id' => $i->product_price_log_id,
@@ -209,7 +229,7 @@
                     'warranty_info' => $i->warranty_info,
                     'discount_type' => $i->discount_type ?: 'amount',
                     'discount_value' => $i->discount_value ?: $i->discount,
-                ]])->all() : []));
+                ]])->all() : [])));
                 if ($optionGroups->isEmpty()) {
                     $optionGroups = [[
                         'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,

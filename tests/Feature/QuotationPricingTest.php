@@ -260,17 +260,18 @@ class QuotationPricingTest extends TestCase
             ->assertSee('href="'.route('estimator.dashboard').'"', false);
     }
 
-    public function test_task_page_shows_price_history_and_target_margin(): void
+    public function test_quotation_form_shows_cost_and_target_margin_fields(): void
     {
         $sales = $this->userWithRole('sales');
         $inside = $this->userWithRole('inside-sales');
         $task = $this->task($sales, $inside);
 
         $this->actingAs($inside)
-            ->get(route('lead-tasks.show', $task))
+            ->get(route('inside-sales.quotations.create', $task))
             ->assertOk()
-            ->assertSee('Price History')
-            ->assertSee('Target Margin (%)');
+            ->assertSee('name="items[0][buying_price]"', false)
+            ->assertSee('name="items[0][margin_percent]"', false)
+            ->assertSee(__('Target Margin (%)'));
     }
 
     public function test_cost_logs_endpoint_returns_history_for_inside_sales(): void

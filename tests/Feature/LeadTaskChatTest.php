@@ -119,7 +119,7 @@ class LeadTaskChatTest extends TestCase
         Notification::assertSentTo($inside, \App\Notifications\LeadTaskNotification::class, function ($notification) use ($inside, $task) {
             $data = $notification->toDatabase($inside);
 
-            return $data['url'] === route('lead-tasks.show', $task->id, false);
+            return $data['url'] === route('inside-sales.requests.show', $task->id, false);
         });
     }
 

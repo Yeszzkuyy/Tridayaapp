@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\GoodsReceipt;
 use App\Models\Lead;
 use App\Models\LeadActivity;
+use App\Models\LeadTask;
 use App\Models\PriceRequest;
 use App\Models\Product;
 use App\Models\ProductPriceLog;
@@ -291,9 +292,9 @@ class ProposalController extends Controller
      *
      * @return array{proposal_number:string,sequence_number:int,revision_number:int,company_code:string,quotation_year:int,user_initials:string}
      */
-    private function quotationNumberData(Lead $lead, ?User $owner = null): array
+    private function quotationNumberData(Lead $lead, ?User $owner = null, ?string $ptOverride = null): array
     {
-        $pt = $lead->pt_group ?: $lead->customer?->pt_group ?: 'WANI';
+        $pt = $ptOverride ?: ($lead->pt_group ?: $lead->customer?->pt_group ?: 'WANI');
 
         // Inisial pada nomor quotation milik Sales pemilik lead, bukan
         // pembuat draf (Inside Sales / Management). Sales Owner yang dipilih
@@ -635,10 +636,10 @@ class ProposalController extends Controller
         ];
     }
 
-    private function syncQuotationSheet(Proposal $proposal, string $redirectMessage): RedirectResponse
+    private function syncQuotationSheet(Proposal $proposal, string $redirectMessage, ?string $redirectTo = null): RedirectResponse
     {
         $result = app(QuotationSheetSyncService::class)->sync($proposal->refresh());
-        $redirect = redirect()->route('sales.proposals.show', $proposal)
+        $redirect = redirect()->to($redirectTo ?? route('sales.proposals.show', $proposal))
             ->with('success', $redirectMessage);
 
         if ($result['status'] === 'synced') {
@@ -757,6 +758,13 @@ class ProposalController extends Controller
             return $this->createRetail($request);
         }
 
+        $leadTask = null;
+        if ($request->filled('lead_task_id')) {
+            $leadTask = LeadTask::with(['lead.customer', 'lead.assignee', 'items.product', 'proposal'])
+                ->findOrFail($request->integer('lead_task_id'));
+            $request->merge(['lead_id' => $leadTask->lead_id]);
+        }
+
         $priceRequest = null;
         if ($request->filled('price_request_id')) {
             $priceRequest = PriceRequest::with('customer')->findOrFail($request->integer('price_request_id'));
@@ -805,16 +813,160 @@ class ProposalController extends Controller
             abort_unless((int) $priceRequest->customer_id === (int) $lead->customer_id, 422, __('The selected lead does not match the price request customer.'));
         }
 
+        if ($leadTask) {
+            abort_unless((int) $leadTask->lead_id === (int) $lead->id, 422, __('The task does not belong to the selected lead.'));
+            $user = $request->user();
+            $isTaskWorker = (int) $leadTask->assigned_to === (int) $user->id;
+            abort_unless(
+                $this->isSuperAdmin()
+                || $isTaskWorker
+                || $user->can('manage-inside-sales')
+                || $user->can('manage-sales-leads')
+                || $user->can('manage-sales'),
+                403
+            );
+        }
+
         $completedTech = $lead->technicalRequests()->where('status', 'completed')->latest()->first();
         $prefillNotes = $lead->kebutuhan;
+        $prefillItems = $this->prefillQuotationItems($lead, $leadTask);
+        $quantityWarnings = $this->estimatorQuantityWarnings($leadTask);
+        $prefillDescription = $lead->kebutuhan ?: ($leadTask?->description ?: '');
 
         return view('sales.proposals.create', [
             'lead' => $lead,
+            'leadTask' => $leadTask,
             'completedTech' => $completedTech,
             'prefillNotes' => $prefillNotes,
+            'prefillItems' => $prefillItems,
+            'prefillDescription' => $prefillDescription,
+            'quantityWarnings' => $quantityWarnings,
             'priceRequest' => $priceRequest,
             'salesOwners' => $this->salesOwnerOptions(),
+            'formAction' => $leadTask ? route('sales.proposals.store') : null,
+            'cancelUrl' => $leadTask ? route('lead-tasks.show', $leadTask) : null,
         ]);
+    }
+
+    /**
+     * Baris awal form quotation: item task Inside Sales bila ada, atau item
+     * Estimator yang sudah dijawab agar Inside Sales tinggal menyesuaikan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function prefillQuotationItems(Lead $lead, ?LeadTask $leadTask): array
+    {
+        if (! $leadTask) {
+            return [];
+        }
+
+        if ($leadTask->items->isNotEmpty()) {
+            return $leadTask->items->values()->map(fn ($item, int $index) => [
+                'product_id' => $item->product_id,
+                'product_price_log_id' => $item->product_price_log_id,
+                'item_code' => $item->scope_of_supply,
+                'description' => $item->description,
+                'scope_of_supply' => $item->scope_of_supply,
+                'lead_time' => $item->lead_time,
+                'section' => $item->section ?: 'MATERIAL',
+                'option_group' => 'Opsi 1',
+                'item_category' => 'product',
+                'product_image_path' => null,
+                'quantity' => (float) $item->quantity,
+                'unit' => $item->unit ?: 'pcs',
+                'unit_price' => (float) $item->unit_price,
+                'unit_cost' => $item->unit_cost !== null ? (float) $item->unit_cost : null,
+                'buying_price' => (float) ($item->unit_cost ?? 0),
+                'buying_price_tax_mode' => 'exclude',
+                'margin_percent' => (float) ($item->target_margin_percent ?? AppSetting::defaultMarginPercent()),
+                'roundup_step' => -5,
+                'stock_status' => $item->stock_status,
+                'stock_eta' => $item->stock_eta,
+                'warranty_info' => $item->warranty_info,
+                'discount_type' => 'amount',
+                'discount_value' => (float) ($item->discount ?? 0),
+            ])->all();
+        }
+
+        $estimatorRequest = $leadTask->resolvedEstimatorRequest();
+        $estimatorRequest?->load(['items' => fn ($query) => $query
+            ->whereIn('status', ['answered', 'accepted'])
+            ->with(['product', 'priceLog'])
+            ->orderBy('id')]);
+
+        if (! $estimatorRequest) {
+            return [];
+        }
+
+        return $estimatorRequest->items->values()->map(function ($item, int $index) {
+            $priceLog = $item->priceLog;
+            $cost = $priceLog?->price ?? $item->price_before_tax ?? $item->price;
+
+            return [
+                'product_id' => $item->product_id,
+                'product_price_log_id' => $priceLog?->id,
+                'item_code' => $item->product?->sku,
+                'description' => $item->description,
+                'scope_of_supply' => $item->product?->sku,
+                'lead_time' => null,
+                'section' => 'MATERIAL',
+                'option_group' => 'Opsi 1',
+                'item_category' => 'product',
+                'product_image_path' => null,
+                'quantity' => (float) $item->quantity,
+                'unit' => $item->unit ?: 'pcs',
+                'unit_price' => 0,
+                'unit_cost' => $cost !== null ? (float) $cost : null,
+                'buying_price' => $cost !== null ? (float) $cost : 0,
+                'buying_price_tax_mode' => 'exclude',
+                'margin_percent' => (float) AppSetting::defaultMarginPercent(),
+                'roundup_step' => -5,
+                'stock_status' => $priceLog?->stock_status,
+                'stock_eta' => $priceLog?->stock_eta,
+                'warranty_info' => $priceLog?->warranty_info,
+                'discount_type' => 'amount',
+                'discount_value' => 0,
+            ];
+        })->all();
+    }
+
+    /**
+     * Peringatan bila kuantitas item Estimator berbeda dari item task.
+     *
+     * @return array<int, string>
+     */
+    private function estimatorQuantityWarnings(?LeadTask $leadTask): array
+    {
+        if (! $leadTask) {
+            return [];
+        }
+
+        $estimatorRequest = $leadTask->resolvedEstimatorRequest();
+        $estimatorRequest?->load(['items' => fn ($query) => $query->whereIn('status', ['answered', 'accepted'])]);
+
+        $warnings = [];
+        foreach ($estimatorRequest?->items ?? [] as $estimatorItem) {
+            if (! $estimatorItem->product_id) {
+                continue;
+            }
+
+            $taskItem = $leadTask->items->firstWhere('product_id', $estimatorItem->product_id);
+            if (! $taskItem) {
+                $warnings[] = __(':item from Estimator is not in the task items.', ['item' => $estimatorItem->description]);
+
+                continue;
+            }
+
+            if (abs((float) $taskItem->quantity - (float) $estimatorItem->quantity) > 0.0001) {
+                $warnings[] = __(':item quantity differs: Estimator :estimator, task :task.', [
+                    'item' => $estimatorItem->description,
+                    'estimator' => rtrim(rtrim(number_format((float) $estimatorItem->quantity, 2, ',', '.'), '0'), ','),
+                    'task' => rtrim(rtrim(number_format((float) $taskItem->quantity, 2, ',', '.'), '0'), ','),
+                ]);
+            }
+        }
+
+        return $warnings;
     }
 
     public function store(Request $request)
@@ -825,8 +977,17 @@ class ProposalController extends Controller
 
         $validated = $request->validate(array_merge([
             'lead_id' => 'required|exists:leads,id',
+            'lead_task_id' => 'nullable|exists:lead_tasks,id',
             'proposal_date' => 'required|date',
             'valid_until' => 'nullable|date|after_or_equal:proposal_date',
+            'customer_address' => 'nullable|string|max:2000',
+            'contact_name' => 'nullable|string|max:255',
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:50',
+            // Form mewajibkan isi; server tetap menerima kosong agar API lama
+            // dan data lead lama tidak pecah, lalu memakai kebutuhan lead.
+            'project_description' => 'nullable|string|max:3000',
+            'letterhead_pt' => 'nullable|in:'.implode(',', array_keys(config('companies'))),
             'discount' => 'nullable|numeric|min:0',
             'tax' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:100',
@@ -848,11 +1009,31 @@ class ProposalController extends Controller
         $lead = Lead::with('customer')->findOrFail($validated['lead_id']);
         $this->authorize('view', $lead);
 
-        // Sales Owner otomatis diri sendiri (atau assignee lead) dan tetap
-        // bisa diganti; nomor quotation mengikuti mapping Sales x PT.
+        $leadTask = null;
+        if (! empty($validated['lead_task_id'])) {
+            $leadTask = LeadTask::with('assignee')->findOrFail($validated['lead_task_id']);
+            abort_unless((int) $leadTask->lead_id === (int) $lead->id, 422, __('The task does not belong to the selected lead.'));
+            $user = $request->user();
+            abort_unless(
+                $this->isSuperAdmin()
+                || (int) $leadTask->assigned_to === (int) $user->id
+                || $user->can('manage-inside-sales')
+                || $user->can('manage-sales-leads')
+                || $user->can('manage-sales'),
+                403
+            );
+        }
+
+        // Sales Owner otomatis mengikuti aturan peluang:
+        // - RETAIL: PIC Inside Sales pemegang task (Aldy/Dini).
+        // - PROJEK: Sales pemegang klien, walau quotation dibuat Inside Sales.
+        // Nilai manual di form tetap menang; nomor & target Sheets mengikuti
+        // pasangan Sales Owner x PT.
         $salesOwner = ! empty($validated['sales_owner_id'])
             ? User::find($validated['sales_owner_id'])
-            : ($lead->assignee ?? $request->user());
+            : (($validated['is_retail'] ?? $lead->opportunity_type === 'retail')
+                ? ($leadTask?->assignee ?? $lead->assignee ?? $request->user())
+                : ($lead->assignee ?? $request->user()));
         $validated['sales_owner_id'] ??= $salesOwner?->id;
 
         // Tipe penawaran mewarisi kategori peluang lead. Quotation yang dibuat
@@ -862,8 +1043,9 @@ class ProposalController extends Controller
         $validated['payment_terms_text'] = $validated['payment_terms_text'] ?? 'TT in Advance';
 
         // Anti-ghosting: jangan buat penawaran untuk lead yang belum pernah
-        // dicatat update/follow-up-nya.
-        if (! $this->hasFollowUpNotes($lead)) {
+        // dicatat update/follow-up-nya. RETAIL dari Marketing dan request
+        // Inside Sales dikecualikan karena brief sudah ada di task/lead.
+        if (! $leadTask && ! $lead->isRetailOpportunity() && ! $this->hasFollowUpNotes($lead)) {
             return back()->withInput()->withErrors([
                 'lead_id' => __('Record at least one follow-up update before creating a quotation.'),
             ]);
@@ -889,16 +1071,22 @@ class ProposalController extends Controller
         }
 
         try {
-            $proposal = DB::transaction(function () use ($validated, $lead, $canManageCost, $priceRequest, $items, $request, $salesOwner) {
+            $proposal = DB::transaction(function () use ($validated, $lead, $leadTask, $canManageCost, $priceRequest, $items, $request, $salesOwner) {
                 $proposal = Proposal::create([
                     'lead_id' => $lead->id,
+                    'lead_task_id' => $leadTask?->id,
                     'sales_owner_id' => $salesOwner?->id,
-                    ...$this->quotationNumberData($lead, $salesOwner),
+                    ...$this->quotationNumberData($lead, $salesOwner, $validated['letterhead_pt'] ?? null),
                     'created_by' => auth()->id(),
                     'proposal_date' => $validated['proposal_date'],
                     'valid_until' => $validated['valid_until'] ?? null,
                     'customer' => $lead->customer?->name ?? '-',
-                    'letterhead_pt' => $lead->pt_group ?: $lead->customer?->pt_group,
+                    'customer_address' => $validated['customer_address'] ?? $lead->customer?->billingAddress(),
+                    'contact_name' => $validated['contact_name'] ?? $lead->customer?->picName(),
+                    'contact_email' => $validated['contact_email'] ?? $lead->customer?->picEmail(),
+                    'contact_phone' => $validated['contact_phone'] ?? $lead->customer?->picPhone(),
+                    'project_description' => $validated['project_description'] ?? ($lead->kebutuhan ?: $leadTask?->description),
+                    'letterhead_pt' => $validated['letterhead_pt'] ?? ($lead->pt_group ?: $lead->customer?->pt_group),
                     'discount' => $validated['discount'] ?? 0,
                     'tax' => $validated['tax'] ?? 0,
                     'tax_rate' => $validated['tax_rate'] ?? null,
@@ -948,6 +1136,27 @@ class ProposalController extends Controller
 
         $this->log($lead, 'proposal_created', ['number' => $proposal->proposal_number]);
 
+        if ($leadTask) {
+            $oldStatus = $leadTask->status;
+            $leadTask->update(['status' => 'quotation_ready']);
+
+            LeadActivity::create([
+                'lead_id' => $lead->id,
+                'user_id' => auth()->id(),
+                'action' => 'task_status_changed',
+                'changes' => ['task_status' => ['old' => $oldStatus, 'new' => 'quotation_ready']],
+            ]);
+
+            // Sales peminta diberi tahu bahwa quotation sudah siap dilihat.
+            if ($leadTask->creator && (int) $leadTask->creator->id !== (int) auth()->id()) {
+                try {
+                    $leadTask->creator->notify(new \App\Notifications\QuotationGeneratedNotification($proposal));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+        }
+
         try {
             $this->pdfService->generate($proposal->refresh());
         } catch (\Throwable $e) {
@@ -957,6 +1166,7 @@ class ProposalController extends Controller
         return $this->syncQuotationSheet(
             $proposal,
             __('Proposal draft :number created successfully.', ['number' => $proposal->proposal_number]),
+            $leadTask ? route('lead-tasks.show', $leadTask) : null,
         );
     }
 
@@ -1706,14 +1916,22 @@ class ProposalController extends Controller
 
         $salesOwners = $this->salesOwnerOptions();
 
-        return view('inside-sales.quotations.retail-create', [
+        return view('sales.proposals.create', [
+            'lead' => null,
+            'leadTask' => null,
             'customers' => $customers,
+            'retailMode' => true,
+            'prefillItems' => [],
+            'prefillDescription' => '',
+            'quantityWarnings' => [],
             'salesOwners' => $salesOwners,
             'companies' => array_keys(config('companies')),
             'taxRate' => AppSetting::vatRate(),
             'defaultMargin' => AppSetting::defaultMarginPercent(),
             'selectedCustomerId' => $request->integer('customer_id') ?: null,
             'presetPt' => strtoupper((string) $request->get('pt', 'NTI')),
+            'formAction' => route('inside-sales.quotations.retail.store'),
+            'cancelUrl' => route('inside-sales.quotations.index'),
         ]);
     }
 

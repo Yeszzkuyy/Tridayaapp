@@ -48,7 +48,7 @@ class LeadOpportunityRouter
         $exists = LeadTask::query()
             ->where('lead_id', $lead->id)
             ->where('opportunity_type', 'retail')
-            ->whereIn('status', ['todo', 'in_progress', 'review'])
+            ->whereIn('status', LeadTask::OPEN_STATUSES)
             ->exists();
 
         if ($exists) {
@@ -64,7 +64,7 @@ class LeadOpportunityRouter
             'opportunity_type' => 'retail',
             'assigned_to' => $insideSales->id,
             'priority' => 'medium',
-            'status' => 'todo',
+            'status' => 'waiting_inside_sales',
             'created_by' => auth()->id() ?: $lead->assigned_to,
         ]);
 
@@ -122,7 +122,8 @@ class LeadOpportunityRouter
         }
     }
 
-    private function leastBusyInsideSales(): ?User
+    /** Pilih PIC Inside Sales dengan antrean paling sedikit (dipakai juga oleh form request). */
+    public function leastBusyInsideSales(): ?User
     {
         $users = User::role('inside-sales')->orderBy('name')->get(['id', 'name']);
 
@@ -132,7 +133,7 @@ class LeadOpportunityRouter
 
         $counts = LeadTask::query()
             ->whereIn('assigned_to', $users->pluck('id'))
-            ->whereIn('status', ['todo', 'in_progress', 'review'])
+            ->whereIn('status', LeadTask::OPEN_STATUSES)
             ->selectRaw('assigned_to, count(*) as total')
             ->groupBy('assigned_to')
             ->pluck('total', 'assigned_to');
