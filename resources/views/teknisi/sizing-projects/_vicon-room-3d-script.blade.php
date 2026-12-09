@@ -496,25 +496,6 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 lid.add(screen);
 
                 group.add(lid);
-
-                // Kabel USB-C: dari belakang laptop, turun dari meja, menyusur
-                // lantai, lalu naik di dinding di samping layar (tidak menutup kamera).
-                const cableX = -(screenWidth / 2) + 0.1;
-                const cablePath = new THREE.CatmullRomCurve3([
-                    new THREE.Vector3(laptopX + 0.1, tableTop + 0.02, laptopZ - 0.11),
-                    new THREE.Vector3(laptopX + 0.16, tableTop - 0.08, laptopZ - 0.28),
-                    new THREE.Vector3(laptopX + 0.2, 0.06, laptopZ - 0.5),
-                    new THREE.Vector3(laptopX * 0.5, 0.02, -tableDepth / 2 - 0.55),
-                    new THREE.Vector3(cableX + 0.35, 0.02, -length / 2 + 0.55),
-                    new THREE.Vector3(cableX, 0.32, -length / 2 + 0.12),
-                    new THREE.Vector3(cableX, Math.max(0.45, screenY - screenHeight / 2 - 0.03), -length / 2 + 0.11),
-                ]);
-                const cable = new THREE.Mesh(
-                    new THREE.TubeGeometry(cablePath, 64, 0.007, 8, false),
-                    new THREE.MeshStandardMaterial({ color: isDark() ? 0x64748b : 0x334155, roughness: 0.7, metalness: 0.1 }),
-                );
-                cable.castShadow = false;
-                group.add(cable);
             }
 
             fit(resetView);
