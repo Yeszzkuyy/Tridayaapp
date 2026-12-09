@@ -16,7 +16,7 @@ const STORAGE_KEY_PREFIX = 'workspace-tabs:v1:';
  * browser mengambil aset baru: file di public/build di-cache immutable
  * satu tahun, jadi nama file harus berubah agar perbaikan ikut terpakai.
  */
-const WORKSPACE_TABS_BUILD = '2026-12-08-tab-reconcile-fix';
+const WORKSPACE_TABS_BUILD = '2026-12-09-tab-back-reset-fix';
 
 /** Identitas tiap divisi: kode badge, nama tampilan, ikon, dan warna badge. */
 const DEPT_META = {
@@ -876,15 +876,31 @@ export function registerWorkspaceStore(Alpine) {
 
             const pane = document.querySelector(`[data-workspace-pane="${CSS.escape(tab.id)}"]`);
             const frame = pane?.querySelector('iframe');
-            try {
-                if (frame && sameWorkspaceUrl(frame.contentWindow.location.href, home)) {
+
+            if (frame) {
+                let frameAtHome = false;
+                try {
+                    frameAtHome = sameWorkspaceUrl(frame.contentWindow.location.href, home);
+                } catch (e) {}
+
+                // Iframe masih menampilkan menu lain (mis. tab ini dipakai
+                // menekan Back ke Queue/Dashboard): wajib dimuat ulang ke menu
+                // rumahnya. Jangan hanya melihat tab.url, karena URL tab
+                // sengaja tidak diubah saat iframe pindah menu.
+                if (!frameAtHome) {
+                    this.navigateTab(tab, home);
                     return;
                 }
-            } catch (e) {}
+            }
 
-            if (sameWorkspaceUrl(tab.url, home)) return;
-
-            this.navigateTab(tab, home);
+            // Iframe sudah di menu rumah (atau belum dimuat): samakan state tab.
+            if (!sameWorkspaceUrl(tab.url, home)) {
+                tab.url = cleanUrl(home);
+                tab.path = normalizePath(home);
+                tab.dirty = false;
+                this.persist();
+                this.scheduleOverflowHints();
+            }
         },
 
         /**
