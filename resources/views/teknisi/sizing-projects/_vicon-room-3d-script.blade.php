@@ -844,6 +844,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
         try {
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
         } catch (error) {
+            document.querySelectorAll('.vicon-thumb').forEach((svg) => svg.classList.remove('hidden'));
             return;
         }
 
@@ -955,7 +956,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             scene.add(led);
 
             const tableDepth = Math.min(Math.max(state.seats * 0.38, 1.4), Math.min(length * 0.6, 5.0));
-            const tableWidth = Math.min(width * 0.34, 1.2);
+            const tableWidth = Math.min(Math.max(width * 0.42, 1.05), 1.55);
             const tableTop = 0.74;
 
             const shape = new THREE.Shape();
@@ -1109,7 +1110,10 @@ import * as THREE from '/vendor/three/three.module.min.js';
             const hint = wrapper ? wrapper.querySelector('[data-vicon-3d-hint]') : null;
 
             const api = createRoom(el);
-            if (!api) return;
+            if (!api) {
+                if (fallback) fallback.classList.remove('hidden');
+                return;
+            }
 
             el.classList.remove('hidden');
             if (fallback) fallback.classList.add('hidden');

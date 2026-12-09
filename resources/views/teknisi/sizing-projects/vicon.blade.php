@@ -228,7 +228,7 @@
                             <span id="roomTypePill" class="vicon-badge">{{ __('Small Room') }}</span>
                         </div>
                         <div data-vicon-illustration class="mt-3">
-                            <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
+                            <svg id="roomArt" data-vicon-fallback viewBox="0 0 420 320" class="hidden h-auto w-full" role="img" aria-label="{{ __('Top view of the meeting room with display, table, and seats') }}"></svg>
                             <div id="room3d" data-vicon-room-3d data-length="5" data-width="4" data-seats="6" data-mics="0" data-speakers="0" data-dual="0" data-display-qty="1" data-display-in="65" data-ceiling="3" data-cameras="1" data-wall="{{ $roomColors['small'] }}" data-device="bar" data-room-type="small" data-mic-mode="table"
                                  class="hidden h-72 w-full rounded-xl sm:h-[26rem]" aria-hidden="true"></div>
                             <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>

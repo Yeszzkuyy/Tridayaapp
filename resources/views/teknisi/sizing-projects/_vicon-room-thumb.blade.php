@@ -26,7 +26,7 @@
     $tableTop = [$p($tableU1, $tableV1), $p($tableU2, $tableV1), $p($tableU2, $tableV2), $p($tableU1, $tableV2)];
 @endphp
 
-<svg viewBox="30 34 160 110" class="vicon-thumb h-full w-full" role="img" aria-hidden="true" focusable="false">
+<svg viewBox="30 34 160 110" class="vicon-thumb hidden h-full w-full" role="img" aria-hidden="true" focusable="false">
     <defs>
         <linearGradient id="vicon-thumb-floor" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stop-color="#f5f5f4"/>

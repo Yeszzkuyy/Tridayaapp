@@ -56,7 +56,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-[1.05fr_.95fr]">
             <div class="flex min-h-[280px] flex-col items-center justify-center bg-slate-50 p-5 dark:bg-slate-900/50 sm:p-8">
                 <div data-vicon-illustration class="w-full max-w-[560px]">
-                <svg data-vicon-fallback viewBox="0 0 520 340" class="h-auto w-full" role="img" aria-labelledby="vicon-room-title vicon-room-desc">
+                <svg data-vicon-fallback viewBox="0 0 520 340" class="hidden h-auto w-full" role="img" aria-labelledby="vicon-room-title vicon-room-desc">
                     <title id="vicon-room-title">{{ __('Video conference room layout') }}</title>
                     <desc id="vicon-room-desc">{{ __('Room preview with display, camera, table, seats, and microphones based on this configuration.') }}</desc>
 
