@@ -55,7 +55,7 @@ class ViconRoomPlanner
             'small' => '#1d4ed8',
             'medium' => '#92400e',
             'large' => '#475569',
-            'alternative' => '#6d28d9',
+            'alternative' => '#334155',
         ];
     }
 

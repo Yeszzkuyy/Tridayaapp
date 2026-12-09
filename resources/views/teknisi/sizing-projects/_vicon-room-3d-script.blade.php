@@ -227,7 +227,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
                 ctx.fillRect(0, 0, 512, 288);
 
                 const tiles = [[24, 24], [184, 24], [344, 24], [24, 132], [184, 132], [344, 132]];
-                const tileColors = ['#155e75', '#1e3a8a', '#166534', '#4c1d95', '#0f766e', '#7c2d12'];
+                const tileColors = ['#155e75', '#1e3a8a', '#166534', '#334155', '#0f766e', '#7c2d12'];
                 tiles.forEach(([x, y], index) => {
                     ctx.fillStyle = tileColors[index];
                     ctx.fillRect(x, y, 144, 90);
@@ -385,8 +385,8 @@ import * as THREE from '/vendor/three/three.module.min.js';
 
             // ---- Speaker dinding atau plafon ----
             if (state.speakers > 0) {
-                const speakerBodyMaterial = new THREE.MeshStandardMaterial({ color: colors.frame, roughness: 0.5, metalness: 0.25 });
-                const speakerGrilleMaterial = new THREE.MeshStandardMaterial({ color: isDark() ? 0x0f172a : 0x334155, roughness: 0.8 });
+                const speakerBodyMaterial = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, metalness: 0.15 });
+                const speakerGrilleMaterial = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 });
 
                 if (state.roomType === 'alternative') {
                     const positions = [
@@ -781,7 +781,7 @@ import * as THREE from '/vendor/three/three.module.min.js';
             gradient.addColorStop(1, '#0c4a6e');
             ctx.fillStyle = gradient;
             ctx.fillRect(0, 0, 256, 144);
-            ['#155e75', '#1e3a8a', '#166534', '#4c1d95'].forEach((color, index) => {
+            ['#155e75', '#1e3a8a', '#166534', '#334155'].forEach((color, index) => {
                 ctx.fillStyle = color;
                 ctx.fillRect(18 + (index % 2) * 116, 18 + Math.floor(index / 2) * 56, 104, 44);
             });

@@ -20,16 +20,16 @@
     .vicon-device-grid{display:grid;gap:8px;grid-template-columns:1fr}
     @media(min-width:640px){.vicon-device-grid{grid-template-columns:repeat(var(--device-cols,3),minmax(0,1fr))}}
     .vicon-opt input{position:absolute;opacity:0;width:1px;height:1px}
-    .vicon-opt:has(input:checked){border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 1px #7c3aed}
-    .dark .vicon-opt:has(input:checked){background:rgb(76 29 149 / .25)}
-    .vicon-opt:focus-within{outline:3px solid rgb(124 58 237 / .35);outline-offset:2px}
+    .vicon-opt:has(input:checked){border-color:rgb(var(--accent-500));background:rgb(var(--accent-500) / .08);box-shadow:0 0 0 1px rgb(var(--accent-500))}
+    .dark .vicon-opt:has(input:checked){background:rgb(var(--accent-500) / .18)}
+    .vicon-opt:focus-within{outline:3px solid rgb(var(--accent-500) / .35);outline-offset:2px}
     .vicon-size-card{position:relative;display:block;cursor:pointer;border:1.5px solid var(--card-border);border-radius:12px;background:var(--card-bg);padding:10px;transition:border-color .2s,box-shadow .2s,transform .2s}
-    .vicon-size-card:hover{border-color:#c4b5fd;transform:translateY(-1px)}
-    .vicon-size-card:has(input:checked){border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed}
-    .vicon-size-card:focus-within{outline:3px solid rgb(124 58 237 / .35);outline-offset:2px}
+    .vicon-size-card:hover{border-color:rgb(var(--accent-300));transform:translateY(-1px)}
+    .vicon-size-card:has(input:checked){border-color:rgb(var(--accent-500));box-shadow:0 0 0 1px rgb(var(--accent-500))}
+    .vicon-size-card:focus-within{outline:3px solid rgb(var(--accent-500) / .35);outline-offset:2px}
     .vicon-size-card input{position:absolute;opacity:0;width:1px;height:1px}
     .vicon-radio{display:flex;height:20px;width:20px;align-items:center;justify-content:center;border-radius:9999px;border:1.5px solid #cbd5e1;background:transparent;transition:background .2s,border-color .2s}
-    .vicon-size-card:has(input:checked) .vicon-radio{background:#7c3aed;border-color:#7c3aed}
+    .vicon-size-card:has(input:checked) .vicon-radio{background:rgb(var(--accent-600));border-color:rgb(var(--accent-600))}
     .vicon-check{opacity:0;transition:opacity .2s}
     .vicon-size-card:has(input:checked) .vicon-check{opacity:1}
     .vicon-thumb{filter:grayscale(1);opacity:.6;transition:filter .25s,opacity .25s}
@@ -41,15 +41,15 @@
     .vicon-pill:disabled{cursor:not-allowed;opacity:.45}
     .vicon-pill--back{border:1px solid var(--card-border);background:var(--card-bg);color:var(--text-primary);box-shadow:0 1px 2px rgb(15 23 42 / .06)}
     .vicon-pill--back:hover{background:var(--card-bg-hover)}
-    .vicon-pill--next{background:#7c3aed;color:#fff;box-shadow:0 8px 20px rgb(124 58 237 / .28)}
-    .vicon-pill--next:hover{background:#6d28d9;box-shadow:0 10px 24px rgb(124 58 237 / .35)}
+    .vicon-pill--next{background:rgb(var(--accent-600));color:#fff;box-shadow:0 8px 20px rgb(var(--accent-600) / .28)}
+    .vicon-pill--next:hover{background:rgb(var(--accent-700));box-shadow:0 10px 24px rgb(var(--accent-600) / .35)}
     .vicon-breadcrumb{font-size:14px;font-weight:500;color:#64748b;transition:color .2s}
-    .vicon-breadcrumb:hover{color:#7c3aed}
+    .vicon-breadcrumb:hover{color:rgb(var(--accent-600))}
     .dark .vicon-breadcrumb{color:#94a3b8}
-    .dark .vicon-breadcrumb:hover{color:#c4b5fd}
-    .vicon-badge{display:inline-flex;border-radius:9999px;background:#f5f3ff;padding:4px 10px;font-size:12px;font-weight:600;color:#6d28d9}
-    .dark .vicon-badge{background:rgb(139 92 246 / .12);color:#c4b5fd}
-    .vicon-toggle{accent-color:#7c3aed}
+    .dark .vicon-breadcrumb:hover{color:rgb(var(--accent-300))}
+    .vicon-badge{display:inline-flex;border-radius:9999px;background:rgb(var(--accent-500) / .10);padding:4px 10px;font-size:12px;font-weight:600;color:rgb(var(--accent-700))}
+    .dark .vicon-badge{background:rgb(var(--accent-500) / .20);color:rgb(var(--accent-300))}
+    .vicon-toggle{accent-color:rgb(var(--accent-600))}
     .vicon-preview{position:relative}
     @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}.vicon-size-card,.vicon-pill,.vicon-thumb{transition:none}}
     .vicon-aside{position:static}
@@ -89,7 +89,7 @@
                 {{-- Step 1: room size --}}
                 <div class="vicon-step on" data-step="0">
                     <div class="text-center">
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Room Size') }}</p>
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">{{ __('Room Size') }}</p>
                         <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('What size room are you setting up?') }}</h2>
                         <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Choose the option that best matches the seating capacity of your room.') }}</p>
                     </div>
@@ -125,7 +125,7 @@
                 {{-- Step 2: usage & platform --}}
                 <div class="vicon-step" data-step="1">
                     <div class="text-center">
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Room Setup') }}</p>
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">{{ __('Room Setup') }}</p>
                         <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('How will the room be used?') }}</h2>
                         <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Pick the meeting style, platform, and room details.') }}</p>
                     </div>
@@ -203,7 +203,7 @@
                 {{-- Step 3: review --}}
                 <div class="vicon-step" data-step="2">
                     <div class="text-center">
-                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-300">{{ __('Summary') }}</p>
+                        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-300">{{ __('Summary') }}</p>
                         <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Review your room') }}</h2>
                         <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Check the details before we calculate the recommendation.') }}</p>
                     </div>
@@ -569,7 +569,7 @@
         )).join('');
 
         document.getElementById('resultNotes').innerHTML = data.notes.map((note) => (
-            '<li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-violet-500"></span><span>' + esc(note) + '</span></li>'
+            '<li class="flex gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"></span><span>' + esc(note) + '</span></li>'
         )).join('');
 
         document.getElementById('resultAssumption').textContent = data.assumption;
