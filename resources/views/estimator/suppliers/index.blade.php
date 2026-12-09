@@ -4,12 +4,17 @@
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Supplier Directory') }}</h1>
             </div>
-            <x-back-button :href="route('estimator.requests.index')" />
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <x-back-button :href="route('estimator.requests.index')" />
+                @can('manage-suppliers')
+                    <x-icon-button variant="solid" as="a" icon="add" href="{{ route('estimator.suppliers.create') }}" label="{{ __('Add Supplier') }}" title="{{ __('Add Supplier') }}" reveal />
+                @endcan
+            </div>
         </div>
 
         <form method="GET" action="{{ route('estimator.suppliers') }}" class="mb-4 flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
             <div class="min-w-[240px] flex-1">
-                <label for="supplier-search" class="mb-1 block text-[11px] font-semibold text-slate-500 dark:text-slate-400">{{ __('Search') }}</label>
+                <label for="supplier-search" class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Search') }}</label>
                 <input id="supplier-search" type="text" name="q" value="{{ request('q') }}" placeholder="{{ __('Name, contact person, phone, or email') }}"
                        class="h-10 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
             </div>
@@ -37,7 +42,7 @@
                                     &middot; {{ $supplier->email }}
                                 @endif
                             </p>
-                            <p class="mt-0.5 text-[11px] text-slate-400">
+                            <p class="mt-0.5 text-xs text-content-tertiary">
                                 {{ trans_choice(':count product|:count products', $supplier->products_count, ['count' => $supplier->products_count]) }}
                                 @unless($supplier->is_active)
                                     &middot; {{ __('Inactive') }}
@@ -51,6 +56,16 @@
                             @if($supplier->email)
                                 <x-icon-button as="a" icon="mail" href="mailto:{{ $supplier->email }}" title="{{ __('Email') }}" />
                             @endif
+                            @can('manage-suppliers')
+                                <x-icon-button as="a" icon="edit" href="{{ route('estimator.suppliers.edit', $supplier) }}" title="{{ __('Edit supplier') }}" />
+                                @if($supplier->is_active)
+                                    <form action="{{ route('estimator.suppliers.destroy', $supplier) }}" method="POST" class="inline"
+                                          data-confirm="{{ __('Deactivate this supplier?') }}" data-confirm-tone="warning">
+                                        @csrf @method('DELETE')
+                                        <x-icon-button icon="delete" type="submit" title="{{ __('Deactivate') }}" />
+                                    </form>
+                                @endif
+                            @endcan
                         </div>
                     </div>
                 @empty
