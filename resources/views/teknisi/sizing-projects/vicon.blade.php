@@ -207,7 +207,7 @@
                         <h2 class="mt-2 font-outfit text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Review your room') }}</h2>
                         <p class="mx-auto mt-2 max-w-xl text-sm italic text-slate-500 dark:text-slate-400">{{ __('Check the details before we calculate the recommendation.') }}</p>
                     </div>
-                    <dl id="reviewList" class="mx-auto mt-6 max-w-xl divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
+                    <dl id="reviewList" data-auto-animate class="mx-auto mt-6 max-w-xl divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm dark:divide-slate-700 dark:border-slate-700"></dl>
                 </div>
 
                 <p id="viconError" class="mx-auto mt-4 hidden max-w-xl rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-center text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-300" role="alert"></p>
@@ -262,7 +262,7 @@
                         <button type="button" id="viconChange" class="vicon-pill vicon-pill--back shrink-0">{{ __('Change answers') }}</button>
                     </div>
 
-                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards"></div>
+                    <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" id="resultCards" data-auto-animate></div>
 
                     <p id="resultDevice" class="mt-3 hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"></p>
 
@@ -289,7 +289,7 @@
                                 <span>{{ __('Room notes') }}</span>
                                 <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
                             </summary>
-                            <ul id="resultNotes" class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
+                            <ul id="resultNotes" data-auto-animate class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300"></ul>
                         </details>
                     </div>
 

@@ -241,7 +241,8 @@ class SizingSimulationTest extends TestCase
         $this->actingAs($u)
             ->get(route('teknisi.sizing-projects.show', $sizing))
             ->assertOk()
-            ->assertSee(__('Video Conference'));
+            ->assertSee(__('Video Conference'))
+            ->assertSee('prose-3dy', false);
     }
 
     public function test_sizing_type_rejects_unknown_values(): void

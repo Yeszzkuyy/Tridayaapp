@@ -272,7 +272,7 @@
             @foreach ($sections as $label => $value)
                 <div>
                     <dt class="text-xs font-semibold text-slate-500 dark:text-slate-300 uppercase tracking-wider">{{ $label }}</dt>
-                    <dd class="mt-1 text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line">
+                    <dd class="prose prose-sm prose-3dy mt-1 max-w-none whitespace-pre-line">
                         {{ $value ?: '—' }}
                     </dd>
                 </div>
