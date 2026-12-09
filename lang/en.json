@@ -6376,5 +6376,12 @@
     "Only accepted estimator requests can be attached to a request.": "Only accepted estimator requests can be attached to a request.",
     "The estimator request belongs to a different customer.": "The estimator request belongs to a different customer.",
     "The selected estimator request has no priced items.": "The selected estimator request has no priced items.",
-    "Inside Sales fills the quotation items manually.": "Inside Sales fills the quotation items manually."
+    "Inside Sales fills the quotation items manually.": "Inside Sales fills the quotation items manually.",
+    "Product price request restored.": "Product price request restored.",
+    "Restore Request": "Restore Request",
+    "This request returns to the status before it was cancelled.": "This request returns to the status before it was cancelled.",
+    "This request will be reopened and return to the status before it was cancelled.": "This request will be reopened and return to the status before it was cancelled.",
+    "Restore this request?": "Restore this request?",
+    "Yes, restore request": "Yes, restore request",
+    "This request will be closed and removed from the estimator queue. You can restore it to its previous status later.": "This request will be closed and removed from the estimator queue. You can restore it to its previous status later."
 }

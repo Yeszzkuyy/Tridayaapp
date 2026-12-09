@@ -23,6 +23,7 @@ class EstimatorRequest extends Model
         'requested_by',
         'handled_by',
         'status',
+        'status_before_cancel',
         'notes',
         'revision_reason',
         'revision_requested_at',
@@ -81,6 +82,35 @@ class EstimatorRequest extends Model
     public function scopeOpen($query)
     {
         return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    /**
+     * Status yang dipakai saat request cancelled dipulihkan. Data baru
+     * menyimpan status aslinya; data lama disimpulkan dari status item.
+     */
+    public function statusBeforeCancel(): string
+    {
+        $stored = $this->status_before_cancel;
+
+        if ($stored && in_array($stored, self::STATUSES, true) && $stored !== 'cancelled') {
+            return $stored;
+        }
+
+        $itemStatuses = $this->items()->pluck('status');
+
+        if ($itemStatuses->contains('revision')) {
+            return 'revision';
+        }
+
+        if ($itemStatuses->contains('answered')) {
+            return 'answered';
+        }
+
+        if ($itemStatuses->contains('accepted')) {
+            return 'completed';
+        }
+
+        return $this->handled_by ? 'in_progress' : 'submitted';
     }
 
     public static function statusLabel(?string $status): string

@@ -569,9 +569,34 @@ class EstimatorRequestController extends Controller
     {
         $this->authorize('cancel', $estimatorRequest);
 
-        $estimatorRequest->update(['status' => 'cancelled']);
+        DB::transaction(function () use ($estimatorRequest): void {
+            $locked = EstimatorRequest::query()->lockForUpdate()->findOrFail($estimatorRequest->id);
+            $this->authorize('cancel', $locked);
+
+            $locked->update([
+                'status' => 'cancelled',
+                'status_before_cancel' => $locked->status,
+            ]);
+        });
 
         return back()->with('success', __('Product price request cancelled.'));
+    }
+
+    public function restore(EstimatorRequest $estimatorRequest)
+    {
+        $this->authorize('restore', $estimatorRequest);
+
+        DB::transaction(function () use ($estimatorRequest): void {
+            $locked = EstimatorRequest::query()->lockForUpdate()->findOrFail($estimatorRequest->id);
+            $this->authorize('restore', $locked);
+
+            $locked->update([
+                'status' => $locked->statusBeforeCancel(),
+                'status_before_cancel' => null,
+            ]);
+        });
+
+        return back()->with('success', __('Product price request restored.'));
     }
 
     public function downloadAttachment(Request $request, EstimatorRequest $estimatorRequest)

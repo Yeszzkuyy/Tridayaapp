@@ -333,6 +333,7 @@ Route::middleware('auth')->group(function () {
             Route::post('requests/{estimatorRequest}/accept', [EstimatorRequestController::class, 'accept'])->name('requests.accept');
             Route::post('requests/{estimatorRequest}/revision', [EstimatorRequestController::class, 'revision'])->name('requests.revision');
             Route::post('requests/{estimatorRequest}/cancel', [EstimatorRequestController::class, 'cancel'])->name('requests.cancel');
+            Route::post('requests/{estimatorRequest}/restore', [EstimatorRequestController::class, 'restore'])->name('requests.restore');
         });
 
     // ============================================

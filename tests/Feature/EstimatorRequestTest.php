@@ -440,6 +440,96 @@ class EstimatorRequestTest extends TestCase
             ->assertSee(__('Send Prices'));
     }
 
+    public function test_sales_cancels_request_and_keeps_previous_status(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $request = $this->makeRequest($sales, ['status' => 'in_progress']);
+        $request->items()->create([
+            'description' => 'Item Sebagian Dijawab',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 100000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($sales)
+            ->post(route('estimator.requests.cancel', $request))
+            ->assertRedirect();
+
+        $request->refresh();
+        $this->assertSame('cancelled', $request->status);
+        $this->assertSame('in_progress', $request->status_before_cancel);
+    }
+
+    public function test_sales_restores_cancelled_request_to_previous_status(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $request = $this->makeRequest($sales, [
+            'status' => 'cancelled',
+            'status_before_cancel' => 'revision',
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('estimator.requests.show', $request))
+            ->assertOk()
+            ->assertSee(__('Restore Request'));
+
+        $this->actingAs($sales)
+            ->post(route('estimator.requests.restore', $request))
+            ->assertRedirect();
+
+        $request->refresh();
+        $this->assertSame('revision', $request->status);
+        $this->assertNull($request->status_before_cancel);
+    }
+
+    public function test_restore_infers_previous_status_for_legacy_cancelled_request(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $request = $this->makeRequest($sales, ['status' => 'cancelled']);
+        $request->items()->create([
+            'description' => 'Item Lama Sudah Dijawab',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 100000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($sales)
+            ->post(route('estimator.requests.restore', $request))
+            ->assertRedirect();
+
+        $this->assertSame('answered', $request->fresh()->status);
+    }
+
+    public function test_restore_is_rejected_when_request_is_not_cancelled(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $request = $this->makeRequest($sales, ['status' => 'answered']);
+
+        $this->actingAs($sales)
+            ->post(route('estimator.requests.restore', $request))
+            ->assertForbidden();
+
+        $this->assertSame('answered', $request->fresh()->status);
+    }
+
+    public function test_other_sales_cannot_restore_cancelled_request(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $otherSales = $this->userWithRole('sales');
+        $request = $this->makeRequest($sales, [
+            'status' => 'cancelled',
+            'status_before_cancel' => 'answered',
+        ]);
+
+        $this->actingAs($otherSales)
+            ->post(route('estimator.requests.restore', $request))
+            ->assertForbidden();
+
+        $this->assertSame('cancelled', $request->fresh()->status);
+    }
+
     public function test_estimator_queue_separates_new_requests_with_process_action(): void
     {
         $sales = $this->userWithRole('sales');

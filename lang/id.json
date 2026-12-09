@@ -6376,5 +6376,12 @@
     "Only accepted estimator requests can be attached to a request.": "Hanya request estimator yang sudah di-accept Sales yang bisa dilampirkan.",
     "The estimator request belongs to a different customer.": "Request estimator tersebut milik customer yang berbeda.",
     "The selected estimator request has no priced items.": "Request estimator yang dipilih belum punya item berharga.",
-    "Inside Sales fills the quotation items manually.": "Inside Sales mengisi item quotation secara manual."
+    "Inside Sales fills the quotation items manually.": "Inside Sales mengisi item quotation secara manual.",
+    "Product price request restored.": "Permintaan harga produk dipulihkan.",
+    "Restore Request": "Pulihkan Request",
+    "This request returns to the status before it was cancelled.": "Request ini kembali ke status sebelum dibatalkan.",
+    "This request will be reopened and return to the status before it was cancelled.": "Request ini akan dibuka kembali dan kembali ke status sebelum dibatalkan.",
+    "Restore this request?": "Pulihkan request ini?",
+    "Yes, restore request": "Ya, Pulihkan Request",
+    "This request will be closed and removed from the estimator queue. You can restore it to its previous status later.": "Request ini akan ditutup dan dikeluarkan dari antrean estimator. Kamu bisa memulihkannya ke status sebelumnya nanti."
 }

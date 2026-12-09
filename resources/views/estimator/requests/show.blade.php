@@ -539,7 +539,7 @@
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-600 dark:bg-slate-800">
                     <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Cancel Request') }}</h2>
                     <form action="{{ route('estimator.requests.cancel', $estimatorRequest) }}" method="POST" class="mt-3"
-                          data-confirm="{{ __('This request is closed and cannot be resumed.') }}"
+                          data-confirm="{{ __('This request will be closed and removed from the estimator queue. You can restore it to its previous status later.') }}"
                           data-confirm-title="{{ __('Cancel this request?') }}"
                           data-confirm-tone="danger"
                           data-confirm-label="{{ __('Yes, cancel request') }}"
@@ -549,6 +549,25 @@
                           ], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}">
                         @csrf
                         <x-icon-button type="submit" icon="delete" label="{{ __('Cancel Request') }}" title="{{ __('Cancel Request') }}" />
+                    </form>
+                </section>
+            @endcan
+
+            @can('restore', $estimatorRequest)
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-600 dark:bg-slate-800">
+                    <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Restore Request') }}</h2>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('This request returns to the status before it was cancelled.') }}</p>
+                    <form action="{{ route('estimator.requests.restore', $estimatorRequest) }}" method="POST" class="mt-3"
+                          data-confirm="{{ __('This request will be reopened and return to the status before it was cancelled.') }}"
+                          data-confirm-title="{{ __('Restore this request?') }}"
+                          data-confirm-tone="success"
+                          data-confirm-label="{{ __('Yes, restore request') }}"
+                          data-confirm-details="{{ json_encode([
+                              ['label' => __('Customer'), 'value' => $estimatorRequest->customer?->name ?? '-'],
+                              ['label' => __('Request'), 'value' => '#'.$estimatorRequest->id],
+                          ], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}">
+                        @csrf
+                        <x-icon-button type="submit" icon="reset" label="{{ __('Restore Request') }}" title="{{ __('Restore Request') }}" />
                     </form>
                 </section>
             @endcan
