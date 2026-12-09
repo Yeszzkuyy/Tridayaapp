@@ -49,7 +49,7 @@
                                 !tab.pinned && $store.workspace.desktop ? 'cursor-grab active:cursor-grabbing' : '',
                                 $store.workspace.draggingTabId === tab.id ? 'opacity-60' : '',
                             ]"
-                            class="relative inline-flex h-9 max-w-[200px] items-center gap-1.5 rounded-xl border pl-2.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 sm:max-w-[230px]"
+                            class="relative inline-flex h-9 w-[150px] shrink-0 items-center gap-1.5 rounded-xl border pl-2.5 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 sm:w-[180px] lg:w-[200px]"
                             :style="!tab.pinned ? 'padding-right: 1.9rem;' : 'padding-right: 0.65rem;'">
 
                         {{-- Penanda tab aktif memakai satu bahasa saja: pill accent.
@@ -87,7 +87,7 @@
                               title="{{ __('Right pane') }}"
                               class="shrink-0 rounded bg-accent-500/15 px-1 py-0.5 text-xs font-bold uppercase text-accent-700 dark:text-accent-300">R</span>
 
-                        <span class="truncate" x-text="tab.title"></span>
+                        <span class="min-w-0 truncate" x-text="tab.title"></span>
 
                         {{-- Titik penanda isian belum disimpan --}}
                         <span x-show="tab.dirty"
