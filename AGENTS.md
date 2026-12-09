@@ -749,7 +749,6 @@ menunggu user menyebut namanya.
 | Logika Laravel/PHP umum | `laravel-development` |
 | Review diff/PR sebelum merge | `code-review-and-quality` |
 | Desain halaman/komponen UI | `ui-ux-pro-max` + **wajib baca `DESIGN_SYSTEM.md`** |
-| Landing page/portfolio (bukan dashboard internal) | `design-taste-frontend` |
 | Audit keamanan menyeluruh | `security-audit` + `3dy-security` |
 | Performa/query lambat | `performance-optimization` |
 | Spec/rencana fitur baru | `spec-driven-development` + `docs/plans/<divisi>/PLAN-*.md` |
@@ -968,7 +967,7 @@ dari quotation `accepted` yang PO-nya sudah diverifikasi.
 | Goods delivery | `prepared`, `shipped`, `delivered` |
 | Goods receipt | `draft`, `verified` |
 | Invoice | `unpaid`, `partial`, `paid`, `cancelled` |
-| Lead task | `todo`, `in_progress`, `review`, `done` |
+| Lead task | `todo`, `in_progress`, `review`, `done`, `cancelled` |
 
 Jangan mengarang status baru. Tambah konstanta, label, badge, dan test lebih dulu.
 

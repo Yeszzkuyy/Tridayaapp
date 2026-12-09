@@ -109,13 +109,18 @@
                 </svg>
                 <div data-vicon-room-3d
                      data-length="{{ $length }}" data-width="{{ $width }}" data-seats="{{ $seats }}"
-                     data-mics="{{ $micQty }}" data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
+                     data-mics="{{ $micQty }}" data-speakers="{{ $audio['speaker_qty'] ?? 0 }}"
+                     data-dual="{{ ($plan['usage']['dual_display'] ?? false) ? '1' : '0' }}"
                      data-display-qty="{{ $displayQty }}" data-display-in="{{ $display['size_in'] ?? 65 }}"
                      data-ceiling="{{ $room['ceiling_m'] ?? 3 }}"
                      data-cameras="{{ $camera['qty'] ?? 1 }}"
                      data-wall="{{ $room['wall_color'] ?? '#15803d' }}"
+                     data-platform="{{ $compute['platform'] ?? '' }}"
+                     data-device="{{ $plan['device']['resolved'] ?? '' }}"
+                     data-room-type="{{ $room['type'] ?? 'small' }}"
+                     data-mic-mode="{{ $audio['mic_placement'] ?? (($room['type'] ?? '') === 'alternative' ? 'ceiling' : 'table') }}"
                      class="hidden h-72 w-full" aria-hidden="true"></div>
-                <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate the room') }}</p>
+                <p data-vicon-3d-hint class="mt-2 hidden text-center text-xs text-slate-400 dark:text-slate-500">{{ __('Drag to rotate, scroll to zoom') }}</p>
                 </div>
                 <p class="mt-4 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
                     {{ $room['type_label'] ?? __('Video conference room') }}
@@ -178,53 +183,64 @@
                 </div>
             @endforeach
         </div>
-    </div>
 
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Bill of materials') }}</h3>
-            <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
-                    <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-700/60 dark:text-slate-300">
-                        <tr>
-                            <th class="px-3 py-2 font-semibold">{{ __('Item') }}</th>
-                            <th class="px-3 py-2 text-center font-semibold">{{ __('Qty') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        @forelse (($plan['bom'] ?? []) as $row)
-                            <tr>
-                                <td class="px-3 py-2.5 align-top text-slate-700 dark:text-slate-200">
-                                    {{ $row['item'] ?? '-' }}
-                                    @if (filled($row['note'] ?? null))
-                                        <span class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{{ $row['note'] }}</span>
-                                    @endif
-                                </td>
-                                <td class="px-3 py-2.5 text-center align-top font-semibold tabular-nums text-slate-800 dark:text-slate-100">{{ $row['qty'] ?? 1 }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="2" class="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ __('No items calculated.') }}</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        @if (filled($plan['device']['note'] ?? null))
+            <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                {{ $plan['device']['note'] }}
+            </p>
+        @endif
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
-            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Room readiness notes') }}</h3>
-            <ul class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
-                @foreach (($plan['notes'] ?? []) as $note)
-                    <li class="flex gap-2">
-                        <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"></span>
-                        <span>{{ $note }}</span>
-                    </li>
-                @endforeach
-            </ul>
-            @if (filled($plan['assumption'] ?? null))
-                <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">{{ $plan['assumption'] }}</p>
-            @endif
+        <div class="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-5 shadow-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800 sm:px-6">
+            <details class="group py-4">
+                <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden dark:text-slate-100">
+                    <span>{{ __('Equipment details') }}</span>
+                    <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
+                        <thead class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 dark:bg-slate-700/60 dark:text-slate-300">
+                            <tr>
+                                <th class="px-3 py-2 font-semibold">{{ __('Item') }}</th>
+                                <th class="px-3 py-2 text-center font-semibold">{{ __('Qty') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                            @forelse (($plan['bom'] ?? []) as $row)
+                                <tr>
+                                    <td class="px-3 py-2.5 align-top text-slate-700 dark:text-slate-200">
+                                        {{ $row['item'] ?? '-' }}
+                                        @if (filled($row['note'] ?? null))
+                                            <span class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{{ $row['note'] }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2.5 text-center align-top font-semibold tabular-nums text-slate-800 dark:text-slate-100">{{ $row['qty'] ?? 1 }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="2" class="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">{{ __('No items calculated.') }}</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+            <details class="group py-4">
+                <summary class="flex cursor-pointer select-none list-none items-center justify-between gap-3 text-sm font-semibold text-slate-800 [&::-webkit-details-marker]:hidden dark:text-slate-100">
+                    <span>{{ __('Room notes') }}</span>
+                    <svg class="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <ul class="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+                    @foreach (($plan['notes'] ?? []) as $note)
+                        <li class="flex gap-2">
+                            <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent-500"></span>
+                            <span>{{ $note }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                @if (filled($plan['assumption'] ?? null))
+                    <p class="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-xs text-slate-500 dark:bg-slate-900/40 dark:text-slate-400">{{ $plan['assumption'] }}</p>
+                @endif
+            </details>
         </div>
     </div>
 </div>

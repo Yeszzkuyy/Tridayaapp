@@ -905,6 +905,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/{leadTask}/edit', [LeadTaskController::class, 'edit'])->name('edit');
             Route::put('/{leadTask}', [LeadTaskController::class, 'update'])->name('update');
             Route::patch('/{leadTask}/complete', [LeadTaskController::class, 'complete'])->name('complete');
+            Route::post('/{leadTask}/cancel', [LeadTaskController::class, 'cancel'])->name('cancel');
             Route::delete('/{leadTask}', [LeadTaskController::class, 'destroy'])->name('destroy');
             Route::post('/{leadTask}/comments', [LeadTaskController::class, 'storeComment'])->name('comments.store');
 

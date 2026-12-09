@@ -24,7 +24,7 @@ class ViconRoomPlanner
             'small' => __('Small Room'),
             'medium' => __('Medium Room'),
             'large' => __('Large Room'),
-            'alternative' => __('Alternative'),
+            'alternative' => __('Alternative / Auditorium'),
         ];
     }
 
@@ -55,7 +55,7 @@ class ViconRoomPlanner
             'small' => '#1d4ed8',
             'medium' => '#92400e',
             'large' => '#475569',
-            'alternative' => '#6d28d9',
+            'alternative' => '#334155',
         ];
     }
 
@@ -92,6 +92,16 @@ class ViconRoomPlanner
         ];
     }
 
+    /** Pilihan jenis perangkat kamera dan audio. */
+    public static function deviceTypes(): array
+    {
+        return [
+            'auto' => __('Automatic (follows room size)'),
+            'bar' => __('All-in-one video bar'),
+            'separate' => __('PTZ camera + separate mic & speaker'),
+        ];
+    }
+
     public static function rules(): array
     {
         return [
@@ -102,6 +112,7 @@ class ViconRoomPlanner
             'seats' => 'nullable|integer|min:1|max:100',
             'usage' => 'required|in:'.implode(',', array_keys(self::usages())),
             'platform' => 'required|in:'.implode(',', array_keys(self::platforms())),
+            'device_type' => 'nullable|in:'.implode(',', array_keys(self::deviceTypes())),
             'content_sharing' => 'nullable|boolean',
             'dual_display' => 'nullable|boolean',
         ];
@@ -134,10 +145,16 @@ class ViconRoomPlanner
         $roomType = $input['room_type'];
         $usage = $input['usage'];
         $platform = $input['platform'];
+        $requestedDevice = $input['device_type'] ?? 'auto';
+        $ptzEligible = in_array($roomType, ['medium', 'large', 'alternative'], true);
+        $device = ! $ptzEligible && $requestedDevice === 'separate'
+            ? 'bar'
+            : $requestedDevice;
 
         $roomLabels = self::roomTypes();
         $usageLabels = self::usages();
         $platformLabels = self::platforms();
+        $deviceLabels = self::deviceTypes();
 
         // ---- Layar -------------------------------------------------------
         // Aturan jarak pandang: tinggi gambar = jarak penonton terjauh / 6
@@ -164,50 +181,66 @@ class ViconRoomPlanner
         }
 
         // ---- Kamera ------------------------------------------------------
-        $presenterCamQty = 0;
-        $audienceCamQty = 0;
-        if ($seats <= 6 && $length <= 6) {
+        // PTZ hanya direkomendasikan mulai Medium Room. Small room tetap
+        // memakai video bar karena jarak kamera ke peserta terlalu dekat.
+        if ($device === 'bar' || ($device === 'auto' && ! $ptzEligible)) {
             $cameraType = __('All-in-one video bar (4K, wide angle)');
             $cameraClass = 'bar';
-        } elseif ($seats <= 12 && $length <= 9) {
-            $cameraType = __('PTZ camera (4K, 5x zoom or better)');
-            $cameraClass = 'ptz';
+        } elseif ($roomType === 'medium') {
+            $cameraType = __('PTZ camera (4K, 12x optical zoom, 70°-80° FOV)');
+            $cameraClass = 'ptz-medium';
+        } elseif ($roomType === 'large') {
+            $cameraType = __('PTZ camera (4K, 12x-20x optical zoom, auto/voice tracking)');
+            $cameraClass = 'ptz-large';
         } else {
-            $cameraType = __('PTZ camera (4K, 12x zoom or better)');
-            $cameraClass = 'ptz-long';
+            $cameraType = __('PTZ camera (4K, 20x-30x optical zoom)');
+            $cameraClass = 'ptz-auditorium';
         }
 
-        $cameraNote = null;
-        if ($usage === 'presenter' && $roomType !== 'huddle') {
-            $presenterCamQty = 1;
-            $cameraNote = __('A second camera is added for the presenter, whiteboard, or table content.');
+        $deviceNote = null;
+        if (! $ptzEligible && $requestedDevice === 'separate') {
+            $deviceNote = __('PTZ is not recommended for Phone Booth, Huddle Room, or Small Room because the camera is too close to participants. The recommendation has been changed to an all-in-one video bar.');
+        } elseif ($device === 'bar' && $ptzEligible) {
+            $deviceNote = __('An all-in-one video bar is intended for small rooms. In this room, camera and audio coverage may be limited; PTZ with separate audio is recommended.');
         }
-        if ($usage === 'everyone' && in_array($roomType, ['large', 'alternative'], true)) {
-            $audienceCamQty = 1;
-            $cameraNote = trim(($cameraNote ? $cameraNote.' ' : '').__('A second camera covers the audience from the back of the room.'));
-        }
-        $cameraQty = 1 + $presenterCamQty + $audienceCamQty;
+
+        $cameraQty = $roomType === 'alternative' && $cameraClass !== 'bar' ? 2 : 1;
+        $cameraNote = match ($cameraClass) {
+            'ptz-medium' => __('Mount one PTZ camera centered below the main display, 1.2-1.5 m above the floor. Use at least 12x optical zoom and 70°-80° field of view.'),
+            'ptz-large' => __('Mount one PTZ camera below the display, or above it with a downward tilt of no more than 15° if the front table is close. Use 12x-20x optical zoom and enable auto/voice tracking with the microphone system.'),
+            'ptz-auditorium' => __('Use two PTZ cameras: one at the front for the room and one at the side or rear for the presenter. Use 20x-30x optical zoom and central camera control with saved presets.'),
+            default => null,
+        };
 
         // ---- Audio -------------------------------------------------------
-        $usesBarAudio = $cameraClass === 'bar' && $seats <= 6 && $area <= 30;
+        $usesBarAudio = $cameraClass === 'bar';
+        $micPlacement = 'table';
+        $dspQty = 0;
+        $amplifierQty = 0;
         if ($usesBarAudio) {
             $micType = __('Built-in microphone and speaker (video bar)');
             $micQty = 0;
             $speakerQty = 0;
-            $audioNote = __('The video bar already covers a small room. Add a table mic only if the table is longer than 4 metres.');
-        } elseif ($area > 55 || $roomType === 'alternative') {
+            $audioNote = __('The video bar includes its own microphone and speaker. Confirm that all seats are within its pickup range.');
+        } elseif ($roomType === 'alternative') {
             $micType = __('Ceiling microphone array (auto-mix)');
-            $micQty = min(4, max(1, (int) ceil($area / 60)));
-            $speakerQty = min(4, max(1, (int) ceil($area / 40)));
-            $audioNote = __('Ceiling arrays suit large or flexible rooms where table microphones would be in the way. Check the ceiling height and cable path.');
+            $micQty = 2;
+            $micPlacement = 'ceiling';
+            $speakerQty = 4;
+            $dspQty = 1;
+            $amplifierQty = 1;
+            $audioNote = __('Use two ceiling microphone arrays or a planned wireless/table microphone system, plus four to six speakers, an amplifier, and one audio DSP.');
+        } elseif ($roomType === 'large') {
+            $micType = __('Table microphone pod');
+            $micQty = min(3, max(2, (int) ceil($area / 25)));
+            $speakerQty = 2;
+            $dspQty = 1;
+            $audioNote = __('Use two to three table microphones, or one ceiling array, with two to four speakers and one audio DSP. Confirm voice tracking works with the selected microphone system.');
         } else {
             $micType = __('Table microphone pod');
-            $micQty = min(4, max(1, (int) ceil($area / 25)));
-            $speakerQty = min(4, max(1, (int) ceil($area / 40)));
-            $audioNote = __('One table microphone covers around 25 m². Keep pods within reach of the seats and away from air vents.');
-        }
-        if ($dualDisplay) {
-            $speakerQty = max($speakerQty, 2);
+            $micQty = min(2, max(1, (int) ceil($area / 25)));
+            $speakerQty = 2;
+            $audioNote = __('Place one or two daisy-chained tabletop microphones near the middle of the table, within 2-3 m of participants, with two wall-mounted speakers beside the display.');
         }
 
         // ---- Komputer / platform ----------------------------------------
@@ -251,15 +284,18 @@ class ViconRoomPlanner
 
         $add(__('Display :size inch (16:9, 4K)', ['size' => $displayIn]), $displayQty, __('Commercial-grade panel with HDMI and display control.'));
         $add(__('Display wall mount'), $displayQty, __('Tilt or fixed mount rated for the panel size.'));
-        $add($cameraType, $cameraQty - $presenterCamQty, $cameraNote);
-        if ($presenterCamQty > 0) {
-            $add(__('Content/whiteboard camera (4K autofocus)'), $presenterCamQty, __('Only needed when the presenter uses a whiteboard or table document camera.'));
-        }
+        $add($cameraType, $cameraQty, $cameraNote);
         if ($micQty > 0) {
             $add($micType, $micQty, $audioNote);
         }
         if ($speakerQty > 0) {
-            $add(__('Speaker (room audio)'), $speakerQty, __('Wall or ceiling mounted, aimed at the seating area.'));
+            $speakerItem = match ($roomType) {
+                'medium' => __('Wall-mount speaker'),
+                'large' => __('Wall/ceiling speaker'),
+                'alternative' => __('Ceiling speaker'),
+                default => __('Speaker (room audio)'),
+            };
+            $add($speakerItem, $speakerQty, __('Aim speakers toward the seating area and keep them clear of microphone pickup.'));
         }
         if ($applianceQty > 0) {
             $add(__('Room compute appliance'), $applianceQty, $computeNote);
@@ -273,21 +309,49 @@ class ViconRoomPlanner
         if ($hdmiQty > 0) {
             $add(__('HDMI input for content'), $hdmiQty, __('Guest laptop or document camera input.'));
         }
-        $add(__('Camera mount / bracket'), $cameraQty, __('Wall mount above or below the display, at seated eye level.'));
-        $add(__('Cable kit (HDMI, USB, network, power)'), 1, __('Includes cable management for the display wall.'));
-        $add(__('Wired network drop'), $networkDrops, __('Terminated at the display wall and tested before handover.'));
-        $add(__('Power outlet strip (6 outlets)'), 1, __('Dedicated circuit near the display wall for display, camera, and compute.'));
+        if ($cameraClass === 'bar') {
+            $add(__('Camera mount / bracket'), $cameraQty, __('Mount the video bar centered below the display.'));
+            $add(__('Cable kit (HDMI, USB, network, power)'), 1, __('Includes cable management for the display wall.'));
+        } else {
+            $mountItem = $roomType === 'alternative'
+                ? __('PTZ wall/ceiling mount bracket')
+                : __('PTZ wall mount bracket');
+            $mountNote = match ($roomType) {
+                'alternative' => __('Choose wall or ceiling brackets to suit the room structure.'),
+                'large' => __('Use the mounting position described in the camera installation note.'),
+                default => __('Center the camera under the display at seated eye level.'),
+            };
+            $add($mountItem, $cameraQty, $mountNote);
+        }
 
+        if ($roomType === 'medium' && $cameraClass !== 'bar') {
+            $add(__('HDMI/USB cable (up to 10 m)'), 1, __('Use an extender over Cat6 when the cable run is longer than 10 m.'));
+            if ($length > 10) {
+                $add(__('HDMI/USB extender over Cat6 when run exceeds 10 m'), 1, __('Optional, only when a direct cable run exceeds 10 m.'));
+            }
+            $add(__('Power / PoE+ cable'), 1, __('Use the camera power or PoE option supported by the selected model.'));
+        } elseif ($roomType === 'large' && $cameraClass !== 'bar') {
+            $add(__('Cat6 cable (PoE+ and VISCA over IP)'), 2, __('Use for camera power/control and room network connections.'));
+            $add(__('HDMI/SDI cable and extender if required'), 1, __('Select the cable and extender based on the measured run to the equipment rack.'));
+            $add(__('Auto/voice tracking setup'), 1, __('Connect camera tracking to the selected microphone system.'));
+            $add(__('Audio DSP'), $dspQty, __('Required to process microphone and speaker audio.'));
+        } elseif ($roomType === 'alternative' && $cameraClass !== 'bar') {
+            $add(__('PTZ joystick controller'), 1, __('Central control for two cameras and saved camera presets.'));
+            $add(__('Video switcher / matrix'), 1, __('Combine or switch between both camera feeds.'));
+            $add(__('Cat6 cable (PoE+ and VISCA over IP)'), $cameraQty, __('Use for camera power and network control.'));
+            $add(__('SDI cable for runs over 15 m'), $cameraQty, __('Recommended for long video runs over 15 m; use an extender where needed.'));
+            $add(__('Protective cable conduit'), 1, __('Protect and route cable runs between cameras, displays, and equipment rack.'));
+            $add(__('Audio DSP'), $dspQty, __('Mix and process microphone and speaker audio.'));
+            $add(__('Power amplifier'), $amplifierQty, __('Drive the room speaker system.'));
+        } else {
+            $add(__('Cable kit (HDMI, USB, network, power)'), 1, __('Includes cable management for the display wall.'));
+        }
         // ---- Catatan kesiapan ruangan -----------------------------------
-        $notes = [
-            __('Mount the display so its centre is about 1.1-1.2 m from the floor, at seated eye level.'),
-            __('Do not put seats with a bright window behind them; the camera will expose for the window instead of the faces.'),
-            __('Keep the wall behind the display plain and matte so the camera has no glare or pattern.'),
-            __('Use a wired network drop at the display wall. Wi-Fi is only for the controller or guest devices.'),
-            __('Provide power outlets at the display wall for the display, camera, compute, and speakers.'),
-            __('Add carpet, curtains, or acoustic panels on at least one wall to reduce echo in rooms above 40 m².'),
-            __('Plan cable trunking from the table to the display wall before installation day.'),
-        ];
+        $notes = array_values(array_filter([
+            $cameraNote,
+            $audioNote,
+            $networkNote,
+        ]));
         if ($ceiling !== null && $ceiling > 3.5 && $micQty > 0 && $micType === __('Ceiling microphone array (auto-mix)')) {
             $notes[] = __('The ceiling is above 3.5 m. Use a pendant mount or a lower ceiling tile for the microphone array.');
         }
@@ -343,10 +407,19 @@ class ViconRoomPlanner
                 'qty' => $cameraQty,
                 'note' => $cameraNote,
             ],
+            'device' => [
+                'type' => $device,
+                'label' => $deviceLabels[$device],
+                'resolved' => $cameraClass === 'bar' ? 'bar' : 'separate',
+                'note' => $deviceNote,
+            ],
             'audio' => [
                 'mic_type' => $micType,
                 'mic_qty' => $micQty,
+                'mic_placement' => $micPlacement,
                 'speaker_qty' => $speakerQty,
+                'dsp_qty' => $dspQty,
+                'amplifier_qty' => $amplifierQty,
                 'note' => $audioNote,
             ],
             'compute' => [

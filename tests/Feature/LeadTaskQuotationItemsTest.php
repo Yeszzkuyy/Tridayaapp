@@ -486,4 +486,221 @@ class LeadTaskQuotationItemsTest extends TestCase
             ->assertSee('value="20"', false)
             ->assertDontSee('value="20.00"', false);
     }
+
+    public function test_sales_attaches_completed_estimator_items_when_creating_request(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $lead = $this->makeLead($sales);
+        $product = $this->product('Switch Attach');
+        $supplier = Supplier::create(['name' => 'Supplier Attach']);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $lead->customer_id,
+            'requested_by' => $sales->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $estimatorItem = $estimator->items()->create([
+            'product_id' => $product->id,
+            'supplier_id' => $supplier->id,
+            'description' => 'Switch Attach',
+            'quantity' => 2,
+            'unit' => 'pcs',
+            'price' => 11100000,
+            'price_before_tax' => 10000000,
+            'status' => 'answered',
+            'stock_status' => 'ready',
+            'warranty_info' => '1 year',
+        ]);
+        ProductPriceLog::create([
+            'product_id' => $product->id,
+            'supplier_id' => $supplier->id,
+            'price' => 10000000,
+            'price_type' => 'cost',
+            'currency' => 'IDR',
+            'stock_status' => 'ready',
+            'warranty_info' => '1 year',
+            'estimator_request_item_id' => $estimatorItem->id,
+            'updated_by' => $sales->id,
+        ]);
+
+        $this->actingAs($sales)->post(route('lead-tasks.store'), [
+            'lead_id' => $lead->id,
+            'title' => 'Request dengan harga estimator',
+            'assigned_to' => $inside->id,
+            'estimator_request_id' => $estimator->id,
+        ])->assertRedirect();
+
+        $task = LeadTask::query()->latest('id')->firstOrFail();
+        $this->assertSame($estimator->id, $task->estimator_request_id);
+
+        $taskItem = $task->items()->firstOrFail();
+        $this->assertSame('Switch Attach', $taskItem->description);
+        $this->assertSame(2.0, (float) $taskItem->quantity);
+        $this->assertSame(10000000.0, (float) $taskItem->unit_cost);
+        $this->assertSame(10000000.0, (float) $taskItem->unit_price);
+        $this->assertSame(20000000.0, (float) $taskItem->subtotal);
+        $this->assertSame('ready', $taskItem->stock_status);
+
+        $this->assertSame('completed', $estimator->fresh()->status);
+        $this->assertSame(1, $estimator->fresh()->leadTasks()->count());
+    }
+
+    public function test_create_rejects_estimator_from_another_customer(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $lead = $this->makeLead($sales);
+        $otherCustomer = Customer::create(['name' => 'PT Customer Lain']);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $otherCustomer->id,
+            'requested_by' => $sales->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $estimator->items()->create([
+            'description' => 'Barang customer lain',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 1000000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($sales)->post(route('lead-tasks.store'), [
+            'lead_id' => $lead->id,
+            'title' => 'Request salah customer',
+            'assigned_to' => $inside->id,
+            'estimator_request_id' => $estimator->id,
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('lead_tasks', ['title' => 'Request salah customer']);
+    }
+
+    public function test_create_rejects_estimator_not_yet_accepted(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $lead = $this->makeLead($sales);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $lead->customer_id,
+            'requested_by' => $sales->id,
+            'status' => 'answered',
+        ]);
+        $estimator->items()->create([
+            'description' => 'Belum di-accept',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 1000000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($sales)->post(route('lead-tasks.store'), [
+            'lead_id' => $lead->id,
+            'title' => 'Request belum accept',
+            'assigned_to' => $inside->id,
+            'estimator_request_id' => $estimator->id,
+        ])->assertStatus(422);
+
+        $this->assertDatabaseMissing('lead_tasks', ['title' => 'Request belum accept']);
+    }
+
+    public function test_create_page_lists_completed_estimator_requests(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $lead = $this->makeLead($sales);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $lead->customer_id,
+            'requested_by' => $sales->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $estimator->items()->create([
+            'description' => 'Switch Pilihan',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 1000000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('lead-tasks.create', ['lead_id' => $lead->id]))
+            ->assertOk()
+            ->assertSeeText(__('Price Source from Estimator'))
+            ->assertSee('name="estimator_request_id"', false)
+            ->assertSee('value="'.$estimator->id.'"', false)
+            ->assertSee('Switch Pilihan')
+            ->assertSee('#'.$estimator->id);
+    }
+
+    public function test_customer_fallback_finds_estimator_request_without_lead_id(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $lead = $this->makeLead($sales);
+        $task = $this->makeTask($lead, $sales, $inside);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $lead->customer_id,
+            'lead_id' => null,
+            'requested_by' => $sales->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $estimator->items()->create([
+            'description' => 'Switch Tanpa Lead',
+            'quantity' => 1,
+            'unit' => 'pcs',
+            'price' => 9000000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($inside)
+            ->get(route('lead-tasks.show', $task))
+            ->assertOk()
+            ->assertSee('Estimator Items')
+            ->assertSee('Switch Tanpa Lead');
+    }
+
+    public function test_quotation_create_uses_customer_fallback_for_quantity_warning(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $lead = $this->makeLead($sales);
+        $task = $this->makeTask($lead, $sales, $inside);
+        $product = $this->product('Switch Fallback');
+
+        $this->makeItem($task, [
+            'product_id' => $product->id,
+            'description' => 'Switch Fallback',
+            'quantity' => 1,
+            'unit_price' => 10000000,
+            'unit_cost' => 8000000,
+        ]);
+
+        $estimator = EstimatorRequest::create([
+            'customer_id' => $lead->customer_id,
+            'lead_id' => null,
+            'requested_by' => $sales->id,
+            'status' => 'completed',
+            'completed_at' => now(),
+        ]);
+        $estimator->items()->create([
+            'product_id' => $product->id,
+            'description' => 'Switch Fallback',
+            'quantity' => 2,
+            'unit' => 'pcs',
+            'price' => 8000000,
+            'status' => 'answered',
+        ]);
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.quotations.create', $task))
+            ->assertOk()
+            ->assertSee('Check item quantities')
+            ->assertSee('quantity differs', false);
+    }
 }

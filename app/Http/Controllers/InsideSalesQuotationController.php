@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
-use App\Models\EstimatorRequest;
 use App\Models\LeadTask;
 use App\Models\ProductPriceLog;
 use App\Models\Proposal;
@@ -46,12 +45,10 @@ class InsideSalesQuotationController extends Controller
         $previewPt = strtoupper((string) ($customer?->pt_group ?? $leadTask->lead?->pt_group ?? 'WANI'));
         $warrantyTerms = $this->warrantySummary($leadTask->items);
 
-        $estimatorRequest = EstimatorRequest::query()
-            ->where('lead_id', $leadTask->lead_id)
-            ->whereIn('status', ['answered', 'completed'])
-            ->with(['items' => fn ($query) => $query->whereIn('status', ['answered', 'accepted'])])
-            ->latest('id')
-            ->first();
+        $estimatorRequest = $leadTask->resolvedEstimatorRequest();
+        $estimatorRequest?->load([
+            'items' => fn ($query) => $query->whereIn('status', ['answered', 'accepted']),
+        ]);
 
         $quantityWarnings = [];
         foreach ($estimatorRequest?->items ?? [] as $estimatorItem) {

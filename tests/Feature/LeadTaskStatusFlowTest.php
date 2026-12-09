@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\LeadTask;
+use App\Models\Proposal;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -171,5 +172,146 @@ class LeadTaskStatusFlowTest extends TestCase
             ->get(route('inside-sales.dashboard'))
             ->assertOk()
             ->assertSeeText(__('Kerjakan Task'));
+    }
+
+    public function test_sales_creator_can_cancel_request_with_confirmation(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside, 'in_progress');
+
+        $this->actingAs($sales)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'Cancel'])
+            ->assertRedirect();
+
+        $task->refresh();
+        $this->assertSame('cancelled', $task->status);
+        $this->assertSame('Cancel', $task->cancel_reason);
+        $this->assertNotNull($task->cancelled_at);
+        $this->assertDatabaseHas('lead_activities', [
+            'lead_id' => $task->lead_id,
+            'action' => 'task_status_changed',
+        ]);
+    }
+
+    public function test_cancel_rejects_other_words(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside, 'in_progress');
+
+        $this->actingAs($sales)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'Customer membatalkan kebutuhan.'])
+            ->assertSessionHasErrors('reason');
+
+        $this->assertSame('in_progress', $task->fresh()->status);
+    }
+
+    public function test_inside_sales_assignee_cannot_cancel_request(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside, 'todo');
+
+        $this->actingAs($inside)
+            ->get(route('lead-tasks.show', $task))
+            ->assertOk()
+            ->assertDontSeeText(__('Type Cancel to confirm'))
+            ->assertDontSee(route('lead-tasks.cancel', $task), false);
+
+        $this->actingAs($inside)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'cancel'])
+            ->assertForbidden();
+
+        $this->assertSame('todo', $task->fresh()->status);
+    }
+
+    public function test_other_sales_cannot_cancel_request(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $otherSales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside);
+
+        $this->actingAs($otherSales)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'Tidak berhak.'])
+            ->assertForbidden();
+
+        $this->assertSame('todo', $task->fresh()->status);
+    }
+
+    public function test_cancel_requires_reason(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside);
+
+        $this->actingAs($sales)
+            ->post(route('lead-tasks.cancel', $task))
+            ->assertSessionHasErrors('reason');
+
+        $this->assertSame('todo', $task->fresh()->status);
+    }
+
+    public function test_request_with_quotation_cannot_be_cancelled(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside, 'in_progress');
+
+        Proposal::create([
+            'lead_id' => $task->lead_id,
+            'lead_task_id' => $task->id,
+            'proposal_number' => 'Q/TEST/'.uniqid(),
+            'created_by' => $sales->id,
+            'proposal_date' => now()->toDateString(),
+            'customer' => $task->lead->customer->name,
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($sales)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'Sudah ada quotation.'])
+            ->assertStatus(422);
+
+        $this->assertSame('in_progress', $task->fresh()->status);
+    }
+
+    public function test_cancelled_request_is_filtered_and_not_marked_done(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $inside = $this->userWithRole('inside-sales');
+        $task = $this->makeTask($sales, $inside, 'todo');
+
+        $this->actingAs($inside)
+            ->get(route('lead-tasks.show', $task))
+            ->assertOk()
+            ->assertDontSeeText(__('Type Cancel to confirm'))
+            ->assertDontSee(route('lead-tasks.cancel', $task), false);
+
+        $this->actingAs($sales)
+            ->get(route('lead-tasks.show', $task))
+            ->assertOk()
+            ->assertSeeText(__('Type Cancel to confirm'))
+            ->assertSee(route('lead-tasks.cancel', $task), false);
+
+        $this->actingAs($sales)
+            ->post(route('lead-tasks.cancel', $task), ['reason' => 'Cancel'])
+            ->assertRedirect();
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.requests.index'))
+            ->assertOk()
+            ->assertSeeText(__('Cancelled'));
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.requests.index', ['status' => 'cancelled']))
+            ->assertOk()
+            ->assertSeeText($task->title);
+
+        $this->actingAs($inside)
+            ->get(route('lead-tasks.show', $task))
+            ->assertOk()
+            ->assertSeeText(__('This request has been cancelled.'))
+            ->assertDontSee(route('lead-tasks.complete', $task), false);
     }
 }

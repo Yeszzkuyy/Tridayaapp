@@ -73,6 +73,11 @@ class EstimatorRequest extends Model
         return $this->hasMany(EstimatorRequestItem::class)->orderBy('id');
     }
 
+    public function leadTasks()
+    {
+        return $this->hasMany(LeadTask::class);
+    }
+
     public function scopeOpen($query)
     {
         return $query->whereIn('status', self::OPEN_STATUSES);

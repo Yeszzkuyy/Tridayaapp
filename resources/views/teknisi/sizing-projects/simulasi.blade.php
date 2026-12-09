@@ -119,7 +119,11 @@
         </div>
 
         <aside class="scene card" aria-label="{{ __('Gambaran sistem') }}">
-            <svg id="art" viewBox="0 0 420 300" width="100%" role="img" aria-label="{{ __('Rumah dengan panel surya dan baterai') }}"></svg>
+            <div class="plts-house3d">
+                <svg id="art" viewBox="0 0 420 300" width="100%" role="img" aria-label="{{ __('Rumah dengan panel surya dan baterai') }}"></svg>
+                <div id="pltsHouse3d" data-plts-house-3d data-panels="3" data-batteries="0" data-inverters="1" data-grid="1" hidden></div>
+            </div>
+            <p class="small mut" style="margin:6px 0 0" data-plts-3d-hint hidden>{{ __('Drag to rotate, scroll to zoom') }}</p>
             <div class="live" id="live"><div><span>{{ __('Panel surya') }}</span><b>—</b></div><div><span>{{ __('Baterai') }}</span><b>—</b></div><div><span>{{ __('Inverter') }}</span><b>—</b></div></div>
             <p class="small mut" style="margin:10px 0 0" id="liveNote">{{ __('Gambar ini ikut menyesuaikan jawaban Anda.') }}</p>
         </aside>
@@ -228,7 +232,10 @@
         const n=r?Math.min(r.nPanel,12):3, b=r?Math.min(r.nMod,8):2, glow=r?1:.55;
         let p="";for(let i=0;i<n;i++){const c=i%6,row=Math.floor(i/6);p+=`<g transform="translate(${118+c*26-row*10},${96+row*22}) skewX(-28)"><rect width="24" height="19" rx="2" fill="#1746d1"/><path d="M0 9.5h24M8 0v19M16 0v19" stroke="#8fb0ff" stroke-width=".8"/></g>`}
         let bt="";for(let i=0;i<b;i++)bt+=`<rect x="${324}" y="${246-i*12}" width="46" height="10" rx="2" fill="${r&&r.bat=="sla"?"#6b7280":"#0b7a4b"}"/>`;
-        $("#art").innerHTML=`<defs><radialGradient id="sg"><stop offset="0" stop-color="#ffd84d"/><stop offset="1" stop-color="#ffc21a" stop-opacity="0"/></radialGradient></defs>
+        const house3d=document.getElementById('pltsHouse3d');
+        const house3dReady=!!(house3d&&house3d.dataset.ready==='1'&&window.Plts3D);
+        if(house3dReady)window.Plts3D.update(house3d,{panels:r?r.nPanel:3,batteries:r?r.nMod:0,inverters:r?r.nInv:1,grid:r?r.sys!=="Off-Grid":true});
+        if(!house3dReady)$("#art").innerHTML=`<defs><radialGradient id="sg"><stop offset="0" stop-color="#ffd84d"/><stop offset="1" stop-color="#ffc21a" stop-opacity="0"/></radialGradient></defs>
         <circle cx="360" cy="58" r="${46*glow+20}" fill="url(#sg)" opacity=".7"/><circle cx="360" cy="58" r="24" fill="#ffc21a"/>
         <path d="M30 262h380" stroke="currentColor" stroke-opacity=".2" stroke-width="2"/>
         <path d="M70 160L160 72h110l70 88z" fill="#c9562b"/><path d="M160 72l-90 88h270" fill="none" stroke="#9a3f1e" stroke-width="2"/>
@@ -261,7 +268,7 @@
     $("#next").onclick=()=>{if(step==0&&!calc()){$("#err").textContent="Isi tagihan bulanan atau kebutuhan kWh per hari dulu, ya.";return}
         if(step<steps.length-1){step++;show();return}result()};
     $("#demo").onclick=()=>{Object.assign(S,{m:"bill",bill:"600.000",kva:"2200",night:50,goal:"kombinasi",space:"dak",prio:"menengah",bat:"lithium"});
-        $("#bill").value=S.bill;$("#kva").value=S.kva;$("#nama").value="Pak Budi";$("#kota").value="Bantul";document.querySelector(".tabs button").click();setRadios();step=steps.length-1;show();result(true)};
+        $("#bill").value=S.bill;$("#kva").value=S.kva;$("#nama").value="Pak Budi";$("#kota").value="Bantul";document.querySelector(".tabs button").click();setRadios();saveState();step=steps.length-1;show();result(true)};
 
     function result(demo){
         const r=calc();if(!r)return;
@@ -314,6 +321,7 @@
             panel_count:r.nPanel,
             panel_wp:C.panel.wp,
             battery_kwh:f1(r.batKWh)+" kWh",
+            battery_modules:r.nMod,
             inverter_kw:f1(r.inv)+" kW",
             inverter_count:r.nInv,
             cost_range:jt(r.lo)+" - "+jt(r.hi),
@@ -357,8 +365,33 @@
         $("#admReset").onclick=()=>{try{localStorage.removeItem(LS)}catch(e){}C=structuredClone(DEFAULT);fillKva();admFill();hint();$("#admMsg").textContent="Kembali ke pengaturan bawaan."};
         addEventListener("keydown",e=>{if(e.key=="Escape")$("#adm").classList.remove("on")});
     }
-    art(null);
+
+    // Simpan jawaban di browser ini supaya setelah refresh gambar 3D dan
+    // angkanya tidak kembali kosong.
+    const ST="3dy_plts_state";
+    const saveState=()=>{try{localStorage.setItem(ST,JSON.stringify({S,nama:$("#nama").value,kota:$("#kota").value}))}catch(e){}};
+    function restoreState(){
+        try{
+            const raw=localStorage.getItem(ST);if(!raw)return false;
+            const saved=JSON.parse(raw);if(!saved||!saved.S)return false;
+            Object.assign(S,saved.S);
+            $("#nama").value=saved.nama||"";$("#kota").value=saved.kota||"";
+            if(S.bill)$("#bill").value=S.bill;
+            if(S.kwh)$("#kwh").value=S.kwh;
+            $("#kva").value=S.kva;
+            document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===S.m));
+            $("#fBill").hidden=S.m!=="bill";$("#fKwh").hidden=S.m==="bill";
+            setRadios();
+            return true;
+        }catch(e){return false}
+    }
+    $("#wiz").addEventListener("input",saveState);
+    $("#wiz").addEventListener("change",saveState);
+    window.addEventListener("plts3d:ready",()=>art(calc()));
+
+    if(!restoreState())art(null);else hint();
     })();
     </script>
+    @include('teknisi.sizing-projects._plts-house-3d-script')
 </div>
 </x-app-layout>
