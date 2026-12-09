@@ -179,10 +179,11 @@ Seluruh halaman (terutama Dashboard, Monitoring, KPI, dan List/Detail) wajib men
    - **Card Container Styling:** Gunakan `rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90` dengan hover `-translate-y-1 transition-all duration-300 hover:shadow-lg` pada kartu KPI.
    - **Larangan Warna HEX Acak Dark Mode:** Jangan gunakan `dark:bg-[#232b3e]` atau `dark:border-[#334070]`; gunakan token Tailwind slate konsisten (`dark:bg-slate-800/90`, `dark:border-slate-800/60`, `dark:text-slate-100`).
 
-## 4. Aturan Anti-Slop (Adopsi "design-taste-frontend")
+## 4. Aturan Anti-Slop
 
-Diadaptasi dari skill Anti-Slop `design-taste-frontend` (tasteskill). Skill aslinya
-untuk landing page/portfolio, jadi yang dipakai di sini hanya prinsip yang relevan
+Prinsipnya diadaptasi dari pendekatan Anti-Slop `design-taste-frontend` (tasteskill,
+untuk landing page/portfolio). Skill aslinya **tidak dipakai lagi** di repo ini, jadi
+file ini yang jadi rujukan resminya. Yang dipakai di sini hanya prinsip yang relevan
 untuk aplikasi internal (dashboard, list, detail, form, modal). Aturan hero, logo
 wall, bento, scroll-stacking, dan scroll cue **tidak berlaku** di repo ini.
 Bab Tombol dan Bab Lynk Dashboard Style di file ini tetap menang bila
