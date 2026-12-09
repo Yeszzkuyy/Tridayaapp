@@ -51,8 +51,8 @@
     .dark .vicon-badge{background:rgb(var(--accent-500) / .20);color:rgb(var(--accent-300))}
     .vicon-toggle{accent-color:rgb(var(--accent-600))}
     .vicon-preview{position:relative}
-    [data-vicon-room-3d]{background:linear-gradient(180deg,#f8fafc 0%,#e2e8f0 100%)}
-    .dark [data-vicon-room-3d]{background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%)}
+    [data-vicon-room-3d]{background:#ffffff}
+    .dark [data-vicon-room-3d]{background:#0b1220}
     @media (prefers-reduced-motion:reduce){.vicon-step.on{animation:none}.vicon-size-card,.vicon-pill,.vicon-thumb{transition:none}}
     .vicon-aside{position:static}
     .vic-room-bg{fill:var(--card-bg-hover)}

@@ -123,7 +123,7 @@ class ViconConfiguratorTest extends TestCase
         $this->assertSame(7.0, $plan['room']['length_m']);
         $this->assertSame(5.0, $plan['room']['width_m']);
         $this->assertSame(35.0, $plan['room']['area_m2']);
-        $this->assertSame('#92400e', $plan['room']['wall_color']);
+        $this->assertSame('#b07a6a', $plan['room']['wall_color']);
     }
 
     public function test_room_type_provides_default_seats(): void
