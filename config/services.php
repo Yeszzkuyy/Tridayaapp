@@ -44,7 +44,7 @@ return [
         // GOOGLE_CALENDAR_EMBED_URL saat kalender asli sudah siap.
         'embed_url' => env(
             'GOOGLE_CALENDAR_EMBED_URL',
-            'https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FJakarta&showPrint=0&mode=MONTH&src=cmFmaXNlYmFzdGlhbjg1QGdtYWlsLmNvbQ&color=%23039be5',
+            'https://calendar.google.com/calendar/embed?src=pkl3dy.01%40gmail.com&ctz=Asia%2FJakarta',
         ),
     ],
 
