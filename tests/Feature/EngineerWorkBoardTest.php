@@ -83,9 +83,12 @@ class EngineerWorkBoardTest extends TestCase
     {
         $technician = $this->userWithRole('technician');
 
+        // Tugas Saya sekarang halaman pribadi; Work tetap menjadi daftar
+        // seluruh pekerjaan engineer.
         $this->actingAs($technician)
             ->get(route('teknisi.tasks.index'))
-            ->assertRedirect(route('teknisi.work.index', ['tab' => 'active']));
+            ->assertOk()
+            ->assertSee(__('My Tasks'));
 
         $this->actingAs($technician)
             ->get(route('teknisi.requests.index'))
