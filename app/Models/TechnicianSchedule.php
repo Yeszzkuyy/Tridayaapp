@@ -25,10 +25,6 @@ class TechnicianSchedule extends Model
         'status',
         'reminder_minutes',
         'reminder_sent_at',
-        'google_event_id',
-        'google_calendar_id',
-        'google_sync_status',
-        'google_sync_error',
     ];
 
     protected $casts = [
@@ -43,13 +39,6 @@ class TechnicianSchedule extends Model
         'on_progress' => 'On Progress',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
-    ];
-
-    public const SYNC = [
-        'not_connected' => 'Not Connected',
-        'syncing' => 'Syncing',
-        'synced' => 'Synced',
-        'error' => 'Sync Error',
     ];
 
     /**

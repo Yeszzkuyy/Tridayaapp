@@ -36,11 +36,8 @@ return [
     ],
 
     'google-calendar' => [
-        'client_id' => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
-        'calendar_id' => env('GOOGLE_CALENDAR_ID'),
-        // Embed read-only untuk halaman Jadwal Teknisi. Ganti lewat
+        // Hanya embed read-only untuk halaman Jadwal Teknisi. Integrasi API
+        // (OAuth, sync, kredensial) sudah dihapus.
         // GOOGLE_CALENDAR_EMBED_URL saat kalender asli sudah siap.
         'embed_url' => env(
             'GOOGLE_CALENDAR_EMBED_URL',
