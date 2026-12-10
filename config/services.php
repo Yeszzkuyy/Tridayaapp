@@ -40,6 +40,12 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
         'calendar_id' => env('GOOGLE_CALENDAR_ID'),
+        // Embed read-only untuk halaman Jadwal Teknisi. Ganti lewat
+        // GOOGLE_CALENDAR_EMBED_URL saat kalender asli sudah siap.
+        'embed_url' => env(
+            'GOOGLE_CALENDAR_EMBED_URL',
+            'https://calendar.google.com/calendar/embed?height=600&wkst=1&ctz=Asia%2FJakarta&showPrint=0&mode=MONTH&src=cmFmaXNlYmFzdGlhbjg1QGdtYWlsLmNvbQ&color=%23039be5',
+        ),
     ],
 
     /*
