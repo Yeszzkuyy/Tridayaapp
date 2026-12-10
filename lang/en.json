@@ -6473,5 +6473,19 @@
     "The SKU is already used by another product.": "The SKU is already used by another product.",
     "Choose the catalog product to link.": "Choose the catalog product to link.",
     "The selected product is not available.": "The selected product is not available.",
-    "Goods and software need a brand. Services can be saved without a brand.": "Goods and software need a brand. Services can be saved without a brand."
+    "Goods and software need a brand. Services can be saved without a brand.": "Goods and software need a brand. Services can be saved without a brand.",
+    "Quotation List & Rekap": "Quotation List & Recap",
+    "Quotation list and recap with active filters.": "Quotation list and recap with active filters.",
+    "Total Quotation": "Total Quotations",
+    "Total Nominal": "Total Value",
+    "Draft / Sent": "Draft / Sent",
+    "Won / Jadi PO": "Won / PO",
+    "Lost / Tidak Jadi PO": "Lost / Not Won",
+    "Buat Revisi": "Create Revision",
+    "Duplikat": "Duplicate",
+    "Duplicate this quotation?": "Duplicate this quotation?",
+    "Create a revision?": "Create a revision?",
+    "A new revision number will be created and the previous version is kept in history.": "A new revision number will be created and the previous version is kept in history.",
+    "Yes, duplicate": "Yes, duplicate",
+    "Halo, berikut penawaran :number sebesar Rp :total.": "Hello, here is quotation :number for Rp :total."
 }

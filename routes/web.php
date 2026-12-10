@@ -963,6 +963,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/todos/{todo}', [InsideSalesTodoController::class, 'destroy'])->name('todos.destroy');
 
             Route::get('/quotations', [ProposalController::class, 'index'])->name('quotations.index');
+            Route::get('/quotations/export-excel', [ProposalController::class, 'exportQuotationExcel'])->name('quotations.export-excel');
             Route::get('/quotations/create', [ProposalController::class, 'create'])->name('quotations.create-draft');
             Route::post('/quotations/retail', [ProposalController::class, 'storeRetail'])->name('quotations.retail.store');
             Route::get('/quotations/recap', [InsideSalesRecapController::class, 'quotations'])->name('quotations.recap');

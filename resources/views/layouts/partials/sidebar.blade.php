@@ -436,28 +436,10 @@
                                            data-workspace-icon="file-text"
                                            data-workspace-key="inside-sales/quotations"
                                            data-workspace-dot="bg-lime-500"
-                                           aria-current="{{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit']) ? 'page' : 'false' }}"
-                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit']) ? $navActive : $navInactive }}">
+                                           aria-current="{{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit', 'inside-sales.quotations.create-draft', 'inside-sales.quotations.create']) ? 'page' : 'false' }}"
+                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['inside-sales.quotations.index', 'inside-sales.quotations.show', 'inside-sales.quotations.edit', 'inside-sales.quotations.create-draft', 'inside-sales.quotations.create']) ? $navActive : $navInactive }}">
                                             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-lime-400" aria-hidden="true"></span>
-                                            <span>{{ __('Quotation List') }}</span>
-                                        </a>
-                                        <a wire:navigate.hover href="{{ route('inside-sales.quotations.create-draft') }}"
-                                           data-workspace-icon="file-plus"
-                                           data-workspace-key="inside-sales/quotations/create"
-                                           data-workspace-dot="bg-teal-500"
-                                           aria-current="{{ request()->routeIs('inside-sales.quotations.create-draft') ? 'page' : 'false' }}"
-                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.quotations.create-draft') ? $navActive : $navInactive }}">
-                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-teal-400" aria-hidden="true"></span>
-                                            <span>{{ __('Create Quotation') }}</span>
-                                        </a>
-                                        <a wire:navigate.hover href="{{ route('inside-sales.quotations.recap') }}"
-                                           data-workspace-icon="bar-chart"
-                                           data-workspace-key="inside-sales/quotations/recap"
-                                           data-workspace-dot="bg-amber-500"
-                                           aria-current="{{ request()->routeIs('inside-sales.quotations.recap') ? 'page' : 'false' }}"
-                                           class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('inside-sales.quotations.recap') ? $navActive : $navInactive }}">
-                                            <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
-                                            <span>{{ __('Quotation Recap') }}</span>
+                                            <span>{{ __('Quotation List & Rekap') }}</span>
                                         </a>
 
                                         <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Project Admin') }}</p>

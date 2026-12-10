@@ -42,9 +42,9 @@ class PageContext
 
         $crumbMap = [
             ['dev.worklog',                     ['Admin Panel', 'Rekap Progres']],
-            ['inside-sales.quotations.recap',   ['Inside Sales', 'Quotation Recap']],
+            ['inside-sales.quotations.recap',   ['Inside Sales', 'Quotation List & Rekap']],
             ['inside-sales.quotations.create-draft', ['Inside Sales', 'Create Quotation']],
-            ['inside-sales.quotations',         ['Inside Sales', 'Quotation List']],
+            ['inside-sales.quotations',         ['Inside Sales', 'Quotation List & Rekap']],
             ['inside-sales.projects.documents', ['Inside Sales', 'Project Documents']],
             ['inside-sales.projects.archives',  ['Inside Sales', 'Folders & Letter Archive']],
             ['inside-sales.settings.spreadsheets', ['Inside Sales', 'Spreadsheet & API Settings']],
