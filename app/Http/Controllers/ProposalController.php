@@ -1190,8 +1190,9 @@ class ProposalController extends Controller
             : collect();
 
         $emailDraft = $this->pdfService->emailDraft($proposal);
+        $suggestedProjectName = $this->suggestedProjectName($proposal);
 
-        return view('sales.proposals.show', compact('proposal', 'workTypes', 'technicians', 'revisionHistory', 'canRevise', 'emailDraft'));
+        return view('sales.proposals.show', compact('proposal', 'workTypes', 'technicians', 'revisionHistory', 'canRevise', 'emailDraft', 'suggestedProjectName'));
     }
 
     public function preview(Proposal $proposal)
@@ -1766,6 +1767,24 @@ class ProposalController extends Controller
     }
 
     /** Convert proposal WON menjadi Project untuk divisi Teknisi (sekali saja). */
+    /**
+     * Saran nama project dari customer + kebutuhan lead. Nomor quotation
+     * tidak dipakai karena sudah tersimpan di kolomnya sendiri.
+     */
+    private function suggestedProjectName(Proposal $proposal, ?WorkType $workType = null): string
+    {
+        $customer = trim((string) ($proposal->lead?->customer?->name ?? $proposal->customer ?? ''));
+        $scope = trim((string) ($proposal->lead?->kebutuhan ?? $proposal->project_description ?? ''));
+
+        if ($scope === '') {
+            $scope = trim((string) ($workType?->name ?? ''));
+        }
+
+        $base = $customer !== '' ? $customer : __('Project');
+
+        return $scope !== '' ? $base.' — '.Str::limit($scope, 60) : $base;
+    }
+
     public function convertToProject(Request $request, Proposal $proposal)
     {
         $user = auth()->user();
@@ -1788,6 +1807,7 @@ class ProposalController extends Controller
         abort_unless($proposal->isPoVerified(), 422, __('Verify the customer PO before converting to a project.'));
 
         $validated = $request->validate([
+            'project_name' => ['nullable', 'string', 'max:150'],
             'work_type_id' => ['required', new ActiveWorkType],
             'start_date' => 'nullable|date',
             'requires_delivery' => 'nullable|boolean',
@@ -1816,6 +1836,9 @@ class ProposalController extends Controller
 
         $lead = $proposal->lead;
         $customerName = $lead->customer?->name ?? $proposal->customer;
+        $workType = WorkType::find($validated['work_type_id']);
+        $projectName = trim((string) ($validated['project_name'] ?? ''))
+            ?: $this->suggestedProjectName($proposal, $workType);
 
         $description = trim(
             ($lead->kebutuhan ? "Kebutuhan: {$lead->kebutuhan}\n" : '')
@@ -1823,14 +1846,14 @@ class ProposalController extends Controller
             .(! empty($validated['notes']) ? "\nCatatan untuk Engineer: ".$validated['notes'] : '')
         );
 
-        $project = DB::transaction(function () use ($proposal, $lead, $customerName, $validated, $description, $request, $picEngineer, $supportUsers) {
+        $project = DB::transaction(function () use ($proposal, $lead, $customerName, $projectName, $validated, $description, $request, $picEngineer, $supportUsers) {
             $project = Project::create([
                 'customer_id' => $lead->customer_id,
                 'sales_user_id' => $lead->assigned_to ?? $proposal->created_by,
                 'teknisi_user_id' => $picEngineer?->id,
                 'work_type_id' => $validated['work_type_id'],
                 'project_status_id' => ProjectStatus::default()->value('id'),
-                'project_name' => $customerName.' — '.$proposal->proposal_number,
+                'project_name' => $projectName,
                 'quotation_number' => $proposal->proposal_number,
                 'proposal_id' => $proposal->id,
                 'pic_engineer' => $picEngineer?->name,

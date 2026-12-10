@@ -141,6 +141,86 @@ class ProjectWorkflowTest extends TestCase
         $this->assertSame(1, Project::count());
     }
 
+    public function test_convert_uses_sales_project_name_without_quotation_number(): void
+    {
+        Notification::fake();
+
+        $sales = $this->userWithRoles(['sales']);
+        $this->userWithRoles(['lead-technician']);
+        $lead = $this->makeLead($sales);
+        $proposal = $this->makeProposal($lead, $sales);
+        $proposal->update([
+            'po_document_path' => 'proposals/test/po/test.pdf',
+            'po_number' => 'PO-NAME-1',
+            'po_date' => now()->toDateString(),
+            'delivery_deadline' => now()->addDays(14)->toDateString(),
+            'delivery_address' => 'Jl. Nama Project No. 1',
+            'payment_scheme' => 'full',
+            'po_verified_at' => now(),
+            'po_verified_by' => $sales->id,
+        ]);
+        $workType = WorkType::create(['name' => 'Instalasi CCTV']);
+        $customName = $lead->customer->name.' — Instalasi CCTV 4 kamera';
+
+        $this->actingAs($sales)->post(route('sales.proposals.convert', $proposal), [
+            'project_name' => $customName,
+            'work_type_id' => $workType->id,
+            'start_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $project = Project::where('proposal_id', $proposal->id)->firstOrFail();
+        $this->assertSame($customName, $project->project_name);
+        $this->assertSame($proposal->proposal_number, $project->quotation_number);
+        $this->assertStringNotContainsString($proposal->proposal_number, $project->project_name);
+    }
+
+    public function test_convert_falls_back_to_customer_and_scope_without_quotation_number(): void
+    {
+        Notification::fake();
+
+        $sales = $this->userWithRoles(['sales']);
+        $this->userWithRoles(['lead-technician']);
+        $lead = $this->makeLead($sales);
+        $lead->update(['kebutuhan' => 'Instalasi CCTV 4 kamera']);
+        $proposal = $this->makeProposal($lead, $sales);
+        $proposal->update([
+            'po_document_path' => 'proposals/test/po/test.pdf',
+            'po_number' => 'PO-NAME-2',
+            'po_date' => now()->toDateString(),
+            'delivery_deadline' => now()->addDays(14)->toDateString(),
+            'delivery_address' => 'Jl. Nama Project No. 2',
+            'payment_scheme' => 'full',
+            'po_verified_at' => now(),
+            'po_verified_by' => $sales->id,
+        ]);
+        $workType = WorkType::create(['name' => 'Instalasi']);
+
+        $this->actingAs($sales)->post(route('sales.proposals.convert', $proposal), [
+            'work_type_id' => $workType->id,
+            'start_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $project = Project::where('proposal_id', $proposal->id)->firstOrFail();
+        $this->assertStringContainsString($lead->customer->name, $project->project_name);
+        $this->assertStringContainsString('Instalasi CCTV 4 kamera', $project->project_name);
+        $this->assertStringNotContainsString($proposal->proposal_number, $project->project_name);
+    }
+
+    public function test_convert_modal_prefills_project_name_without_quotation_number(): void
+    {
+        $sales = $this->userWithRoles(['sales']);
+        $lead = $this->makeLead($sales);
+        $lead->update(['kebutuhan' => 'Instalasi CCTV 4 kamera']);
+        $proposal = $this->makeProposal($lead, $sales);
+        $expected = $lead->customer->name.' — Instalasi CCTV 4 kamera';
+
+        $this->actingAs($sales)
+            ->get(route('sales.proposals.show', $proposal))
+            ->assertOk()
+            ->assertSee('name="project_name"', false)
+            ->assertSee('value="'.$expected.'"', false);
+    }
+
     public function test_sales_cannot_convert_proposal_of_another_sales(): void
     {
         $owner = $this->userWithRoles(['sales']);

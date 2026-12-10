@@ -749,6 +749,13 @@
                                 <p><span class="text-slate-500 dark:text-slate-400">{{ __('Scope') }}:</span> <span class="font-medium text-slate-800 dark:text-slate-100">{{ \Illuminate\Support\Str::limit($proposal->lead?->kebutuhan ?? '-', 90) }}</span></p>
                             </div>
                             <div>
+                                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Nama Project') }} <span class="text-red-500">*</span></label>
+                                <input type="text" name="project_name" value="{{ old('project_name', $suggestedProjectName ?? '') }}" required maxlength="150"
+                                       class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
+                                <p class="mt-1 text-xs text-slate-400">{{ __('Nomor quotation tetap tersimpan sebagai referensi, tidak dimasukkan ke nama project.') }}</p>
+                                @error('project_name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            </div>
+                            <div>
                                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{{ __('Jenis Pekerjaan') }} <span class="text-red-500">*</span></label>
                                 <select name="work_type_id" required class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-800 dark:border-slate-600">
                                     <option value="">{{ __('Select...') }}</option>
