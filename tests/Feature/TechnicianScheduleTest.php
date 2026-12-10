@@ -157,7 +157,7 @@ class TechnicianScheduleTest extends TestCase
             ->get(route('teknisi.jadwal'))
             ->assertOk()
             ->assertSee(__('Technician Schedule'))
-            ->assertSee('Not Connected')
+            ->assertSee('id="google-calendar-embed"', false)
             ->assertDontSee('filter-teknisi');
     }
 

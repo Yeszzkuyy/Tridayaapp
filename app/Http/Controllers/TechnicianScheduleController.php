@@ -67,36 +67,16 @@ class TechnicianScheduleController extends Controller
 
     public function jadwal(Request $request)
     {
-        $this->autoSyncSoon();
-        $technicians = User::role(User::TECHNICIAN_ROLES)->orderBy('name')->limit(200)->get(['id', 'name']);
-        $projects = Project::with('customer:id,name')->whereNotNull('project_name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
-        $customers = Customer::active()->orderBy('name')->get(['id', 'name']);
+        $backToTasks = in_array($request->query('from'), ['tasks', 'work'], true);
+        $embedUrl = config('services.google-calendar.embed_url');
         $connection = $this->google->connectionStatus(auth()->user());
         $credential = GoogleAppCredential::current();
-        // Jaga-jaga saat deploy: kolom customer baru bisa saja belum
-        // dimigrasikan. Form tetap tampil, tetapi field customer
-        // disembunyikan sampai kolom tersedia.
-        $customerColumnReady = Schema::hasColumn('technician_schedules', 'customer_id');
-
-        // Dari daftar Tugas Engineer: buka kalender pada tanggal jadwal dan
-        // langsung tampilkan panel detailnya.
-        $initialDate = $request->query('date');
-        if (! is_string($initialDate) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $initialDate)) {
-            $initialDate = null;
-        }
-        $openScheduleId = $request->integer('open') ?: null;
-        $backToTasks = in_array($request->query('from'), ['tasks', 'work'], true);
 
         return view('teknisi.jadwal', compact(
-            'technicians',
-            'projects',
-            'customers',
-            'credential',
-            'connection',
-            'initialDate',
-            'openScheduleId',
             'backToTasks',
-            'customerColumnReady',
+            'embedUrl',
+            'connection',
+            'credential',
         ));
     }
 

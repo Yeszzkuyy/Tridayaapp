@@ -126,18 +126,18 @@ class TechnicianScheduleCalendarTest extends TestCase
         $res->assertSessionHas('sync_message');
     }
 
-    public function test_google_status_endpoint_and_badge(): void
+    public function test_google_status_endpoint_and_settings_panel(): void
     {
         $lead = $this->userWithRole('lead-technician');
 
         $res = $this->actingAs($lead)->getJson(route('teknisi.kalender.status'));
         $res->assertOk()->assertJsonStructure(['status', 'connected', 'oauth_connected', 'last_sync_at', 'last_sync_summary', 'last_sync_error']);
 
-        // badge realtime: state Alpine 4 status + label
+        // Panel pengaturan Google tetap tersedia untuk admin, tanpa kalender lama.
         $res = $this->actingAs($lead)->get(route('teknisi.jadwal'));
-        $res->assertSee('googleStatus', false);
-        $res->assertSee('statusLabel()', false);
+        $res->assertSee('Google Calendar API');
         $res->assertSee('Not Connected');
+        $res->assertDontSee('googleStatus', false);
     }
 
     public function test_connection_status_reflects_oauth_and_last_sync(): void
@@ -942,16 +942,17 @@ class TechnicianScheduleCalendarTest extends TestCase
         $this->assertSame(\App\Services\GoogleCalendarService::HTTP_CONNECT_TIMEOUT, $http->getConfig('connect_timeout'));
     }
 
-    public function test_index_renders_calendar_views(): void
+    public function test_index_renders_google_calendar_embed(): void
     {
         $tech = $this->userWithRole('technician');
 
         $res = $this->actingAs($tech)->get(route('teknisi.jadwal'));
         $res->assertOk();
-        $res->assertSee('id="teknisi-month-grid"', false);
-        $res->assertSee('id="teknisi-view-segment"', false);
-        $res->assertSee('id="teknisi-week-list"', false);
-        $res->assertSee('openMore(cell.date', false);
-        $res->assertSee('Weekly Schedule');
+        $res->assertSee('id="google-calendar-embed"', false);
+        $res->assertSee('calendar.google.com/calendar/embed', false);
+        $res->assertSee(__('Open Google Calendar'));
+        $res->assertDontSee('id="teknisi-month-grid"', false);
+        $res->assertDontSee('id="teknisi-view-segment"', false);
+        $res->assertDontSee('id="teknisi-week-list"', false);
     }
 }
