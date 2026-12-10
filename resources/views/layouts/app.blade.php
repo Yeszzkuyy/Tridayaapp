@@ -356,6 +356,12 @@
         /* Padding kartu user ikut dianimasikan supaya avatar bergeser halus
            ke tengah rail, bukan melompat. */
         .sidebar .sidebar-user{transition:padding-left var(--sb-dur) var(--sb-ease),padding-right var(--sb-dur) var(--sb-ease),border-color .2s ease,background-color .2s ease}
+        /* Kunci bentuk logo: area mark selalu 32x32px dan lockup tidak
+           menyusut mengikuti rail. Teksnya yang memudar, bukan ikut gepeng. */
+        .sidebar .sidebar-brand-link{width:max-content;flex:0 0 auto;white-space:nowrap}
+        .sidebar .sidebar-brand-mark{width:2rem;height:2rem;flex:0 0 2rem}
+        .sidebar .sidebar-brand-image{display:block;width:2rem;height:2rem;max-width:none;flex:none;object-fit:contain}
+        .sidebar .sidebar-brand-wordmark{max-width:16rem;flex:none;transition:opacity 120ms ease 40ms,transform 120ms ease 40ms}
         .main-content{margin-left:0;width:100%;height:100vh;height:100dvh;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden;transition:margin-left var(--sb-dur) var(--sb-ease),width var(--sb-dur) var(--sb-ease)}
 
         /* Rail hover: strip tipis di tepi sidebar, muncul garis saat hover.
@@ -408,6 +414,15 @@
                lebarnya 0 → setel margin 0 supaya tidak mendorong isi. */
             html.sidebar-collapsed .sidebar nav a > span.ml-auto,
             html.sidebar-collapsed .sidebar nav button > span.ml-auto{margin-left:0!important;margin-right:0!important}
+            /* Jangan kompres tulisan merek saat rail terbentuk. Lockup tetap
+               berukuran sama dan terpotong panel setelah teks memudar. */
+            html.sidebar-collapsed .sidebar .sidebar-brand-wordmark{
+                max-width:16rem;
+                opacity:0;
+                transform:translateX(-4px);
+                pointer-events:none;
+                transition:opacity 100ms ease,transform 100ms ease;
+            }
             /* Kartu user: chrome-nya memudar, avatar tetap di tempat (tidak
                mengecil jadi kotak 40px yang melompat ke tengah). */
             html.sidebar-collapsed .sidebar-user{padding-left:.25rem;padding-right:.25rem;border-color:transparent;background:transparent}
@@ -424,6 +439,7 @@
         @media(prefers-reduced-motion:reduce){
             .sidebar,.main-content{transition:none}
             .sidebar .sidebar-hide,
+            .sidebar .sidebar-brand-wordmark,
             .sidebar nav a > span,
             .sidebar nav button > span{transition:none}
         }
