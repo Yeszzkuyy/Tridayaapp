@@ -36,6 +36,9 @@
             && ((int) $technicalRequest->requested_by === (int) $user?->id || $user?->can('manage-sales-leads'));
         $canCreateQuotation = $technicalRequest->status === 'completed'
             && (($user?->can('manage-inside-sales') ?? false) || ($user?->can('manage-sales-leads') ?? false));
+        $canEditTime = ! $readOnly
+            && ! in_array($technicalRequest->status, ['completed', 'cancelled'], true)
+            && ($isCoordinator || (int) $technicalRequest->requested_by === (int) $user?->id);
         $hasActions = ! $readOnly && ($canReview || $canAssign || $canWork || $canCancel || $canCreateQuotation);
         $hasWorkDetails = collect([
             $technicalRequest->purpose,
@@ -209,19 +212,10 @@
                     </div>
                 </div>
 
-                <dl class="mt-5 grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 text-sm dark:border-slate-600 {{ $technicalRequest->completed_at ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-2' }}">
+                <dl class="mt-5 grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 text-sm dark:border-slate-600 sm:grid-cols-2">
                     <div>
                         <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Created') }}</dt>
                         <dd class="mt-1 font-medium text-slate-800 dark:text-slate-100">{{ $technicalRequest->created_at?->format('d M Y, H:i') ?? '-' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Target') }}</dt>
-                        <dd class="mt-1 font-medium text-slate-800 dark:text-slate-100">
-                            {{ $technicalRequest->target_date?->format('d M Y') ?? '-' }}
-                            @if($technicalRequest->target_time)
-                                <span class="text-slate-500 dark:text-slate-400">· {{ substr((string) $technicalRequest->target_time, 0, 5) }}</span>
-                            @endif
-                        </dd>
                     </div>
                     @if($technicalRequest->completed_at)
                         <div>
@@ -230,6 +224,27 @@
                         </div>
                     @endif
                 </dl>
+
+                <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 pt-4 dark:border-slate-600">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Jam') }}</span>
+                    @if($canEditTime)
+                        <form action="{{ route('sales.technical-requests.time', $technicalRequest) }}" method="POST"
+                              class="flex flex-wrap items-center gap-2" data-loading-text="{{ __('Saving…') }}">
+                            @csrf
+                            <input type="time" name="target_time"
+                                   value="{{ $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '' }}"
+                                   aria-label="{{ __('Jam') }}"
+                                   class="h-10 w-32 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+                            <x-icon-button type="submit" icon="edit" label="{{ __('Save') }}" title="{{ __('Save') }}" />
+                        </form>
+                        <span class="text-xs text-slate-400">{{ __('Optional') }}</span>
+                        @error('target_time') <p class="text-xs text-red-500">{{ $message }}</p> @enderror
+                    @else
+                        <span class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                            {{ $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '-' }}
+                        </span>
+                    @endif
+                </div>
             </section>
 
             @if($customer)
@@ -448,7 +463,7 @@
                                 @csrf
                                 <div class="grid grid-cols-1 gap-3">
                                     <div>
-                                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Lead Technician') }} <span class="text-red-500" aria-hidden="true">*</span></label>
+                                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('PIC Engineer') }} <span class="text-red-500" aria-hidden="true">*</span></label>
                                         <select name="technician_id" x-model.number="mainId" @change="syncMain()" required
                                                 class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                                             <option value="">{{ __('-- Select Technician --') }}</option>
@@ -461,21 +476,13 @@
 
                                     <div>
                                         <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
-                                            {{ __('Target Date') }} <span class="text-red-500" aria-hidden="true">*</span>
+                                            {{ __('Jam') }} <span class="text-slate-400">({{ __('Optional') }})</span>
                                         </label>
-                                        <div class="flex items-center gap-2">
-                                            <input type="date" name="target_date"
-                                                   value="{{ old('target_date', $technicalRequest->target_date?->format('Y-m-d')) }}"
-                                                   @if(! $technicalRequest->target_date) required @endif
-                                                   class="flex-1 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                                            <input type="time" name="target_time"
-                                                   value="{{ old('target_time', $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '') }}"
-                                                   ondblclick="try { this.showPicker() } catch (e) {}"
-                                                   title="{{ __('Double-click to open the time picker') }}"
-                                                   class="w-32 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                                        </div>
-                                        <p class="mt-1 text-xs text-slate-400">{{ __('Used to create the technician schedule. Empty time starts at 09:00.') }}</p>
-                                        @error('target_date') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                        <input type="time" name="target_time"
+                                               value="{{ old('target_time', $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '') }}"
+                                               ondblclick="try { this.showPicker() } catch (e) {}"
+                                               title="{{ __('Double-click to open the time picker') }}"
+                                               class="h-10 w-32 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                                         @error('target_time') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                     </div>
 

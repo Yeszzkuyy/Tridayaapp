@@ -165,7 +165,7 @@ final class NotificationPresenter
                 'chips' => array_values(array_filter([
                     ! empty($data['schedule'])
                         ? self::chip(trim($data['schedule'].' '.($data['time'] ?? '')), 'info')
-                        : null,
+                        : (! empty($data['time']) ? self::chip($data['time'], 'info') : null),
                 ])),
             ],
             'technician_task_reassigned' => [

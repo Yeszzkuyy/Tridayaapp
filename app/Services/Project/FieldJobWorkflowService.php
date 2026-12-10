@@ -8,10 +8,12 @@ use App\Models\TechnicalRequest;
 
 /**
  * Workflow pendek untuk pekerjaan lapangan non-project (Request Sales).
+ * Penjadwalan tanggal tidak lagi menjadi langkah di aplikasi: jadwal diatur
+ * manual lewat menu Schedule.
  *
- * Survey      : Dijadwalkan -> Survey -> Hasil              (3 langkah)
- * Instalasi   : Dijadwalkan -> Instalasi -> Hasil -> BAST   (4 langkah)
- * Tipe lain   : Dijadwalkan -> Dikerjakan -> Hasil          (3 langkah)
+ * Survey      : Survey -> Hasil              (2 langkah)
+ * Instalasi   : Instalasi -> Hasil -> BAST   (3 langkah)
+ * Tipe lain   : Dikerjakan -> Hasil          (2 langkah)
  */
 class FieldJobWorkflowService
 {
@@ -22,12 +24,7 @@ class FieldJobWorkflowService
     {
         $request->loadMissing(['survey', 'installation']);
 
-        $scheduled = in_array($request->status, ['assigned', 'in_progress', 'completed'], true)
-            && (filled($request->target_date) || $request->schedules()->exists());
-
-        $steps = [
-            $this->step('scheduled', __('Scheduled'), $scheduled, __('Waiting for the lead engineer to schedule')),
-        ];
+        $steps = [];
 
         if ($request->request_type === 'survey') {
             $survey = $request->survey;

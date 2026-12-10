@@ -84,7 +84,6 @@ class TechnicianTaskNotificationTest extends TestCase
             'technician_id' => $main->id,
             'support_ids' => [$support->id],
             'support_present' => 1,
-            'target_date' => '2026-12-01',
             'target_time' => '09:30',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -93,7 +92,7 @@ class TechnicianTaskNotificationTest extends TestCase
         $data = Notification::sent($main, TechnicianAssignedNotification::class)->first()->toDatabase($main);
 
         $this->assertSame('technician_assigned', $data['type']);
-        $this->assertSame('01 Dec 2026', $data['schedule']);
+        $this->assertArrayNotHasKey('schedule', $data);
         $this->assertSame('09:30', $data['time']);
         $this->assertSame('Gudang Blok C', $data['location']);
         $this->assertSame('technician_assigned', NotificationPresenter::kind(TechnicianAssignedNotification::class, $data));
@@ -108,7 +107,7 @@ class TechnicianTaskNotificationTest extends TestCase
 
         $this->assertSame('Engineer', $card['app']);
         $this->assertStringContainsString('Gudang Blok C', $card['body']);
-        $this->assertSame('01 Dec 2026 09:30', $card['chips'][0]['label']);
+        $this->assertSame('09:30', $card['chips'][0]['label']);
     }
 
     public function test_removed_engineer_is_told_and_old_card_is_cleared(): void
@@ -124,7 +123,6 @@ class TechnicianTaskNotificationTest extends TestCase
             'technician_id' => $mainA->id,
             'support_ids' => [$support->id],
             'support_present' => 1,
-            'target_date' => '2026-12-01',
             'target_time' => '09:30',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -135,7 +133,6 @@ class TechnicianTaskNotificationTest extends TestCase
         $this->actingAs($leadTech)->post(route('sales.technical-requests.assign', $request->fresh()), [
             'technician_id' => $mainB->id,
             'support_present' => 1,
-            'target_date' => '2026-12-01',
             'target_time' => '09:30',
         ])->assertRedirect()->assertSessionHasNoErrors();
 

@@ -20,13 +20,15 @@ class TechnicianAssignedNotification extends Notification
         return __('You are assigned to :title', ['title' => $this->request->title]);
     }
 
-    private function scheduleLine(): string
+    private function timeLine(): string
     {
-        $date = $this->request->target_date;
+        $time = $this->request->target_time
+            ? substr((string) $this->request->target_time, 0, 5)
+            : null;
 
-        return $date
-            ? __('Schedule').': '.$date->format('d M Y')
-            : __('Schedule').': '.__('Not set yet');
+        return $time
+            ? __('Jam').': '.$time
+            : __('Jam').': '.__('Not set yet');
     }
 
     public function via(object $notifiable): array
@@ -53,7 +55,6 @@ class TechnicianAssignedNotification extends Notification
             'technical_request_id' => $this->request->id,
             'title' => $this->title(),
             'preview' => $this->request->lead?->customer?->name ?? '',
-            'schedule' => $this->request->target_date?->format('d M Y'),
             'time' => $this->request->target_time
                 ? substr((string) $this->request->target_time, 0, 5)
                 : null,
@@ -66,7 +67,7 @@ class TechnicianAssignedNotification extends Notification
     {
         $mail = (new MailMessage)
             ->subject($this->title())
-            ->line($this->scheduleLine());
+            ->line($this->timeLine());
 
         if ($this->request->location) {
             $mail->line(__('Location').': '.$this->request->location);
@@ -86,7 +87,7 @@ class TechnicianAssignedNotification extends Notification
     {
         return [
             'title' => $this->title(),
-            'body' => $this->scheduleLine(),
+            'body' => $this->timeLine(),
             'url' => route('teknisi.technical-requests.show', $this->request->id),
         ];
     }
