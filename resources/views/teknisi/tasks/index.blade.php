@@ -45,7 +45,7 @@
                     {{ __('My Tasks') }}
                 </h1>
                 <span class="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                    {{ $openTotal }} {{ __('tasks') }}
+                    {{ $openTotal }} {{ __('active') }}
                 </span>
             </div>
 
