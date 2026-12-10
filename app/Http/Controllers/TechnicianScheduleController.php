@@ -2,27 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\SyncGoogleCalendarJob;
 use App\Models\Customer;
-use App\Models\GoogleAppCredential;
 use App\Models\Project;
 use App\Models\TechnicianSchedule;
 use App\Models\User;
 use App\Rules\ActiveCustomer;
-use App\Services\GoogleCalendarService;
+use App\Services\TechnicianScheduleService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TechnicianScheduleController extends Controller
 {
     public function __construct(
-        protected GoogleCalendarService $google
+        protected TechnicianScheduleService $schedules
     ) {}
 
     public function events(Request $request)
@@ -54,11 +50,9 @@ class TechnicianScheduleController extends Controller
                 ->values(),
             'reminder_minutes' => $s->reminder_minutes,
             'reminder_value' => $s->reminder_value,
-            'start' => $s->start_at->setTimezone(GoogleCalendarService::TIMEZONE)->format('Y-m-d\TH:i:s'),
-            'end' => $s->end_at->setTimezone(GoogleCalendarService::TIMEZONE)->format('Y-m-d\TH:i:s'),
+            'start' => $s->start_at->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i:s'),
+            'end' => $s->end_at->setTimezone(config('app.timezone'))->format('Y-m-d\TH:i:s'),
             'status' => $s->status,
-            'sync_status' => $s->google_sync_status,
-            'google_event_id' => $s->google_event_id,
             'technician' => $s->technicianList()->pluck('name')->implode(', '),
             'project' => $s->project?->project_name,
             'customer' => $s->displayCustomer()?->name,
@@ -69,15 +63,8 @@ class TechnicianScheduleController extends Controller
     {
         $backToTasks = in_array($request->query('from'), ['tasks', 'work'], true);
         $embedUrl = config('services.google-calendar.embed_url');
-        $connection = $this->google->connectionStatus(auth()->user());
-        $credential = GoogleAppCredential::current();
 
-        return view('teknisi.jadwal', compact(
-            'backToTasks',
-            'embedUrl',
-            'connection',
-            'credential',
-        ));
+        return view('teknisi.jadwal', compact('backToTasks', 'embedUrl'));
     }
 
     /**
@@ -86,7 +73,6 @@ class TechnicianScheduleController extends Controller
      */
     public function getSchedulesApi(Request $request)
     {
-        $this->autoSyncSoon();
         $query = TechnicianSchedule::with(['project.customer', 'customer', 'technician', 'technicians', 'owner']);
 
         if ($request->filled('start') && $request->filled('end')) {
@@ -129,7 +115,6 @@ class TechnicianScheduleController extends Controller
             'start_time' => $s->start_at->format('H:i'),
             'end_time' => ($s->end_at && ! $s->end_at->eq($s->start_at)) ? $s->end_at->format('H:i') : null,
             'status' => $s->status,
-            'sync_status' => $s->google_sync_status,
             'technician' => $s->technicianList()->pluck('name')->implode(', '),
             'customer_id' => $s->customer_id,
             'technician_user_id' => $s->technician_user_id,
@@ -156,162 +141,17 @@ class TechnicianScheduleController extends Controller
         return response()->json($schedules);
     }
 
-    /**
-     * Simpan kredensial aplikasi Google (client ID/secret + API key).
-     * Hanya super-admin / lead-technician.
-     */
-    public function saveCredentials(Request $request)
-    {
-        abort_unless($this->canManageApi(), 403);
-
-        $validated = $request->validate([
-            'client_id' => 'nullable|string|max:255',
-            'client_secret' => 'nullable|string|max:255',
-            'calendar_id' => 'nullable|string|max:255',
-        ]);
-
-        $error = $this->applyCredentials($validated);
-        if ($error !== null) {
-            return back()->withErrors([$error]);
-        }
-
-        return back()->with('success', __('Google Calendar credentials saved.'));
-    }
-
-    /**
-     * Simpan kredensial lalu tarik event dari Google ke jadwal lokal
-     * (satu tombol "Sync Now"). Hanya super-admin / lead-technician.
-     */
-    public function syncNow(Request $request)
-    {
-        abort_unless($this->canManageApi(), 403);
-
-        $validated = $request->validate([
-            'client_id' => 'nullable|string|max:255',
-            'client_secret' => 'nullable|string|max:255',
-            'calendar_id' => 'nullable|string|max:255',
-        ]);
-
-        $configError = $this->applyCredentials($validated);
-        if ($configError !== null) {
-            return back()->with('sync_message', __('Konfigurasi tidak valid — konfigurasi lama dipertahankan. :error', [
-                'error' => $configError,
-            ]));
-        }
-
-        try {
-            $stats = $this->google->syncTwoWay();
-        } catch (\Throwable $e) {
-            // Logging best-effort: kegagalan menulis log tidak boleh
-            // mengubah pesan ramah ini jadi error 500.
-            try {
-                Log::warning('Google sync gagal: '.$e->getMessage());
-            } catch (\Throwable) {
-            }
-
-            return back()->with('sync_message', __('Gagal sinkron ke Google Calendar: :error', [
-                'error' => $e->getMessage(),
-            ]));
-        }
-
-        return back()->with('sync_message', __(
-            'Sinkron 2-arah: :created baru, :updated diperbarui, :deleted dihapus, :pushed dikirim ke Google, :skipped dilewati.',
-            [
-                'created' => $stats['created'] ?? 0,
-                'updated' => $stats['updated'] ?? 0,
-                'deleted' => $stats['deleted'] ?? 0,
-                'pushed' => $stats['pushed'] ?? 0,
-                'skipped' => $stats['skipped'] ?? 0,
-            ]
-        ));
-    }
-
-    /**
-     * Status koneksi Google Calendar (JSON) untuk badge realtime.
-     */
-    public function googleStatus()
-    {
-        return response()->json($this->google->connectionStatus(auth()->user()));
-    }
-
-    private function canManageApi(): bool
-    {
-        return auth()->user()?->hasAnyRole(['super-admin', 'lead-technician']) ?? false;
-    }
-
-    /**
-     * Simpan input kredensial dengan aturan:
-     * - Field kosong = pertahankan nilai lama, bukan menghapus (G4).
-     * - Validasi dulu sebelum mengaktifkan; gagal = pertahankan lama (G6).
-     * Mengembalikan pesan kesalahan yang aman, atau null bila sukses.
-     */
-    private function applyCredentials(array $validated): ?string
-    {
-        $filtered = array_filter($validated, fn ($v) => $v !== null && $v !== '');
-        if ($filtered === []) {
-            return null; // tidak ada perubahan
-        }
-
-        $current = GoogleAppCredential::current();
-        $candidate = [
-            'client_id' => $filtered['client_id'] ?? $current->client_id,
-            'client_secret' => $filtered['client_secret'] ?? $current->client_secret,
-            'calendar_id' => $filtered['calendar_id'] ?? $current->calendar_id,
-        ];
-
-        $error = $this->google->validateCredentials($candidate);
-        if ($error !== null) {
-            return $error;
-        }
-
-        try {
-            $current->fill($filtered)->save();
-        } catch (\Throwable $e) {
-            try {
-                Log::warning('Simpan kredensial Google gagal: '.$e->getMessage());
-            } catch (\Throwable) {
-            }
-
-            return __('Kredensial Google gagal disimpan.');
-        }
-
-        $this->google->forgetReachableCache();
-
-        return null;
-    }
-
-    /**
-     * Minta sync Google berjalan di background (queue) saat halaman dibuka,
-     * di-throttle maksimal 1x per 3 menit supaya tidak memanggil Google
-     * berlebihan saat banyak user / banyak fetch.
-     */
-    private function autoSyncSoon(): void
-    {
-        // Cache bisa saja tidak writable (mis. permission storage). Jangan
-        // sampai halaman jadwal 500 hanya karena throttle sync gagal ditulis.
-        try {
-            if (Cache::add('gcal:last_auto_sync', true, 180)) {
-                SyncGoogleCalendarJob::dispatch();
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Auto sync Google dilewati: cache tidak tersedia.', [
-                'exception' => $e->getMessage(),
-            ]);
-        }
-    }
-
     public function store(Request $request)
     {
         $data = $this->validateSchedule($request);
 
-        $schedule = $this->google->createSchedule(auth()->user(), $data);
+        $this->schedules->createSchedule(auth()->user(), $data);
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'message' => __('Schedule created successfully.')]);
         }
 
-        return back()->with('success', __('Schedule created successfully.'))
-            ->with('sync_message', $this->syncMessage($schedule));
+        return back()->with('success', __('Schedule created successfully.'));
     }
 
     public function update(Request $request, TechnicianSchedule $schedule)
@@ -331,14 +171,13 @@ class TechnicianScheduleController extends Controller
         }
 
         $data = $this->validateSchedule($request, $schedule);
-        $schedule = $this->google->updateSchedule($schedule, $data);
+        $this->schedules->updateSchedule($schedule, $data);
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'message' => __('Jadwal berhasil diupdate.')]);
         }
 
-        return back()->with('success', __('Jadwal berhasil diupdate.'))
-            ->with('sync_message', $this->syncMessage($schedule));
+        return back()->with('success', __('Jadwal berhasil diupdate.'));
     }
 
     public function destroy(Request $request, TechnicianSchedule $schedule)
@@ -347,59 +186,13 @@ class TechnicianScheduleController extends Controller
             abort(403);
         }
 
-        $this->google->deleteSchedule($schedule);
+        $this->schedules->deleteSchedule($schedule);
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true, 'message' => __('Schedule deleted successfully.')]);
         }
 
         return back()->with('success', __('Schedule deleted successfully.'));
-    }
-
-    public function connect()
-    {
-        abort_unless($this->canManageApi(), 403);
-
-        $state = Str::random(40);
-        session(['google_oauth_state' => $state]);
-
-        return redirect($this->google->getAuthUrl(auth()->user(), $state));
-    }
-
-    public function callback(Request $request)
-    {
-        abort_unless($this->canManageApi(), 403);
-
-        if (! is_string($request->query('state'))
-            || ! hash_equals((string) session('google_oauth_state'), $request->query('state'))) {
-            abort(403, 'OAuth state tidak valid.');
-        }
-
-        $error = $request->query('error');
-        if ($error) {
-            return redirect()->route('teknisi.jadwal')->with('error', 'Koneksi Google dibatalkan: '.$error);
-        }
-
-        try {
-            $this->google->handleCallback(auth()->user(), $request->query('code'));
-        } catch (\Throwable $e) {
-            return redirect()->route('teknisi.jadwal')
-                ->with('error', $e->getMessage());
-        }
-
-        session()->forget('google_oauth_state');
-
-        return redirect()->route('teknisi.jadwal')
-            ->with('success', __('Google Calendar Connected.'));
-    }
-
-    public function disconnect()
-    {
-        abort_unless($this->canManageApi(), 403);
-
-        $this->google->disconnect(auth()->user());
-
-        return back()->with('success', __('Google Calendar connection disconnected.'));
     }
 
     private function schedulesForRange(?string $start, ?string $end, $search = null)
@@ -530,7 +323,7 @@ class TechnicianScheduleController extends Controller
             unset($validated['customer_id']);
         }
 
-        $tz = GoogleCalendarService::TIMEZONE;
+        $tz = config('app.timezone');
         $validated['start_at'] = Carbon::parse(
             $validated['date'].' '.$validated['start_time'],
             $tz
@@ -561,13 +354,4 @@ class TechnicianScheduleController extends Controller
         return back()->withErrors([$message]);
     }
 
-    private function syncMessage(TechnicianSchedule $schedule): string
-    {
-        return match ($schedule->google_sync_status) {
-            'synced' => 'Jadwal tersinkron ke Google Calendar.',
-            'syncing' => 'Jadwal disimpan, sinkronisasi Google sedang diproses.',
-            'error' => 'Jadwal disimpan, tetapi sinkron Google gagal: '.$schedule->google_sync_error,
-            default => 'Jadwal disimpan. Hubungkan Google Calendar agar tersinkron.',
-        };
-    }
 }

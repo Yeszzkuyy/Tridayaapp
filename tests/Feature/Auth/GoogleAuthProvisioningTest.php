@@ -89,6 +89,34 @@ class GoogleAuthProvisioningTest extends TestCase
         $this->assertEquals('https://lh3.googleusercontent.com/avatar-lama.jpg', $existingUser->google_avatar);
     }
 
+    public function test_deleted_google_user_is_not_recreated_and_gets_clear_message(): void
+    {
+        $deleted = User::factory()->create([
+            'name' => 'Akun Dihapus',
+            'email' => 'dihapus@gmail.com',
+            'google_id' => 'google-id-dihapus',
+        ]);
+        $deleted->delete();
+
+        $mockGoogleUser = new SocialiteUser();
+        $mockGoogleUser->id = 'google-id-dihapus';
+        $mockGoogleUser->name = 'Akun Dihapus';
+        $mockGoogleUser->email = 'dihapus@gmail.com';
+
+        $mockDriver = Mockery::mock('stdClass');
+        $mockDriver->shouldReceive('user')->once()->andReturn($mockGoogleUser);
+
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($mockDriver);
+
+        $response = $this->get(route('auth.google.callback'));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertSame(1, User::withTrashed()->where('email', 'dihapus@gmail.com')->count());
+        $this->assertSame(0, User::where('email', 'dihapus@gmail.com')->count());
+    }
+
     public function test_user_without_roles_is_guarded_from_dashboard_and_redirected_to_pending(): void
     {
         $userWithoutRole = User::factory()->create();
