@@ -77,32 +77,73 @@
             <x-icon-button as="a" icon="back" href="{{ $backUrl }}" title="{{ __('Back') }}" />
         </div>
 
-        {{-- Workflow pekerjaan lapangan --}}
-        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-600 dark:bg-slate-800 sm:p-6" aria-labelledby="field-job-workflow-heading">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+        {{-- Workflow pekerjaan lapangan: ringkas, satu baris langkah --}}
+        @php
+            $nextStep = collect($workflow['steps'])->first(fn (array $step) => ! $step['done']);
+        @endphp
+        <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-5" aria-labelledby="field-job-workflow-heading">
+            <div class="flex items-center justify-between gap-3">
                 <h2 id="field-job-workflow-heading" class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Workflow Progress') }}</h2>
-                <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                <span class="shrink-0 text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                     {{ $workflow['done'] }}/{{ $workflow['total'] }} {{ __('steps completed') }}
                 </span>
             </div>
 
-            <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach($workflow['steps'] as $index => $step)
-                    <div class="flex items-start gap-2.5 rounded-xl border p-3 {{ $step['done'] ? 'border-green-200 bg-green-50 dark:border-green-800/60 dark:bg-green-900/20' : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/30' }}">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold {{ $step['done'] ? 'bg-green-500 text-white' : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300' }}">
-                            @if($step['done'])
-                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            @else
-                                {{ $index + 1 }}
-                            @endif
-                        </span>
-                        <div class="min-w-0">
-                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $step['label'] }}</p>
-                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ $step['detail'] }}</p>
-                        </div>
-                    </div>
-                @endforeach
+            <div class="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
+                 role="progressbar"
+                 aria-valuenow="{{ $workflow['progress'] }}"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-label="{{ __('Workflow Progress') }}">
+                <div class="h-full rounded-full bg-accent-600 transition-all duration-500" style="width: {{ $workflow['progress'] }}%"></div>
             </div>
+
+            <ol class="mt-4 space-y-0 sm:flex sm:items-start">
+                @foreach($workflow['steps'] as $index => $step)
+                    @php $isCurrent = $nextStep !== null && $nextStep['key'] === $step['key']; @endphp
+                    <li class="relative flex flex-1 gap-3 pb-4 last:pb-0 sm:block sm:gap-0 sm:pb-0">
+                        @unless($loop->last)
+                            <span class="absolute bottom-0 left-[11px] top-6 w-0.5 bg-slate-200 dark:bg-slate-700 sm:hidden" aria-hidden="true"></span>
+                        @endunless
+
+                        <div class="relative z-10 flex items-center sm:w-full">
+                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold {{ $step['done']
+                                ? 'bg-green-500 text-white'
+                                : ($isCurrent
+                                    ? 'bg-accent-600 text-white ring-4 ring-accent-100 dark:ring-accent-500/20'
+                                    : 'bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300') }}">
+                                @if($step['done'])
+                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                                @else
+                                    {{ $index + 1 }}
+                                @endif
+                            </span>
+
+                            @unless($loop->last)
+                                <span class="hidden h-0.5 flex-1 sm:block {{ $step['done'] ? 'bg-green-400 dark:bg-green-500/60' : 'bg-slate-200 dark:bg-slate-700' }}" aria-hidden="true"></span>
+                            @endunless
+                        </div>
+
+                        <p class="min-w-0 text-xs font-semibold leading-tight sm:mt-2 sm:pr-2 {{ $step['done']
+                            ? 'text-slate-700 dark:text-slate-200'
+                            : ($isCurrent ? 'text-accent-700 dark:text-accent-300' : 'text-slate-500 dark:text-slate-400') }}">
+                            {{ $step['label'] }}
+                        </p>
+                    </li>
+                @endforeach
+            </ol>
+
+            @if($nextStep)
+                <p class="mt-3 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <x-icon name="clock" class="mt-px h-3.5 w-3.5 shrink-0" />
+                    <span><span class="font-semibold text-slate-600 dark:text-slate-300">{{ __('Next step') }}:</span> {{ $nextStep['detail'] }}</span>
+                </p>
+            @else
+                <p class="mt-3 flex items-center gap-1.5 text-xs font-medium text-green-600 dark:text-green-400">
+                    <x-icon name="check-circle" class="h-3.5 w-3.5 shrink-0" />
+                    {{ __('All steps completed') }}
+                </p>
+            @endif
         </section>
 
         @if($fromTasks && $readOnly)
