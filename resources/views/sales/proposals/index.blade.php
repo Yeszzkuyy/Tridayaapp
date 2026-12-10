@@ -10,6 +10,8 @@
         $query = request()->query();
         $authUser = auth()->user();
         $filters = $filters ?? [];
+        $recap = $recap ?? [];
+        $salesOwners = $salesOwners ?? collect();
         $activeStatus = (string) request('status', '');
         $activeFilter = (string) request('filter', '');
         $activeSearch = (string) request('search', '');
@@ -32,7 +34,10 @@
         $ownerOptions = $salesOwners
             ->map(fn ($owner) => ['value' => (string) $owner->id, 'label' => $owner->name])
             ->all();
-        $exportUrl = route('inside-sales.quotations.export-excel', request()->query());
+        $exportRouteName = 'inside-sales.quotations.export-excel';
+        $exportUrl = \Illuminate\Support\Facades\Route::has($exportRouteName)
+            ? route($exportRouteName, request()->query())
+            : url('/inside-sales/quotations/export-excel').(request()->getQueryString() ? '?'.request()->getQueryString() : '');
 
         // Bangun URL daftar sambil mempertahankan filter lain. Halaman selalu
         // direset ke 1 saat filter/sort berubah.
