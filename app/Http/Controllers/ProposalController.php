@@ -46,6 +46,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ProposalController extends Controller
 {
@@ -669,32 +671,10 @@ class ProposalController extends Controller
                 ->whereYear('updated_at', now()->year)->count(),
         ];
 
-        $query = (clone $base)->with(['lead.customer', 'creator']);
+        $query = (clone $base)->with(['lead.customer', 'lead.assignee', 'leadTask', 'creator', 'salesOwner']);
 
-        $status = (string) $request->get('status', '');
-        if ($status !== '' && in_array($status, Proposal::STATUSES, true)) {
-            $query->where('status', $status);
-        }
-
-        // Filter turunan mengikuti definisi KPI di atas supaya jumlah kartu
-        // selalu sama dengan jumlah baris hasil filter.
-        $filter = (string) $request->get('filter', '');
-        if ($filter === 'expiring') {
-            $query->whereIn('status', ['ready', 'sent', 'viewed'])
-                ->whereNotNull('valid_until')
-                ->whereDate('valid_until', '>=', today())
-                ->whereDate('valid_until', '<=', today()->addDays(7));
-        } elseif ($filter === 'won_month') {
-            $query->where('status', 'accepted')
-                ->whereMonth('updated_at', now()->month)
-                ->whereYear('updated_at', now()->year);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(fn ($q) => $q->whereLike('proposal_number', "%{$search}%")
-                ->orWhereLike('customer', "%{$search}%"));
-        }
+        $filters = $this->applyQuotationFilters($query, $request);
+        $recap = $this->quotationRecapSummary($query);
 
         // Sorting memakai nilai mentah (angka/tanggal), bukan teks yang tampil.
         $sortable = [
@@ -721,8 +701,198 @@ class ProposalController extends Controller
 
         $proposals = $query->paginate($perPage)->withQueryString();
         $statuses = Proposal::STATUSES;
+        $salesOwners = $this->salesOwnerOptions();
 
-        return view('sales.proposals.index', compact('proposals', 'kpi', 'statuses'));
+        return view('sales.proposals.index', compact('proposals', 'kpi', 'statuses', 'filters', 'recap', 'salesOwners'));
+    }
+
+    /**
+     * Terapkan seluruh filter daftar/rekap quotation. Dipakai bersama oleh
+     * halaman daftar dan export Excel agar angka serta isi file selalu sama.
+     */
+    private function applyQuotationFilters($query, Request $request): array
+    {
+        $filters = [
+            'date_from' => trim((string) $request->get('date_from', '')),
+            'date_to' => trim((string) $request->get('date_to', '')),
+            'month' => trim((string) $request->get('month', '')),
+            'company_code' => strtoupper(trim((string) $request->get('company_code', ''))),
+            'sales_owner' => trim((string) $request->get('sales_owner', '')),
+            'category' => trim((string) $request->get('category', '')),
+            'status' => trim((string) $request->get('status', '')),
+            'search' => trim((string) $request->get('search', '')),
+            'filter' => trim((string) $request->get('filter', '')),
+        ];
+
+        if ($filters['date_from'] !== '' && strtotime($filters['date_from']) !== false) {
+            $query->whereDate('proposal_date', '>=', $filters['date_from']);
+        } else {
+            $filters['date_from'] = '';
+        }
+
+        if ($filters['date_to'] !== '' && strtotime($filters['date_to']) !== false) {
+            $query->whereDate('proposal_date', '<=', $filters['date_to']);
+        } else {
+            $filters['date_to'] = '';
+        }
+
+        if (preg_match('/^\d{4}-\d{2}$/', $filters['month']) === 1) {
+            [$year, $month] = explode('-', $filters['month']);
+            $query->whereYear('proposal_date', (int) $year)->whereMonth('proposal_date', (int) $month);
+        } else {
+            $filters['month'] = '';
+        }
+
+        if (in_array($filters['company_code'], Lead::PT_GROUPS, true)) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('company_code', $filters['company_code'])
+                    ->orWhere('letterhead_pt', $filters['company_code']);
+            });
+        } else {
+            $filters['company_code'] = '';
+        }
+
+        if ($filters['sales_owner'] !== '' && ctype_digit($filters['sales_owner'])) {
+            $ownerId = (int) $filters['sales_owner'];
+            $query->where(function ($q) use ($ownerId) {
+                $q->where('sales_owner_id', $ownerId)
+                    ->orWhereHas('lead', fn ($lead) => $lead->where('assigned_to', $ownerId));
+            });
+        } else {
+            $filters['sales_owner'] = '';
+        }
+
+        if ($filters['category'] === 'retail') {
+            $query->where('is_retail', true);
+        } elseif ($filters['category'] === 'project') {
+            $query->where(function ($q) {
+                $q->where('is_retail', false)->orWhereNull('is_retail');
+            });
+        } else {
+            $filters['category'] = '';
+        }
+
+        if ($filters['status'] !== '' && in_array($filters['status'], Proposal::STATUSES, true)) {
+            $query->where('status', $filters['status']);
+        } else {
+            $filters['status'] = '';
+        }
+
+        // Filter turunan mengikuti definisi KPI supaya jumlah kartu selalu
+        // sama dengan jumlah baris hasil filter.
+        if ($filters['filter'] === 'expiring') {
+            $query->whereIn('status', ['ready', 'sent', 'viewed'])
+                ->whereNotNull('valid_until')
+                ->whereDate('valid_until', '>=', today())
+                ->whereDate('valid_until', '<=', today()->addDays(7));
+        } elseif ($filters['filter'] === 'won_month') {
+            $query->where('status', 'accepted')
+                ->whereMonth('updated_at', now()->month)
+                ->whereYear('updated_at', now()->year);
+        } else {
+            $filters['filter'] = '';
+        }
+
+        if ($filters['search'] !== '') {
+            $query->where(fn ($q) => $q->whereLike('proposal_number', "%{$filters['search']}%")
+                ->orWhereLike('customer', "%{$filters['search']}%"));
+        }
+
+        return $filters;
+    }
+
+    /** Ringkasan angka rekap yang otomatis mengikuti filter aktif. */
+    private function quotationRecapSummary($query): array
+    {
+        $draftSent = ['draft', 'pending_technical', 'ready', 'sent', 'viewed', 'revision'];
+        $won = ['accepted'];
+        $lost = ['rejected', 'expired', 'cancelled'];
+
+        return [
+            'total_count' => (clone $query)->count(),
+            'total_value' => (float) (clone $query)->sum('grand_total'),
+            'draft_sent_count' => (clone $query)->whereIn('status', $draftSent)->count(),
+            'draft_sent_value' => (float) (clone $query)->whereIn('status', $draftSent)->sum('grand_total'),
+            'won_count' => (clone $query)->whereIn('status', $won)->count(),
+            'won_value' => (float) (clone $query)->whereIn('status', $won)->sum('grand_total'),
+            'lost_count' => (clone $query)->whereIn('status', $lost)->count(),
+            'lost_value' => (float) (clone $query)->whereIn('status', $lost)->sum('grand_total'),
+        ];
+    }
+
+    /** Export Excel daftar/rekap quotation sesuai filter aktif di layar. */
+    public function exportQuotationExcel(Request $request)
+    {
+        $query = $this->scopedQuery()->with(['lead.customer', 'lead.assignee', 'leadTask', 'creator', 'salesOwner']);
+        $filters = $this->applyQuotationFilters($query, $request);
+        $recap = $this->quotationRecapSummary($query);
+
+        $proposals = $query->orderByDesc('proposal_date')->orderByDesc('id')->get();
+
+        $spreadsheet = new Spreadsheet;
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle(__('Quotation Recap'));
+
+        $sheet->fromArray([__('Quotation List & Rekap')], null, 'A1');
+        $sheet->mergeCells('A1:I1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+
+        $sheet->fromArray([
+            [__('Total Quotation'), $recap['total_count'], __('Total Nominal'), 'Rp '.number_format($recap['total_value'], 0, ',', '.')],
+            [__('Draft / Sent'), $recap['draft_sent_count'], 'Rp '.number_format($recap['draft_sent_value'], 0, ',', '.')],
+            [__('Won / Jadi PO'), $recap['won_count'], 'Rp '.number_format($recap['won_value'], 0, ',', '.')],
+            [__('Lost / Tidak Jadi PO'), $recap['lost_count'], 'Rp '.number_format($recap['lost_value'], 0, ',', '.')],
+        ], null, 'A2');
+
+        $headers = [
+            __('No'),
+            __('Quotation No.'),
+            __('Quotation Date'),
+            __('Customer'),
+            __('Company'),
+            __('Sales Owner'),
+            __('Category'),
+            __('Status'),
+            __('Grand Total'),
+        ];
+
+        $sheet->fromArray($headers, null, 'A7');
+        $sheet->getStyle('A7:I7')->getFont()->setBold(true);
+        $sheet->freezePane('A8');
+
+        $row = 8;
+        foreach ($proposals as $index => $proposal) {
+            $owner = $proposal->ownerUser()?->name ?? '-';
+            $category = $proposal->is_retail ? __('Retail') : __('Project');
+
+            $sheet->fromArray([
+                $index + 1,
+                $proposal->proposal_number,
+                $proposal->proposal_date?->format('d/m/Y') ?? '-',
+                $proposal->customer ?: ($proposal->lead?->customer?->name ?? '-'),
+                $proposal->company_code ?: ($proposal->letterhead_pt ?: '-'),
+                $owner,
+                $category,
+                Proposal::statusLabel($proposal->status),
+                (float) $proposal->grand_total,
+            ], null, 'A'.$row);
+
+            $sheet->getStyle('I'.$row)->getNumberFormat()->setFormatCode('#,##0');
+            $row++;
+        }
+
+        foreach (range('A', 'I') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'quotation-recap-'.now()->format('Ymd-His').'.xlsx';
+
+        return response()->streamDownload(function () use ($writer): void {
+            $writer->save('php://output');
+        }, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
     }
 
     /** Scope proposal milik user (sales biasa hanya buatannya / lead-nya). */

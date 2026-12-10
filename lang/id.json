@@ -6194,5 +6194,19 @@
     "Request From": "Pengirim Request",
     "PIC / Sales Owner": "PIC / Sales Owner",
     "Dari Marketing: :name": "Dari Marketing: :name",
-    "Request dari Sales: :name": "Request dari Sales: :name"
+    "Request dari Sales: :name": "Request dari Sales: :name",
+    "Quotation List & Rekap": "Daftar & Rekap Quotation",
+    "Quotation list and recap with active filters.": "Daftar quotation dan rekap sesuai filter aktif.",
+    "Total Quotation": "Total Quotation",
+    "Total Nominal": "Total Nominal",
+    "Draft / Sent": "Draft / Terkirim",
+    "Won / Jadi PO": "Menang / Jadi PO",
+    "Lost / Tidak Jadi PO": "Kalah / Tidak Jadi PO",
+    "Buat Revisi": "Buat Revisi",
+    "Duplikat": "Duplikat",
+    "Duplicate this quotation?": "Duplikat quotation ini?",
+    "Create a revision?": "Buat revisi?",
+    "A new revision number will be created and the previous version is kept in history.": "Nomor revisi baru akan dibuat dan versi sebelumnya tetap tersimpan di riwayat.",
+    "Yes, duplicate": "Ya, duplikat",
+    "Halo, berikut penawaran :number sebesar Rp :total.": "Halo, berikut penawaran :number sebesar Rp :total."
 }

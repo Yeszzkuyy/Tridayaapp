@@ -91,8 +91,10 @@ class InsideSalesDivisionMenuTest extends TestCase
             ->assertSee(route('inside-sales.customers.index'), false)
             ->assertSee(route('inside-sales.todos.index'), false)
             ->assertSee(route('inside-sales.quotations.index'), false)
-            ->assertSee(route('inside-sales.quotations.create-draft'), false)
-            ->assertSee(route('inside-sales.quotations.recap'), false)
+            ->assertDontSee(route('inside-sales.quotations.create-draft'), false)
+            ->assertDontSee(route('inside-sales.quotations.recap'), false)
+            ->assertSee(__('Quotation List & Rekap'))
+            ->assertDontSee('Quotation Recap')
             ->assertSee(route('inside-sales.projects.documents'), false)
             ->assertSee(route('inside-sales.projects.archives'), false)
             ->assertDontSee(route('inside-sales.settings.spreadsheets.index'), false)
@@ -108,8 +110,6 @@ class InsideSalesDivisionMenuTest extends TestCase
             'inside-sales/customers',
             'inside-sales/todos',
             'inside-sales/quotations',
-            'inside-sales/quotations/create',
-            'inside-sales/quotations/recap',
             'inside-sales/projects/documents',
             'inside-sales/projects/archives',
         ] as $key) {
@@ -127,12 +127,15 @@ class InsideSalesDivisionMenuTest extends TestCase
             route('inside-sales.todos.index'),
             route('inside-sales.quotations.index'),
             route('inside-sales.quotations.create-draft'),
-            route('inside-sales.quotations.recap'),
             route('inside-sales.projects.documents'),
             route('inside-sales.projects.archives'),
         ] as $url) {
             $this->actingAs($inside)->get($url)->assertOk();
         }
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.quotations.recap', ['company_code' => 'NTI', 'status' => 'draft']))
+            ->assertRedirect(route('inside-sales.quotations.index', ['company_code' => 'NTI', 'status' => 'draft']));
     }
 
     public function test_page_context_names_inside_sales_submenus(): void
@@ -140,9 +143,9 @@ class InsideSalesDivisionMenuTest extends TestCase
         $inside = $this->userWithRole('inside-sales');
 
         foreach ([
-            '/inside-sales/quotations' => 'Quotation List',
-            '/inside-sales/quotations/create' => 'Create Quotation',
-            '/inside-sales/quotations/recap' => 'Quotation Recap',
+            '/inside-sales/quotations' => __('Quotation List & Rekap'),
+            '/inside-sales/quotations/create' => __('Create Quotation'),
+            '/inside-sales/quotations/recap' => __('Quotation List & Rekap'),
             '/inside-sales/projects/documents' => 'Project Documents',
             '/inside-sales/projects/archives' => 'Folders & Letter Archive',
         ] as $path => $label) {
@@ -165,17 +168,21 @@ class InsideSalesDivisionMenuTest extends TestCase
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.index'))
             ->assertOk()
-            ->assertSee('Sales quotation & pricing list.');
+            ->assertSee(__('Quotation List & Rekap'));
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.create-draft'))
             ->assertOk()
-            ->assertSee(__('Create Retail Quotation'));
+            ->assertSee(__('Create Retail Quotation'))
+            ->assertSeeInOrder([
+                'href="'.route('inside-sales.quotations.index').'"',
+                'aria-current="page"',
+            ], false)
+            ->assertDontSee(route('inside-sales.quotations.create-draft'), false);
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.recap'))
-            ->assertOk()
-            ->assertSee('Quotation report by period, company, status, and sales owner.');
+            ->assertRedirect(route('inside-sales.quotations.index'));
     }
 
     public function test_sales_without_inside_permission_cannot_open_inside_sales_pages(): void
@@ -202,7 +209,7 @@ class InsideSalesDivisionMenuTest extends TestCase
             route('inside-sales.dashboard'),
             route('inside-sales.requests.index'),
             route('inside-sales.todos.index'),
-            route('inside-sales.quotations.recap'),
+            route('inside-sales.quotations.index'),
             route('inside-sales.projects.archives'),
         ] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
@@ -299,12 +306,20 @@ class InsideSalesDivisionMenuTest extends TestCase
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.recap', ['company_code' => 'MGK']))
+            ->assertRedirect(route('inside-sales.quotations.index', ['company_code' => 'MGK']));
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.quotations.index', ['company_code' => 'MGK']))
             ->assertOk()
             ->assertSee($mgk->proposal_number)
             ->assertDontSee($nti->proposal_number);
 
         $this->actingAs($inside)
             ->get(route('inside-sales.quotations.recap', ['status' => 'draft']))
+            ->assertRedirect(route('inside-sales.quotations.index', ['status' => 'draft']));
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.quotations.index', ['status' => 'draft']))
             ->assertOk()
             ->assertSee($nti->proposal_number)
             ->assertDontSee($mgk->proposal_number);
