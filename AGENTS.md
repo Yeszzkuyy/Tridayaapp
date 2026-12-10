@@ -351,6 +351,19 @@ sudo chmod -R g+rwX storage/framework/cache storage/framework/views \
      storage/framework/sessions storage/app storage/logs
 ```
 
+**Opcache PHP-FPM:** server memakai `opcache.validate_timestamps=0`, jadi
+route, controller, dan view yang berubah tidak dikenali sampai FPM disegarkan.
+Setelah merge ke `main` dan `git pull`, wajib jalankan:
+
+```bash
+php artisan view:clear
+sudo systemctl reload php8.3-fpm
+```
+
+Tanpa langkah ini, halaman bisa **500** dengan pesan
+`Route [nama.route] not defined` padahal route sudah ada di kode, atau
+perubahan controller tidak terasa. Reload FPM tidak memutus sesi user.
+
 ## 6. Jangan commit
 
 - Folder `backups/` (sudah di-gitignore)
