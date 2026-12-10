@@ -17,6 +17,17 @@ class PendingApprovalNameTest extends TestCase
         $this->seed(RoleAndPermissionSeeder::class);
     }
 
+    public function test_pending_screen_shows_the_full_name_form(): void
+    {
+        $user = User::factory()->create(['name' => 'Raafi S']);
+
+        $this->actingAs($user)
+            ->get(route('pending.approval'))
+            ->assertOk()
+            ->assertSee('pending-name-form', false)
+            ->assertSee(route('pending.name.update'), false);
+    }
+
     public function test_user_waiting_for_role_can_save_a_real_full_name(): void
     {
         $user = User::factory()->create(['name' => 'engineer3dy 05']);
