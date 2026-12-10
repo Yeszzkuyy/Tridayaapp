@@ -8,7 +8,6 @@ use App\Models\LeadActivity;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Models\TechnicalRequest;
-use App\Models\TechnicianSchedule;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\TechnicalRequestCreatedNotification;
@@ -19,16 +18,13 @@ use App\Notifications\TechnicianTaskCancelledNotification;
 use App\Notifications\TechnicianTaskReassignedNotification;
 use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
-use App\Services\GoogleCalendarService;
 use App\Services\Project\FieldJobWorkflowService;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class TechnicalRequestController extends Controller
 {
@@ -304,115 +300,6 @@ class TechnicalRequestController extends Controller
             ->with('success', __('Technical request sent to the Lead Technician.'));
     }
 
-    /**
-     * Buat jadwal teknisi dari request (idempoten) dan tolak bila bentrok.
-     */
-    private function ensureScheduleFromRequest(TechnicalRequest $technicalRequest, User $technician, ?array $engineerIds = null): ?TechnicianSchedule
-    {
-        if (! $technicalRequest->target_date) {
-            return null;
-        }
-
-        // Engineer utama + semua support ikut masuk jadwal. Assign mengirim
-        // daftar eksplisit supaya validasi bentrok berjalan SEBELUM data
-        // request diubah (tidak ada penugasan setengah jadi).
-        $engineerIds ??= $technicalRequest->assignedEngineerIds();
-        $existing = TechnicianSchedule::where('technical_request_id', $technicalRequest->id)->first();
-
-        $start = $technicalRequest->target_time
-            ? Carbon::parse($technicalRequest->target_date->format('Y-m-d').' '.$technicalRequest->target_time)
-            : $technicalRequest->target_date->copy()->setTime(9, 0);
-        $end = $start->copy()->addHours(2);
-
-        if ($existing) {
-            // Assign ulang menghasilkan jadwal yang sama, tetapi daftar
-            // engineer dan tanggalnya harus mengikuti pilihan terbaru.
-            $current = $existing->technicianList()->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all();
-            $desired = collect($engineerIds)->sort()->values()->all();
-            $timeChanged = ! $existing->start_at->equalTo($start);
-
-            if ($current !== $desired || $timeChanged) {
-                $this->assertNoScheduleConflict(
-                    $engineerIds,
-                    (int) $technician->id,
-                    $existing->id,
-                    $start,
-                    $end,
-                );
-
-                app(GoogleCalendarService::class)->updateSchedule($existing, [
-                    'technician_ids' => $engineerIds,
-                    'start_at' => $start,
-                    'end_at' => $end,
-                ]);
-            }
-
-            return $existing;
-        }
-
-        $this->assertNoScheduleConflict(
-            $engineerIds,
-            (int) $technician->id,
-            null,
-            $start,
-            $end,
-        );
-
-        return app(GoogleCalendarService::class)->createSchedule(Auth::user(), [
-            'technical_request_id' => $technicalRequest->id,
-            'title' => $technicalRequest->title,
-            'work_type_id' => $technicalRequest->work_type_id,
-            'description' => $technicalRequest->purpose ?: $technicalRequest->problem_description,
-            'location' => $technicalRequest->location,
-            'start_at' => $start,
-            'end_at' => $end,
-            'status' => 'scheduled',
-            'technician_ids' => $engineerIds,
-        ]);
-    }
-
-    /**
-     * Tolak assign bila salah satu engineer (utama/support) sudah punya
-     * jadwal yang bertabrakan.
-     *
-     * @param  array<int, int>  $engineerIds
-     */
-    private function assertNoScheduleConflict(
-        array $engineerIds,
-        int $mainEngineerId,
-        ?int $ignoreScheduleId,
-        Carbon $start,
-        Carbon $end,
-    ): void {
-        foreach (array_values(array_unique($engineerIds)) as $id) {
-            $conflict = TechnicianSchedule::query()
-                ->when($ignoreScheduleId, fn ($query) => $query->whereKeyNot($ignoreScheduleId))
-                ->where('status', '!=', 'cancelled')
-                ->where('start_at', '<', $end)
-                ->where('end_at', '>', $start)
-                ->where(function ($query) use ($id) {
-                    $query->where('technician_user_id', $id)
-                        ->orWhereHas('technicians', fn ($technician) => $technician->where('users.id', $id));
-                })
-                ->orderBy('start_at')
-                ->first();
-
-            if (! $conflict) {
-                continue;
-            }
-
-            $name = User::find($id)?->name ?? __('Engineer');
-
-            throw ValidationException::withMessages([
-                $id === $mainEngineerId ? 'technician_id' : 'support_ids' => __(':name already has :title at :time. Choose another technician or date.', [
-                    'name' => $name,
-                    'title' => $conflict->title,
-                    'time' => $conflict->start_at->format('d M Y H:i'),
-                ]),
-            ]);
-        }
-    }
-
     public function show(TechnicalRequest $technicalRequest)
     {
         $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules']);
@@ -450,11 +337,6 @@ class TechnicalRequestController extends Controller
 
         $validated = $request->validate([
             'technician_id' => 'required|exists:users,id',
-            'target_date' => [
-                'nullable',
-                'date',
-                Rule::requiredIf(fn () => ! $technicalRequest->target_date),
-            ],
             'target_time' => 'nullable|date_format:H:i',
             'support_ids' => 'nullable|array',
             'support_ids.*' => [
@@ -466,24 +348,15 @@ class TechnicalRequestController extends Controller
                     }
                 },
             ],
-        ], [
-            'target_date.required' => __('Choose the target date before assigning an engineer.'),
         ]);
 
         // Engineer sebelum perubahan: dipakai untuk kabar pindah task dan
         // membersihkan kartu notifikasi lama milik engineer yang dilepas.
         $previousEngineerIds = $technicalRequest->assignedEngineerIds();
 
-        // Tanggal target diisi Lead Teknisi saat menugaskan (Sales tidak lagi
-        // mengisi tanggal di form request). Pasang di memori dulu supaya jadwal
-        // memakai tanggal terbaru; penyimpanan dilakukan bersama penugasan
-        // setelah validasi bentrok lolos (tidak ada penugasan setengah jadi).
-        $targetDate = $validated['target_date'] ?? null;
+        // Jam target opsional. Penjadwalan tanggal dilakukan manual lewat
+        // menu Schedule, bukan lagi membuat jadwal otomatis saat assign.
         $targetTime = $validated['target_time'] ?? null;
-        if ($targetDate) {
-            $technicalRequest->target_date = $targetDate;
-            $technicalRequest->target_time = $targetTime ?: $technicalRequest->target_time;
-        }
 
         $technician = User::findOrFail($validated['technician_id']);
         abort_unless($technician->isTechnician(), 422, __('Only users with the Technician role can be assigned.'));
@@ -501,12 +374,6 @@ class TechnicalRequestController extends Controller
         // ini tidak menghapus support yang sudah ada.
         $shouldSyncSupport = $request->has('support_ids') || $request->boolean('support_present');
 
-        $engineerIds = array_values(array_unique(array_merge([(int) $technician->id], $supportIds->all())));
-
-        // Validasi bentrok jadwal dilakukan SEBELUM data request diubah,
-        // supaya assign yang gagal tidak meninggalkan penugasan setengah jadi.
-        $this->ensureScheduleFromRequest($technicalRequest, $technician, $engineerIds);
-
         if ($shouldSyncSupport) {
             $technicalRequest->supportUsers()->sync($supportIds->all());
         }
@@ -515,10 +382,7 @@ class TechnicalRequestController extends Controller
             'assigned_technician_id' => $technician->id,
             'project_id' => $this->resolveProjectId($technicalRequest),
             'status' => 'assigned',
-            ...($targetDate ? [
-                'target_date' => $targetDate,
-                'target_time' => $technicalRequest->target_time,
-            ] : []),
+            ...(filled($targetTime) ? ['target_time' => $targetTime] : []),
         ]);
 
         $technicalRequest->refresh();
@@ -543,8 +407,7 @@ class TechnicalRequestController extends Controller
         ]);
 
         // Engineer yang baru masuk (utama/support) diberi tahu detail task.
-        // Engineer lama yang tidak berubah tidak dikirimi ulang; perubahan
-        // tanggal/jam sudah dikabari lewat notifikasi jadwal teknisi.
+        // Engineer lama yang tidak berubah tidak dikirimi ulang.
         foreach ($currentEngineers as $engineer) {
             if (in_array((int) $engineer->id, $previousEngineerIds, true)
                 || (int) $engineer->id === (int) auth()->id()) {
@@ -578,6 +441,33 @@ class TechnicalRequestController extends Controller
         $this->notifyRequester($technicalRequest, new TechnicalRequestReviewedNotification($technicalRequest, 'assigned'));
 
         return back()->with('success', __('Technician assigned successfully.'));
+    }
+
+    /**
+     * Ubah jam target dari detail penugasan. Hanya PIC engineer/koordinator
+     * dan sales pembuat request yang boleh mengubah, selama pekerjaan belum
+     * selesai atau dibatalkan.
+     */
+    public function updateTime(Request $request, TechnicalRequest $technicalRequest)
+    {
+        $this->authorizeView($technicalRequest);
+
+        $user = $request->user();
+        $canEdit = $this->isTechnicalCoordinator()
+            || (int) $technicalRequest->requested_by === (int) $user?->id;
+
+        abort_unless($canEdit, 403);
+        abort_if(in_array($technicalRequest->status, ['completed', 'cancelled'], true), 422);
+
+        $validated = $request->validate([
+            'target_time' => 'nullable|date_format:H:i',
+        ]);
+
+        $technicalRequest->update([
+            'target_time' => $validated['target_time'] ?: null,
+        ]);
+
+        return back()->with('success', __('Saved successfully.'));
     }
 
     public function progress(Request $request, TechnicalRequest $technicalRequest)

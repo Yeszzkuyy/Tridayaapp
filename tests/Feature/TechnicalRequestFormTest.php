@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\TechnicalRequestCreatedNotification;
 use App\Notifications\TechnicalRequestReviewedNotification;
 use App\Notifications\SurveyCreatedNotification;
+use App\Services\Project\FieldJobWorkflowService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -18,9 +19,8 @@ use Tests\TestCase;
 
 /**
  * Form Request Engineering/Price: Purpose (pengganti Problem Description)
- * dan Location (alamat / link Maps). Target Date diisi Lead Teknisi saat
- * menugaskan engineer. Kolom lama tidak dipakai lagi di form, tapi data lama
- * tetap tampil di halaman detail.
+ * dan Location (alamat / link Maps). Jam target opsional diisi PIC Engineer
+ * saat menugaskan engineer; tanggal dan jadwal otomatis tidak dipakai lagi.
  */
 class TechnicalRequestFormTest extends TestCase
 {
@@ -201,7 +201,6 @@ class TechnicalRequestFormTest extends TestCase
 
         $this->actingAs($leadTech)->post(route('sales.technical-requests.assign', $request), [
             'technician_id' => $tech->id,
-            'target_date' => now()->addDay()->toDateString(),
         ])->assertRedirect();
 
         // Satu aksi assign → tepat satu notifikasi "Forwarded to technician".
@@ -283,7 +282,7 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertDatabaseHas('technical_requests', ['title' => 'Konsultasi tanpa lokasi']);
     }
 
-    public function test_assign_sets_target_date_and_creates_technician_schedule(): void
+    public function test_assign_saves_optional_time_without_creating_schedule(): void
     {
         Storage::fake('private');
         Notification::fake();
@@ -298,19 +297,18 @@ class TechnicalRequestFormTest extends TestCase
 
         $this->actingAs($leadTech)->post(route('sales.technical-requests.assign', $request), [
             'technician_id' => $tech->id,
-            'target_date' => '2026-12-01',
             'target_time' => '14:30',
+            // Tanggal lama tetap diabaikan: penjadwalan manual di menu Schedule.
+            'target_date' => '2026-12-01',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $request->refresh();
-        $this->assertSame('2026-12-01', $request->target_date->format('Y-m-d'));
+        $this->assertNull($request->target_date);
         $this->assertSame('14:30', substr((string) $request->target_time, 0, 5));
-
-        $schedule = TechnicianSchedule::where('technical_request_id', $request->id)->firstOrFail();
-        $this->assertSame('2026-12-01 14:30', $schedule->start_at->format('Y-m-d H:i'));
+        $this->assertSame(0, TechnicianSchedule::where('technical_request_id', $request->id)->count());
     }
 
-    public function test_assign_requires_target_date_when_request_has_none(): void
+    public function test_assign_works_without_target_date_and_time(): void
     {
         Storage::fake('private');
         Notification::fake();
@@ -323,10 +321,78 @@ class TechnicalRequestFormTest extends TestCase
 
         $this->actingAs($leadTech)->post(route('sales.technical-requests.assign', $request), [
             'technician_id' => $tech->id,
-        ])->assertSessionHasErrors('target_date');
+        ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertSame('accepted', $request->refresh()->status);
-        $this->assertNull($request->assigned_technician_id);
+        $request->refresh();
+        $this->assertSame('assigned', $request->status);
+        $this->assertSame($tech->id, (int) $request->assigned_technician_id);
+        $this->assertNull($request->target_date);
+        $this->assertNull($request->target_time);
+        $this->assertSame(0, TechnicianSchedule::where('technical_request_id', $request->id)->count());
+    }
+
+    public function test_sales_owner_and_pic_engineer_can_update_time(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $otherSales = $this->userWithRole('sales');
+        $leadTech = $this->userWithRole('lead-technician');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead, [
+            'status' => 'assigned',
+            'target_date' => '2026-11-02',
+            'target_time' => '09:00',
+        ]);
+
+        $this->actingAs($sales)
+            ->post(route('sales.technical-requests.time', $request), ['target_time' => '15:30'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $request->refresh();
+        $this->assertSame('15:30', substr((string) $request->target_time, 0, 5));
+        $this->assertSame('2026-11-02', $request->target_date->format('Y-m-d'));
+
+        $this->actingAs($leadTech)
+            ->post(route('sales.technical-requests.time', $request), ['target_time' => '16:00'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('16:00', substr((string) $request->refresh()->target_time, 0, 5));
+
+        $this->actingAs($otherSales)
+            ->post(route('sales.technical-requests.time', $request), ['target_time' => '17:00'])
+            ->assertForbidden();
+    }
+
+    public function test_completed_request_time_cannot_be_changed(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $leadTech = $this->userWithRole('lead-technician');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead, [
+            'status' => 'completed',
+            'target_time' => '09:00',
+        ]);
+
+        $this->actingAs($leadTech)
+            ->post(route('sales.technical-requests.time', $request), ['target_time' => '10:00'])
+            ->assertStatus(422);
+
+        $this->assertSame('09:00', substr((string) $request->refresh()->target_time, 0, 5));
+    }
+
+    public function test_workflow_has_no_scheduled_step(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $lead = $this->makeLead($sales);
+
+        $survey = $this->makeRequest($sales, $lead, ['request_type' => 'survey']);
+        $installation = $this->makeRequest($sales, $lead, ['request_type' => 'installation']);
+        $consultation = $this->makeRequest($sales, $lead, ['request_type' => 'consultation']);
+
+        $this->assertSame(['survey', 'result'], array_column(app(FieldJobWorkflowService::class)->evaluate($survey)['steps'], 'key'));
+        $this->assertSame(['installation', 'result', 'bast'], array_column(app(FieldJobWorkflowService::class)->evaluate($installation)['steps'], 'key'));
+        $this->assertSame(['work', 'result'], array_column(app(FieldJobWorkflowService::class)->evaluate($consultation)['steps'], 'key'));
     }
 
     public function test_survey_inherits_purpose_and_request_location(): void
@@ -343,7 +409,7 @@ class TechnicalRequestFormTest extends TestCase
 
         $this->actingAs($leadTech)->post(
             route('sales.technical-requests.assign', $request),
-            ['technician_id' => $tech->id, 'target_date' => now()->addDay()->toDateString()]
+            ['technician_id' => $tech->id]
         )->assertRedirect();
 
         $survey = $request->fresh()->survey;
@@ -363,7 +429,7 @@ class TechnicalRequestFormTest extends TestCase
 
         $this->actingAs($leadTech)->post(
             route('sales.technical-requests.assign', $request),
-            ['technician_id' => $tech->id, 'target_date' => now()->addDay()->toDateString()]
+            ['technician_id' => $tech->id]
         )->assertRedirect();
 
         $survey = $request->fresh()->survey;
@@ -392,7 +458,7 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertStringContainsString('Lantai 1-2', $html);
     }
 
-    public function test_detail_shows_purpose_location_and_target(): void
+    public function test_detail_shows_purpose_location_and_time_without_target_date(): void
     {
         $sales = $this->userWithRole('sales');
         $lead = $this->makeLead($sales);
@@ -411,5 +477,7 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertStringContainsString('Pasang CCTV 8 titik', $html);
         $this->assertStringContainsString('Gudang Blok C', $html);
         $this->assertStringContainsString('09:15', $html);
+        $this->assertStringNotContainsString('2026-11-02', $html);
+        $this->assertStringNotContainsString('02 Nov 2026', $html);
     }
 }

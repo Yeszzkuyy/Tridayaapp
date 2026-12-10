@@ -23,7 +23,7 @@ use Tests\TestCase;
  * 2. Engineer utama tetap di assigned_technician_id; support di pivot.
  * 3. Support boleh mengerjakan progres, hasil teknis, dan menyelesaikan.
  * 4. Ganti engineer utama tidak menghapus support lama.
- * 5. Jadwal memuat engineer utama + support dan ikut cek bentrok.
+ * 5. Assign tidak lagi membuat jadwal otomatis atau mengecek bentrok.
  * 6. Survey/instalasi menampilkan support dari request induknya.
  */
 class TechnicalRequestSupportEngineerTest extends TestCase
@@ -275,7 +275,7 @@ class TechnicalRequestSupportEngineerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_assign_creates_one_schedule_containing_lead_and_support_engineers(): void
+    public function test_assign_does_not_create_schedule_automatically(): void
     {
         Notification::fake();
 
@@ -296,16 +296,10 @@ class TechnicalRequestSupportEngineerTest extends TestCase
             'support_present' => 1,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $schedule = TechnicianSchedule::where('technical_request_id', $request->id)->firstOrFail();
-
-        $this->assertSame($main->id, (int) $schedule->technician_user_id);
-        $this->assertEqualsCanonicalizing(
-            [$main->id, $supportA->id, $supportB->id],
-            $schedule->technicians()->pluck('users.id')->map(fn ($id) => (int) $id)->all()
-        );
+        $this->assertSame(0, TechnicianSchedule::where('technical_request_id', $request->id)->count());
     }
 
-    public function test_support_engineer_schedule_conflict_blocks_assignment(): void
+    public function test_existing_schedule_does_not_block_assignment(): void
     {
         Notification::fake();
 
@@ -328,18 +322,20 @@ class TechnicalRequestSupportEngineerTest extends TestCase
         ]);
         $existing->technicians()->attach($support->id);
 
+        // Jadwal manual tidak lagi menghalangi penugasan request.
         $this->actingAs($coordinator)
             ->post(route('sales.technical-requests.assign', $request), [
                 'technician_id' => $main->id,
                 'support_ids' => [$support->id],
                 'support_present' => 1,
             ])
-            ->assertSessionHasErrors('support_ids');
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
 
-        // Assign yang gagal tidak boleh meninggalkan penugasan setengah jadi.
         $request->refresh();
-        $this->assertNull($request->assigned_technician_id);
-        $this->assertCount(0, $request->supportUsers);
+        $this->assertSame($main->id, (int) $request->assigned_technician_id);
+        $this->assertCount(1, $request->supportUsers);
+        $this->assertSame(0, TechnicianSchedule::where('technical_request_id', $request->id)->count());
     }
 
     public function test_support_engineer_is_shown_on_survey_and_installation_detail(): void
