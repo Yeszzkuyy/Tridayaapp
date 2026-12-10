@@ -12,7 +12,7 @@
             
             <div class="mb-6">
                 <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Name') }}</label>
-                <input type="text" name="name" value="{{ old('name') }}"
+                <input type="text" name="name" value="{{ old('name') }}" maxlength="60"
                        class="w-full px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
                        required>
                 @error('name')

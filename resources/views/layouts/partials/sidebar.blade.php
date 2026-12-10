@@ -60,20 +60,20 @@
          sidebar dan navbar menyambung. Wordmark 18px, bukan 32px, agar
          seimbang dengan emblem dan tidak mendesak menu di bawahnya. --}}
     <div class="sidebar-logo relative z-10 flex h-16 flex-shrink-0 items-center border-b border-white/10 px-4">
-        <a wire:navigate.hover href="{{ route('dashboard') }}" class="group flex min-w-0 items-center gap-2.5">
-            <picture class="shrink-0 dark:hidden">
+        <a wire:navigate.hover href="{{ route('dashboard') }}" class="sidebar-brand-link group flex min-w-0 items-center gap-2.5">
+            <picture class="sidebar-brand-mark shrink-0 dark:hidden">
                 <source srcset="{{ asset('images/logo/Logo3dylight-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dylight.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-8 w-auto aspect-square object-contain">
+                     class="sidebar-brand-image">
             </picture>
-            <picture class="hidden shrink-0 dark:block">
+            <picture class="sidebar-brand-mark hidden shrink-0 dark:block">
                 <source srcset="{{ asset('images/logo/Logo3dydark-256.webp') }}" type="image/webp">
                 <img src="{{ asset('images/logo/Logo3dydark.png') }}" alt="Tridaya App" width="256" height="256"
                      fetchpriority="high" decoding="async"
-                     class="h-8 w-auto aspect-square object-contain">
+                     class="sidebar-brand-image">
             </picture>
-            <div class="sidebar-hide min-w-0">
+            <div class="sidebar-hide sidebar-brand-wordmark min-w-0">
                 <span class="sidebar-wordmark truncate font-outfit text-xl font-extrabold tracking-tight leading-none text-accent-300">3DY App</span>
             </div>
         </a>

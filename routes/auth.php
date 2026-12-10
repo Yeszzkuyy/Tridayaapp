@@ -60,6 +60,9 @@ Route::middleware('auth')->group(function () {
     Route::get('pending-approval', [AuthenticatedSessionController::class, 'pendingApproval'])
         ->name('pending.approval');
 
+    Route::put('pending-approval/name', [AuthenticatedSessionController::class, 'updatePendingName'])
+        ->name('pending.name.update');
+
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
 });

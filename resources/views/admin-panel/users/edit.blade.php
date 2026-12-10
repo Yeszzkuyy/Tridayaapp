@@ -13,8 +13,9 @@
             
             <div class="mb-4">
                 <label for="name" class="block text-sm font-medium text-content-secondary mb-1">{{ __('Name') }}</label>
-                <input type="text" id="name" name="name" required value="{{ $user->name }}"
+                <input type="text" id="name" name="name" required value="{{ $user->name }}" maxlength="60"
                        class="w-full px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent">
+                @error('name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
             </div>
 
             <div class="mb-4">

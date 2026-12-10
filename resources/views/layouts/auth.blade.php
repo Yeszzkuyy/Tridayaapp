@@ -617,6 +617,8 @@
         }
         .badge-wait i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
         .pending-wrap { text-align: center; }
+        .pending-name-form { max-width: 380px; margin: 0 auto 20px; text-align: left; }
+        .pending-hint { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 
         /* ===== Panel biru mengecil jadi pil (HP) ===== */
         .orn, .orn2 { transition: opacity .6s ease; }

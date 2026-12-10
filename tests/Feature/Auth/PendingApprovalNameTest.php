@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PendingApprovalNameTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleAndPermissionSeeder::class);
+    }
+
+    public function test_user_waiting_for_role_can_save_a_real_full_name(): void
+    {
+        $user = User::factory()->create(['name' => 'engineer3dy 05']);
+
+        $this->actingAs($user)
+            ->put(route('pending.name.update'), ['name' => 'Agil Nurohman'])
+            ->assertRedirect(route('pending.approval'))
+            ->assertSessionHas('status');
+
+        $this->assertSame('Agil Nurohman', $user->fresh()->name);
+    }
+
+    public function test_pending_name_rejects_login_handles_with_numbers(): void
+    {
+        $user = User::factory()->create(['name' => 'engineer3dy 05']);
+
+        $this->actingAs($user)
+            ->put(route('pending.name.update'), ['name' => 'engineer3dy 06'])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame('engineer3dy 05', $user->fresh()->name);
+    }
+
+    public function test_user_with_role_cannot_change_name_through_pending_form(): void
+    {
+        $user = $this->makeUserWithRole([], 'technician');
+
+        $this->actingAs($user)
+            ->put(route('pending.name.update'), ['name' => 'Nama Lain'])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertNotSame('Nama Lain', $user->fresh()->name);
+    }
+
+    public function test_guest_cannot_save_pending_name(): void
+    {
+        $this->put(route('pending.name.update'), ['name' => 'Agil Nurohman'])
+            ->assertRedirect(route('login'));
+    }
+}
