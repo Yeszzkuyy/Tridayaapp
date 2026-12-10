@@ -19,6 +19,37 @@
         {{ __('Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.') }}
     </p>
 
+    <form method="POST" action="{{ route('pending.name.update') }}" class="pending-name-form" style="--i:3">
+        @csrf
+        @method('PUT')
+
+        <div class="field">
+            <label class="t" for="pending-name">{{ __('Full name') }}</label>
+            <div class="box{{ $errors->has('name') ? ' bad' : '' }}">
+                <input
+                    id="pending-name"
+                    type="text"
+                    name="name"
+                    value="{{ old('name', $user?->name) }}"
+                    placeholder="{{ __('Example: Agil Nurohman') }}"
+                    required
+                    maxlength="60"
+                    autocomplete="name"
+                    aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}"
+                    aria-describedby="pending-name-error"
+                >
+            </div>
+            <div id="pending-name-error" aria-live="polite">
+                <x-input-error :messages="$errors->get('name')" class="msg" />
+            </div>
+            <p class="pending-hint">{{ __('This name appears on quotations, BAST, and other official documents.') }}</p>
+        </div>
+
+        <button type="submit" class="btn">
+            <span class="lab">{{ __('Save Full Name') }}</span>
+        </button>
+    </form>
+
     <div class="actions actions-col">
         <a class="btn" href="{{ route('dashboard') }}">
             <span class="lab">{{ __('Check Access Status') }}</span>

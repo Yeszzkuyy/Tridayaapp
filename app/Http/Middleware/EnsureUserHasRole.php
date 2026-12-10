@@ -25,6 +25,7 @@ class EnsureUserHasRole
                 // Rute yang diizinkan saat belum ada role (auth lifecycle, legal, pending, logout)
                 if ($request->routeIs(
                     'pending.approval',
+                    'pending.name.update',
                     'logout',
                     'privacy.policy',
                     'terms.service',

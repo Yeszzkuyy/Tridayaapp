@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Rules\RealName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,6 +66,30 @@ class AuthenticatedSessionController extends Controller
         }
 
         return view('auth.pending-approval', compact('user'));
+    }
+
+    /**
+     * Simpan nama asli dari user yang masih menunggu persetujuan. Akun baru
+     * dari Google mewarisi nama handle, jadi nama itu tidak boleh dipakai
+     * di quotation, BAST, atau dokumen resmi.
+     */
+    public function updatePendingName(Request $request): RedirectResponse
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        if ($user->roles->isNotEmpty() || $user->permissions->isNotEmpty()) {
+            return redirect()->route('dashboard');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:60', new RealName()],
+        ]);
+
+        $user->forceFill(['name' => trim($validated['name'])])->save();
+
+        return redirect()->route('pending.approval')
+            ->with('status', __('Full name saved. An administrator will review your account.'));
     }
 
     /**
