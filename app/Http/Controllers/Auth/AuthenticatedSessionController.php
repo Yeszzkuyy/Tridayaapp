@@ -126,6 +126,22 @@ class AuthenticatedSessionController extends Controller
             }
 
             if (! $user) {
+                // Akun yang sudah dihapus (soft delete) tidak boleh otomatis
+                // dibuat ulang dengan email yang sama. Admin dapat memulihkan
+                // dari Trash bila memang diperlukan.
+                $trashed = \App\Models\User::onlyTrashed()
+                    ->where(function ($query) use ($googleUser, $googleEmail) {
+                        $query->where('google_id', $googleUser->getId())
+                            ->orWhere('email', $googleEmail);
+                    })
+                    ->first();
+
+                if ($trashed) {
+                    return redirect()->route('login')->withErrors([
+                        'email' => __('This account has been deleted. Contact an administrator to restore it.'),
+                    ]);
+                }
+
                 // Auto-create user baru (tanpa role Spatie)
                 $name = $googleUser->getName() ?: ($googleUser->getNickname() ?: explode('@', $googleUser->getEmail())[0]);
                 $user = \App\Models\User::create([

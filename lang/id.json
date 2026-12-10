@@ -4525,6 +4525,7 @@
     "Waiting for Admin Approval": "Menunggu Persetujuan Admin",
     "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.": "Akun Anda sudah terhubung. Untuk mulai mengakses sistem, akun Anda memerlukan izin dan saat ini sedang diproses oleh administrator.",
     "Check Access Status": "Cek Status Akses",
+    "This account has been deleted. Contact an administrator to restore it.": "Akun ini sudah dihapus. Hubungi admin untuk memulihkannya.",
     "Sign Out": "Keluar",
     "New User Waiting for Role": "Pengguna Baru Menunggu Role",
     ":name (:email) baru saja mendaftar via Google dan menunggu persetujuan role.": ":name (:email) baru saja mendaftar via Google dan menunggu persetujuan role.",

@@ -20,9 +20,6 @@
     </p>
 
     <div class="actions actions-col">
-        <a class="btn" href="{{ route('dashboard') }}">
-            <span class="lab">{{ __('Check Access Status') }}</span>
-        </a>
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button type="submit" class="btn-ghost">{{ __('Sign Out') }}</button>
