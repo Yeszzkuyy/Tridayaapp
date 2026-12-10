@@ -51,7 +51,9 @@
 
             {{-- Tab ringkas dengan jumlah tugas per kelompok --}}
             <nav class="mt-4 flex max-w-full gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 scrollbar-none dark:bg-slate-700/70"
-                 aria-label="{{ __('My Tasks') }}">
+                 aria-label="{{ __('My Tasks') }}"
+                 x-data
+                 x-init="$nextTick(() => $el.querySelector('[aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' }))">
                 @foreach ($tabItems as $item)
                     <a href="{{ $item['url'] }}" wire:navigate.hover
                        @if ($tab === $item['value']) aria-current="page" @endif
