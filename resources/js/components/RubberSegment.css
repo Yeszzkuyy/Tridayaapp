@@ -110,8 +110,8 @@
 }
 
 .rubber-segment__copy .rubber-segment__badge {
-  background: rgb(255 255 255 / 0.28);
-  color: var(--rs-ink-active);
+  background: rgb(15 23 42 / 0.22);
+  color: #fff;
 }
 
 .rubber-segment__thumb {
