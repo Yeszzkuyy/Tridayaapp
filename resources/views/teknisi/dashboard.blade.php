@@ -68,7 +68,7 @@
         // engineer mana pun, teknisi biasa hanya dirinya sendiri.
         $taskUrlFor = function ($technician) use ($canViewEngineerTasks, $currentUserId) {
             if ($canViewEngineerTasks) {
-                return route('teknisi.tasks.index', ['technician_id' => $technician->id]);
+                return route('teknisi.work.index', ['tab' => 'all', 'technician_id' => $technician->id]);
             }
 
             return (int) $technician->id === (int) $currentUserId

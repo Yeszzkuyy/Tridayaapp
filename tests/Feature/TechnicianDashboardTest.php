@@ -240,7 +240,7 @@ class TechnicianDashboardTest extends TestCase
         $this->actingAs($lead)
             ->get(route('teknisi.dashboard'))
             ->assertOk()
-            ->assertSee(route('teknisi.tasks.index', ['technician_id' => $rina->id]));
+            ->assertSee(route('teknisi.work.index', ['tab' => 'all', 'technician_id' => $rina->id]));
     }
 
     public function test_multi_technician_schedule_counts_each_engineer_once(): void

@@ -364,6 +364,70 @@ class TechnicianTaskTest extends TestCase
             ->assertOk();
     }
 
+    public function test_my_tasks_page_groups_new_active_upcoming_and_done(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $tech = $this->userWithRole('technician');
+        $other = $this->userWithRole('technician');
+        $lead = $this->makeLead($sales);
+
+        $new = $this->makeRequest($sales, $lead, [
+            'title' => 'Tugas Baru Saya',
+            'status' => 'accepted',
+            'assigned_technician_id' => $tech->id,
+            'target_date' => now()->addDays(3)->toDateString(),
+        ]);
+        $active = $this->makeRequest($sales, $lead, [
+            'title' => 'Tugas Sedang Dikerjakan',
+            'status' => 'assigned',
+            'assigned_technician_id' => $tech->id,
+            'target_date' => now()->toDateString(),
+        ]);
+        $upcoming = $this->makeRequest($sales, $lead, [
+            'title' => 'Tugas Akan Datang',
+            'status' => 'assigned',
+            'assigned_technician_id' => $tech->id,
+            'target_date' => now()->addDays(2)->toDateString(),
+        ]);
+        $done = $this->makeRequest($sales, $lead, [
+            'title' => 'Tugas Sudah Selesai',
+            'status' => 'completed',
+            'assigned_technician_id' => $tech->id,
+            'target_date' => now()->subDay()->toDateString(),
+        ]);
+        $otherTask = $this->makeRequest($sales, $lead, [
+            'title' => 'Tugas Teknisi Lain',
+            'status' => 'assigned',
+            'assigned_technician_id' => $other->id,
+            'target_date' => now()->toDateString(),
+        ]);
+
+        $default = $this->actingAs($tech)->get(route('teknisi.tasks.index'))->assertOk();
+        $default->assertSee($new->title)
+            ->assertDontSee($active->title)
+            ->assertDontSee($upcoming->title)
+            ->assertDontSee($done->title)
+            ->assertDontSee($otherTask->title);
+
+        $this->actingAs($tech)
+            ->get(route('teknisi.tasks.index', ['tab' => 'active']))
+            ->assertOk()
+            ->assertSee($active->title)
+            ->assertDontSee($new->title);
+
+        $this->actingAs($tech)
+            ->get(route('teknisi.tasks.index', ['tab' => 'upcoming']))
+            ->assertOk()
+            ->assertSee($upcoming->title)
+            ->assertDontSee($active->title);
+
+        $this->actingAs($tech)
+            ->get(route('teknisi.tasks.index', ['tab' => 'done']))
+            ->assertOk()
+            ->assertSee($done->title)
+            ->assertDontSee($new->title);
+    }
+
     public function test_sales_cannot_open_technician_tasks(): void
     {
         $sales = $this->userWithRole('sales');

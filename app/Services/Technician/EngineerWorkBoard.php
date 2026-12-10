@@ -81,6 +81,7 @@ class EngineerWorkBoard
                 'key' => 'request-'.$request->id,
                 'source' => 'request',
                 'source_label' => __('Sales Request'),
+                'request_type' => $request->request_type,
                 'title' => $request->title ?: TechnicalRequest::typeLabel($request->request_type),
                 'type_label' => TechnicalRequest::typeLabel($request->request_type),
                 'customer' => $customer?->name,
