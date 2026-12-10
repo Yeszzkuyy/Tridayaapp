@@ -220,11 +220,19 @@
                                          <span>{{ __('Dashboard') }}</span>
                                      </a>
                                      <a wire:navigate.hover href="{{ route('teknisi.work.index') }}"
-                                        aria-current="{{ request()->routeIs(['teknisi.work*', 'teknisi.tasks*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? 'page' : 'false' }}"
-                                        class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['teknisi.work*', 'teknisi.tasks*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? $navActive : $navInactive }}">
+                                        aria-current="{{ request()->routeIs(['teknisi.work*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? 'page' : 'false' }}"
+                                        class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['teknisi.work*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? $navActive : $navInactive }}">
                                          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-lime-400" aria-hidden="true"></span>
                                          <span>{{ __('Work') }}</span>
                                      </a>
+                                     @if(auth()->user()?->hasAnyRole(['technician', 'lead-technician', 'super-admin']) || auth()->user()?->can('manage-technician'))
+                                     <a wire:navigate.hover href="{{ route('teknisi.tasks.index') }}"
+                                        aria-current="{{ request()->routeIs('teknisi.tasks*') ? 'page' : 'false' }}"
+                                        class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('teknisi.tasks*') ? $navActive : $navInactive }}">
+                                         <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden="true"></span>
+                                         <span>{{ __('My Tasks') }}</span>
+                                     </a>
+                                     @endif
                                      @unless($tekRecap)
                                      <a wire:navigate.hover href="{{ route('teknisi.sizing-projects.index') }}"
                                         aria-current="{{ request()->routeIs('teknisi.sizing-projects*') ? 'page' : 'false' }}"

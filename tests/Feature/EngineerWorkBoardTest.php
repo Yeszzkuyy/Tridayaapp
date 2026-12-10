@@ -69,13 +69,16 @@ class EngineerWorkBoardTest extends TestCase
         $navHtml = substr($navHtml, 0, strpos($navHtml, '</nav>') ?: null);
 
         $workPos = strpos($navHtml, route('teknisi.work.index'));
+        $tasksPos = strpos($navHtml, route('teknisi.tasks.index'));
         $sizingPos = strpos($navHtml, route('teknisi.sizing-projects.index'));
         $schedulePos = strpos($navHtml, route('teknisi.jadwal'));
 
         $this->assertNotFalse($workPos, 'Menu Work harus tampil di sidebar Teknisi.');
+        $this->assertNotFalse($tasksPos, 'Menu My Tasks harus tampil di sidebar Teknisi.');
         $this->assertNotFalse($sizingPos, 'Menu Sizing harus tampil di sidebar Teknisi.');
         $this->assertNotFalse($schedulePos, 'Menu Schedule harus tampil di sidebar Teknisi.');
-        $this->assertTrue($workPos < $sizingPos, 'Menu Sizing harus berada setelah Work.');
+        $this->assertTrue($workPos < $tasksPos, 'Menu My Tasks harus berada setelah Work.');
+        $this->assertTrue($tasksPos < $sizingPos, 'Menu My Tasks harus berada sebelum Sizing.');
         $this->assertTrue($sizingPos < $schedulePos, 'Menu Sizing harus berada sebelum Schedule.');
     }
 
