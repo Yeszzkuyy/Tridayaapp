@@ -73,7 +73,7 @@ class AuthenticatedSessionController extends Controller
      * dari Google mewarisi nama handle, jadi nama itu tidak boleh dipakai
      * di quotation, BAST, atau dokumen resmi.
      */
-    public function updatePendingName(Request $request): RedirectResponse
+    public function updatePendingName(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         /** @var \App\Models\User $user */
         $user = $request->user();
@@ -88,8 +88,18 @@ class AuthenticatedSessionController extends Controller
 
         $user->forceFill(['name' => trim($validated['name'])])->save();
 
-        return redirect()->route('pending.approval')
-            ->with('status', __('Full name saved. An administrator will review your account.'));
+        $message = __('Full name saved. An administrator will review your account.');
+
+        // Simpan tanpa reload penuh agar halaman pending tidak terasa lag.
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'name' => $user->name,
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()->route('pending.approval')->with('status', $message);
     }
 
     /**

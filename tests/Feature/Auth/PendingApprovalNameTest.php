@@ -40,6 +40,33 @@ class PendingApprovalNameTest extends TestCase
         $this->assertSame('Agil Nurohman', $user->fresh()->name);
     }
 
+    public function test_pending_name_can_be_saved_via_json_without_redirect(): void
+    {
+        $user = User::factory()->create(['name' => 'engineer3dy 05']);
+
+        $this->actingAs($user)
+            ->putJson(route('pending.name.update'), ['name' => 'Agil Nurohman'])
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'name' => 'Agil Nurohman',
+            ]);
+
+        $this->assertSame('Agil Nurohman', $user->fresh()->name);
+    }
+
+    public function test_pending_name_json_returns_validation_errors(): void
+    {
+        $user = User::factory()->create(['name' => 'engineer3dy 05']);
+
+        $this->actingAs($user)
+            ->putJson(route('pending.name.update'), ['name' => 'engineer3dy 06'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('name');
+
+        $this->assertSame('engineer3dy 05', $user->fresh()->name);
+    }
+
     public function test_pending_name_rejects_login_handles_with_numbers(): void
     {
         $user = User::factory()->create(['name' => 'engineer3dy 05']);

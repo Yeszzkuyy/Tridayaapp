@@ -19,8 +19,14 @@
         {{ __('Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.') }}
     </p>
 
+    <p id="pending-name-status" class="status" role="status" hidden></p>
+
     @if (Route::has('pending.name.update'))
-        <form method="POST" action="{{ route('pending.name.update') }}" class="pending-name-form" style="--i:3">
+        <form method="POST" action="{{ route('pending.name.update') }}" class="pending-name-form" style="--i:3"
+              data-pending-name-form
+              data-no-loader
+              data-saving-label="{{ __('Saving…') }}"
+              data-error-text="{{ __('Failed to save changes. Please try again.') }}">
             @csrf
             @method('PUT')
 
@@ -60,3 +66,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    @vite('resources/js/pending-name.js')
+@endpush
