@@ -9,6 +9,7 @@ use App\Models\Proposal;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class InsideSalesQuotationRecapTest extends TestCase
@@ -149,8 +150,23 @@ class InsideSalesQuotationRecapTest extends TestCase
         $this->proposal($this->task($sales, $inside), $sales, '001/NTI-AS/2026', 'draft', 10000000, 'NTI');
         $this->proposal($this->task($sales, $inside), $sales, '002/MGK-AS/2026', 'accepted', 20000000, 'MGK');
 
+        $this->assertTrue(Route::has('inside-sales.quotations.export-excel'));
+        $this->assertSame(
+            '/inside-sales/quotations/export-excel',
+            parse_url(route('inside-sales.quotations.export-excel'), PHP_URL_PATH)
+        );
+
         $response = $this->actingAs($inside)
-            ->get(route('inside-sales.quotations.export-excel', ['company_code' => 'MGK']));
+            ->get(route('inside-sales.quotations.export-excel', [
+                'date_from' => today()->toDateString(),
+                'date_to' => today()->toDateString(),
+                'month' => today()->format('Y-m'),
+                'company_code' => 'MGK',
+                'sales_owner_id' => $sales->id,
+                'category' => 'project',
+                'status' => 'accepted',
+                'search' => '002/MGK',
+            ]));
 
         $response->assertOk();
         $this->assertStringContainsString(

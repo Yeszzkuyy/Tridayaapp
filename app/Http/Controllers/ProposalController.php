@@ -717,7 +717,7 @@ class ProposalController extends Controller
             'date_to' => trim((string) $request->get('date_to', '')),
             'month' => trim((string) $request->get('month', '')),
             'company_code' => strtoupper(trim((string) $request->get('company_code', ''))),
-            'sales_owner' => trim((string) $request->get('sales_owner', '')),
+            'sales_owner' => trim((string) ($request->get('sales_owner_id') ?: $request->get('sales_owner', ''))),
             'category' => trim((string) $request->get('category', '')),
             'status' => trim((string) $request->get('status', '')),
             'search' => trim((string) $request->get('search', '')),
