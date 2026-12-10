@@ -179,6 +179,7 @@
                                 name="name"
                                 value="{{ old('name') }}"
                                 required
+                                maxlength="60"
                                 autofocus
                                 autocomplete="name"
                                 placeholder="{{ __('Full name') }}"

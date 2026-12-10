@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Rules\RealName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,7 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:16'],
+            'name' => ['required', 'string', 'max:60', new RealName()],
             'phone' => ['nullable', 'string', 'max:30'],
             'avatar' => ['nullable', 'image', 'max:5120', \App\Rules\SecureFile::images()],
             'signature' => ['nullable', 'image', 'max:2048', \App\Rules\SecureFile::images()],

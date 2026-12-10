@@ -18,9 +18,9 @@
 
         <div x-data="{ name: '{{ old('name', $user->name) }}' }">
             <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" maxlength="16" required autofocus autocomplete="name" x-model="name" />
-            <p x-show="name.length >= 16" x-cloak class="mt-1 text-sm text-red-600">
-                {{ __('Maximum of 16 characters reached.') }}
+            <x-text-input id="name" name="name" type="text" class="mt-1 block w-full" :value="old('name', $user->name)" maxlength="60" required autofocus autocomplete="name" x-model="name" />
+            <p x-show="name.length >= 60" x-cloak class="mt-1 text-sm text-red-600">
+                {{ __('Maximum of 60 characters reached.') }}
             </p>
             <x-input-error class="mt-2" :messages="$errors->get('name')" />
         </div>
