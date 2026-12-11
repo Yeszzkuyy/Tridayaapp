@@ -24,6 +24,7 @@ class PendingApprovalNameTest extends TestCase
         $this->actingAs($user)
             ->get(route('pending.approval'))
             ->assertOk()
+            ->assertSee(__('Waiting for Super Admin Approval'))
             ->assertSee('pending-name-form', false)
             ->assertSee(route('pending.name.update'), false);
     }

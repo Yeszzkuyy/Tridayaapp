@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable; // ← Tambahkan ini
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Concerns\HasConversations;
 use NotificationChannels\WebPush\HasPushSubscriptions;
@@ -182,11 +183,15 @@ class User extends Authenticatable
         $superAdminExists = Role::where('name', 'super-admin')->exists();
 
         if ($superAdminExists && $this->hasRole('super-admin') && static::role('super-admin')->count() <= 1) {
-            return __('Cannot delete the last super-admin (the system will be locked).');
+            return __('This is the only Super Admin. Promote another Super Admin before deleting this account.');
         }
 
         if (str_ends_with((string) $this->email, '@tridayaapp.com')) {
-            return __('Employee accounts are protected — remove them from CompanyUserSeeder first if they really must be deleted.');
+            Log::info('Penghapusan akun karyawan diblokir; keluarkan dulu dari CompanyUserSeeder.', [
+                'user_id' => $this->getKey(),
+            ]);
+
+            return __('Employee accounts cannot be deleted here because they are linked to work records. If the employee is no longer active, remove their roles in Edit User to stop their access.');
         }
 
         return null;

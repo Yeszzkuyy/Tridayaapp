@@ -5,13 +5,13 @@
         </h2>
 
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {{ __('You signed in with Google. To delete your account, confirm your email address below. An administrator can restore it from Trash if needed.') }}
+            {{ __('You signed in with Google. To delete your account, confirm your email address below. It can still be restored from Trash if needed.') }}
         </p>
     </header>
 
     @if($user->deletionBlockReason())
         <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-            {{ __('This account is protected and cannot be deleted from this page. Please contact an administrator.') }}
+            {{ __('This account is protected and cannot be deleted from this page. Please contact a Super Admin.') }}
         </p>
     @else
         <x-danger-button
