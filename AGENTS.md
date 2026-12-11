@@ -616,6 +616,15 @@ recap saja di divisi lain (lihat `$tekRecap/$mktRecap/$salesRecap` di
 Purchasing (nanti): route `admin.purchasing.*`, baca `view-admin`,
 tulis `manage-admin` — sales/prakerin-admin otomatis read-only.
 
+### 12.1 Istilah: Admin vs Super Admin
+
+- **Admin** adalah divisi admin (invoice, PO, payment, procurement). Role
+  `admin` bukan pemilik sistem dan tidak boleh masuk Admin Panel.
+- **Super Admin** (`super-admin`) adalah pemegang akses penuh: Admin Panel,
+  user, role, permission, dan bypass semua gate.
+- Di teks UI, pesan error, dokumentasi, dan percakapan, sebut role root sebagai
+  **Super Admin**. Jangan memakai "Admin" atau "Admin Sistem" untuk itu.
+
 ## 13. Format Laporan Progres Kerja (Update 2-Harian ke Senior)
 
 Aturan bagi AI dan developer (Yeski & Raafi) saat membuat laporan update progres

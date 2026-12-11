@@ -29,8 +29,9 @@ class UserDeletionGuardTest extends TestCase
         $this->actingAs($admin)
             ->delete(route('admin-panel.users.destroy', $karyawan))
             ->assertRedirect()
-            ->assertSessionHas('error');
+            ->assertSessionHas('error', __('Employee accounts cannot be deleted here because they are linked to work records. If the employee is no longer active, remove their roles in Edit User to stop their access.'));
 
+        $this->assertStringNotContainsString('CompanyUserSeeder', (string) session('error'));
         $this->assertNotSoftDeleted($karyawan);
     }
 
@@ -68,7 +69,8 @@ class UserDeletionGuardTest extends TestCase
 
         $this->actingAs($admin)
             ->delete(route('profile.destroy'), ['password' => 'password'])
-            ->assertRedirect();
+            ->assertRedirect()
+            ->assertSessionHasErrors(['password' => __('This is the only Super Admin. Promote another Super Admin before deleting this account.')], null, 'userDeletion');
 
         $this->assertNotSoftDeleted($admin);
     }
