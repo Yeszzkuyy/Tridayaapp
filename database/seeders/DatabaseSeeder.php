@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\AccountManager;
 use App\Models\WorkType;
 use App\Models\Customer;
 use App\Models\DocumentCategory;
@@ -16,10 +15,6 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleAndPermissionSeeder::class);
 
         // 2. Seed Data Master
-        AccountManager::firstOrCreate(['name' => 'AM Ahmad Dhani']);
-        AccountManager::firstOrCreate(['name' => 'AM Siti Nurhaliza']);
-        AccountManager::firstOrCreate(['name' => 'AM Giring Ganesha']);
-
         WorkType::firstOrCreate(['name' => 'Survey Lapangan']);
         WorkType::firstOrCreate(['name' => 'Instalasi & Aktivasi']);
         WorkType::firstOrCreate(['name' => 'Proof of Concept (POC)']);

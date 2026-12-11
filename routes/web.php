@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\AccountManagerController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminPanelController;
 use App\Http\Controllers\AuditLogController;
@@ -1034,10 +1033,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/roles/{role}/edit', [AdminPanelController::class, 'editRole'])->name('roles.edit');
         Route::put('/roles/{role}', [AdminPanelController::class, 'updateRole'])->name('roles.update');
         Route::delete('/roles/{role}', [AdminPanelController::class, 'destroyRole'])->name('roles.destroy');
-
-        // Account Manager
-        Route::get('/account-managers', [AccountManagerController::class, 'index'])->name('account-managers.index');
-        Route::resource('account-managers', AccountManagerController::class)->except(['index']);
 
         // Work Type
         Route::get('/work-types', [WorkTypeController::class, 'index'])->name('work-types.index');

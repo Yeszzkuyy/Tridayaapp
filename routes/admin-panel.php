@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AdminPanelController;
-use App\Http\Controllers\AccountManagerController;
 use App\Http\Controllers\WorkTypeController;
 use App\Http\Controllers\DocumentCategoryController;
 use App\Http\Controllers\ProjectStatusController;
@@ -28,10 +27,6 @@ Route::middleware('permission:manage-monitoring')->prefix('admin-panel')->name('
 
     // Audit Log
     Route::get('/audit-log', [AdminPanelController::class, 'auditLog'])->name('audit-log');
-
-    // Account Manager
-    Route::get('/account-managers', [AccountManagerController::class, 'index'])->name('account-managers.index');
-    Route::resource('account-managers', AccountManagerController::class)->except(['index']);
 
     // Work Type
     Route::get('/work-types', [WorkTypeController::class, 'index'])->name('work-types.index');

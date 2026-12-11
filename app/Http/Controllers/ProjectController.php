@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ProjectStatus as ProjectStatusEnum;
-use App\Models\AccountManager;
 use App\Models\Customer;
 use App\Models\Project;
 use App\Models\ProjectStatus;
@@ -109,13 +108,12 @@ class ProjectController extends Controller
         abort_unless(auth()->user()->can('create', Project::class), 403);
         $workTypes = WorkType::active()->orderBy('name')->get();
         $technicalFields = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
-        $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::orderBy('sort_order')->get();
         $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.create', compact('customer', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.create', compact('customer', 'workTypes', 'technicalFields', 'statuses', 'technicians'));
     }
 
     public function store(Request $request)
@@ -131,7 +129,6 @@ class ProjectController extends Controller
                 new ActiveWorkType,
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'account_manager_id' => 'nullable|exists:account_managers,id',
             'teknisi_user_id' => 'nullable|exists:users,id',
             'pic_engineer' => 'nullable|string|max:255',
             'support_user_ids' => 'nullable|array',
@@ -167,7 +164,6 @@ class ProjectController extends Controller
             'customer',
             'workType',
             'technicalField',
-            'accountManager',
             'tasks',
             'documents',
             'supports',
@@ -198,7 +194,6 @@ class ProjectController extends Controller
         $customers = Customer::selectable($project->customer_id)->get();
         $workTypes = WorkType::selectable($project->work_type_id)->orderBy('name')->get();
         $technicalFields = WorkType::selectable($project->technical_field_id)->fields()->orderBy('name')->get(['id', 'name']);
-        $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::query()
             ->where(function ($query) use ($project) {
                 $query->whereIn('name', ProjectWorkflowService::MANUAL_STATUSES)
@@ -210,7 +205,7 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.edit', compact('project', 'customers', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.edit', compact('project', 'customers', 'workTypes', 'technicalFields', 'statuses', 'technicians'));
     }
 
     public function update(Request $request, Project $project)
@@ -225,7 +220,6 @@ class ProjectController extends Controller
                 new ActiveWorkType($project->technical_field_id),
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'account_manager_id' => 'nullable|exists:account_managers,id',
             'teknisi_user_id' => 'nullable|exists:users,id',
             'pic_engineer' => 'nullable|string|max:255',
             'support_user_ids' => 'nullable|array',

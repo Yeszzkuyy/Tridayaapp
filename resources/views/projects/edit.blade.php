@@ -63,16 +63,6 @@
                     <p class="text-xs text-slate-400 mt-1">{{ __('Uncheck steps that are not needed. Progress only counts the checked steps.') }}</p>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1">{{ __('Account Manager') }}</label>
-                    <select name="account_manager_id" class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                        <option value="">{{ __('Select') }}</option>
-                        @foreach($accountManagers as $am)
-                            <option value="{{ $am->id }}" {{ $project->account_manager_id == $am->id ? 'selected' : '' }}>{{ $am->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
                 {{-- PIC Engineer --}}
                 @php
                     $selectedPicName = old('pic_engineer', $project->pic_engineer);

@@ -43,7 +43,6 @@
                     <div><p class="text-xs text-slate-400">{{ __('Jenis Pekerjaan') }}</p><p class="font-medium text-slate-800">{{ $project->workType?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Technical Field') }}</p><p class="font-medium text-slate-800">{{ $project->technicalField?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Status') }}</p><x-status-badge :color="$project->status?->color ?? 'slate'">{{ $project->status?->name ?? __('Not Started') }}</x-status-badge></div>
-                    <div><p class="text-xs text-slate-400">{{ __('Account Manager') }}</p><p class="font-medium text-slate-800">{{ $project->accountManager?->name ?? '-' }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('PIC Engineer') }}</p><p class="font-medium text-slate-800">{{ $project->engineer?->name ?? ($project->pic_engineer ?? '-') }}</p></div>
                     <div><p class="text-xs text-slate-400">{{ __('Support Technicians') }}</p><p class="font-medium text-slate-800">{{ $project->supportUsers->isNotEmpty() ? $project->supportUsers->pluck('name')->implode(', ') : ($project->support_technicians ?? '-') }}</p></div>
                 </div>

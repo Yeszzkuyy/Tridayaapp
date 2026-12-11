@@ -15,7 +15,6 @@ class Project extends Model
         'customer_id',
         'sales_user_id',
         'teknisi_user_id',
-        'account_manager_id',
         'work_type_id',
         'technical_field_id',
         'project_status_id',
@@ -84,12 +83,6 @@ class Project extends Model
     public function trashOwnerId(): ?int
     {
         return $this->customer()->withTrashed()->first()?->trashOwnerId();
-    }
-
-    // Relasi ke AccountManager
-    public function accountManager()
-    {
-        return $this->belongsTo(AccountManager::class);
     }
 
     // Relasi ke WorkType (jenis/tahapan pekerjaan project)

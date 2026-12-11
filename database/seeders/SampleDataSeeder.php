@@ -61,7 +61,6 @@ class SampleDataSeeder extends Seeder
 
         $statuses = ProjectStatus::pluck('id', 'name');
         $workTypes = \App\Models\WorkType::pluck('id')->values();
-        $ams = \App\Models\AccountManager::pluck('id')->values();
 
         $projects = [
             ['name' => 'Instalasi Fiber Optic Kantor Pusat', 'code' => 'PRJ-2026-001', 'quo' => 'QUO-2026-001', 'customer' => 0, 'status' => 'On Progress', 'progress' => 60],
@@ -83,7 +82,6 @@ class SampleDataSeeder extends Seeder
                     'project_name' => $p['name'],
                     'quotation_number' => $p['quo'],
                     'customer_id' => $customerIds[$p['customer']],
-                    'account_manager_id' => $ams[$i % $ams->count()],
                     'work_type_id' => $workTypes[$i % $workTypes->count()],
                     'project_status_id' => $statuses[$p['status']],
                     'progress' => $p['progress'],
