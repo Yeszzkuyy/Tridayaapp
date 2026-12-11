@@ -36,9 +36,6 @@
             && ((int) $technicalRequest->requested_by === (int) $user?->id || $user?->can('manage-sales-leads'));
         $canCreateQuotation = $technicalRequest->status === 'completed'
             && (($user?->can('manage-inside-sales') ?? false) || ($user?->can('manage-sales-leads') ?? false));
-        $canEditTime = ! $readOnly
-            && ! in_array($technicalRequest->status, ['completed', 'cancelled'], true)
-            && ($isCoordinator || (int) $technicalRequest->requested_by === (int) $user?->id);
         $hasActions = ! $readOnly && ($canReview || $canAssign || $canWork || $canCancel || $canCreateQuotation);
         $hasWorkDetails = collect([
             $technicalRequest->purpose,
@@ -228,23 +225,10 @@
 
                 <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 pt-4 dark:border-slate-600">
                     <span class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Jam') }}</span>
-                    @if($canEditTime)
-                        <form action="{{ route('sales.technical-requests.time', $technicalRequest) }}" method="POST"
-                              class="flex flex-wrap items-center gap-2" data-loading-text="{{ __('Saving…') }}">
-                            @csrf
-                            <input type="time" name="target_time"
-                                   value="{{ $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '' }}"
-                                   aria-label="{{ __('Jam') }}"
-                                   class="h-10 w-32 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                            <x-icon-button type="submit" icon="edit" label="{{ __('Save') }}" title="{{ __('Save') }}" />
-                        </form>
-                        <span class="text-xs text-slate-400">{{ __('Optional') }}</span>
-                        @error('target_time') <p class="text-xs text-red-500">{{ $message }}</p> @enderror
-                    @else
-                        <span class="text-sm font-medium text-slate-800 dark:text-slate-100">
-                            {{ $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '-' }}
-                        </span>
-                    @endif
+                    <span class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                        {{ $technicalRequest->target_time ? substr((string) $technicalRequest->target_time, 0, 5) : '-' }}
+                    </span>
+                    <span class="text-xs text-slate-400">{{ __('Diisi Lead Engineer saat assign') }}</span>
                 </div>
             </section>
 
@@ -630,11 +614,7 @@
                                 </div>
 
                                 <div class="mt-3">
-                                    <button type="submit"
-                                            class="group relative overflow-hidden rounded-xl bg-accent-600 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:bg-accent-700 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95">
-                                        {{ __('Save') }}
-                                        <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                                    </button>
+                                    <x-primary-button>{{ __('Save Assignment') }}</x-primary-button>
                                 </div>
                             </form>
                         @endif
@@ -648,11 +628,7 @@
                                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('technical_result', $technicalRequest->technical_result) }}</textarea>
                                     @error('technical_result') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                     <div class="mt-2">
-                                        <button type="submit"
-                                                class="group relative overflow-hidden rounded-xl bg-accent-600 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:bg-accent-700 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95">
-                                            {{ __('Save') }}
-                                            <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                                        </button>
+                                        <x-primary-button>{{ __('Save Technical Result') }}</x-primary-button>
                                     </div>
                                 </form>
 

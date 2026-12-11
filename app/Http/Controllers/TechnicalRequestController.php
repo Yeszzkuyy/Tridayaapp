@@ -445,33 +445,6 @@ class TechnicalRequestController extends Controller
         return back()->with('success', __('Technician assigned successfully.'));
     }
 
-    /**
-     * Ubah jam target dari detail penugasan. Hanya PIC engineer/koordinator
-     * dan sales pembuat request yang boleh mengubah, selama pekerjaan belum
-     * selesai atau dibatalkan.
-     */
-    public function updateTime(Request $request, TechnicalRequest $technicalRequest)
-    {
-        $this->authorizeView($technicalRequest);
-
-        $user = $request->user();
-        $canEdit = $this->isTechnicalCoordinator()
-            || (int) $technicalRequest->requested_by === (int) $user?->id;
-
-        abort_unless($canEdit, 403);
-        abort_if(in_array($technicalRequest->status, ['completed', 'cancelled'], true), 422);
-
-        $validated = $request->validate([
-            'target_time' => 'nullable|date_format:H:i',
-        ]);
-
-        $technicalRequest->update([
-            'target_time' => $validated['target_time'] ?: null,
-        ]);
-
-        return back()->with('success', __('Saved successfully.'));
-    }
-
     public function progress(Request $request, TechnicalRequest $technicalRequest)
     {
         $this->authorizeWork($technicalRequest);

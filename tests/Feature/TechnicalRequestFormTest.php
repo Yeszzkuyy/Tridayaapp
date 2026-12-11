@@ -332,56 +332,6 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertSame(0, TechnicianSchedule::where('technical_request_id', $request->id)->count());
     }
 
-    public function test_sales_owner_and_pic_engineer_can_update_time(): void
-    {
-        $sales = $this->userWithRole('sales');
-        $otherSales = $this->userWithRole('sales');
-        $leadTech = $this->userWithRole('lead-technician');
-        $lead = $this->makeLead($sales);
-        $request = $this->makeRequest($sales, $lead, [
-            'status' => 'assigned',
-            'target_date' => '2026-11-02',
-            'target_time' => '09:00',
-        ]);
-
-        $this->actingAs($sales)
-            ->post(route('sales.technical-requests.time', $request), ['target_time' => '15:30'])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $request->refresh();
-        $this->assertSame('15:30', substr((string) $request->target_time, 0, 5));
-        $this->assertSame('2026-11-02', $request->target_date->format('Y-m-d'));
-
-        $this->actingAs($leadTech)
-            ->post(route('sales.technical-requests.time', $request), ['target_time' => '16:00'])
-            ->assertRedirect()
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame('16:00', substr((string) $request->refresh()->target_time, 0, 5));
-
-        $this->actingAs($otherSales)
-            ->post(route('sales.technical-requests.time', $request), ['target_time' => '17:00'])
-            ->assertForbidden();
-    }
-
-    public function test_completed_request_time_cannot_be_changed(): void
-    {
-        $sales = $this->userWithRole('sales');
-        $leadTech = $this->userWithRole('lead-technician');
-        $lead = $this->makeLead($sales);
-        $request = $this->makeRequest($sales, $lead, [
-            'status' => 'completed',
-            'target_time' => '09:00',
-        ]);
-
-        $this->actingAs($leadTech)
-            ->post(route('sales.technical-requests.time', $request), ['target_time' => '10:00'])
-            ->assertStatus(422);
-
-        $this->assertSame('09:00', substr((string) $request->refresh()->target_time, 0, 5));
-    }
-
     public function test_workflow_has_no_scheduled_step(): void
     {
         $sales = $this->userWithRole('sales');
