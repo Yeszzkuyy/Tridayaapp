@@ -137,6 +137,11 @@ class TechnicalRequest extends Model
         return $this->hasMany(TechnicianSchedule::class, 'technical_request_id');
     }
 
+    public function progressFiles()
+    {
+        return $this->hasMany(TechnicalRequestProgressFile::class)->latest('id');
+    }
+
     public static function typeLabel(string $type): string
     {
         return match ($type) {

@@ -8,6 +8,7 @@ use App\Models\LeadActivity;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Models\TechnicalRequest;
+use App\Models\TechnicalRequestProgressFile;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\TechnicalRequestCreatedNotification;
@@ -24,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class TechnicalRequestController extends Controller
@@ -302,7 +304,7 @@ class TechnicalRequestController extends Controller
 
     public function show(TechnicalRequest $technicalRequest)
     {
-        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules']);
+        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules', 'progressFiles.uploader']);
         $this->authorizeView($technicalRequest);
 
         $technicians = $this->isTechnicalCoordinator()
@@ -475,14 +477,53 @@ class TechnicalRequestController extends Controller
         $this->authorizeWork($technicalRequest);
         abort_unless(in_array($technicalRequest->status, ['assigned', 'in_progress']), 422);
 
-        $validated = $request->validate(['notes' => 'nullable|string|max:2000']);
+        $validated = $request->validate([
+            // Catatan lama tetap diterima untuk kompatibilitas, tetapi form
+            // baru hanya mengunggah file progress.
+            'notes' => 'nullable|string|max:2000|required_without:files',
+            'files' => 'nullable|array|max:5|required_without:notes',
+            'files.*' => ['file', 'max:4096', SecureFile::documents()],
+        ]);
+
+        $uploaded = 0;
+
+        if ($request->hasFile('files')) {
+            foreach ($request->file('files') as $file) {
+                $originalName = $file->getClientOriginalName();
+                $safeName = preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
+                $path = $file->storeAs(
+                    'tech-requests/'.$technicalRequest->id.'/progress',
+                    Str::uuid().'_'.$safeName,
+                    'private'
+                );
+
+                $technicalRequest->progressFiles()->create([
+                    'uploaded_by' => auth()->id(),
+                    'file_path' => $path,
+                    'file_name' => $originalName,
+                    'mime_type' => $file->getMimeType(),
+                    'file_size' => $file->getSize(),
+                ]);
+
+                $uploaded++;
+            }
+        }
 
         $technicalRequest->update([
             'status' => 'in_progress',
-            'notes' => $validated['notes'] ?? $technicalRequest->notes,
+            ...(array_key_exists('notes', $validated) ? ['notes' => $validated['notes']] : []),
         ]);
 
-        return back()->with('success', __('Progress updated.'));
+        if ($uploaded > 0) {
+            $this->log($technicalRequest->lead, 'technical_progress_uploaded', [
+                'title' => $technicalRequest->title,
+                'files' => $uploaded,
+            ]);
+        }
+
+        return back()->with('success', $uploaded > 0
+            ? __('Progress files uploaded.')
+            : __('Progress updated.'));
     }
 
     public function result(Request $request, TechnicalRequest $technicalRequest)
@@ -619,6 +660,28 @@ class TechnicalRequestController extends Controller
             'private',
             $technicalRequest->attachment_path,
             basename($technicalRequest->attachment_path)
+        );
+    }
+
+    public function downloadProgressFile(TechnicalRequest $technicalRequest, TechnicalRequestProgressFile $progressFile)
+    {
+        $this->authorizeView($technicalRequest);
+        abort_unless((int) $progressFile->technical_request_id === (int) $technicalRequest->id, 404);
+        abort_unless(Storage::disk('private')->exists($progressFile->file_path), 404);
+
+        return Storage::disk('private')->download($progressFile->file_path, $progressFile->file_name);
+    }
+
+    public function previewProgressFile(TechnicalRequest $technicalRequest, TechnicalRequestProgressFile $progressFile)
+    {
+        $this->authorizeView($technicalRequest);
+        abort_unless((int) $progressFile->technical_request_id === (int) $technicalRequest->id, 404);
+        abort_unless(Storage::disk('private')->exists($progressFile->file_path), 404);
+
+        return SecureFile::fileResponse(
+            'private',
+            $progressFile->file_path,
+            $progressFile->file_name
         );
     }
 
