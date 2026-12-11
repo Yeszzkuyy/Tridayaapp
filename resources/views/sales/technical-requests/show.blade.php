@@ -54,6 +54,7 @@
         $surveyHasReport = $survey?->hasReport() ?? false;
         $installation = $technicalRequest->installation;
         $installationHasReport = $installation?->hasReport() ?? false;
+        $progressFiles = $technicalRequest->progressFiles;
     @endphp
 
     <div>
@@ -406,6 +407,109 @@
                 </section>
             @endif
 
+            @if($progressFiles->isNotEmpty() || $canWork)
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-600 dark:bg-slate-800 sm:p-6" aria-labelledby="technical-request-progress-files-heading">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 id="technical-request-progress-files-heading" class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Progress Files') }}</h2>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Photos, reports, or field documents from the engineer.') }}</p>
+                        </div>
+                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                            {{ $progressFiles->count() }} {{ __('files') }}
+                        </span>
+                    </div>
+
+                    @if($canWork)
+                        <form action="{{ route('sales.technical-requests.progress', $technicalRequest) }}" method="POST" enctype="multipart/form-data"
+                              class="mt-4" data-loading-text="{{ __('Uploading…') }}"
+                              x-data="{ files: [], get totalSize() { return this.files.reduce((sum, file) => sum + file.size, 0); }, get tooLarge() { return this.totalSize > 20 * 1024 * 1024; } }">
+                            @csrf
+                            <label for="progress-files" class="group flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-6 text-center transition hover:border-accent-500 hover:bg-accent-50/50 dark:border-slate-600 dark:bg-slate-900/30 dark:hover:border-accent-500 dark:hover:bg-accent-500/10">
+                                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-accent-600 shadow-sm dark:bg-slate-800 dark:text-accent-300">
+                                    <x-icon name="file-plus" class="h-5 w-5" />
+                                </span>
+                                <span class="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Choose files') }}</span>
+                                <span class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ __('Up to 5 files, 4 MB each.') }}</span>
+                            </label>
+                            <input id="progress-files" type="file" name="files[]" multiple required
+                                   accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv"
+                                   class="sr-only" x-ref="files"
+                                   x-on:change="files = Array.from($event.target.files).map(file => ({ name: file.name, size: file.size }))">
+
+                            <template x-if="files.length">
+                                <div class="mt-3">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">{{ __('Selected files') }}</p>
+                                        <button type="button" class="text-xs font-semibold text-slate-400 transition hover:text-red-500"
+                                                x-on:click="files = []; $refs.files.value = ''">{{ __('Clear all') }}</button>
+                                    </div>
+                                    <ul class="mt-2 space-y-1.5">
+                                        <template x-for="(file, index) in files" :key="index">
+                                            <li class="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-900/40">
+                                                <span class="truncate font-medium text-slate-700 dark:text-slate-200" x-text="file.name"></span>
+                                                <span class="shrink-0 tabular-nums text-slate-400" x-text="(file.size / 1024 / 1024).toFixed(1) + ' MB'"></span>
+                                            </li>
+                                        </template>
+                                    </ul>
+                                </div>
+                            </template>
+
+                            <p x-show="tooLarge" x-cloak class="mt-2 text-xs font-medium text-red-500">
+                                {{ __('Total file size must not exceed 20 MB.') }}
+                            </p>
+
+                            <div class="mt-3 flex justify-end">
+                                <x-icon-button type="submit" icon="upload" label="{{ __('Upload') }}" title="{{ __('Upload') }}" x-bind:disabled="tooLarge" />
+                            </div>
+                            @error('files') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                            @error('files.*') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                        </form>
+                    @endif
+
+                    @if($progressFiles->isEmpty())
+                        <div class="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center dark:border-slate-700">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-700 dark:text-slate-300">
+                                <x-icon name="file-text" class="h-5 w-5" />
+                            </span>
+                            <p class="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{{ __('No progress files yet.') }}</p>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Progress files uploaded by the engineer will appear here.') }}</p>
+                        </div>
+                    @else
+                        <ul class="mt-4 divide-y divide-slate-100 dark:divide-slate-700/60">
+                            @foreach($progressFiles as $file)
+                                @php
+                                    $previewUrl = $fromTasks
+                                        ? route('teknisi.technical-requests.progress-file.preview', [$technicalRequest, $file])
+                                        : route('sales.technical-requests.progress-file.preview', [$technicalRequest, $file]);
+                                    $downloadUrl = $fromTasks
+                                        ? route('teknisi.technical-requests.progress-file', [$technicalRequest, $file])
+                                        : route('sales.technical-requests.progress-file', [$technicalRequest, $file]);
+                                @endphp
+                                <li class="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:gap-4">
+                                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                                        <x-icon name="file-text" class="h-5 w-5" />
+                                    </span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $file->file_name }}</p>
+                                        <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                            <span>{{ $file->humanSize() }}</span>
+                                            <span class="text-slate-400 dark:text-slate-500" aria-hidden="true">•</span>
+                                            <span>{{ $file->uploader?->name ?? __('System') }}</span>
+                                            <span class="text-slate-400 dark:text-slate-500" aria-hidden="true">•</span>
+                                            <span>{{ $file->created_at?->format('d M Y H:i') }}</span>
+                                        </p>
+                                    </div>
+                                    <div class="flex shrink-0 items-center gap-2">
+                                        <x-file-preview :url="$previewUrl" :download="$downloadUrl" :name="$file->file_name" />
+                                        <x-icon-button as="a" icon="download" href="{{ $downloadUrl }}" title="{{ __('Download') }}" />
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </section>
+            @endif
+
             @if($hasActions)
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-600 dark:bg-slate-800 sm:p-6" aria-labelledby="technical-request-actions-heading">
                     <h2 id="technical-request-actions-heading" class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Request actions') }}</h2>
@@ -537,16 +641,6 @@
 
                         @if($canWork)
                             <div class="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-600">
-                                <form action="{{ route('sales.technical-requests.progress', $technicalRequest) }}" method="POST" class="flex flex-wrap items-end gap-2" data-loading-text="{{ __('Updating…') }}">
-                                    @csrf
-                                    <div class="min-w-52 flex-1">
-                                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Progress Notes') }}</label>
-                                        <input type="text" name="notes" value="{{ old('notes', $technicalRequest->notes) }}"
-                                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-                                    </div>
-                                    <x-icon-button type="submit" icon="edit" label="{{ __('Update Progress') }}" title="{{ __('Update Progress') }}" />
-                                </form>
-
                                 <form action="{{ route('sales.technical-requests.result', $technicalRequest) }}" method="POST" class="border-t border-slate-200 pt-4 dark:border-slate-600" data-loading-text="{{ __('Saving…') }}">
                                     @csrf
                                     <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Technical Result') }}</label>

@@ -13,6 +13,7 @@ use App\Notifications\SurveyCreatedNotification;
 use App\Services\Project\FieldJobWorkflowService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -479,5 +480,91 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertStringContainsString('09:15', $html);
         $this->assertStringNotContainsString('2026-11-02', $html);
         $this->assertStringNotContainsString('02 Nov 2026', $html);
+    }
+    public function test_progress_upload_accepts_multiple_files_and_sets_status_in_progress(): void
+    {
+        Storage::fake('private');
+
+        $sales = $this->userWithRole('sales');
+        $tech = $this->userWithRole('technician');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead, [
+            'status' => 'assigned',
+            'assigned_technician_id' => $tech->id,
+        ]);
+
+        $files = [
+            UploadedFile::fake()->image('foto-depan.jpg', 640, 480)->size(300),
+            UploadedFile::fake()->create('laporan.pdf', 400, 'application/pdf'),
+        ];
+
+        $this->actingAs($tech)
+            ->post(route('sales.technical-requests.progress', $request), ['files' => $files])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $request->refresh();
+
+        $this->assertSame('in_progress', $request->status);
+        $this->assertCount(2, $request->progressFiles);
+        $this->assertDatabaseHas('technical_request_progress_files', [
+            'technical_request_id' => $request->id,
+            'file_name' => 'laporan.pdf',
+            'uploaded_by' => $tech->id,
+        ]);
+
+        foreach ($request->progressFiles as $file) {
+            Storage::disk('private')->assertExists($file->file_path);
+        }
+    }
+
+    public function test_progress_upload_requires_at_least_one_file(): void
+    {
+        Storage::fake('private');
+
+        $sales = $this->userWithRole('sales');
+        $tech = $this->userWithRole('technician');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead, [
+            'status' => 'assigned',
+            'assigned_technician_id' => $tech->id,
+        ]);
+
+        $this->actingAs($tech)
+            ->post(route('sales.technical-requests.progress', $request), [])
+            ->assertSessionHasErrors('files');
+
+        $this->assertSame(0, $request->progressFiles()->count());
+    }
+
+    public function test_progress_files_can_be_previewed_and_downloaded_by_authorized_viewer(): void
+    {
+        Storage::fake('private');
+
+        $sales = $this->userWithRole('sales');
+        $otherSales = $this->userWithRole('sales');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead);
+
+        $file = $request->progressFiles()->create([
+            'uploaded_by' => $sales->id,
+            'file_path' => 'tech-requests/'.$request->id.'/progress/bukti.pdf',
+            'file_name' => 'bukti.pdf',
+            'mime_type' => 'application/pdf',
+            'file_size' => 1200,
+        ]);
+        Storage::disk('private')->put($file->file_path, 'dummy');
+
+        $this->actingAs($sales)
+            ->get(route('sales.technical-requests.progress-file', [$request, $file]))
+            ->assertOk();
+
+        $this->actingAs($sales)
+            ->get(route('sales.technical-requests.progress-file.preview', [$request, $file]))
+            ->assertOk();
+
+        $this->actingAs($otherSales)
+            ->get(route('sales.technical-requests.progress-file', [$request, $file]))
+            ->assertForbidden();
     }
 }

@@ -127,7 +127,7 @@ class TechnicianTaskController extends Controller
         // 'estimate' sudah punya alur Request Harga sendiri.
         abort_if($technicalRequest->request_type === 'estimate', 404);
 
-        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules']);
+        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules', 'progressFiles.uploader']);
 
         $technicians = $canCoordinate
             ? User::role('technician')->orderBy('name')->get(['id', 'name'])

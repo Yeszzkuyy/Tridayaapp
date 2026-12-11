@@ -385,6 +385,8 @@ Route::middleware('auth')->group(function () {
         Route::get('technical-requests/{technicalRequest}', [TechnicalRequestController::class, 'show'])->name('technical-requests.show');
         Route::get('technical-requests/{technicalRequest}/attachment', [TechnicalRequestController::class, 'downloadAttachment'])->name('technical-requests.attachment');
         Route::get('technical-requests/{technicalRequest}/attachment/preview', [TechnicalRequestController::class, 'previewAttachment'])->name('technical-requests.attachment.preview');
+        Route::get('technical-requests/{technicalRequest}/progress/{progressFile}', [TechnicalRequestController::class, 'downloadProgressFile'])->name('technical-requests.progress-file');
+        Route::get('technical-requests/{technicalRequest}/progress/{progressFile}/preview', [TechnicalRequestController::class, 'previewProgressFile'])->name('technical-requests.progress-file.preview');
         Route::post('technical-requests/{technicalRequest}/time', [TechnicalRequestController::class, 'updateTime'])->name('technical-requests.time');
         Route::get('price-requests', [PriceRequestController::class, 'index'])->name('price-requests.index');
         Route::get('price-requests/export-excel', [PriceRequestController::class, 'exportExcel'])->name('price-requests.export-excel');
@@ -516,6 +518,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/technical-requests/{technicalRequest}', [TechnicalRequestController::class, 'show'])->name('technical-requests.show');
         Route::get('/technical-requests/{technicalRequest}/attachment', [TechnicalRequestController::class, 'downloadAttachment'])->name('technical-requests.attachment');
         Route::get('/technical-requests/{technicalRequest}/attachment/preview', [TechnicalRequestController::class, 'previewAttachment'])->name('technical-requests.attachment.preview');
+        Route::get('/technical-requests/{technicalRequest}/progress/{progressFile}', [TechnicalRequestController::class, 'downloadProgressFile'])->name('technical-requests.progress-file');
+        Route::get('/technical-requests/{technicalRequest}/progress/{progressFile}/preview', [TechnicalRequestController::class, 'previewProgressFile'])->name('technical-requests.progress-file.preview');
         Route::get('/surveys/create', [SurveyController::class, 'create'])->name('surveys.create');
         Route::get('/sizing-projects', [SizingProjectController::class, 'index'])->name('sizing-projects.index');
         Route::get('/sizing-projects/create', [SizingProjectController::class, 'create'])->name('sizing-projects.create');
