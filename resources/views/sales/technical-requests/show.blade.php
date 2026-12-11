@@ -484,17 +484,17 @@
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-labelledby="technical-request-result-heading">
                             <h2 id="technical-request-result-heading" class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ __('Technical Result') }}</h2>
 
-                            @if($technicalRequest->technical_result)
+                            @if($technicalRequest->technical_result && ! $canWork)
                                 <p class="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ $technicalRequest->technical_result }}</p>
                             @endif
 
                             @if($canWork)
                                 <form action="{{ route('sales.technical-requests.result', $technicalRequest) }}" method="POST"
-                                      class="{{ $technicalRequest->technical_result ? 'mt-4 border-t border-slate-200 pt-4 dark:border-slate-700' : 'mt-3' }}"
+                                      class="mt-3"
                                       data-loading-text="{{ __('Saving…') }}">
                                     @csrf
-                                    <label for="technical-result" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Technical Result') }}</label>
                                     <textarea id="technical-result" name="technical_result" rows="4" required
+                                              aria-label="{{ __('Technical Result') }}"
                                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('technical_result', $technicalRequest->technical_result) }}</textarea>
                                     @error('technical_result') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                     <div class="mt-2 flex justify-end">
