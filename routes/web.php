@@ -386,7 +386,6 @@ Route::middleware('auth')->group(function () {
         Route::get('technical-requests/{technicalRequest}/attachment/preview', [TechnicalRequestController::class, 'previewAttachment'])->name('technical-requests.attachment.preview');
         Route::get('technical-requests/{technicalRequest}/progress/{progressFile}', [TechnicalRequestController::class, 'downloadProgressFile'])->name('technical-requests.progress-file');
         Route::get('technical-requests/{technicalRequest}/progress/{progressFile}/preview', [TechnicalRequestController::class, 'previewProgressFile'])->name('technical-requests.progress-file.preview');
-        Route::post('technical-requests/{technicalRequest}/time', [TechnicalRequestController::class, 'updateTime'])->name('technical-requests.time');
         Route::get('price-requests', [PriceRequestController::class, 'index'])->name('price-requests.index');
         Route::get('price-requests/export-excel', [PriceRequestController::class, 'exportExcel'])->name('price-requests.export-excel');
         Route::get('price-requests/{priceRequest}', [PriceRequestController::class, 'show'])->name('price-requests.show');
