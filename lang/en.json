@@ -6517,5 +6517,14 @@
     "Create a revision?": "Create a revision?",
     "A new revision number will be created and the previous version is kept in history.": "A new revision number will be created and the previous version is kept in history.",
     "Yes, duplicate": "Yes, duplicate",
-    "Halo, berikut penawaran :number sebesar Rp :total.": "Hello, here is quotation :number for Rp :total."
+    "Halo, berikut penawaran :number sebesar Rp :total.": "Hello, here is quotation :number for Rp :total.",
+    "By signing in, you agree to our": "By signing in, you agree to our",
+    "and": "and",
+    "Terms of Service": "Terms of Service",
+    "Privacy Policy": "Privacy Policy",
+    "You signed in with Google. To delete your account, confirm your email address below. An administrator can restore it from Trash if needed.": "You signed in with Google. To delete your account, confirm your email address below. An administrator can restore it from Trash if needed.",
+    "This account is protected and cannot be deleted from this page. Please contact an administrator.": "This account is protected and cannot be deleted from this page. Please contact an administrator.",
+    "This will delete your account and sign you out. Type your email address to confirm.": "This will delete your account and sign you out. Type your email address to confirm.",
+    "Type your email address to confirm": "Type your email address to confirm",
+    "The email address does not match your account.": "The email address does not match your account."
 }

@@ -600,6 +600,24 @@
         .btn-ghost:hover { color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
         .btn-ghost:active { transform: scale(.99); }
         .foot-link { margin: 20px 0 0; text-align: center; font-size: 14px; }
+        .legal-note {
+            margin: 18px 0 0;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.65;
+            color: var(--muted);
+        }
+        .legal-note a {
+            color: var(--text);
+            text-decoration: underline;
+            text-decoration-color: rgb(148 163 184 / .55);
+            text-underline-offset: 3px;
+            transition: color .2s, text-decoration-color .2s;
+        }
+        .legal-note a:hover {
+            color: var(--accent);
+            text-decoration-color: var(--accent);
+        }
         .pending-name { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
         .pending-email { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
         .pending-avatar, .pending-initial {

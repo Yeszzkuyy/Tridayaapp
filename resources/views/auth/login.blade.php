@@ -115,6 +115,13 @@
     </svg>
     <span>{{ __('Sign in with Google') }}</span>
 </a>
+
+<p class="legal-note">
+    {{ __('By signing in, you agree to our') }}
+    <a href="{{ route('terms.service') }}" target="_blank" rel="noopener">{{ __('Terms of Service') }}</a>
+    {{ __('and') }}
+    <a href="{{ route('privacy.policy') }}" target="_blank" rel="noopener">{{ __('Privacy Policy') }}</a>.
+</p>
 @endsection
 
 @push('scripts')
