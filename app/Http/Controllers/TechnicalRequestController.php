@@ -8,6 +8,7 @@ use App\Models\LeadActivity;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Models\TechnicalRequest;
+use App\Models\TechnicalRequestNote;
 use App\Models\TechnicalRequestProgressFile;
 use App\Models\User;
 use App\Models\WorkType;
@@ -525,6 +526,62 @@ class TechnicalRequestController extends Controller
         });
 
         return back()->with('success', __('Keterangan tersimpan.'));
+    }
+
+    public function updateNote(Request $request, TechnicalRequest $technicalRequest, TechnicalRequestNote $note)
+    {
+        $this->authorizeNote($technicalRequest, $note);
+
+        $validated = $request->validate(['body' => 'required|string|max:5000']);
+        $note->update(['body' => $validated['body']]);
+
+        $this->syncLatestResult($technicalRequest);
+        $this->log($technicalRequest->lead, 'technical_result_updated', [
+            'title' => $technicalRequest->title,
+            'note_id' => $note->id,
+        ]);
+
+        return back()->with('success', __('Keterangan diperbarui.'));
+    }
+
+    public function destroyNote(TechnicalRequest $technicalRequest, TechnicalRequestNote $note)
+    {
+        $this->authorizeNote($technicalRequest, $note);
+
+        $noteId = $note->id;
+        $note->delete();
+
+        $this->syncLatestResult($technicalRequest);
+        $this->log($technicalRequest->lead, 'technical_result_deleted', [
+            'title' => $technicalRequest->title,
+            'note_id' => $noteId,
+        ]);
+
+        return back()->with('success', __('Keterangan dihapus.'));
+    }
+
+    private function authorizeNote(TechnicalRequest $technicalRequest, TechnicalRequestNote $note): void
+    {
+        abort_unless((int) $note->technical_request_id === (int) $technicalRequest->id, 404);
+
+        $this->authorizeView($technicalRequest);
+
+        abort_unless(
+            $technicalRequest->isAssignedTo(auth()->user())
+                || $this->isTechnicalCoordinator()
+                || (int) $note->user_id === (int) auth()->id(),
+            403
+        );
+    }
+
+    /**
+     * technical_result menyimpan catatan terbaru agar workflow dan tampilan
+     * ringkas tetap sinkron setelah catatan diubah atau dihapus.
+     */
+    private function syncLatestResult(TechnicalRequest $technicalRequest): void
+    {
+        $latest = $technicalRequest->resultNotes()->first();
+        $technicalRequest->update(['technical_result' => $latest?->body]);
     }
 
     public function complete(TechnicalRequest $technicalRequest)

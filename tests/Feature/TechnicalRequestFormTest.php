@@ -196,6 +196,57 @@ class TechnicalRequestFormTest extends TestCase
         $this->assertStringContainsString($technician->name, $html);
     }
 
+    public function test_keterangan_bisa_diubah_dan_dihapus_serta_technical_result_tetap_terbaru(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $technician = $this->userWithRole('technician');
+        $other = $this->userWithRole('technician');
+        $lead = $this->makeLead($sales);
+        $request = $this->makeRequest($sales, $lead, [
+            'status' => 'assigned',
+            'assigned_technician_id' => $technician->id,
+        ]);
+
+        $this->actingAs($technician)->post(route('sales.technical-requests.result', $request), [
+            'technical_result' => 'Catatan pertama.',
+        ])->assertRedirect();
+        $this->actingAs($technician)->post(route('sales.technical-requests.result', $request), [
+            'technical_result' => 'Catatan kedua.',
+        ])->assertRedirect();
+
+        $notes = $request->resultNotes()->get();
+        $first = $notes->last();
+        $latest = $notes->first();
+
+        // Penulis boleh mengubah catatannya.
+        $this->actingAs($technician)
+            ->patch(route('sales.technical-requests.notes.update', [$request, $first]), [
+                'body' => 'Catatan pertama (diperbarui).',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('technical_request_notes', [
+            'id' => $first->id,
+            'body' => 'Catatan pertama (diperbarui).',
+        ]);
+
+        // Teknisi lain tidak boleh menyentuh catatan ini.
+        $this->actingAs($other)
+            ->patch(route('sales.technical-requests.notes.update', [$request, $latest]), [
+                'body' => 'Coba ubah.',
+            ])
+            ->assertForbidden();
+
+        // Hapus catatan terbaru: technical_result turun ke catatan sebelumnya.
+        $this->actingAs($technician)
+            ->delete(route('sales.technical-requests.notes.destroy', [$request, $latest]))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('technical_request_notes', ['id' => $latest->id]);
+        $this->assertSame('Catatan pertama (diperbarui).', $request->fresh()->technical_result);
+        $this->assertSame(1, $request->resultNotes()->count());
+    }
+
     public function test_engineer_creator_is_not_notified_about_own_request(): void
     {
         Notification::fake();
