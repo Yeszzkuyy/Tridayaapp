@@ -17,6 +17,7 @@
     <div class="field" style="--i:1">
         <label class="t" for="email">{{ __('Email') }}</label>
         <div class="box{{ $errors->has('email') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="email"
                 type="email"
@@ -40,6 +41,7 @@
     <div x-data="{ showPassword: false, capsLock: false }" class="field" style="--i:2">
         <label class="t" for="password">{{ __('Password') }}</label>
         <div class="box{{ $errors->has('password') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="password"
                 type="password"

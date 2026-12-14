@@ -17,6 +17,7 @@
     <div x-data="{ showPassword: false }" class="field" style="--i:1">
         <label class="t" for="password">{{ __('Password') }}</label>
         <div class="box{{ $errors->has('password') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="password"
                 type="password"
