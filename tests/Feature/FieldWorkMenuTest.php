@@ -114,22 +114,22 @@ class FieldWorkMenuTest extends TestCase
             ->assertSee('Bandung');
     }
 
-    public function test_add_buttons_are_only_shown_to_managers(): void
+    public function test_work_board_has_no_add_buttons(): void
     {
         $manager = $this->userWithRole('technician');
         $readOnly = $this->userWithRole('prakerin-technician');
 
-        $this->actingAs($manager)
-            ->get(route('teknisi.work.index'))
-            ->assertOk()
-            ->assertSee('Add Survey')
-            ->assertSee('Add Installation');
+        // Work hanya papan monitoring; tidak ada tombol tambah untuk siapa pun.
+        foreach ([$manager, $readOnly] as $user) {
+            $this->actingAs($user)
+                ->get(route('teknisi.work.index'))
+                ->assertOk()
+                ->assertDontSee('Add Survey')
+                ->assertDontSee('Add Installation');
+        }
 
-        $this->actingAs($readOnly)
-            ->get(route('teknisi.work.index'))
-            ->assertOk()
-            ->assertDontSee('Add Survey')
-            ->assertDontSee('Add Installation');
+        // Form pembuatan tetap bisa dibuka dari alurnya sendiri.
+        $this->actingAs($manager)->get(route('teknisi.surveys.create'))->assertOk();
     }
 
     public function test_menu_still_works_when_only_surveys_exist(): void

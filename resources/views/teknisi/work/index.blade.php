@@ -38,19 +38,6 @@
                     {{ $total }} {{ __('jobs') }}
                 </span>
             </div>
-
-            @can('manage-technician')
-                <x-dropdown align="right" width="w-56">
-                    <x-slot name="trigger">
-                        <x-icon-button variant="solid" icon="add" label="{{ __('New') }}" title="{{ __('New') }}" />
-                    </x-slot>
-                    <x-slot name="content">
-                        <x-dropdown-link :href="route('teknisi.surveys.create')">{{ __('Add Survey') }}</x-dropdown-link>
-                        <x-dropdown-link :href="route('teknisi.instalasis.create')">{{ __('Add Installation') }}</x-dropdown-link>
-                        <x-dropdown-link :href="route('sales.price-requests.create')">{{ __('New Installation Price') }}</x-dropdown-link>
-                    </x-slot>
-                </x-dropdown>
-            @endcan
         </div>
 
         {{-- Stage tabs --}}

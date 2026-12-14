@@ -120,16 +120,22 @@ class ReadOnlyUiTest extends TestCase
             ->assertDontSee(route('teknisi.sizing-projects.create'), false);
     }
 
-    public function test_technician_still_sees_technician_write_actions(): void
+    public function test_technician_keeps_write_access_but_work_is_read_only(): void
     {
         config(['services.bast-templates' => ['NTI' => 'https://example.test/bast-template']]);
 
         $technician = $this->makeUserWithRole([], 'technician');
 
+        // Work hanya papan monitoring; tombol tambah tidak lagi di sini.
         $this->actingAs($technician)
             ->get(route('teknisi.work.index'))
             ->assertOk()
-            ->assertSee(route('sales.price-requests.create'), false);
+            ->assertDontSee(route('sales.price-requests.create'), false);
+
+        // Izin tulis teknisi tetap ada, tetapi tidak lewat papan Work.
+        $this->actingAs($technician)
+            ->get(route('teknisi.surveys.create'))
+            ->assertOk();
 
         $this->actingAs($technician)
             ->get(route('teknisi.sizing-projects.index'))
