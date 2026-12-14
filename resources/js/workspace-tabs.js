@@ -1832,3 +1832,61 @@ export function registerWorkspaceStore(Alpine) {
         },
     });
 }
+
+/* === Modal chrome dimming =================================================
+ * Modal (konfirmasi & lightbox dokumen) berada di dalam iframe, jadi latar
+ * gelapnya hanya menutup pane konten. Saat modal terbuka, gelapkan juga
+ * header/sidebar shell luar supaya latar terlihat penuh sampai atas layar.
+ */
+(function () {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const visibleModal = (frame) => {
+        try {
+            const doc = frame.contentDocument;
+            const win = frame.contentWindow;
+            if (!doc || !win) return false;
+
+            return ['doc-lightbox', 'gs-confirm-dialog'].some((id) => {
+                const el = doc.getElementById(id);
+                if (!el || el.hasAttribute('x-cloak')) return false;
+
+                const style = win.getComputedStyle(el);
+                return style.display !== 'none' && style.visibility !== 'hidden';
+            });
+        } catch (e) {
+            return false;
+        }
+    };
+
+    let scheduled = false;
+    const refresh = () => {
+        if (scheduled) return;
+        scheduled = true;
+
+        requestAnimationFrame(() => {
+            scheduled = false;
+
+            let open = false;
+            document.querySelectorAll('.workspace-pane:not(.hidden) iframe').forEach((frame) => {
+                if (!open && visibleModal(frame)) open = true;
+            });
+
+            document.body.classList.toggle('workspace-chrome-dimmed', open);
+        });
+    };
+
+    window.addEventListener('message', (event) => {
+        if (event.origin !== location.origin) return;
+        if (event.data && event.data.type === 'workspace:chrome-dim') refresh();
+    });
+
+    const stage = document.getElementById('workspace-stage');
+    if (stage) {
+        new MutationObserver(refresh).observe(stage, {
+            attributes: true,
+            subtree: true,
+            attributeFilter: ['class'],
+        });
+    }
+})();
