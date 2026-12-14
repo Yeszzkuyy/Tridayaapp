@@ -145,7 +145,7 @@ class ProposalCostMarginTest extends TestCase
         $p = $this->makeProposalWithItems(
             ['discount' => 0, 'tax' => 0],
             [
-                ['description' => 'Punya modal', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 1000, 'unit_cost' => 400, 'discount' => 0, 'subtotal' => 1000],
+                ['description' => 'Punya modal', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 1000, 'unit_cost' => 987654, 'discount' => 0, 'subtotal' => 1000],
                 ['description' => 'Tanpa modal', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 500, 'unit_cost' => null, 'discount' => 0, 'subtotal' => 500],
             ]
         );
@@ -322,7 +322,7 @@ class ProposalCostMarginTest extends TestCase
         $lead = $this->makeLead($sales->id);
         $p = $this->makeProposalWithItems(
             ['lead_id' => $lead->id, 'created_by' => $sales->id, 'notes' => 'Harga sudah termasuk pemasangan.', 'internal_notes' => 'Diskon khusus, jangan dibocorkan.', 'discount' => 100, 'tax' => 50],
-            [['description' => 'A', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 1000, 'unit_cost' => 400, 'discount' => 0, 'subtotal' => 1000]]
+            [['description' => 'A', 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 1000, 'unit_cost' => 987654, 'discount' => 0, 'subtotal' => 1000]]
         );
 
         $html = $this->actingAs($sales)->get(route('sales.proposals.preview', $p))->assertOk()->getContent();
@@ -330,7 +330,7 @@ class ProposalCostMarginTest extends TestCase
         // Informasi finansial internal tidak boleh tercetak.
         $this->assertStringNotContainsString('Total Cost', $html);
         $this->assertStringNotContainsString('Gross Margin', $html);
-        $this->assertStringNotContainsString('400', $html);
+        $this->assertStringNotContainsString('987654', $html);
         // Catatan internal tidak bocor; catatan pelanggan tetap ada.
         $this->assertStringNotContainsString('jangan dibocorkan', $html);
         $this->assertStringContainsString('Harga sudah termasuk pemasangan.', $html);
