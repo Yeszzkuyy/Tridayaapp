@@ -22,6 +22,18 @@
             @endcan
         </div>
 
+        @if(request('pick') === 'project')
+            <div class="flex items-start gap-3 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 dark:border-accent-500/30 dark:bg-accent-500/10">
+                <x-icon name="folder" class="mt-0.5 h-4 w-4 shrink-0 text-accent-600 dark:text-accent-300" />
+                <div>
+                    <p class="text-sm font-semibold text-accent-800 dark:text-accent-200">{{ __('Create a project') }}</p>
+                    <p class="mt-0.5 text-sm leading-5 text-accent-700 dark:text-accent-300">
+                        {{ __('Choose a customer first, then open the Projects tab and click Add Project.') }}
+                    </p>
+                </div>
+            </div>
+        @endif
+
         @if($isInsideSales)
             @php
                 $tabQuery = request()->except('tab', 'page');
