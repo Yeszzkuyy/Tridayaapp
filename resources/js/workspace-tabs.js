@@ -1847,7 +1847,7 @@ export function registerWorkspaceStore(Alpine) {
             const win = frame.contentWindow;
             if (!doc || !win) return false;
 
-            return ['doc-lightbox', 'gs-confirm-dialog'].some((id) => {
+            return ['doc-lightbox', 'gs-confirm-dialog', 'gs-submit-overlay'].some((id) => {
                 const el = doc.getElementById(id);
                 if (!el || el.hasAttribute('x-cloak')) return false;
 

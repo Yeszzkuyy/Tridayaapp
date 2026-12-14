@@ -748,6 +748,12 @@ html.doc-modal-open main .bg-white.shadow:hover {
     }
 }
 
+/* Di dalam iframe workspace (layout embed) tidak ada navbar, jadi overlay
+   loading harus menutup penuh pane sampai atas layar. */
+html[data-embed="1"] #gs-submit-overlay {
+    top: 0;
+}
+
 /* ============================================================
    Validasi wajib-isi standar (resources/js/form-validation.js)
    Hanya isian WAJIB yang ditandai; isian opsional tidak disentuh.
