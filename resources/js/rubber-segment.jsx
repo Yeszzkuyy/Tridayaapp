@@ -52,6 +52,27 @@ function SegmentIsland({ id, items, defaultValue, onChange, colors }) {
     );
 }
 
+function iconFromTemplate(name) {
+    if (!name) return null;
+
+    let holder = null;
+    try {
+        holder = document.querySelector(`[data-rs-icon="${String(name).replace(/"/g, '\\"')}"]`);
+    } catch {
+        holder = null;
+    }
+
+    if (!holder) return null;
+
+    return (
+        <span
+            className="rubber-segment__icon"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: holder.innerHTML }}
+        />
+    );
+}
+
 function mountOne(el) {
     if (!el || el.dataset.mounted) return;
     let raw = [];
@@ -62,7 +83,9 @@ function mountOne(el) {
     el.dataset.mounted = 'true';
 
     const list = raw.map((it) =>
-        typeof it === 'string' ? { value: it, label: it } : { value: it.value ?? it.label, label: it.label, url: it.url, badge: it.badge }
+        typeof it === 'string'
+            ? { value: it, label: it, icon: null }
+            : { value: it.value ?? it.label, label: it.label, url: it.url, badge: it.badge, icon: it.icon }
     );
     const activeRaw = String(el.dataset.active ?? '0');
     const activeIdx = /^\d+$/.test(activeRaw)
@@ -75,7 +98,12 @@ function mountOne(el) {
     createRoot(el).render(
         <SegmentIsland
             id={el.id || el.dataset.segmentId || 'rubber-segment'}
-            items={list.map((it) => ({ value: it.value, label: it.label, badge: it.badge }))}
+            items={list.map((it) => ({
+                value: it.value,
+                label: it.label,
+                badge: it.badge,
+                icon: iconFromTemplate(it.icon),
+            }))}
             defaultValue={list[active].value}
             onChange={(value, index) => {
                 if (mode === 'event') {
@@ -85,7 +113,13 @@ function mountOne(el) {
                         })
                     );
                 } else if (list[index]?.url) {
-                    window.location.href = list[index].url;
+                    // Tetap pindah halaman halus seperti tab lama bila Livewire
+                    // tersedia; jatuh ke reload penuh hanya bila tidak ada.
+                    if (window.Livewire && typeof window.Livewire.navigate === 'function') {
+                        window.Livewire.navigate(list[index].url);
+                    } else {
+                        window.location.href = list[index].url;
+                    }
                 }
             }}
             colors={{
