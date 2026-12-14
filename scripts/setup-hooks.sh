@@ -11,5 +11,6 @@ chmod +x .githooks/commit-msg .githooks/pre-commit 2>/dev/null || true
 git config core.hooksPath .githooks
 
 echo "✓ core.hooksPath = .githooks"
-echo "  Hook aktif: commit-msg (format + body + wip), pre-commit (kredensial/file sisa)"
+echo "  Hook aktif: commit-msg (format + body + wip),"
+echo "              pre-commit (kredensial/file sisa + penjaga DESIGN_SYSTEM)"
 echo "  Cek: git config --get core.hooksPath"

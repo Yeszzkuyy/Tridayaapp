@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Tolak commit berisi kredensial, file sisa, dan log (AGENTS.md §6 & §10).
+# Tolak commit berisi kredensial, file sisa, log (AGENTS.md §6 & §10),
+# dan pelanggaran DESIGN_SYSTEM.md (AGENTS.md §7).
 # Dipasang lewat: scripts/setup-hooks.sh  (git config core.hooksPath .githooks)
 
 set -uo pipefail
@@ -11,11 +12,65 @@ BLOCKED="$(printf '%s\n' "$STAGED" \
   | grep -E '(^|/)\.env($|\.)|(^|/)backups/|\.(bak|orig|rej)$|\.log$' \
   | grep -v '\.env\.example$' || true)"
 
-[ -z "$BLOCKED" ] && exit 0
+if [ -n "$BLOCKED" ]; then
+  {
+    echo "✗ commit ditolak: file berikut tidak boleh masuk repo (AGENTS.md §6/§10):"
+    printf '%s\n' "$BLOCKED" | sed 's/^/    - /'
+    echo "  Hapus dari staging: git restore --staged <file>"
+  } >&2
+  exit 1
+fi
 
-{
-  echo "✗ commit ditolak: file berikut tidak boleh masuk repo (AGENTS.md §6/§10):"
-  printf '%s\n' "$BLOCKED" | sed 's/^/    - /'
-  echo "  Hapus dari staging: git restore --staged <file>"
-} >&2
-exit 1
+# Penjaga DESIGN_SYSTEM.md: dropdown, ukuran teks, dan skala gerak.
+# Hanya dijalankan kalau perubahan menyentuh tampilan atau dokumen desain.
+DESIGN_TOUCHED="$(printf '%s\n' "$STAGED" \
+  | grep -E '^(resources/(views|js|css)/|DESIGN_SYSTEM\.md$|AGENTS\.md$)' || true)"
+
+[ -z "$DESIGN_TOUCHED" ] && exit 0
+
+# Worktree ringan tanpa dependensi PHP: lewati, jangan blokir pekerjaan.
+if [ ! -f vendor/bin/phpunit ]; then
+  echo "… penjaga desain dilewati: vendor/ belum terpasang di folder ini." >&2
+  exit 0
+fi
+
+OUTPUT="$(php artisan test --filter=DesignSystemGuardTest 2>&1)"
+STATUS=$?
+
+if [ $STATUS -ne 0 ]; then
+  {
+    echo ""
+    echo "✗ commit ditolak: ada pelanggaran DESIGN_SYSTEM.md (AGENTS.md §7)."
+    echo ""
+    printf '%s\n' "$OUTPUT" | php -r '
+      $raw = stream_get_contents(STDIN);
+      $json = json_decode($raw, true);
+      if (is_array($json) && ! empty($json["failures"])) {
+          foreach ($json["failures"] as $failure) {
+              $lines = preg_split("/\R/", (string) ($failure["message"] ?? ""));
+              echo "    - " . trim($lines[0] ?? $failure["test"]) . PHP_EOL;
+              foreach (array_slice($lines, 1) as $line) {
+                  if (preg_match("/^\+\s+\d+ => .(resources\/.+)$/", $line, $m)) {
+                      echo "      " . str_replace(array(chr(39), ","), "", $m[1]) . PHP_EOL;
+                  }
+              }
+          }
+      } else {
+          echo $raw === "" ? "" : "    " . strtok($raw, PHP_EOL) . PHP_EOL;
+      }
+    '
+    echo ""
+    echo "  Yang perlu dibaca:"
+    echo "    - bab 6  dropdown wajib <x-glide-select>"
+    echo "    - bab 7  ukuran teks minimum 12px"
+    echo "    - bab 8  skala waktu animasi (--motion-*)"
+    echo "    - bab 9  radius bersarang, bayangan, hover"
+    echo ""
+    echo "  Jalankan manual: php artisan test --filter=DesignSystemGuardTest"
+    echo "  Bypass darurat (hanya dengan persetujuan user): git commit --no-verify"
+    echo ""
+  } >&2
+  exit 1
+fi
+
+exit 0
