@@ -2,23 +2,39 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PriceRequest;
+use App\Models\TechnicalRequest;
 use Illuminate\Http\Request;
 
 /**
- * Inbox permintaan kini menjadi tab "Masuk" di papan Pekerjaan engineer.
- * Rute lama dipertahankan sebagai pengalihan agar tautan notifikasi dan
- * tautan lama tidak patah.
+ * Inbox permintaan engineer: Installation Price dan request engineer dari
+ * Sales. Harga instalasi tidak ditampilkan di papan Work karena bukan
+ * pekerjaan lapangan.
  */
 class TeknisiRequestController extends Controller
 {
     public function index(Request $request)
     {
-        $legacyTab = $request->query('tab');
+        $tab = $request->query('tab') === 'engineer' ? 'engineer' : 'price';
 
-        return redirect()->route('teknisi.work.index', array_filter([
-            'tab' => 'incoming',
-            'type' => $legacyTab === 'engineer' ? 'request' : 'price',
-            'q' => is_string($request->query('q')) ? $request->query('q') : null,
-        ]));
+        $priceRequests = PriceRequest::with(['customer', 'requester', 'assignee'])
+            ->latest('id')
+            ->paginate(10, ['*'], 'price_page')
+            ->withQueryString();
+
+        $engineerRequests = TechnicalRequest::with(['lead.customer', 'requester', 'technician', 'supportUsers'])
+            ->where('request_type', '!=', 'estimate')
+            ->latest('id')
+            ->paginate(10, ['*'], 'engineer_page')
+            ->withQueryString();
+
+        $openCounts = [
+            'price' => PriceRequest::whereNotIn('status', ['completed', 'cancelled', 'rejected'])->count(),
+            'engineer' => TechnicalRequest::where('request_type', '!=', 'estimate')
+                ->whereNotIn('status', ['completed', 'cancelled', 'rejected'])
+                ->count(),
+        ];
+
+        return view('teknisi.requests.index', compact('tab', 'priceRequests', 'engineerRequests', 'openCounts'));
     }
 }

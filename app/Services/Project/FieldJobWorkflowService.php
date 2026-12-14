@@ -48,7 +48,7 @@ class FieldJobWorkflowService
         } else {
             $worked = in_array($request->status, ['in_progress', 'completed'], true);
             $steps[] = $this->step('work', __('Work'), $worked, __('Work has not started'));
-            $steps[] = $this->step('result', __('Result'), filled($request->technical_result), __('Fill in the technical result'));
+            $steps[] = $this->step('result', __('Keterangan'), filled($request->technical_result), __('Isi keterangan pekerjaan'));
         }
 
         $done = collect($steps)->where('done', true)->count();

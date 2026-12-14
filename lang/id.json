@@ -6606,5 +6606,12 @@
     "No estimator price": "Tanpa harga estimator",
     "Search your own estimator request. Its items become cost prices, Inside Sales sets the selling price.": "Cari request estimator milikmu sendiri. Itemnya dipakai sebagai harga modal, Inside Sales menentukan harga jual.",
     "Search estimator request or customer...": "Cari request estimator atau customer...",
-    "Hide item details": "Sembunyikan rincian item"
+    "Hide item details": "Sembunyikan rincian item",
+    "Keterangan": "Keterangan",
+    "Keterangan tersimpan": "Keterangan tersimpan",
+    "Perbarui keterangan": "Perbarui keterangan",
+    "Simpan Keterangan": "Simpan Keterangan",
+    "Isi keterangan pekerjaan": "Isi keterangan pekerjaan",
+    "Tambah keterangan": "Tambah keterangan",
+    "Keterangan tersimpan.": "Keterangan tersimpan."
 }

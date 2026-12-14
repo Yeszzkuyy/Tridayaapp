@@ -22,7 +22,6 @@
             'request' => __('Sales Request'),
             'survey' => __('Survey'),
             'installation' => __('Installation'),
-            'price' => __('Installation Price'),
         ];
 
         $workTypeOptions = $workTypes->mapWithKeys(fn ($workType) => [$workType->id => $workType->name])->all();
