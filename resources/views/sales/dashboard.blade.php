@@ -31,10 +31,10 @@
                     </span>
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider {{ $myKpi['celebration']['type'] === 'congratulations' ? 'bg-emerald-500 text-white' : ($myKpi['celebration']['type'] === 'progress' ? 'bg-blue-600 text-white' : 'bg-amber-500 text-white') }}">
+                            <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-black uppercase tracking-wider {{ $myKpi['celebration']['type'] === 'congratulations' ? 'bg-emerald-500 text-white' : ($myKpi['celebration']['type'] === 'progress' ? 'bg-blue-600 text-white' : 'bg-amber-500 text-white') }}">
                                 {{ $myKpi['celebration']['badge'] }}
                             </span>
-                            <span class="text-xs text-slate-400 font-medium">{{ \Carbon\Carbon::create(null, $myKpi['period_month'], 1)->locale(app()->getLocale())->translatedFormat('F Y') }}</span>
+                            <span class="text-xs text-content-tertiary font-medium">{{ \Carbon\Carbon::create(null, $myKpi['period_month'], 1)->locale(app()->getLocale())->translatedFormat('F Y') }}</span>
                         </div>
                         <h2 class="mt-1 text-lg font-bold text-slate-800 dark:text-white leading-tight">
                             {{ $myKpi['celebration']['title'] }}
@@ -47,12 +47,12 @@
                 @if($myKpi['actual_deals'] > 0 || $myKpi['actual_revenue'] > 0)
                     <div class="shrink-0 flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur px-4 py-2.5 rounded-2xl border border-slate-200/60 dark:border-slate-700">
                         <div class="text-right">
-                            <p class="text-[10px] uppercase font-bold text-slate-400">{{ __('Closing Bulan Ini') }}</p>
+                            <p class="text-xs uppercase font-bold text-content-tertiary">{{ __('Closing Bulan Ini') }}</p>
                             <p class="text-base font-extrabold text-slate-800 dark:text-white tabular-nums">{{ $myKpi['actual_deals'] }} PO / Deal</p>
                         </div>
                         <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
                         <div class="text-right">
-                            <p class="text-[10px] uppercase font-bold text-slate-400">{{ __('Omset') }}</p>
+                            <p class="text-xs uppercase font-bold text-content-tertiary">{{ __('Omset') }}</p>
                             <p class="text-base font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">Rp {{ number_format($myKpi['actual_revenue'], 0, ',', '.') }}</p>
                         </div>
                     </div>
@@ -156,7 +156,7 @@
                         <x-icon name="{{ $sc['icon'] }}" class="h-5 w-5" />
                     </span>
                     <div class="min-w-0">
-                        <p class="truncate text-xs font-medium text-slate-500 dark:text-slate-400">{{ $sc['label'] }}</p>
+                        <p class="truncate text-xs font-medium text-content-secondary">{{ $sc['label'] }}</p>
                         <p class="mt-0.5 text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums dark:text-white"
                            data-countup="{{ $sc['value'] }}" data-countup-delay="{{ $dMs + 20 }}">{{ number_format($sc['value']) }}</p>
                     </div>
@@ -195,9 +195,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span class="text-xs text-slate-400">{{ __('Pipeline:') }} <strong class="text-slate-700 dark:text-slate-200">{{ $myKpi['active_leads'] }} {{ __('Active Leads') }}</strong></span>
+                    <span class="text-xs text-content-tertiary">{{ __('Pipeline:') }} <strong class="text-slate-700 dark:text-slate-200">{{ $myKpi['active_leads'] }} {{ __('Active Leads') }}</strong></span>
                     <span class="text-slate-300 dark:text-slate-600">·</span>
-                    <span class="text-xs text-slate-400">{{ __('Conversion:') }} <strong class="text-slate-700 dark:text-slate-200">{{ $myKpi['conversion_rate'] }}%</strong></span>
+                    <span class="text-xs text-content-tertiary">{{ __('Conversion:') }} <strong class="text-slate-700 dark:text-slate-200">{{ $myKpi['conversion_rate'] }}%</strong></span>
                 </div>
             </div>
 
@@ -205,7 +205,7 @@
                 {{-- Metric 1: Realisasi Closing dari uang masuk --}}
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('Realisasi Closing (Lunas)') }}</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-content-secondary">{{ __('Realisasi Closing (Lunas)') }}</span>
                         <span class="text-xs font-extrabold px-2 py-0.5 rounded-full {{ $myKpi['revenue_pct'] >= 100 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-accent-100 text-accent-700 dark:bg-accent-950/60 dark:text-accent-300' }}">
                             {{ $myKpi['revenue_pct'] }}%
                         </span>
@@ -214,59 +214,59 @@
                         <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
                             Rp {{ number_format($myKpi['actual_revenue'], 0, ',', '.') }}
                         </p>
-                        <span class="text-xs text-slate-400 tabular-nums">
+                        <span class="text-xs text-content-tertiary tabular-nums">
                             / Rp {{ number_format($myKpi['target_revenue'], 0, ',', '.') }}
                         </span>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2 tabular-nums">
+                    <p class="text-xs text-content-secondary mb-2 tabular-nums">
                         {{ __('Closed deals') }}: <strong class="text-slate-700 dark:text-slate-200">{{ $myKpi['actual_deals'] }} PO</strong>
                     </p>
                     <div class="w-full bg-slate-200/80 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-700 {{ $myKpi['revenue_pct'] >= 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-accent-500 to-accent-600' }}" style="width: {{ min(100, $myKpi['revenue_pct']) }}%"></div>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 flex items-center justify-between">
+                    <p class="text-xs text-content-secondary mt-2 flex items-center justify-between">
                         @if($myKpi['revenue_shortfall'] > 0)
                             <span>{{ __('Target remaining:') }} <strong class="text-amber-600 dark:text-amber-400 tabular-nums">Rp {{ number_format($myKpi['revenue_shortfall'], 0, ',', '.') }}</strong></span>
                         @else
                             <span class="text-emerald-600 dark:text-emerald-400 font-bold">🎉 {{ __('Monthly target has been exceeded!') }}</span>
                         @endif
-                        <span class="text-[10px] text-slate-400">{{ __('Month') }} {{ \Carbon\Carbon::create(null, $myKpi['period_month'], 1)->locale(app()->getLocale())->translatedFormat('F') }}</span>
+                        <span class="text-xs text-content-tertiary">{{ __('Month') }} {{ \Carbon\Carbon::create(null, $myKpi['period_month'], 1)->locale(app()->getLocale())->translatedFormat('F') }}</span>
                     </p>
                 </div>
 
                 {{-- Metric 2: Target Closing Deals / PO --}}
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('Target Closing Deals (PO)') }}</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-content-secondary">{{ __('Target Closing Deals (PO)') }}</span>
                         <span class="text-xs font-extrabold px-2 py-0.5 rounded-full {{ $myKpi['deals_pct'] >= 100 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' }}">
                             {{ $myKpi['deals_pct'] }}%
                         </span>
                     </div>
                     <div class="flex items-baseline justify-between mb-2">
                         <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
-                            {{ $myKpi['actual_deals'] }} <span class="text-sm font-semibold text-slate-400">{{ __('Closing') }}</span>
+                            {{ $myKpi['actual_deals'] }} <span class="text-sm font-semibold text-content-tertiary">{{ __('Closing') }}</span>
                         </p>
-                        <span class="text-xs text-slate-400 tabular-nums">
+                        <span class="text-xs text-content-tertiary tabular-nums">
                             / {{ $myKpi['target_deals'] }} Deals
                         </span>
                     </div>
                     <div class="w-full bg-slate-200/80 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-700 {{ $myKpi['deals_pct'] >= 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-indigo-500 to-blue-500' }}" style="width: {{ min(100, $myKpi['deals_pct']) }}%"></div>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 flex items-center justify-between">
+                    <p class="text-xs text-content-secondary mt-2 flex items-center justify-between">
                         @if($myKpi['deals_shortfall'] > 0)
                             <span>{{ __('Target remaining:') }} <strong class="text-indigo-600 dark:text-indigo-400 tabular-nums">{{ $myKpi['deals_shortfall'] }} Deal / PO</strong> {{ __('remaining') }}</span>
                         @else
                             <span class="text-emerald-600 dark:text-emerald-400 font-bold">🚀 {{ __('Closing target achieved!') }}</span>
                         @endif
-                        <span class="text-[10px] text-slate-400">{{ $myKpi['active_leads'] }} {{ __('active leads ready to close') }}</span>
+                        <span class="text-xs text-content-tertiary">{{ $myKpi['active_leads'] }} {{ __('active leads ready to close') }}</span>
                     </p>
                 </div>
 
                 {{-- Metric 3: Gross Margin --}}
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/50">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{{ __('Gross Margin') }}</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-content-secondary">{{ __('Gross Margin') }}</span>
                         @if(! $myKpi['margin_incomplete'])
                             <span class="text-xs font-extrabold px-2 py-0.5 rounded-full {{ $myKpi['margin_pct'] >= 100 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300' }}">
                                 {{ $myKpi['margin_pct'] }}%
@@ -277,17 +277,17 @@
                         <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
                             Rp {{ number_format($myKpi['actual_margin'], 0, ',', '.') }}
                         </p>
-                        <span class="text-xs text-slate-400 tabular-nums">
+                        <span class="text-xs text-content-tertiary tabular-nums">
                             / Rp {{ number_format($myKpi['target_margin'], 0, ',', '.') }}
                         </span>
                     </div>
                     @if($myKpi['margin_incomplete'])
-                        <p class="text-[11px] text-amber-600 dark:text-amber-400 mb-2">{{ __('Margin not yet complete - cost price is missing on some items.') }}</p>
+                        <p class="text-xs text-amber-600 dark:text-amber-400 mb-2">{{ __('Margin not yet complete - cost price is missing on some items.') }}</p>
                     @else
                         <div class="w-full bg-slate-200/80 dark:bg-slate-700 h-2.5 rounded-full overflow-hidden">
                             <div class="h-full rounded-full transition-all duration-700 {{ $myKpi['margin_pct'] >= 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-400' : 'bg-gradient-to-r from-violet-500 to-purple-500' }}" style="width: {{ min(100, $myKpi['margin_pct']) }}%"></div>
                         </div>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+                        <p class="text-xs text-content-secondary mt-2">
                             @if($myKpi['margin_shortfall'] > 0)
                                 {{ __('Target remaining:') }} <strong class="text-violet-600 dark:text-violet-400 tabular-nums">Rp {{ number_format($myKpi['margin_shortfall'], 0, ',', '.') }}</strong>
                             @else
@@ -334,19 +334,19 @@
                                     @elseif($rep['rank'] === 3)
                                         <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-amber-900/10 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400 font-black text-sm shadow-sm ring-2 ring-amber-700/30">3🥉</span>
                                     @else
-                                        <span class="text-xs font-bold text-slate-400 dark:text-slate-500">#{{ $rep['rank'] }}</span>
+                                        <span class="text-xs font-bold text-content-tertiary dark:text-content-secondary">#{{ $rep['rank'] }}</span>
                                     @endif
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
                                         <p class="font-bold text-sm text-slate-800 dark:text-white truncate">{{ $rep['user']->name }}</p>
                                         @if($isMe)
-                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-accent-600 text-white uppercase tracking-wider">
+                                            <span class="px-2 py-0.5 rounded-full text-xs font-black bg-accent-600 text-white uppercase tracking-wider">
                                                 {{ __('Anda') }}
                                             </span>
                                         @endif
                                     </div>
-                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    <p class="text-xs text-content-secondary mt-0.5">
                                         {{ $rep['actual_deals'] }} {{ __('Closing Deal') }} · <span class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">Rp {{ number_format($rep['actual_revenue'], 0, ',', '.') }}</span>
                                     </p>
                                 </div>
@@ -355,7 +355,7 @@
                             {{-- Progress Bar & Percentage --}}
                             <div class="flex-1 max-w-md w-full">
                                 <div class="flex items-center justify-between text-xs mb-1">
-                                    <span class="text-slate-400 text-[11px]">{{ __('Capaian Omset:') }} Rp {{ number_format($rep['target_revenue'], 0, ',', '.') }}</span>
+                                    <span class="text-content-tertiary text-xs">{{ __('Capaian Omset:') }} Rp {{ number_format($rep['target_revenue'], 0, ',', '.') }}</span>
                                     <span class="font-bold tabular-nums {{ $rep['revenue_pct'] >= 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-700 dark:text-slate-200' }}">
                                         {{ $rep['revenue_pct'] }}%
                                     </span>
@@ -368,15 +368,15 @@
                             {{-- Badge Status --}}
                             <div class="shrink-0 text-right min-w-[100px]">
                                 @if($rep['overall_pct'] >= 100)
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">
                                         🏆 {{ __('Tercapai') }}
                                     </span>
                                 @elseif($rep['actual_deals'] > 0)
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
                                         🚀 {{ __('On Track') }}
                                     </span>
                                 @else
-                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
                                         💪 {{ __('Kejar Target') }}
                                     </span>
                                 @endif
@@ -396,7 +396,7 @@
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             @foreach(['today' => __('Today'), 'upcoming' => __('Upcoming'), 'completed' => __('Completed'), 'cancelled' => __('Cancelled')] as $key => $label)
                 <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ $label }}</p>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ $label }}</p>
                     <p class="mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white">{{ $scheduleSummary[$key] ?? 0 }}</p>
                 </div>
             @endforeach
@@ -404,7 +404,7 @@
         @if(($scheduleTypes ?? collect())->isNotEmpty())
             <div class="flex flex-wrap gap-2 mt-3">
                 @foreach($scheduleTypes as $type => $total)
-                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800">
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
                         {{ \App\Models\SalesSchedule::typeLabel($type) }}: {{ $total }}
                     </span>
                 @endforeach
@@ -424,21 +424,21 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div class="flex items-center gap-2">
                 <h2 class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Daily Report') }}</h2>
-                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $reportStatus['class'] }}">{{ $reportStatus['label'] }}</span>
+                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $reportStatus['class'] }}">{{ $reportStatus['label'] }}</span>
             </div>
             <a href="{{ route('sales.meetings.index') }}" class="text-sm font-medium text-accent-600 hover:text-accent-500">{{ __('Open tracker') }}</a>
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('Today') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ __('Today') }}</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white tabular-nums">{{ $dailyReport['total'] }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('Report Sent') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ __('Report Sent') }}</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">{{ $dailyReport['sent'] }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{{ __('Report Pending') }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ __('Report Pending') }}</p>
                 <p class="mt-1.5 text-2xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">{{ $dailyReport['pending'] }}</p>
             </div>
             @canany(['manage-sales', 'manage-inside-sales'])
@@ -450,9 +450,9 @@
             @endcanany
         </div>
         @if($dailyReport['total'] === 0)
-            <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ __('No meeting today.') }}</p>
+            <p class="mt-3 text-xs text-content-secondary">{{ __('No meeting today.') }}</p>
         @elseif($dailyReport['last_report_at'])
-            <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ __('Last report sent at :time.', ['time' => $dailyReport['last_report_at']->format('H:i')]) }}</p>
+            <p class="mt-3 text-xs text-content-secondary">{{ __('Last report sent at :time.', ['time' => $dailyReport['last_report_at']->format('H:i')]) }}</p>
         @endif
     </div>
 
@@ -460,20 +460,20 @@
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
                 <h2 class="font-semibold text-slate-700 dark:text-slate-200">{{ __('Deal PO This Month') }}</h2>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('My PO') }}</p>
+                <p class="mt-1 text-xs text-content-secondary">{{ __('My PO') }}</p>
                 <p class="mt-0.5 text-2xl font-extrabold text-slate-800 tabular-nums dark:text-white">
                     Rp {{ number_format($dealPoTotal ?? 0, 0, ',', '.') }}
-                    <span class="text-sm font-semibold text-slate-400">· {{ $dealPoDeals ?? 0 }} PO</span>
+                    <span class="text-sm font-semibold text-content-tertiary">· {{ $dealPoDeals ?? 0 }} PO</span>
                 </p>
             </div>
-            <p class="text-right text-xs text-slate-500 dark:text-slate-400">{{ __('Company total (all Sales) per PT') }}</p>
+            <p class="text-right text-xs text-content-secondary">{{ __('Company total (all Sales) per PT') }}</p>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
             @foreach($dealPoMonth ?? [] as $pt => $row)
                 <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
                     <x-pt-badge :pt="$pt" />
                     <p class="mt-1.5 text-sm font-bold text-slate-800 tabular-nums dark:text-slate-100">Rp {{ number_format((float) ($row['value'] ?? 0), 0, ',', '.') }}</p>
-                    <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{{ (int) ($row['count'] ?? 0) }} PO</p>
+                    <p class="mt-0.5 text-xs text-content-secondary">{{ (int) ($row['count'] ?? 0) }} PO</p>
                 </div>
             @endforeach
         </div>
@@ -491,10 +491,10 @@
                 @forelse($dueFollowUps as $fu)
                     <a href="{{ route('sales.follow-ups.show', $fu) }}" class="block py-2 border-b border-slate-100 dark:border-slate-700 last:border-0 hover:underline min-w-0">
                         <span class="block text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ $fu->customer?->name ?? '-' }}</span>
-                        <span class="block text-xs text-slate-500">{{ $fu->follow_up_date?->format('d M Y') ?? '-' }}</span>
+                        <span class="block text-xs text-content-secondary">{{ $fu->follow_up_date?->format('d M Y') ?? '-' }}</span>
                     </a>
                 @empty
-                    <p class="text-sm text-slate-400">{{ __('None.') }}</p>
+                    <p class="text-sm text-content-tertiary">{{ __('None.') }}</p>
                 @endforelse
             </div>
             <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-5 min-w-0">
@@ -507,10 +507,10 @@
                 @forelse($myTasks as $task)
                     <a href="{{ route('lead-tasks.show', $task) }}" class="block py-2 border-b border-slate-100 dark:border-slate-700 last:border-0 hover:underline min-w-0">
                         <span class="block text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ $task->title }}</span>
-                        <span class="block text-xs text-slate-500 truncate">{{ $task->assignee?->name ?? __('Not assigned yet') }}</span>
+                        <span class="block text-xs text-content-secondary truncate">{{ $task->assignee?->name ?? __('Not assigned yet') }}</span>
                     </a>
                 @empty
-                    <p class="text-sm text-slate-400">{{ __('None.') }}</p>
+                    <p class="text-sm text-content-tertiary">{{ __('None.') }}</p>
                 @endforelse
             </div>
         </div>
@@ -524,7 +524,7 @@
                     <x-donut-chart :data="$donutSales" :size="176" :strokeWidth="24" :scroll="true" />
                     <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
                         <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums dark:text-white" data-countup="{{ $funnelTotal }}" data-countup-delay="600">{{ $funnelTotal }}</span>
-                        <span class="mt-0.5 text-[11px] font-medium text-slate-400 dark:text-slate-400">{{ __('Total Leads') }}</span>
+                        <span class="mt-0.5 text-xs font-medium text-content-tertiary text-content-tertiary">{{ __('Total Leads') }}</span>
                     </div>
                 </div>
                 <div class="w-full flex-1 space-y-2">
@@ -537,7 +537,7 @@
                             </span>
                             <span class="shrink-0 font-bold text-slate-800 tabular-nums dark:text-slate-100">
                                 <span data-countup="{{ (int) $seg['value'] }}" data-countup-delay="620">{{ $seg['value'] }}</span>
-                                <span class="font-normal text-slate-400">({{ $funnelTotal > 0 ? round($seg['value'] / $funnelTotal * 100) : 0 }}%)</span>
+                                <span class="font-normal text-content-tertiary">({{ $funnelTotal > 0 ? round($seg['value'] / $funnelTotal * 100) : 0 }}%)</span>
                             </span>
                         </a>
                     @endforeach
@@ -545,7 +545,7 @@
             </div>
         @else
             <div class="rounded-xl bg-slate-50/70 dark:bg-slate-900/30 px-5 py-8 text-center">
-                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ __('No leads assigned to you yet.') }}</p>
+                <p class="text-sm font-medium text-content-secondary">{{ __('No leads assigned to you yet.') }}</p>
             </div>
         @endif
     </div>

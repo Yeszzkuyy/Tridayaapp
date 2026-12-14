@@ -289,7 +289,6 @@ class DashboardController extends Controller
                         : __('Today'),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => $schedule->status === 'on_progress' ? 65 : 25,
                     'url' => route('teknisi.jadwal', [
                         'date' => $dt->toDateString(),
                         'open' => $schedule->id,
@@ -323,7 +322,6 @@ class DashboardController extends Controller
                         : __('Active'),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => $req->status === 'on_progress' ? 60 : ($req->status === 'scheduled' ? 35 : 15),
                     'url' => route('teknisi.technical-requests.show', $req),
                 ]);
             }
@@ -347,7 +345,6 @@ class DashboardController extends Controller
                         'time_label' => $survey->survey_date ? $survey->survey_date->format('d M Y') : __('Active'),
                         'day' => $dt->format('d'),
                         'month' => strtoupper($dt->format('M')),
-                        'progress' => $survey->status === 'on_survey' ? 65 : 30,
                         'url' => route('teknisi.surveys.show', $survey),
                     ]);
                 }
@@ -370,7 +367,6 @@ class DashboardController extends Controller
                         'time_label' => $instalasi->schedule_date ? $instalasi->schedule_date->format('d M Y') : __('Active'),
                         'day' => $dt->format('d'),
                         'month' => strtoupper($dt->format('M')),
-                        'progress' => $instalasi->status === 'on_progress' ? 70 : 30,
                         'url' => route('teknisi.instalasis.show', $instalasi),
                     ]);
                 }
@@ -404,7 +400,6 @@ class DashboardController extends Controller
                         : __('Scheduled'),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => $isToday ? 60 : 35,
                     'url' => route('sales.schedules.index'),
                 ]);
             }
@@ -437,7 +432,6 @@ class DashboardController extends Controller
                         : $targetDate->format('d M Y'),
                     'day' => $targetDate->format('d'),
                     'month' => strtoupper($targetDate->format('M')),
-                    'progress' => $targetDate->isToday() ? 55 : 40,
                     'url' => $isMeeting ? route('sales.meetings.index') : route('sales.follow-ups.index'),
                 ]);
             }
@@ -463,7 +457,6 @@ class DashboardController extends Controller
                     'time_label' => $task->due_date ? __('Due :date', ['date' => $task->due_date->format('d M')]) : __('Active'),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => $task->status === 'review' ? 80 : ($task->status === 'in_progress' ? 55 : 25),
                     'url' => route('lead-tasks.show', $task),
                 ]);
             }
@@ -489,7 +482,6 @@ class DashboardController extends Controller
                     'time_label' => $pt->due_date ? __('Due :date', ['date' => $pt->due_date->format('d M')]) : __('Active'),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => 50,
                     'url' => $pt->project_id && $user->canAny(['view-technician', 'manage-technician', 'view-sales', 'manage-sales', 'view-admin', 'manage-admin'])
                         ? route('projects.show', $pt->project_id)
                         : route('customers.index'),
@@ -543,7 +535,6 @@ class DashboardController extends Controller
                         : ($proj->updated_at ? $proj->updated_at->setTimezone('Asia/Jakarta')->format('d M Y') : __('Ongoing')),
                     'day' => $dt->format('d'),
                     'month' => strtoupper($dt->format('M')),
-                    'progress' => $computedProgress,
                     'url' => $canOpenProject ? route('projects.show', $proj) : route('customers.index'),
                 ]);
             }

@@ -103,6 +103,7 @@
                             </div>
                         </div>
 
+                        @if(($newCustomersThisMonth ?? 0) > 0)
                         <p class="mt-4 flex items-center gap-2 text-xs font-medium text-content-secondary">
                             <span class="inline-flex items-center font-semibold text-violet-600 tabular-nums dark:text-violet-400">
                                 <svg class="mr-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -112,6 +113,7 @@
                             </span>
                             <span>{{ __('new this month') }}</span>
                         </p>
+                        @endif
                     </div>
 
                     <div class="relative z-10 mt-4 -mx-5 -mb-5 pt-1">
@@ -147,6 +149,7 @@
                             </div>
                         </div>
 
+                        @if(($completedProjectsThisMonth ?? 0) > 0)
                         <p class="mt-4 flex items-center gap-2 text-xs font-medium text-content-secondary">
                             <span class="inline-flex items-center font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 <svg class="mr-1 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -154,8 +157,8 @@
                                 </svg>
                                 +{{ number_format($completedProjectsThisMonth ?? 0) }} {{ __('BAST this month') }}
                             </span>
-                            <span>· {{ number_format($totalProjects ?? 0) }} {{ __('total') }}</span>
                         </p>
+                        @endif
                     </div>
 
                     <div class="relative z-10 mt-4 -mx-5 -mb-5 pt-1">
@@ -231,10 +234,6 @@
                             </div>
                         </div>
 
-                        <p class="mt-4 flex items-center gap-2 text-xs font-medium text-content-secondary">
-                            <span class="font-semibold text-pink-600 tabular-nums dark:text-pink-400">{{ number_format($kbTotalCount ?? 0) }}</span>
-                            <span>{{ __('Knowledge Base') }}</span>
-                        </p>
                     </div>
 
                     <div class="relative z-10 mt-4 -mx-5 -mb-5 pt-1">
@@ -283,7 +282,6 @@
                         @forelse(($agendaItems ?? collect()) as $item)
                             @php
                                 $theme = $dateBlocks[$item['badge_color'] ?? 'blue'] ?? $dateBlocks['blue'];
-                                $prog = min(100, max(10, (int) ($item['progress'] ?? 45)));
                             @endphp
                             <a wire:navigate.hover href="{{ $item['url'] ?? '#' }}"
                                class="group flex items-center justify-between gap-3 rounded-xl p-2.5 transition-colors hover:bg-slate-50/90 active:scale-[0.99] dark:hover:bg-slate-700/35">
@@ -305,9 +303,6 @@
 
                                 <div class="flex shrink-0 items-center gap-3">
                                     {{-- Visual mini progress bar (animasi 1000ms) --}}
-                                    <div class="hidden w-16 overflow-hidden rounded-full bg-slate-100 sm:block dark:bg-slate-700/70" title="{{ $prog }}%">
-                                        <div class="lynk-progress-bar h-1.5 rounded-full {{ $theme['bar'] }}" style="--target-w: {{ $prog }}%; --d: 420ms"></div>
-                                    </div>
                                     <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold {{ $theme['pill'] }}">
                                         {{ $item['status_label'] }}
                                     </span>
