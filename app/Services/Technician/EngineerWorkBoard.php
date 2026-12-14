@@ -3,15 +3,14 @@
 namespace App\Services\Technician;
 
 use App\Models\Instalasi;
-use App\Models\PriceRequest;
 use App\Models\Survey;
 use App\Models\TechnicalRequest;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Papan kerja engineer: satu daftar untuk permintaan Sales, survey, instalasi,
- * dan request harga.
+ * Papan kerja engineer: satu daftar untuk permintaan Sales, survey, dan
+ * instalasi. Harga instalasi tidak ikut di papan ini.
  *
  * Jadwal manual tidak ikut di papan ini: jadwal hanya tampil di kalender
  * Schedule. Hanya survey/instalasi yang tidak lahir dari Technical Request
@@ -22,7 +21,7 @@ class EngineerWorkBoard
 {
     public const STAGES = ['all', 'incoming', 'active', 'done'];
 
-    public const SOURCES = ['request', 'survey', 'installation', 'price'];
+    public const SOURCES = ['request', 'survey', 'installation'];
 
     /** @return Collection<int, array<string, mixed>> */
     public function rows(User $user): Collection
@@ -31,7 +30,6 @@ class EngineerWorkBoard
             ->concat($this->requestRows($user))
             ->concat($this->surveyRows($user))
             ->concat($this->installationRows($user))
-            ->concat($this->priceRows($user))
             ->values();
     }
 
@@ -48,7 +46,6 @@ class EngineerWorkBoard
             ->concat($this->requestRows($user, $projectId))
             ->concat($this->surveyRows($user, $projectId))
             ->concat($this->installationRows($user, $projectId))
-            ->concat($this->priceRows($user, $projectId))
             ->sortByDesc('sort_at')
             ->values();
     }
@@ -199,48 +196,6 @@ class EngineerWorkBoard
         });
     }
 
-    /** @return Collection<int, array<string, mixed>> */
-    private function priceRows(User $user, ?int $projectId = null): Collection
-    {
-        $priceRequests = PriceRequest::with(['customer', 'project', 'workType', 'requester', 'assignee'])
-            ->when($projectId !== null, fn ($query) => $query->where('project_id', $projectId))
-            ->latest('id')
-            ->get();
-
-        return $priceRequests->map(function (PriceRequest $priceRequest) use ($user) {
-            $technicianIds = collect([$priceRequest->assigned_to])->filter()->map(fn ($id) => (int) $id)->all();
-
-            return [
-                'key' => 'price-'.$priceRequest->id,
-                'source' => 'price',
-                'source_label' => __('Installation Price'),
-                'title' => $priceRequest->customer?->name ?? __('Installation Price').' #'.$priceRequest->id,
-                'type_label' => __('Installation Price'),
-                'customer' => $priceRequest->customer?->name,
-                'project' => $priceRequest->project?->project_name,
-                'project_id' => $priceRequest->project_id,
-                'project_code' => $priceRequest->project?->project_code,
-                'work_type_id' => $priceRequest->work_type_id,
-                'work_type_name' => $priceRequest->workType?->name,
-                'location' => null,
-                'date' => $priceRequest->created_at,
-                'time' => null,
-                'status' => $priceRequest->status,
-                'status_label' => PriceRequest::statusLabel($priceRequest->status),
-                'status_color' => $this->priceColor($priceRequest->status),
-                'is_urgent' => false,
-                'technician_names' => $priceRequest->assignee?->name,
-                'requester' => $priceRequest->requester?->name,
-                'technician_ids' => $technicianIds,
-                'is_mine' => (int) $priceRequest->requested_by === (int) $user->id
-                    || in_array((int) $user->id, $technicianIds, true),
-                'url' => route('teknisi.price-requests.show', $priceRequest),
-                'sort_at' => $priceRequest->created_at ?? $priceRequest->updated_at,
-                'stage' => $this->priceStage($priceRequest->status),
-            ];
-        });
-    }
-
     private function requestStage(string $status): string
     {
         return match ($status) {
@@ -260,15 +215,6 @@ class EngineerWorkBoard
         return match ($status) {
             'completed', 'cancelled' => 'done',
             default => 'active',
-        };
-    }
-
-    private function priceStage(string $status): string
-    {
-        return match ($status) {
-            'waiting_lead', 'accepted' => 'incoming',
-            'assigned', 'in_progress', 'revision', 'waiting_sales_review' => 'active',
-            default => 'done',
         };
     }
 
@@ -304,20 +250,6 @@ class EngineerWorkBoard
             'waiting' => 'orange',
             'completed' => 'green',
             'cancelled' => 'red',
-            default => 'slate',
-        };
-    }
-
-    private function priceColor(string $status): string
-    {
-        return match ($status) {
-            'waiting_lead' => 'slate',
-            'accepted' => 'blue',
-            'assigned' => 'purple',
-            'in_progress' => 'yellow',
-            'waiting_sales_review', 'revision' => 'orange',
-            'completed' => 'green',
-            'rejected', 'cancelled' => 'red',
             default => 'slate',
         };
     }
