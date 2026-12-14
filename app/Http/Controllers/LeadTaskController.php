@@ -134,7 +134,14 @@ class LeadTaskController extends Controller
 
         $estimatorRequests = $this->availableEstimatorRequests($lead?->customer_id, $request->user());
 
-        return view('lead-tasks.create', compact('lead', 'insideSales', 'leads', 'estimatorRequests'));
+        return view('lead-tasks.create', [
+            'lead' => $lead,
+            'insideSales' => $insideSales,
+            'leads' => $leads,
+            'estimatorRequests' => $estimatorRequests,
+            'requestTypes' => LeadTask::REQUEST_TYPES,
+            'documentTypes' => LeadTask::ENABLED_DOCUMENT_TYPES,
+        ]);
     }
 
     public function store(Request $request)
@@ -146,7 +153,9 @@ class LeadTaskController extends Controller
             'opportunity_type' => 'nullable|in:'.implode(',', LeadTask::OPPORTUNITY_TYPES),
             // Kosong = antrean umum; sistem memilih PIC Inside Sales paling longgar.
             'assigned_to' => 'nullable|exists:users,id',
-            'request_type' => 'nullable|in:task,quotation',
+            'request_type' => 'nullable|in:'.implode(',', LeadTask::REQUEST_TYPES),
+            'document_type' => 'nullable|required_if:request_type,document|in:'.implode(',', LeadTask::ENABLED_DOCUMENT_TYPES),
+            'reference_link' => 'nullable|url|max:2048',
             'due_date' => 'nullable|date',
             'priority' => 'nullable|in:'.implode(',', LeadTask::PRIORITIES),
             'estimator_request_id' => 'nullable|integer|exists:estimator_requests,id',
@@ -155,6 +164,8 @@ class LeadTaskController extends Controller
         ], [
             'request_files.max' => __('Maximum 5 supporting files.'),
             'request_files.*.max' => __('Each file must be under 10 MB.'),
+            'document_type.required_if' => __('Choose the document type you need.'),
+            'reference_link.url' => __('Use a full link starting with https://'),
         ]);
 
         $lead = Lead::findOrFail($validated['lead_id']);
@@ -162,6 +173,16 @@ class LeadTaskController extends Controller
 
         $validated['opportunity_type'] = $validated['opportunity_type']
             ?? ($lead->opportunity_type ?: 'project');
+
+        // Pemanggil lama tidak mengirim request_type; perlakukan sebagai
+        // permintaan quotation agar alur existing tetap jalan.
+        $requestType = $validated['request_type'] ?? null;
+        $validated['request_type'] = $requestType ?? LeadTask::REQUEST_TYPE_QUOTATION;
+
+        if ($validated['request_type'] === LeadTask::REQUEST_TYPE_QUOTATION) {
+            $validated['document_type'] = null;
+            $validated['reference_link'] = null;
+        }
 
         if (empty($validated['assigned_to'])) {
             $assignee = $this->router->leastBusyInsideSales();
@@ -176,6 +197,12 @@ class LeadTaskController extends Controller
 
         $estimatorRequest = null;
         if (! empty($validated['estimator_request_id'])) {
+            abort_if(
+                $validated['request_type'] !== LeadTask::REQUEST_TYPE_QUOTATION,
+                422,
+                __('Estimator prices can only be attached to a quotation request.')
+            );
+
             $estimatorRequest = EstimatorRequest::with(['items.priceLog'])->findOrFail($validated['estimator_request_id']);
             $this->authorize('view', $estimatorRequest);
 
@@ -200,10 +227,11 @@ class LeadTaskController extends Controller
 
         $validated['estimator_request_id'] = $estimatorRequest?->id;
 
-        $isQuotationRequest = ($validated['request_type'] ?? null) === 'quotation';
-        unset($validated['request_type']);
+        // Form Sales selalu mengirim jenis request -> masuk antrean Inside
+        // Sales. Pemanggil lama tanpa request_type tetap mulai dari todo
+        // seperti sebelumnya.
         $validated['created_by'] = auth()->id();
-        $validated['status'] = $isQuotationRequest ? 'waiting_inside_sales' : 'todo';
+        $validated['status'] = $requestType === null ? 'todo' : 'waiting_inside_sales';
         unset($validated['request_files']);
 
         $task = DB::transaction(function () use ($validated, $estimatorRequest): LeadTask {
@@ -692,10 +720,36 @@ class LeadTaskController extends Controller
             'uploaded_by' => auth()->id(),
         ]);
 
+        $requester = $leadTask->creator;
+
+        if ($leadTask->isDocumentRequest()) {
+            // Hasil dokumen: menunggu cek Sales, bukan quotation.
+            if (! in_array($leadTask->status, ['done', 'cancelled'], true)) {
+                $oldStatus = $leadTask->status;
+                $leadTask->update(['status' => 'review']);
+
+                if ($oldStatus !== 'review') {
+                    LeadActivity::create([
+                        'lead_id' => $leadTask->lead_id,
+                        'user_id' => auth()->id(),
+                        'action' => 'task_status_changed',
+                        'changes' => ['task_status' => ['old' => $oldStatus, 'new' => 'review']],
+                    ]);
+                }
+            }
+
+            if ($requester && (int) $requester->id !== (int) auth()->id()) {
+                $requester->notify(new LeadTaskNotification($leadTask, 'document'));
+            }
+
+            return redirect()
+                ->route('lead-tasks.show', $leadTask)
+                ->with('success', __('Document result uploaded.'));
+        }
+
         $this->markTaskInProgress($leadTask);
 
         // Beri tahu peminta (pembuat task) kalau yang upload bukan dia sendiri.
-        $requester = $leadTask->creator;
         if ($requester && (int) $requester->id !== (int) auth()->id()) {
             $requester->notify(new LeadTaskNotification($leadTask, 'quotation'));
         }
@@ -707,11 +761,20 @@ class LeadTaskController extends Controller
 
     /**
      * Tombol "Selesai": tutup request dari halaman detail maupun daftar.
-     * Hanya assignee Inside Sales atau management, sama seperti item quotation.
+     * Inside Sales/management seperti biasa; khusus request dokumen, Sales
+     * pembuat request boleh menutup setelah status Review (menerima dokumen).
      */
     public function complete(LeadTask $leadTask)
     {
-        $this->authorizeTaskItems($leadTask);
+        $user = request()->user();
+        $isCreatorAcceptingDocument = $user
+            && $leadTask->isDocumentRequest()
+            && $leadTask->status === 'review'
+            && (int) $leadTask->created_by === (int) $user->id;
+
+        if (! $isCreatorAcceptingDocument) {
+            $this->authorizeTaskItems($leadTask);
+        }
 
         if ($leadTask->status === 'done') {
             return redirect()->back()->with('info', __('This request is already marked as done.'));
@@ -734,7 +797,9 @@ class LeadTaskController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', __('Request marked as done.'));
+        return redirect()->back()->with('success', $isCreatorAcceptingDocument
+            ? __('Document accepted.')
+            : __('Request marked as done.'));
     }
 
     /**

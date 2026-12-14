@@ -932,6 +932,11 @@ class ProposalController extends Controller
         if ($request->filled('lead_task_id')) {
             $leadTask = LeadTask::with(['lead.customer', 'lead.assignee', 'items.product', 'proposal'])
                 ->findOrFail($request->integer('lead_task_id'));
+            abort_if(
+                $leadTask->isDocumentRequest(),
+                422,
+                __('This request is for a document, not a quotation.')
+            );
             $request->merge(['lead_id' => $leadTask->lead_id]);
         }
 
@@ -1183,6 +1188,7 @@ class ProposalController extends Controller
         if (! empty($validated['lead_task_id'])) {
             $leadTask = LeadTask::with('assignee')->findOrFail($validated['lead_task_id']);
             abort_unless((int) $leadTask->lead_id === (int) $lead->id, 422, __('The task does not belong to the selected lead.'));
+            abort_if($leadTask->isDocumentRequest(), 422, __('This request is for a document, not a quotation.'));
             $user = $request->user();
             abort_unless(
                 $this->isSuperAdmin()

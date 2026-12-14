@@ -4,12 +4,20 @@
             <h1 class="text-3xl font-bold text-slate-800">{{ __('Edit Task') }}</h1>
             <p class="text-slate-500 mt-1">{{ $task->lead?->customer?->name ?? '-' }}</p>
         </div>
-        <x-icon-button as="a" icon="back" href="{{ route('lead-tasks.show', $task) }}" title="{{ __('Back') }}" />
+        <x-back-button :href="route('lead-tasks.show', $task)" />
     </div>
 
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
         <form action="{{ route('lead-tasks.update', $task) }}" method="POST" class="space-y-6">
             @csrf @method('PUT')
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Request Type') }}</label>
+                <p class="inline-flex items-center rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 dark:border-slate-600 dark:text-slate-300">
+                    {{ $task->requestTypeBadge() }}
+                </p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('The request type cannot be changed after it is sent.') }}</p>
+            </div>
 
             <div>
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Task Title') }} <span class="text-red-500">*</span></label>

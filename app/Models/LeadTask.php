@@ -33,12 +33,24 @@ class LeadTask extends Model
     /** Kategori peluang yang diwarisi dari lead saat task dibuat. */
     public const OPPORTUNITY_TYPES = ['retail', 'project'];
 
+    /** Jenis request dari Sales: minta quotation atau minta dokumen. */
+    public const REQUEST_TYPE_QUOTATION = 'quotation';
+    public const REQUEST_TYPE_DOCUMENT = 'document';
+    public const REQUEST_TYPES = [self::REQUEST_TYPE_QUOTATION, self::REQUEST_TYPE_DOCUMENT];
+
+    /** Jenis dokumen yang sudah dikenal. Hanya yang aktif boleh dipilih. */
+    public const DOCUMENT_TYPES = ['tender', 'vendor', 'spk'];
+    public const ENABLED_DOCUMENT_TYPES = ['tender'];
+
     protected $fillable = [
         'lead_id',
         'estimator_request_id',
         'title',
         'description',
         'opportunity_type',
+        'request_type',
+        'document_type',
+        'reference_link',
         'assigned_to',
         'due_date',
         'priority',
@@ -150,11 +162,44 @@ class LeadTask extends Model
             'waiting_inside_sales' => __('Menunggu Inside Sales'),
             'in_progress' => __('In Progress'),
             'quotation_ready' => __('Quotation Siap'),
-            'review' => __('Review'),
+            'review' => __('Review / Cek Sales'),
             'done' => __('Done'),
             'cancelled' => __('Cancelled'),
             default => __('Todo'),
         };
+    }
+
+    public static function requestTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            self::REQUEST_TYPE_DOCUMENT => __('Dokumen'),
+            default => __('Quotation'),
+        };
+    }
+
+    public static function documentTypeLabel(?string $type): string
+    {
+        return match ($type) {
+            'tender' => __('Dokumen Tender'),
+            'vendor' => __('Supplier / Vendor'),
+            'spk' => __('SPK'),
+            default => __('Dokumen'),
+        };
+    }
+
+    /** Label gabungan untuk badge: "Dokumen Tender" / "Quotation". */
+    public function requestTypeBadge(): string
+    {
+        if (! $this->isDocumentRequest()) {
+            return self::requestTypeLabel($this->request_type);
+        }
+
+        return self::documentTypeLabel($this->document_type);
+    }
+
+    public function isDocumentRequest(): bool
+    {
+        return $this->request_type === self::REQUEST_TYPE_DOCUMENT;
     }
 
     public function isCancelled(): bool
