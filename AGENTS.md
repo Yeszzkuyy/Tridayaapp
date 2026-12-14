@@ -376,7 +376,8 @@ Seluruh aturan desain UI/UX ada di **`DESIGN_SYSTEM.md`** (root repo) dan
 wajib dibaca sebelum menambah atau mengubah halaman, komponen, tombol,
 dropdown, warna, atau tipografi. Isinya: tabel kondisi "kapan pakai apa",
 standar tombol, Lynk dashboard style, anti-slop, toast & kartu konfirmasi,
-dropdown, tipografi & warna, dan contoh resmi bar slider (dashboard Admin:
+dropdown, tipografi & warna, skala waktu + preset animasi (bab 8), polish
+bayangan/garis/ikon (bab 9), dan contoh resmi bar slider (dashboard Admin:
 Purchasing, Finance, Documents, Procurement & AP — sudah terpasang, jangan
 diubah).
 
@@ -388,6 +389,8 @@ Ringkasan kondisi utama (detail di `DESIGN_SYSTEM.md` bab 1):
 - Input harga → `<x-rupiah-input>` (format Rp, tanpa desimal).
 - Feedback hasil aksi → toast; aksi berisiko → `<x-confirm-dialog>`.
 - Tab/halaman sejajar → bar slider `RubberSegment`.
+- Animasi → durasi dan kurva wajib dari bab 8 (dilarang mengarang angka).
+- Bayangan, garis tepi, radius bersarang, hover → aturan bab 9.
 
 Verifikasi penjaga: `php artisan test --filter=UiFeedbackStandardTest`.
 Setelah menambah kelas Tailwind baru: `npm run build` dari `/var/www/3dyapp`.
