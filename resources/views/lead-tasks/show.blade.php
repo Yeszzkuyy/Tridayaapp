@@ -78,6 +78,10 @@
             @if($canManageTask)
                 <x-icon-button as="a" icon="edit" href="{{ route('lead-tasks.edit', $task) }}" title="{{ __('Edit') }}" />
             @endif
+            @if($canCancelRequest)
+                <x-icon-button icon="delete" label="{{ __('Cancel Request') }}" title="{{ __('Cancel Request') }}"
+                               x-on:click="$dispatch('open-modal', 'cancel-request')" />
+            @endif
             <x-back-button :href="$backUrl" />
         </div>
     </div>
@@ -92,32 +96,6 @@
                 <p class="mt-1 text-xs text-red-700 dark:text-red-300">{{ $task->cancelled_at->format('d M Y H:i') }}</p>
             @endif
         </div>
-    @elseif($canCancelRequest)
-        <section id="cancel-request" class="mb-6 rounded-2xl border border-red-200 bg-white p-5 shadow-sm dark:border-red-800/60 dark:bg-slate-800">
-            <h2 class="text-base font-semibold text-red-700 dark:text-red-300">{{ __('Cancel Request') }}</h2>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                {{ __('The request stays in the list with Cancelled status. Discussion and files are kept.') }}
-            </p>
-            <form action="{{ route('lead-tasks.cancel', $task) }}" method="POST" class="mt-4"
-                  data-confirm="{{ __('The request will be moved to Cancelled and removed from the active queue. Discussion and files stay saved.') }}"
-                  data-confirm-title="{{ __('Cancel this request?') }}"
-                  data-confirm-tone="danger"
-                  data-confirm-label="{{ __('Yes, cancel request') }}"
-                  data-confirm-details="{{ json_encode([
-                      ['label' => __('Request'), 'value' => $task->title],
-                      ['label' => __('Customer'), 'value' => $task->lead?->customer?->name ?? '-'],
-                  ], JSON_HEX_QUOT | JSON_HEX_APOS | JSON_UNESCAPED_UNICODE) }}">
-                @csrf
-                <label for="cancel-reason" class="block text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Type Cancel to confirm') }} <span class="text-red-500">*</span></label>
-                <input id="cancel-reason" name="reason" type="text" required autocomplete="off" placeholder="Cancel"
-                       class="mt-1 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
-                @error('reason') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-
-                <div class="mt-4">
-                    <x-danger-button type="submit">{{ __('Yes, cancel request') }}</x-danger-button>
-                </div>
-            </form>
-        </section>
     @endif
 
     @php
@@ -395,4 +373,28 @@
     @include('lead-tasks.partials.sales-attachments')
 
     <livewire:lead-task-chat :task="$task" />
+
+    @if($canCancelRequest)
+        <x-modal name="cancel-request" maxWidth="md" focusable :show="$errors->has('reason')">
+            <div class="p-6">
+                <h2 class="text-lg font-semibold text-slate-800 dark:text-slate-100">{{ __('Cancel Request') }}</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                    {{ __('The request stays in the list with Cancelled status. Discussion and files are kept.') }}
+                </p>
+
+                <form action="{{ route('lead-tasks.cancel', $task) }}" method="POST" class="mt-4">
+                    @csrf
+                    <label for="cancel-reason" class="block text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Type Cancel to confirm') }} <span class="text-red-500">*</span></label>
+                    <input id="cancel-reason" name="reason" type="text" required autocomplete="off" placeholder="Cancel"
+                           class="mt-1 w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100">
+                    @error('reason') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+
+                    <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
+                        <x-secondary-button type="button" x-on:click="$dispatch('close-modal', 'cancel-request')">{{ __('Cancel') }}</x-secondary-button>
+                        <x-danger-button type="submit">{{ __('Yes, cancel request') }}</x-danger-button>
+                    </div>
+                </form>
+            </div>
+        </x-modal>
+    @endif
 </x-app-layout>

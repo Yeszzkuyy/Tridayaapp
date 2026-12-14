@@ -26,9 +26,9 @@ class Lead extends Model
     public static function opportunityTypeLabel(?string $type): string
     {
         return match ($type) {
-            'retail' => __('RETAIL'),
-            'project' => __('PROJEK'),
-            default => __('PROJEK'),
+            'retail' => __('Retail'),
+            'project' => __('Project'),
+            default => __('Project'),
         };
     }
 

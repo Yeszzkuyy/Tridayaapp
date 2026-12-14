@@ -122,26 +122,75 @@ class LeadTaskController extends Controller
         }
         $insideSales = User::role('inside-sales')->orderBy('name')->get(['id', 'name']);
 
-        $leads = null;
+        $leads = collect();
         if (! $lead) {
-            $leadsQuery = Lead::with('customer')->latest()->limit(100);
             $user = $request->user();
-            if ($user && $user->hasRole('sales') && ! $user->can('manage-marketing') && ! $user->can('manage-sales-leads')) {
-                $leadsQuery->where('assigned_to', $user->id);
-            }
-            $leads = $leadsQuery->get();
+
+            // Sales hanya mencari lead miliknya sendiri. Management dan
+            // marketing tetap melihat semua lead karena mereka meng-assign.
+            $canSeeAllLeads = $user && ($user->can('manage-sales-leads') || $user->can('manage-marketing'));
+
+            $leads = Lead::query()
+                ->with(['customer:id,name'])
+                ->select(['id', 'customer_id', 'assigned_to', 'status', 'project_name'])
+                ->when(! $canSeeAllLeads, fn ($query) => $query->where('assigned_to', $user?->id))
+                ->latest('id')
+                ->limit(500)
+                ->get();
         }
 
         $estimatorRequests = $this->availableEstimatorRequests($lead?->customer_id, $request->user());
+        $estimatorChoices = $this->estimatorRequestChoices($estimatorRequests);
 
         return view('lead-tasks.create', [
             'lead' => $lead,
             'insideSales' => $insideSales,
             'leads' => $leads,
             'estimatorRequests' => $estimatorRequests,
+            'estimatorOptions' => $estimatorChoices['options'],
+            'estimatorDetails' => $estimatorChoices['details'],
             'requestTypes' => LeadTask::REQUEST_TYPES,
             'documentTypes' => LeadTask::ENABLED_DOCUMENT_TYPES,
         ]);
+    }
+
+    /**
+     * Pilihan request estimator untuk form: label ringkas + rincian item yang
+     * hanya ditampilkan setelah Sales memilih (tidak menumpuk di awal).
+     *
+     * @return array{options: array<string, string>, details: array<string, array<string, mixed>>}
+     */
+    private function estimatorRequestChoices($estimatorRequests): array
+    {
+        $options = ['' => __('No estimator price')];
+        $details = [];
+
+        foreach ($estimatorRequests as $estimatorRequest) {
+            $total = $estimatorRequest->items->sum(
+                fn ($item) => (float) $item->quantity * (float) ($item->priceLog?->price ?? $item->price_before_tax ?? $item->price)
+            );
+
+            $label = '#'.$estimatorRequest->id
+                .' · '.($estimatorRequest->customer?->name ?? '-')
+                .($estimatorRequest->completed_at ? ' · '.$estimatorRequest->completed_at->format('d M Y') : '')
+                .' · Rp '.number_format($total, 0, ',', '.');
+
+            $options[(string) $estimatorRequest->id] = $label;
+            $details[(string) $estimatorRequest->id] = [
+                'customer' => $estimatorRequest->customer?->name ?? '-',
+                'date' => $estimatorRequest->completed_at?->format('d M Y'),
+                'items' => $estimatorRequest->items->map(fn ($item) => [
+                    'description' => $item->description,
+                    'quantity' => rtrim(rtrim(number_format((float) $item->quantity, 2, ',', '.'), '0'), ','),
+                    'unit' => $item->unit ?: 'pcs',
+                    'cost' => number_format((float) ($item->priceLog?->price ?? $item->price_before_tax ?? $item->price), 0, ',', '.'),
+                ])->values()->all(),
+                'total' => number_format($total, 0, ',', '.'),
+                'count' => $estimatorRequest->items->count(),
+            ];
+        }
+
+        return ['options' => $options, 'details' => $details];
     }
 
     public function store(Request $request)

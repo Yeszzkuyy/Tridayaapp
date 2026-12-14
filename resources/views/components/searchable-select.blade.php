@@ -25,7 +25,18 @@
             this.selectedLabel = label;
             this.query = label;
             this.open = false;
-            this.$dispatch('searchable-select:changed', { id, label });
+            this.$dispatch('searchable-select:changed', { id, label, name: @js($name) });
+        },
+        onQueryInput() {
+            if (this.query !== this.selectedLabel) {
+                // Mengetik ulang berarti pilihan lama dilepas; beri tahu
+                // komponen induk agar ringkasan yang bergantung ikut kosong.
+                if (this.selectedId !== null) {
+                    this.selectedId = null;
+                    this.$dispatch('searchable-select:changed', { id: null, label: null, name: @js($name) });
+                }
+            }
+            this.open = true;
         }
     }"
     class="relative"
@@ -35,7 +46,7 @@
         type="text"
         x-model="query"
         @focus="open = true"
-        @input="if (query !== selectedLabel && query !== '') { selectedId = null; } open = true"
+        @input="onQueryInput()"
         @keydown.escape="open = false"
         @blur="setTimeout(() => open = false, 150)"
         placeholder="{{ $placeholder }}"
@@ -43,7 +54,7 @@
         class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500"
     >
     <div x-show="open" x-cloak x-transition
-         class="absolute z-20 mt-1 w-full bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700">
+         class="absolute z-20 mt-1 w-full max-h-60 overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 rounded-xl shadow-lg divide-y divide-slate-200 dark:divide-slate-700">
         <template x-for="[id, label] in filtered" :key="id">
             <button type="button"
                     @mousedown.prevent="select(id, label)"
