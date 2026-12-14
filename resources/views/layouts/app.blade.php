@@ -353,6 +353,12 @@
            membuat layar langsung menghitam saat sidebar dibuka). */
         .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:998;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
         .sidebar-overlay.active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s linear 0s}
+        /* Modal di dalam iframe hanya menutup pane konten. Lapisan ini
+           menggelapkan header/sidebar di shell luar agar latar terlihat penuh. */
+        .workspace-chrome-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(2,6,23,.55);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+        body.workspace-chrome-dimmed .workspace-chrome-backdrop{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s linear 0s}
+        body.workspace-chrome-dimmed .workspace-stage,
+        body.workspace-chrome-dimmed #workspace-fallback{position:relative;z-index:1001}
         /* Padding kartu user ikut dianimasikan supaya avatar bergeser halus
            ke tengah rail, bukan melompat. */
         .sidebar .sidebar-user{transition:padding-left var(--sb-dur) var(--sb-ease),padding-right var(--sb-dur) var(--sb-ease),border-color .2s ease,background-color .2s ease}
@@ -543,6 +549,7 @@
     <button id="sidebarRail" class="sb-rail" type="button" tabindex="-1"
             aria-label="{{ __('Collapse sidebar') }}"></button>
     <div id="sidebarOverlay" class="sidebar-overlay dark:bg-black/60"></div>
+    <div id="workspaceChromeBackdrop" class="workspace-chrome-backdrop" aria-hidden="true"></div>
 
     <div class="app-wrapper">
         <div id="sidebar" class="sidebar">
