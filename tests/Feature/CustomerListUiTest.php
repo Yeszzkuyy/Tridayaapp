@@ -138,7 +138,7 @@ class CustomerListUiTest extends TestCase
 
         $html = $this->actingAs($this->admin())->get(route('customers.show', $customer))->getContent();
 
-        foreach (['Edit Customer', 'Add Project', 'Add PIC', 'Upload Document', 'Add Follow Up'] as $label) {
+        foreach (['Edit Customer', 'Add PIC', 'Upload Document', 'Add Follow Up'] as $label) {
             $this->assertMatchesRegularExpression(
                 '/aria-label="'.preg_quote($label, '/').'".{0,400}rounded-\[100px\]/s',
                 $html,
@@ -148,7 +148,6 @@ class CustomerListUiTest extends TestCase
 
         // Ikon fallback (folder/users/phone) harus benar-benar merender SVG.
         foreach ([
-            'folder' => 'M3 7.5a2 2 0 012-2h3.6l1.6 1.8h7.2',
             'users' => 'M3.25 20c0-3.6',
             'phone' => 'M4.5 4.5h3.6l1.6 4',
         ] as $icon => $pathFragment) {

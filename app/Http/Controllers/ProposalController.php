@@ -1350,7 +1350,7 @@ class ProposalController extends Controller
             && ($this->isSuperAdmin() || $this->isOwner($proposal) || $this->isInsideSalesAssignee($proposal));
 
         $workTypes = $proposal->status === 'accepted' && ! $proposal->project
-            ? WorkType::active()->orderBy('name')->get(['id', 'name'])
+            ? WorkType::active()->stages()->orderBy('name')->get(['id', 'name'])
             : collect();
 
         $technicians = $proposal->status === 'accepted' && ! $proposal->project
@@ -1958,11 +1958,12 @@ class ProposalController extends Controller
     public function convertToProject(Request $request, Proposal $proposal)
     {
         $user = auth()->user();
+        // Hanya Sales pemilik quotation dan Lead Engineer yang boleh
+        // membuat project. Admin, Management, dan CEO read-only.
         abort_unless(
             $this->isOwner($proposal)
-            || $user->can('manage-admin')
-            || $user->can('manage-sales-leads')
-            || $user->hasRole('ceo'),
+            || $user->hasRole('lead-technician')
+            || $user->hasRole('super-admin'),
             403
         );
         abort_unless($proposal->status === 'accepted', 422);
@@ -2017,8 +2018,39 @@ class ProposalController extends Controller
         );
 
         $project = DB::transaction(function () use ($proposal, $lead, $customerName, $projectName, $validated, $description, $request, $picEngineer, $supportUsers) {
+            // Satu lead satu project. Kalau Lead Engineer sudah membuat draft
+            // project untuk lead ini, quotation cukup ditempelkan ke project
+            // yang sama, bukan membuat baris kedua.
+            $existing = Project::withTrashed()
+                ->where('lead_id', $lead->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing?->trashed()) {
+                abort(422, __('Project untuk lead ini ada di Trash. Pulihkan project tersebut, jangan membuat project baru.'));
+            }
+
+            if ($existing) {
+                $existing->update([
+                    'proposal_id' => $proposal->id,
+                    'quotation_number' => $proposal->proposal_number,
+                    'sales_user_id' => $existing->sales_user_id ?: ($lead->assigned_to ?? $proposal->created_by),
+                    'work_type_id' => $existing->work_type_id ?: $validated['work_type_id'],
+                    'teknisi_user_id' => $existing->teknisi_user_id ?: $picEngineer?->id,
+                    'pic_engineer' => $existing->pic_engineer ?: $picEngineer?->name,
+                    'delivery_deadline' => $existing->delivery_deadline ?: $proposal->delivery_deadline,
+                    'description' => filled($existing->description) ? $existing->description : $description,
+                ]);
+
+                if (blank($existing->workflow_state)) {
+                    $existing->update(['workflow_state' => ['request']]);
+                }
+
+                $project = $existing;
+            } else {
             $project = Project::create([
                 'customer_id' => $lead->customer_id,
+                'lead_id' => $lead->id,
                 'sales_user_id' => $lead->assigned_to ?? $proposal->created_by,
                 'teknisi_user_id' => $picEngineer?->id,
                 'work_type_id' => $validated['work_type_id'],
@@ -2035,7 +2067,8 @@ class ProposalController extends Controller
                 'description' => $description,
                 'workflow_state' => ['request'],
                 'progress' => 17,
-            ]);
+                ]);
+            }
 
             if ($supportUsers->isNotEmpty()) {
                 $project->supportUsers()->sync($supportUsers->pluck('id')->all());
@@ -2063,6 +2096,13 @@ class ProposalController extends Controller
 
             return $project;
         });
+
+        // Quotation accepted = lead won. Biasanya sudah diset saat quotation
+        // di-accept; di sini dijaga untuk data lama yang belum tersinkron.
+        if ($lead->status !== 'won') {
+            $lead->update(['status' => 'won', 'closed_at' => now()]);
+            $this->log($lead, 'status_changed', ['status' => 'won', 'via' => 'proposal_converted']);
+        }
 
         // Beri tahu tim teknisi (jangan notifikasi diri sendiri bila yang
         // convert juga memegang role lead-technician).

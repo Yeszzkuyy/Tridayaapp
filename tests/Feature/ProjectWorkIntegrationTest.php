@@ -160,9 +160,15 @@ class ProjectWorkIntegrationTest extends TestCase
             'category' => WorkType::CATEGORY_FIELD,
         ]);
 
-        $this->actingAs($admin)->post(route('projects.store'), [
+        $lead = \App\Models\Lead::create([
             'customer_id' => $customer->id,
-            'name' => 'Project CCTV',
+            'pt_group' => 'NTI',
+            'status' => 'warm',
+        ]);
+
+        $this->actingAs($admin)->post(route('projects.store'), [
+            'lead_id' => $lead->id,
+            'project_name' => 'Project CCTV',
             'work_type_id' => $stage->id,
             'technical_field_id' => $field->id,
         ])->assertRedirect();

@@ -13,11 +13,6 @@
             <x-icon-button as="a" icon="download" href="{{ route('sales.proposals.download-po', $proposal) }}" label="{{ __('Download PO') }}" title="{{ __('Download PO') }}" />
             @if($proposal->project)
                 <x-icon-button as="a" icon="project" href="{{ route('projects.show', $proposal->project) }}" label="{{ __('View Project') }}" title="{{ __('View Project') }}" />
-            @elseif($proposal->isPoVerified() && ! $proposal->isPoReturned())
-                @canany(['manage-admin', 'manage-sales-leads'])
-                    <x-icon-button icon="add" label="{{ __('Convert to Project') }}" title="{{ __('Convert to Project') }}"
-                                   onclick="document.getElementById('convert-modal').classList.remove('hidden')" />
-                @endcanany
             @endif
             <x-back-button href="{{ route('admin.purchasing.index') }}" />
         </div>
@@ -230,53 +225,4 @@
         </div>
     </div>
 
-    {{-- Modal Convert to Project --}}
-    @if(! $proposal->project && $proposal->isPoVerified() && ! $proposal->isPoReturned())
-        <div id="convert-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden">
-            <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
-                <h3 class="text-lg font-bold text-content-primary">{{ __('Convert to Project') }}</h3>
-                <p class="text-xs text-content-secondary">{{ __('Create a technician project from this approved proposal.') }}</p>
-
-                <form action="{{ route('sales.proposals.convert', $proposal) }}" method="POST" class="space-y-3">
-                    @csrf
-                    <div>
-                        <label class="block text-xs font-medium text-content-secondary mb-1">{{ __('Jenis Pekerjaan') }} <span class="text-red-500">*</span></label>
-                        <select name="work_type_id" required class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-900 dark:border-slate-700 dark:text-content-primary">
-                            <option value="">{{ __('Select...') }}</option>
-                            @foreach($workTypes as $wt)
-                                <option value="{{ $wt->id }}">{{ $wt->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-content-secondary mb-1">{{ __('Start Date') }}</label>
-                        <input type="date" name="start_date" value="{{ now()->format('Y-m-d') }}"
-                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-900 dark:border-slate-700 dark:text-content-primary">
-                    </div>
-                    <div class="space-y-2 py-1">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="requires_delivery" value="1" checked class="rounded border-slate-300 text-accent-600 focus:ring-accent-500">
-                            <span class="text-xs text-content-secondary font-medium">{{ __('Requires Physical Delivery (Goods Delivery Note)') }}</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="requires_installation" value="1" checked class="rounded border-slate-300 text-accent-600 focus:ring-accent-500">
-                            <span class="text-xs text-content-secondary font-medium">{{ __('Requires Field Installation / Technician Work') }}</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-content-secondary mb-1">{{ __('Notes for Technician (optional)') }}</label>
-                        <textarea name="notes" rows="2" placeholder="{{ __('Anything the technician should know before starting...') }}"
-                                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:bg-slate-900 dark:border-slate-700 dark:text-content-primary">{{ old('notes') }}</textarea>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="document.getElementById('convert-modal').classList.add('hidden')"
-                                class="px-4 py-2 rounded-xl text-xs font-medium text-content-secondary hover:bg-slate-100 dark:hover:bg-slate-700">
-                            {{ __('Cancel') }}
-                        </button>
-                        <x-primary-button type="submit">{{ __('Convert to Project') }}</x-primary-button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    @endif
 </x-app-layout>

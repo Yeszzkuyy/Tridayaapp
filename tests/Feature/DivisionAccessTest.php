@@ -62,7 +62,8 @@ class DivisionAccessTest extends TestCase
         $this->actingAs($u)->get('/customers')->assertOk();
         $this->actingAs($u)->get('/trash')->assertOk();
 
-        // Sales pada Project: read-only (PRD project workflow).
+        // Sales boleh membuat project dari Lead, tetapi tetap read-only
+        // untuk ubah/hapus project.
         $customer = \App\Models\Customer::create(['name' => 'Cust Sales', 'created_by' => $u->id]);
         $workType = \App\Models\WorkType::create(['name' => 'Instalasi']);
         $project = \App\Models\Project::create([
@@ -73,7 +74,9 @@ class DivisionAccessTest extends TestCase
         ]);
         $this->actingAs($u)->get('/projects')->assertOk();
         $this->actingAs($u)->get('/projects/'.$project->id)->assertOk();
-        $this->actingAs($u)->post('/projects', [])->assertForbidden();
+        $this->actingAs($u)->get('/projects/create')->assertOk();
+        $this->actingAs($u)->post('/projects', [])
+            ->assertSessionHasErrors(['lead_id', 'project_name', 'work_type_id']);
         $this->actingAs($u)->put('/projects/'.$project->id, [
             'project_name' => 'Proj Sales 2',
             'work_type_id' => $workType->id,

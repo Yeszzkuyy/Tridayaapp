@@ -22,7 +22,10 @@ class WorkFieldSeeder extends Seeder
         ];
 
         foreach ($fields as $name) {
-            WorkType::firstOrCreate(['name' => $name]);
+            WorkType::firstOrCreate(
+                ['name' => $name],
+                ['category' => WorkType::CATEGORY_FIELD]
+            );
         }
     }
 }

@@ -132,11 +132,7 @@ class PurchasingHandoffController extends Controller
             'supplierPurchaseOrders.supplier', 'attachments.uploader',
         ]);
 
-        $workTypes = ! $proposal->project
-            ? \App\Models\WorkType::active()->orderBy('name')->get(['id', 'name'])
-            : collect();
-
-        return view('admin.purchasing.handoff.show', compact('proposal', 'workTypes'));
+        return view('admin.purchasing.handoff.show', compact('proposal'));
     }
 
     public function verifyPo(Request $request, Proposal $proposal)

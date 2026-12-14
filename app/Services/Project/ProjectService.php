@@ -41,6 +41,7 @@ class ProjectService
 
             $project = Project::create([
                 'customer_id' => $data['customer_id'],
+                'lead_id' => $data['lead_id'] ?? null,
                 'sales_user_id' => $salesUserId,
                 'teknisi_user_id' => $teknisiUserId,
                 'project_name' => $data['name'] ?? $data['project_name'] ?? null,

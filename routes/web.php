@@ -277,8 +277,8 @@ Route::middleware('auth')->group(function () {
         Route::post('proposals', [ProposalController::class, 'store'])->name('proposals.store');
     });
 
-    // Konversi quotation accepted menjadi Project: bisa dilakukan oleh pemilik (sales/inside-sales)
-    // atau fallback oleh Admin (manage-admin), Management (manage-sales-leads), dan CEO.
+    // Konversi quotation accepted menjadi Project: hanya Sales pemilik
+    // quotation dan Lead Engineer. Admin/Management/CEO read-only.
     Route::post('sales/proposals/{proposal}/convert', [ProposalController::class, 'convertToProject'])->name('sales.proposals.convert');
 
     Route::middleware('permission:manage-technician|manage-admin')->prefix('sales')->name('sales.')->group(function () {
@@ -425,10 +425,9 @@ Route::middleware('auth')->group(function () {
         Route::get('pocs', [PocController::class, 'index'])->name('pocs.index');
     });
 
-    // Membuat/ubah/hapus project manual: teknisi atau management (PRD project
-    // workflow). Sales membuat project lewat Proposal → Convert to Project.
-    // Sales bersifat read-only terhadap project (lihat ProjectPolicy).
-    Route::middleware('permission:manage-technician|manage-sales-leads')->group(function () {
+    // Membuat project: Sales (setelah PO verified) atau Lead Engineer (draft).
+    // Ubah/hapus project tetap teknisi/management lewat ProjectPolicy.
+    Route::middleware('permission:manage-technician|manage-sales|manage-sales-leads')->group(function () {
         Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
         Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
         Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');

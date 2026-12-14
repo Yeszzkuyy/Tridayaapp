@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\ProjectStatus;
 use App\Models\User;
@@ -255,31 +256,35 @@ class CustomerArchiveTest extends TestCase
 
     public function test_project_baru_untuk_customer_arsip_ditolak(): void
     {
-        $management = $this->user('management');
+        $leadEngineer = $this->user('lead-technician');
         $active = $this->customer(['name' => 'PT Aktif Project']);
         $archived = $this->customer([
             'name' => 'PT Arsip Project',
             'archived_at' => now(),
-            'archived_by' => $management->id,
+            'archived_by' => $leadEngineer->id,
         ]);
 
-        $this->actingAs($management)
-            ->get(route('projects.create', ['customer_id' => $active->id]))
+        $activeLead = Lead::create(['customer_id' => $active->id, 'pt_group' => 'NTI', 'status' => 'warm']);
+        $archivedLead = Lead::create(['customer_id' => $archived->id, 'pt_group' => 'NTI', 'status' => 'warm']);
+
+        $this->actingAs($leadEngineer)
+            ->get(route('projects.create', ['lead_id' => $activeLead->id]))
             ->assertOk();
 
-        $this->actingAs($management)
-            ->get(route('projects.create', ['customer_id' => $archived->id]))
-            ->assertForbidden();
+        $this->actingAs($leadEngineer)
+            ->get(route('projects.create', ['lead_id' => $archivedLead->id]))
+            ->assertRedirect(route('projects.index'))
+            ->assertSessionHas('error');
 
         $workType = WorkType::create(['name' => 'Instalasi Baru']);
 
-        $this->actingAs($management)
+        $this->actingAs($leadEngineer)
             ->post(route('projects.store'), [
-                'customer_id' => $archived->id,
-                'name' => 'Project Baru',
+                'lead_id' => $archivedLead->id,
+                'project_name' => 'Project Baru',
                 'work_type_id' => $workType->id,
             ])
-            ->assertSessionHasErrors('customer_id');
+            ->assertSessionHasErrors('lead_id');
 
         $this->assertDatabaseCount('projects', 0);
     }

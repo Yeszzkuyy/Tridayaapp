@@ -124,21 +124,21 @@ class LeadLifecycleTest extends TestCase
         $this->actingAs($marketing)->patch(route('leads.attachments.category', [$lead, $doc]), ['category' => 'proposal'])
             ->assertRedirect();
 
-        // 7. Won + closing (convert legacy dijalankan Admin; Sales wajib lewat quotation)
-        $status = ProjectStatus::create(['name' => 'Open', 'sort_order' => 1]);
+        // 7. Lead Engineer membuat draft project; lead belum won sampai
+        //    quotation accepted + PO customer verified.
         $wt = WorkType::create(['name' => 'Instalasi']);
-        $admin = $this->userWithRole('admin');
-        $this->actingAs($admin)->patch(route('leads.convert', $lead), [
+        $leadEngineer = $this->userWithRole('lead-technician');
+        $this->actingAs($leadEngineer)->patch(route('leads.convert', $lead), [
             'project_name' => 'Project Lifecycle',
-            'project_status_id' => $status->id,
             'work_type_id' => $wt->id,
             'closing_note' => 'Deal.',
         ])->assertRedirect();
-        $this->assertSame('won', $lead->fresh()->status);
+        $this->assertSame('hot', $lead->fresh()->status);
+        $this->assertDatabaseHas('projects', ['lead_id' => $lead->id, 'project_name' => 'Project Lifecycle']);
 
         // Timeline mencatat semua event penting
         $actions = LeadActivity::where('lead_id', $lead->id)->pluck('action')->all();
-        foreach (['created', 'assigned', 'followup_created', 'task_created', 'task_status_changed', 'status_changed', 'converted'] as $expected) {
+        foreach (['created', 'assigned', 'followup_created', 'task_created', 'task_status_changed', 'status_changed', 'project_created'] as $expected) {
             $this->assertContains($expected, $actions, "timeline kehilangan {$expected}");
         }
 

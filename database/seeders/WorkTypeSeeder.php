@@ -19,9 +19,10 @@ class WorkTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            WorkType::create([
-                'name' => $type,
-            ]);
+            WorkType::firstOrCreate(
+                ['name' => $type],
+                ['category' => WorkType::CATEGORY_STAGE]
+            );
         }
     }
 }

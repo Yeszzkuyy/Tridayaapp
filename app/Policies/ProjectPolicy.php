@@ -38,7 +38,11 @@ class ProjectPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('manage-technician') || $user->can('manage-sales-leads');
+        // Project hanya dibuat Sales atau Lead Engineer. Management/Admin/
+        // Teknisi read-only; teknisi biasa tidak boleh membuat project.
+        return $user->hasRole('super-admin')
+            || $user->hasRole('lead-technician')
+            || $user->can('manage-sales');
     }
 
     public function update(User $user, Project $project): bool

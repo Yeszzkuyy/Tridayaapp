@@ -13,6 +13,7 @@ class Project extends Model
 
     protected $fillable = [
         'customer_id',
+        'lead_id',
         'sales_user_id',
         'teknisi_user_id',
         'account_manager_id',
@@ -67,6 +68,11 @@ class Project extends Model
     ];
 
     // Relasi ke Customer
+    public function lead()
+    {
+        return $this->belongsTo(Lead::class)->withTrashed();
+    }
+
     public function customer()
     {
         return $this->belongsTo(Customer::class);

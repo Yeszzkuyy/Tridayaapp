@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\ProjectStatus as ProjectStatusEnum;
 use App\Models\AccountManager;
 use App\Models\Customer;
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\ProjectStatus;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Rules\ActiveCustomer;
 use App\Rules\ActiveWorkType;
+use App\Services\Project\ProjectCreationService;
 use App\Services\Project\ProjectService;
 use App\Services\Project\ProjectWorkflowService;
 use App\Services\Technician\EngineerWorkBoard;
@@ -94,69 +96,141 @@ class ProjectController extends Controller
 
     public function create(Request $request)
     {
-        $customerId = $request->query('customer_id');
+        $this->authorize('create', Project::class);
 
-        if (! $customerId) {
-            return redirect()->route('customers.index')
-                ->with('error', __('Please select a customer first.'));
+        $user = auth()->user();
+        $isLeadEngineer = $user->hasRole('lead-technician') || $user->hasRole('super-admin');
+        $leadId = $request->query('lead_id');
+        $lead = null;
+
+        if ($leadId) {
+            $lead = Lead::with(['customer', 'proposals.items'])->findOrFail($leadId);
+            abort_unless(
+                $isLeadEngineer || (int) $lead->assigned_to === (int) $user->id,
+                403
+            );
+
+            // Customer yang diarsipkan/dihapus tidak boleh menerima project baru.
+            if (! $lead->customer || $lead->customer->isArchived() || $lead->customer->trashed()) {
+                return redirect()->route('projects.index')
+                    ->with('error', __('Customer lead ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.'));
+            }
+
+            if ($lead->status === 'lost') {
+                return redirect()->route('leads.show', $lead)
+                    ->with('error', __('Lead ini sudah Lost, jadi tidak bisa dibuatkan project.'));
+            }
+
+            $existing = Project::withTrashed()->where('lead_id', $lead->id)->first();
+            if ($existing?->trashed()) {
+                return redirect()->route('projects.index')
+                    ->with('error', __('Project untuk lead ini ada di Trash. Pulihkan project tersebut terlebih dahulu.'));
+            }
+            if ($existing) {
+                return redirect()->route('projects.show', $existing)
+                    ->with('error', __('Lead ini sudah punya project. Buka project yang ada, jangan buat baru.'));
+            }
+
+            // Sales hanya boleh membuat project setelah quotation accepted
+            // dan PO customer verified. Lead Engineer boleh draft.
+            if (! $isLeadEngineer) {
+                $proposal = $lead->proposals->where('status', 'accepted')->sortByDesc('id')->first();
+                if (! $proposal) {
+                    return redirect()->route('leads.show', $lead)
+                        ->with('error', __('Belum ada quotation accepted untuk lead ini.'));
+                }
+                if (! $proposal->isPoVerified() || $proposal->isPoReturned()) {
+                    return redirect()->route('sales.proposals.show', $proposal)
+                        ->with('error', __('PO customer harus verified sebelum membuat project.'));
+                }
+            }
         }
 
-        $customer = Customer::findOrFail($customerId);
+        $leads = Lead::with(['customer', 'proposals.items'])
+            ->whereHas('customer', fn ($query) => $query
+                ->whereNull('customers.archived_at')
+                ->whereNull('customers.deleted_at'))
+            ->whereDoesntHave('project')
+            ->where('status', '!=', 'lost')
+            ->when(! $isLeadEngineer, fn ($query) => $query->where('assigned_to', $user->id))
+            ->orderByDesc('id')
+            ->limit(300)
+            ->get()
+            ->filter(function (Lead $candidate) use ($isLeadEngineer) {
+                if ($isLeadEngineer) {
+                    return true;
+                }
 
-        abort_if($customer->isArchived(), 403, __('Archived customers are read-only.'));
+                $proposal = $candidate->proposals->where('status', 'accepted')->sortByDesc('id')->first();
 
-        // Project manual khusus teknisi (sales lewat Convert to Project).
-        abort_unless(auth()->user()->can('create', Project::class), 403);
-        $workTypes = WorkType::active()->orderBy('name')->get();
+                return $proposal
+                    && $proposal->isPoVerified()
+                    && ! $proposal->isPoReturned()
+                    && filled($proposal->po_document_path)
+                    && filled($proposal->po_number)
+                    && filled($proposal->payment_scheme);
+            });
+
+        $leadOptions = $leads->mapWithKeys(fn (Lead $item) => [
+            $item->id => ($item->customer?->name ?? __('Lead').' #'.$item->id)
+                .' — '.\App\Models\Lead::salesStatusLabel($item->status),
+        ])->all();
+
+        // "Jenis Pekerjaan" hanya tahapan; bidang teknis punya dropdown sendiri.
+        $workTypes = WorkType::active()->stages()->orderBy('name')->get();
         $technicalFields = WorkType::active()->fields()->orderBy('name')->get(['id', 'name']);
-        $accountManagers = AccountManager::all();
-        $statuses = ProjectStatus::orderBy('sort_order')->get();
-        $technicians = User::whereHas('roles', fn ($q) => $q->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
+        $technicians = User::whereHas('roles', fn ($query) => $query->whereIn('name', ['technician', 'lead-technician', 'prakerin-technician']))
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.create', compact('customer', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.create', compact('lead', 'leadOptions', 'workTypes', 'technicalFields', 'technicians'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, ProjectCreationService $creation)
     {
-        abort_unless(auth()->user()->can('create', Project::class), 403);
+        $this->authorize('create', Project::class);
 
         $validated = $request->validate([
-            'customer_id' => ['required', new ActiveCustomer],
-            'name' => 'required|string|max:255',
+            'lead_id' => ['required', 'exists:leads,id'],
+            'project_name' => ['required', 'string', 'max:150'],
             'work_type_id' => ['required', new ActiveWorkType],
             'technical_field_id' => [
                 'nullable',
                 new ActiveWorkType,
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'account_manager_id' => 'nullable|exists:account_managers,id',
-            'teknisi_user_id' => 'nullable|exists:users,id',
-            'pic_engineer' => 'nullable|string|max:255',
+            'teknisi_user_id' => [
+                'nullable',
+                'exists:users,id',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if ($value !== null && ! User::find($value)?->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician'])) {
+                        $fail(__('The selected PIC is not an engineer.'));
+                    }
+                },
+            ],
             'support_user_ids' => 'nullable|array',
             'support_user_ids.*' => 'exists:users,id',
-            'support_technicians' => 'nullable|array',
-            'support_technicians.*' => 'string|max:255',
-            'project_status_id' => 'nullable|exists:project_statuses,id',
-            'requires_survey' => 'nullable|boolean',
-            'requires_sizing' => 'nullable|boolean',
-            'requires_installation' => 'nullable|boolean',
-            'requires_delivery' => 'nullable|boolean',
-            'description' => 'nullable|string',
+            'notes' => 'nullable|string|max:2000',
         ]);
 
-        foreach (['requires_survey', 'requires_sizing', 'requires_installation', 'requires_delivery'] as $flag) {
-            if ($request->has($flag)) {
-                $validated[$flag] = $request->boolean($flag);
-            }
-        }
+        $lead = Lead::with(['customer', 'proposals.items'])->findOrFail($validated['lead_id']);
+        $user = $request->user();
+        $isLeadEngineer = $user->hasRole('lead-technician') || $user->hasRole('super-admin');
 
-        $project = $this->projectService->create($validated);
+        abort_unless(
+            $isLeadEngineer || (int) $lead->assigned_to === (int) $user->id,
+            403
+        );
+
+        $proposal = $isLeadEngineer
+            ? null
+            : $lead->proposals->where('status', 'accepted')->sortByDesc('id')->first();
+
+        $project = $creation->createFromLead($lead, $user, $validated, $proposal);
 
         return redirect()
-            ->route('customers.show', $project->customer_id)
-            ->with('success', __('Project added successfully.'));
+            ->route('projects.show', $project)
+            ->with('success', __('Project berhasil disimpan.'));
     }
 
     public function show(Project $project)
@@ -196,7 +270,10 @@ class ProjectController extends Controller
         $this->authorize('update', $project);
 
         $customers = Customer::selectable($project->customer_id)->get();
-        $workTypes = WorkType::selectable($project->work_type_id)->orderBy('name')->get();
+        $workTypes = WorkType::selectable($project->work_type_id)
+            ->stages($project->work_type_id)
+            ->orderBy('name')
+            ->get();
         $technicalFields = WorkType::selectable($project->technical_field_id)->fields()->orderBy('name')->get(['id', 'name']);
         $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::query()

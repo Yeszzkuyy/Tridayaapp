@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Lead;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +16,7 @@ class ProjectTechnicianSelectTest extends TestCase
     {
         $this->seed(RoleAndPermissionSeeder::class);
         $user = User::factory()->create();
-        $user->givePermissionTo('manage-technician');
+        $user->assignRole('lead-technician');
 
         return $user;
     }
@@ -30,13 +31,16 @@ class ProjectTechnicianSelectTest extends TestCase
         $b = User::factory()->create(['name' => 'Teknisi Dua']);
         $b->assignRole('technician');
 
-        // PIC & support dipilih via select (nilai = nama user), support berupa array
+        // Project dibuat dari Lead; PIC & support dipilih lewat user id.
+        $customer = \App\Models\Customer::create(['name' => 'PT X']);
+        $lead = Lead::create(['customer_id' => $customer->id, 'pt_group' => 'NTI', 'status' => 'warm']);
+
         $this->post(route('projects.store'), [
-            'customer_id' => \App\Models\Customer::create(['name' => 'PT X'])->id,
-            'name' => 'Project Uji Pilih Teknisi',
+            'lead_id' => $lead->id,
+            'project_name' => 'Project Uji Pilih Teknisi',
             'work_type_id' => \App\Models\WorkType::create(['name' => 'Instalasi'])->id,
-            'pic_engineer' => 'Teknisi Satu',
-            'support_technicians' => ['Teknisi Dua'],
+            'teknisi_user_id' => $a->id,
+            'support_user_ids' => [$b->id],
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $project = \App\Models\Project::where('project_name', 'Project Uji Pilih Teknisi')->firstOrFail();

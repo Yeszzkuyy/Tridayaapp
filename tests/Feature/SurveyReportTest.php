@@ -565,7 +565,7 @@ class SurveyReportTest extends TestCase
         $sales = User::factory()->create();
         $sales->assignRole('sales');
         $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $admin->assignRole('lead-technician');
         $customer = Customer::create(['name' => 'PT Convert']);
         $lead = Lead::create([
             'customer_id' => $customer->id,

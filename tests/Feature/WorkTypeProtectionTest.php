@@ -157,14 +157,31 @@ class WorkTypeProtectionTest extends TestCase
     {
         $admin = $this->user();
         $customer = $this->customer();
-        $active = WorkType::create(['name' => 'Aktif Selector']);
-        $inactive = WorkType::create(['name' => 'Nonaktif Selector', 'is_active' => false]);
+        $active = WorkType::create(['name' => 'Aktif Selector', 'category' => WorkType::CATEGORY_STAGE]);
+        $inactive = WorkType::create(['name' => 'Nonaktif Selector', 'category' => WorkType::CATEGORY_STAGE, 'is_active' => false]);
 
         $this->actingAs($admin)
             ->get(route('projects.create', ['customer_id' => $customer->id]))
             ->assertOk()
             ->assertSee($active->name)
             ->assertDontSee($inactive->name);
+    }
+
+    public function test_selector_jenis_pekerjaan_tidak_mencampur_bidang_teknis(): void
+    {
+        $admin = $this->user();
+        $stage = WorkType::create(['name' => 'Instalasi Tahap', 'category' => WorkType::CATEGORY_STAGE]);
+        $field = WorkType::create(['name' => 'CCTV Bidang', 'category' => WorkType::CATEGORY_FIELD]);
+
+        $response = $this->actingAs($admin)->get(route('projects.create'))->assertOk();
+
+        $workTypeIds = collect($response->viewData('workTypes'))->pluck('id')->all();
+        $this->assertContains($stage->id, $workTypeIds);
+        $this->assertNotContains($field->id, $workTypeIds);
+
+        $fieldIds = collect($response->viewData('technicalFields'))->pluck('id')->all();
+        $this->assertContains($field->id, $fieldIds);
+        $this->assertNotContains($stage->id, $fieldIds);
     }
 
     public function test_project_store_menolak_work_type_nonaktif(): void

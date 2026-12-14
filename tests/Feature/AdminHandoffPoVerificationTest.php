@@ -226,11 +226,12 @@ class AdminHandoffPoVerificationTest extends TestCase
         $proposal = $this->makeProposal($sales);
         $workType = WorkType::firstOrCreate(['name' => 'Instalasi Uji']);
 
+        // Admin read-only: tidak boleh convert, apalagi sebelum PO verified.
         $this->actingAs($admin)
             ->post(route('sales.proposals.convert', $proposal), [
                 'work_type_id' => $workType->id,
             ])
-            ->assertStatus(422);
+            ->assertForbidden();
 
         $this->assertNull($proposal->fresh()->project);
     }
@@ -322,7 +323,7 @@ class AdminHandoffPoVerificationTest extends TestCase
             ->assertSee('Download Quotation');
     }
 
-    public function test_admin_or_management_can_convert_proposal_to_project_as_fallback(): void
+    public function test_admin_tidak_bisa_convert_proposal_dan_sales_yang_melakukan(): void
     {
         $sales = $this->userWithRole('sales');
         $admin = $this->userWithRole('admin');
@@ -332,15 +333,25 @@ class AdminHandoffPoVerificationTest extends TestCase
         ]);
         $workType = WorkType::firstOrCreate(['name' => 'Pengadaan Server']);
 
-        // Admin performs fallback conversion
-        $response = $this->actingAs($admin)
+        // Admin read-only: tombol dan aksi convert tidak tersedia.
+        $this->actingAs($admin)
             ->post(route('sales.proposals.convert', $proposal), [
                 'work_type_id' => $workType->id,
                 'requires_delivery' => '1',
                 'requires_installation' => '0',
-            ]);
+            ])
+            ->assertForbidden();
 
-        $response->assertRedirect();
+        $this->assertNull($proposal->fresh()->project);
+
+        // Sales pemilik quotation yang melakukan convert.
+        $this->actingAs($sales)
+            ->post(route('sales.proposals.convert', $proposal), [
+                'work_type_id' => $workType->id,
+                'requires_delivery' => '1',
+                'requires_installation' => '0',
+            ])
+            ->assertRedirect();
 
         $project = $proposal->fresh()->project;
         $this->assertNotNull($project);

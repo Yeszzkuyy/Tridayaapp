@@ -20,17 +20,30 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @php
-                // Satu pintu: Sales wajib convert dari quotation accepted.
-                // Admin/teknisi tetap punya jalur legacy untuk project non-quotation.
-                $canConvert = auth()->user()?->can('manage-technician')
-                    || auth()->user()?->can('manage-admin');
+                $user = auth()->user();
+                $leadProject = \App\Models\Project::withTrashed()->where('lead_id', $lead->id)->first();
+                $acceptedProposal = $lead->proposals()->where('status', 'accepted')->latest('id')->first();
+                $isLeadEngineer = $user?->hasRole('lead-technician') || $user?->hasRole('super-admin');
+                $isSalesOwner = $user?->can('manage-sales') && (int) $lead->assigned_to === (int) $user?->id;
+                $poReady = $acceptedProposal && $acceptedProposal->isPoVerified() && ! $acceptedProposal->isPoReturned();
+                $canCreateProject = ! $leadProject && $lead->status !== 'lost'
+                    && ($isLeadEngineer || ($isSalesOwner && $poReady));
             @endphp
-            @if($canConvert && !in_array($lead->status, ['won', 'lost']))
-                <x-icon-button type="button"
-                        onclick="openConvertModal()"
-                        title="{{ __('Convert to Project') }}">
-                    <x-icon name="briefcase" class="h-5 w-5" />
-                </x-icon-button>
+            @if($leadProject && ! $leadProject->trashed())
+                <x-icon-button as="a" icon="project" label="{{ __('View Project') }}"
+                               href="{{ route('projects.show', $leadProject) }}" title="{{ __('View Project') }}" />
+            @elseif($leadProject?->trashed())
+                <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                    {{ __('Project ada di Trash') }}
+                </span>
+            @elseif($canCreateProject)
+                <x-icon-button as="a" variant="solid" reveal icon="add"
+                               href="{{ route('projects.create', ['lead_id' => $lead->id]) }}"
+                               label="{{ $isSalesOwner && ! $isLeadEngineer ? __('Convert ke Project') : __('Buat Project') }}"
+                               title="{{ $isSalesOwner && ! $isLeadEngineer ? __('Convert ke Project') : __('Buat Project') }}" />
+            @elseif($isSalesOwner && $acceptedProposal)
+                <x-icon-button as="a" icon="view" label="{{ __('Buka Quotation') }}"
+                               href="{{ route('sales.proposals.show', $acceptedProposal) }}" title="{{ __('Buka Quotation') }}" />
             @endif
             @canany(['manage-marketing', 'manage-sales'])
                 <x-icon-button as="a" icon="edit" href="{{ route('leads.edit', $lead) }}"
@@ -692,78 +705,4 @@
     </div>
 </x-app-layout>
 
-@if($canConvert ?? false)
-@if(!in_array($lead->status, ['won', 'lost']))
-<div id="convertModal" class="fixed inset-0 z-50 hidden overflow-y-auto">
-    <div class="flex min-h-full items-center justify-center p-4">
-        <div class="fixed inset-0 bg-slate-900/50" onclick="closeConvertModal()"></div>
-        <div class="relative w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-600">
-            <div class="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-600">
-                <h3 class="text-lg font-semibold text-content-primary">{{ __('Convert Lead to Project') }}</h3>
-                <button type="button" onclick="closeConvertModal()" class="text-content-tertiary hover:text-content-secondary dark:hover:text-content-tertiary">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-            <form action="{{ route('leads.convert', $lead) }}" method="POST">
-                @csrf @method('PATCH')
-                <div class="p-4 space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Project Name') }}</label>
-                        <input type="text" name="project_name" required
-                               class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"
-                               placeholder="{{ __('New project name') }}">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Status Project') }}</label>
-                        <select name="project_status_id" required
-                                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent">
-                            @foreach($projectStatuses ?? [] as $status)
-                                <option value="{{ $status->id }}">{{ __($status->name) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Job Type') }} <span class="text-red-500">*</span></label>
-                        <select name="work_type_id" required
-                                 class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent">
-                            <option value="">{{ __('-- Select Work Type --') }}</option>
-                            @foreach($workTypes ?? [] as $type)
-                                <option value="{{ $type->id }}">{{ $type->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Closing Note (Optional)') }}</label>
-                        <textarea name="closing_note" rows="3"
-                                  placeholder="{{ __('Closing notes: agreement, deal value, follow up...') }}"
-                                  class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent-500 focus:border-transparent"></textarea>
-                    </div>
-                </div>
-                <div class="flex justify-end gap-3 p-4 border-t border-slate-200 dark:border-slate-600">
-                    <button type="button" onclick="closeConvertModal()"
-                            class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95 text-center">
-                        {{ __('Cancel') }}
-                        <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                    </button>
-                    <button type="submit"
-                            class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95">
-                        {{ __('Convert') }}
-                        <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-@endif
-@endif
 
-<script>
-    function openConvertModal() {
-        document.getElementById('convertModal').classList.remove('hidden');
-    }
-    function closeConvertModal() {
-        document.getElementById('convertModal').classList.add('hidden');
-    }
-
-</script>

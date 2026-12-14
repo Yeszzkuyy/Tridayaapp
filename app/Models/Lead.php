@@ -261,6 +261,14 @@ class Lead extends Model
      * Project milik customer dari lead ini, tanpa memuat relasi customer
      * (null-safe: customer_id kosong langsung menghasilkan koleksi kosong).
      */
+    /**
+     * Project yang lahir langsung dari lead ini (satu lead satu project).
+     */
+    public function project()
+    {
+        return $this->hasOne(Project::class, 'lead_id')->withTrashed();
+    }
+
     public function projects()
     {
         return $this->hasMany(Project::class, 'customer_id', 'customer_id');

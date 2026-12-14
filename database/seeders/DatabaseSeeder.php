@@ -20,10 +20,22 @@ class DatabaseSeeder extends Seeder
         AccountManager::firstOrCreate(['name' => 'AM Siti Nurhaliza']);
         AccountManager::firstOrCreate(['name' => 'AM Giring Ganesha']);
 
-        WorkType::firstOrCreate(['name' => 'Survey Lapangan']);
-        WorkType::firstOrCreate(['name' => 'Instalasi & Aktivasi']);
-        WorkType::firstOrCreate(['name' => 'Proof of Concept (POC)']);
-        WorkType::firstOrCreate(['name' => 'Maintenance & Troubleshooting']);
+        WorkType::firstOrCreate(
+            ['name' => 'Survey Lapangan'],
+            ['category' => WorkType::CATEGORY_STAGE]
+        );
+        WorkType::firstOrCreate(
+            ['name' => 'Instalasi & Aktivasi'],
+            ['category' => WorkType::CATEGORY_STAGE]
+        );
+        WorkType::firstOrCreate(
+            ['name' => 'Proof of Concept (POC)'],
+            ['category' => WorkType::CATEGORY_STAGE]
+        );
+        WorkType::firstOrCreate(
+            ['name' => 'Maintenance & Troubleshooting'],
+            ['category' => WorkType::CATEGORY_STAGE]
+        );
 
         // 2a. Bidang teknis untuk pemisahan papan Pekerjaan engineer.
         $this->call(WorkFieldSeeder::class);

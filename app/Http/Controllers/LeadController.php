@@ -25,6 +25,7 @@ use App\Services\CustomerContactService;
 use App\Services\CustomerLifecycleService;
 use App\Services\LeadOpportunityRouter;
 use App\Services\LeadPipelineService;
+use App\Services\Project\ProjectCreationService;
 use App\Services\WhatsappBot;
 use App\Support\CustomerAccess;
 use App\Support\PtAccess;
@@ -639,8 +640,6 @@ class LeadController extends Controller
 
         $lead->load(['customer.contacts', 'partner', 'assignee', 'tasks.assignee', 'activities.user', 'customer.projects.documents', 'followUps.creator', 'salesSchedules.assignee', 'technicalRequests.requester', 'technicalRequests.technician', 'proposals.creator']);
         $documents = $lead->customer ? $lead->customer->projects->flatMap->documents : collect();
-        $projectStatuses = ProjectStatus::orderBy('sort_order')->get(['id', 'name']);
-        $workTypes = WorkType::active()->orderBy('name')->get(['id', 'name']);
 
         // Riwayat follow-up milik lead ini, terbaru dulu.
         $timeline = $this->buildFollowUpTimeline($lead);
@@ -931,73 +930,59 @@ class LeadController extends Controller
     public function convert(Lead $lead)
     {
         $user = request()->user();
-        $isOwner = $user && (int) $lead->assigned_to === (int) $user->id;
-        $allowed = $user && ($user->can('manage-marketing')
-            || ($isOwner && $user->can('manage-sales'))
-            || $user->can('manage-technician')
-            || $user->can('manage-admin'));
+        $isLeadEngineer = $user && ($user->hasRole('lead-technician') || $user->hasRole('super-admin'));
+        $isSalesOwner = $user && $user->can('manage-sales') && (int) $lead->assigned_to === (int) $user->id;
 
-        abort_unless($allowed, 403);
+        // Hanya Sales pemilik lead dan Lead Engineer yang boleh membuat
+        // project. Admin, teknisi biasa, dan management read-only.
+        abort_unless($isLeadEngineer || $isSalesOwner, 403);
 
-        // Satu pintu: quotation accepted adalah sumber data proyek (item,
-        // nilai, PO, deadline). Jangan biarkan Lead membuat project kosong.
-        $acceptedProposal = $lead->proposals()->where('status', 'accepted')->latest()->first();
+        $acceptedProposal = $lead->proposals()->where('status', 'accepted')->latest('id')->first();
 
-        if ($acceptedProposal) {
-            if ($acceptedProposal->project) {
-                return redirect()
-                    ->route('projects.show', $acceptedProposal->project)
-                    ->with('error', __('This lead already has an accepted quotation and a project.'));
-            }
+        if ($acceptedProposal?->project) {
+            return redirect()
+                ->route('projects.show', $acceptedProposal->project)
+                ->with('error', __('Lead ini sudah punya project. Buka project yang ada, jangan buat baru.'));
+        }
 
+        // Sales memakai jalur quotation (tombol Convert di halaman
+        // quotation/project) setelah PO customer verified.
+        if (! $isLeadEngineer && $acceptedProposal) {
             return redirect()
                 ->route('sales.proposals.show', $acceptedProposal)
-                ->with('error', __('This lead has an accepted quotation. Convert to a project from the quotation page.'));
+                ->with('error', __('Convert ke project dari halaman quotation setelah PO customer verified.'));
         }
 
-        // Admin/teknisi tetap boleh membuat project non-quotation.
-        if (! $user->can('manage-admin') && ! $user->can('manage-technician')) {
+        // Sales wajib melewati quotation accepted + PO customer verified.
+        if (! $isLeadEngineer && ! $acceptedProposal) {
             return redirect()
                 ->route('leads.show', $lead)
-                ->with('error', __('Create and accept a quotation, then upload the customer PO before converting to a project.'));
-        }
-
-        // Idempoten: lead yang sudah won/lost tidak boleh di-convert ulang.
-        if (in_array($lead->status, ['won', 'lost'], true)) {
-            $existing = Project::where('customer_id', $lead->customer_id)->latest()->first();
-
-            return redirect()
-                ->route($existing ? 'projects.show' : 'leads.show', $existing ?? $lead)
-                ->with('error', __('Lead has already been converted.'));
+                ->with('error', __('Buat dan setujui quotation, lalu unggah PO customer sebelum membuat project.'));
         }
 
         $validated = request()->validate([
             'project_name' => 'required|string|max:255',
-            'project_status_id' => 'required|exists:project_statuses,id',
             'work_type_id' => ['required', new ActiveWorkType],
             'closing_note' => 'nullable|string|max:2000',
         ]);
 
-        $project = Project::create([
-            'project_name' => $validated['project_name'],
-            'customer_id' => $lead->customer_id,
-            'project_status_id' => $validated['project_status_id'],
-            'work_type_id' => $validated['work_type_id'] ?? null,
-            'sales_user_id' => $lead->assigned_to,
-            'start_date' => now()->toDateString(),
-        ]);
+        try {
+            $project = app(ProjectCreationService::class)->createFromLead($lead, $user, [
+                'project_name' => $validated['project_name'],
+                'work_type_id' => $validated['work_type_id'],
+                'notes' => $validated['closing_note'] ?? null,
+            ], $acceptedProposal);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        }
 
-        $lead->update([
-            'status' => 'won',
-            'closed_at' => now(),
-            'closing_note' => $validated['closing_note'] ?? null,
-        ]);
-        app(CustomerLifecycleService::class)->promoteFromLead($lead);
-        $this->logActivity($lead, 'converted', ['project_id' => $project->id]);
+        if (filled($validated['closing_note'] ?? null)) {
+            $lead->update(['closing_note' => $validated['closing_note']]);
+        }
 
         return redirect()
             ->route('projects.show', $project)
-            ->with('success', __('Lead converted to Project successfully'));
+            ->with('success', __('Project berhasil dibuat dari lead ini.'));
     }
 
     /**

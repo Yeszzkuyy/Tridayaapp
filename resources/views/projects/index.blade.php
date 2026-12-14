@@ -11,8 +11,8 @@
         <div class="flex gap-2">
             @if(auth()->user()->can('create', App\Models\Project::class))
                 <x-icon-button as="a" variant="solid" reveal icon="add"
-                               href="{{ route('customers.index', ['pick' => 'project']) }}"
-                               label="{{ __('Add Project') }}" title="{{ __('Choose a customer first') }}" />
+                               href="{{ route('projects.create') }}"
+                               label="{{ __('Add Project') }}" title="{{ __('Choose a lead first') }}" />
             @endif
         </div>
     </div>

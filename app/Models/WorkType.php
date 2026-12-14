@@ -38,6 +38,22 @@ class WorkType extends Model
     }
 
     /**
+     * Hanya tahapan pekerjaan (survey, instalasi, POC, ...). Dipakai dropdown
+     * "Jenis Pekerjaan" pada form project supaya bidang teknis tidak tercampur.
+     * `$includeId` menjaga nilai lama tetap tampil saat mengedit project lama.
+     */
+    public function scopeStages(Builder $query, ?int $includeId = null): Builder
+    {
+        return $query->where(function (Builder $query) use ($includeId) {
+            $query->where('category', self::CATEGORY_STAGE);
+
+            if ($includeId !== null) {
+                $query->orWhereKey($includeId);
+            }
+        });
+    }
+
+    /**
      * Pilihan untuk form project: hanya Work Type aktif, tetapi Work Type
      * yang sedang dipakai project lama tetap boleh tampil walau nonaktif.
      */

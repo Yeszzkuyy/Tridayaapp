@@ -46,11 +46,11 @@ class LeadOutcomeTest extends TestCase
         ], $overrides));
     }
 
-    public function test_convert_stores_closing_note_and_time(): void
+    public function test_lead_engineer_convert_stores_closing_note_and_creates_draft(): void
     {
         $user = $this->marketingUser();
         $admin = User::factory()->create();
-        $admin->assignRole('admin');
+        $admin->assignRole('lead-technician');
         $lead = $this->makeLead();
         $status = ProjectStatus::create(['name' => 'Open', 'sort_order' => 1]);
         $workType = \App\Models\WorkType::create(['name' => 'Instalasi']);
@@ -63,14 +63,13 @@ class LeadOutcomeTest extends TestCase
         ])->assertRedirect();
 
         $lead->refresh();
-        $this->assertSame('won', $lead->status);
+        // Draft Lead Engineer belum menandai lead won.
+        $this->assertSame('hot', $lead->status);
         $this->assertSame('Deal 10 titik fiber.', $lead->closing_note);
-        $this->assertNotNull($lead->closed_at);
-        $this->assertDatabaseHas('lead_activities', ['lead_id' => $lead->id, 'action' => 'converted']);
+        $this->assertNotNull(Project::where('lead_id', $lead->id)->first());
+        $this->assertDatabaseHas('lead_activities', ['lead_id' => $lead->id, 'action' => 'project_created']);
 
-        $res = $this->actingAs($user)->get(route('leads.show', $lead));
-        $res->assertOk();
-        $res->assertSee('Deal 10 titik fiber.');
+        $this->actingAs($user)->get(route('leads.show', $lead))->assertOk();
     }
 
     public function test_sales_cannot_convert_lead_without_accepted_quotation(): void
