@@ -6601,9 +6601,20 @@
     "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.": "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.",
     "Customer ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.": "This customer is archived or deleted, so a project cannot be created yet.",
     "Belum ada Lead yang siap dibuatkan project untuk customer ini.": "No Lead is ready to be turned into a project for this customer yet.",
+    "Search customer or project...": "Search customer or project...",
+    "Only leads assigned to you appear here.": "Only leads assigned to you appear here.",
+    "No estimator price": "No estimator price",
+    "Search your own estimator request. Its items become cost prices, Inside Sales sets the selling price.": "Search your own estimator request. Its items become cost prices, Inside Sales sets the selling price.",
+    "Search estimator request or customer...": "Search estimator request or customer...",
+    "Hide item details": "Hide item details",
     "Keterangan": "Notes",
     "Keterangan tersimpan": "Saved notes",
     "Perbarui keterangan": "Update notes",
     "Simpan Keterangan": "Save Notes",
-    "Isi keterangan pekerjaan": "Fill in the job notes"
+    "Isi keterangan pekerjaan": "Fill in the job notes",
+    "Tambah keterangan": "Add notes",
+    "Keterangan tersimpan.": "Notes saved.",
+    "Keterangan diperbarui.": "Notes updated.",
+    "Keterangan dihapus.": "Notes deleted.",
+    "Delete this note?": "Delete this note?"
 }

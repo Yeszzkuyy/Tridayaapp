@@ -83,6 +83,14 @@ class TechnicalRequest extends Model
     }
 
     /**
+     * Riwayat keterangan pekerjaan, terbaru lebih dulu.
+     */
+    public function resultNotes()
+    {
+        return $this->hasMany(TechnicalRequestNote::class)->latest('created_at')->latest('id');
+    }
+
+    /**
      * Engineer pendukung (bisa banyak). Engineer utama tetap di
      * assigned_technician_id.
      */

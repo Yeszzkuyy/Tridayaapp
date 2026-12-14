@@ -1,4 +1,14 @@
 <x-app-layout>
+    @php
+        // Pilihan lead untuk kolom pencarian: hanya lead milik user sendiri
+        // (kecuali management/marketing yang memang meng-assign lead).
+        $leadOptions = collect($leads ?? [])->mapWithKeys(fn ($item) => [
+            (string) $item->id => ($item->customer?->name ?? 'Lead #'.$item->id)
+                .' · '.\App\Models\Lead::salesStatusLabel($item->status)
+                .($item->project_name ? ' · '.$item->project_name : ''),
+        ])->all();
+    @endphp
+
     <div class="mb-6 flex items-center justify-between">
         <div>
             <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Request to Inside Sales') }}</h1>
@@ -20,15 +30,10 @@
             @else
                 <div>
                     <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Lead') }} <span class="text-red-500">*</span></label>
-                    <select name="lead_id" required
-                            class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                        <option value="">{{ __('-- Select Lead --') }}</option>
-                        @foreach($leads ?? [] as $option)
-                            <option value="{{ $option->id }}" @selected(old('lead_id') == $option->id)>
-                                {{ $option->customer?->name ?? 'Lead #'.$option->id }} - {{ ucfirst($option->status) }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <x-searchable-select name="lead_id" :options="$leadOptions"
+                        :selected="old('lead_id')"
+                        :placeholder="__('Search customer or project...')" />
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Only leads assigned to you appear here.') }}</p>
                     @error('lead_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
             @endif
@@ -89,6 +94,12 @@
 
             @if($estimatorRequests->isNotEmpty())
                 <div x-show="requestType === 'quotation'" x-cloak
+                     x-data="{
+                        estimatorId: @js((string) old('estimator_request_id', '')),
+                        requests: @js($estimatorDetails),
+                        showItems: false,
+                     }"
+                     @searchable-select:changed="if ($event.detail.name === 'estimator_request_id' && $event.detail.id !== null) { estimatorId = String($event.detail.id); showItems = false; }"
                      class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                     <div class="flex items-start gap-3">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300">
@@ -96,74 +107,55 @@
                         </span>
                         <div class="min-w-0">
                             <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Price Source from Estimator') }}</p>
-                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ __('All estimator items will be copied as cost price. Inside Sales sets the selling price.') }}</p>
+                            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{{ __('Search your own estimator request. Its items become cost prices, Inside Sales sets the selling price.') }}</p>
                         </div>
                     </div>
 
-                    <div class="mt-4 space-y-2">
-                        <label class="flex cursor-pointer items-start gap-3">
-                            <input type="radio" name="estimator_request_id" value="" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
-                                   x-bind:disabled="requestType === 'document'"
-                                   @checked(old('estimator_request_id') === null || old('estimator_request_id') === '')>
-                            <span class="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
-                                    <x-icon name="edit" class="h-4 w-4" />
-                                </span>
-                                <span class="min-w-0">
-                                    <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Without estimator price') }}</span>
-                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ __('Inside Sales fills the quotation items manually.') }}</span>
-                                </span>
-                            </span>
-                        </label>
-
-                        @foreach($estimatorRequests as $estimatorRequest)
-                            @php
-                                $estimatorTotal = $estimatorRequest->items->sum(fn ($item) => (float) $item->quantity * (float) ($item->priceLog?->price ?? $item->price_before_tax ?? $item->price));
-                            @endphp
-                            <label class="flex cursor-pointer items-start gap-3">
-                                <input type="radio" name="estimator_request_id" value="{{ $estimatorRequest->id }}" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
-                                       x-bind:disabled="requestType === 'document'"
-                                       @checked((string) old('estimator_request_id') === (string) $estimatorRequest->id)>
-                                <span class="block min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
-                                    <span class="flex flex-wrap items-start justify-between gap-3">
-                                        <span class="min-w-0">
-                                            <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                                #{{ $estimatorRequest->id }} · {{ $estimatorRequest->customer?->name ?? '-' }}
-                                            </span>
-                                            <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">
-                                                {{ \App\Models\EstimatorRequest::statusLabel($estimatorRequest->status) }}
-                                                @if($estimatorRequest->completed_at)
-                                                    &middot; {{ $estimatorRequest->completed_at->format('d M Y') }}
-                                                @endif
-                                                &middot; {{ $estimatorRequest->items->count() }} {{ __('item(s)') }}
-                                            </span>
-                                        </span>
-                                        <span class="shrink-0 text-right">
-                                            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Cost') }}</span>
-                                            <span class="block text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">Rp {{ number_format($estimatorTotal, 0, ',', '.') }}</span>
-                                        </span>
-                                    </span>
-
-                                    <span class="mt-3 block divide-y divide-slate-100 border-t border-slate-100 pt-2 dark:divide-slate-700/60 dark:border-slate-700/60">
-                                        @foreach($estimatorRequest->items as $estimatorItem)
-                                            @php
-                                                $estimatorCost = (float) ($estimatorItem->priceLog?->price ?? $estimatorItem->price_before_tax ?? $estimatorItem->price);
-                                            @endphp
-                                            <span class="flex items-center justify-between gap-3 py-1.5 text-xs">
-                                                <span class="min-w-0 truncate text-slate-600 dark:text-slate-300">{{ $estimatorItem->description }}</span>
-                                                <span class="shrink-0 tabular-nums text-slate-700 dark:text-slate-200">
-                                                    {{ rtrim(rtrim(number_format((float) $estimatorItem->quantity, 2, ',', '.'), '0'), ',') }} {{ $estimatorItem->unit ?: 'pcs' }}
-                                                    &middot; Rp {{ number_format($estimatorCost, 0, ',', '.') }}
-                                                </span>
-                                            </span>
-                                        @endforeach
-                                    </span>
-                                </span>
-                            </label>
-                        @endforeach
+                    <div class="mt-4">
+                        <x-searchable-select name="estimator_request_id"
+                            :options="$estimatorOptions"
+                            :selected="old('estimator_request_id') ? (string) old('estimator_request_id') : null"
+                            :placeholder="__('Search estimator request or customer...')" />
+                        @error('estimator_request_id') <p class="mt-2 text-xs text-red-500">{{ $message }}</p> @enderror
                     </div>
 
-                    @error('estimator_request_id') <p class="mt-2 text-xs text-red-500">{{ $message }}</p> @enderror
+                    <div x-show="estimatorId && requests[estimatorId]" x-cloak
+                         class="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                    #<span x-text="estimatorId"></span> · <span x-text="requests[estimatorId]?.customer ?? '-'"></span>
+                                </p>
+                                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                    <span x-text="requests[estimatorId]?.date ?? '-'"></span>
+                                    · <span x-text="(requests[estimatorId]?.count ?? 0) + ' ' + @js(__('item(s)'))"></span>
+                                </p>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Total Cost') }}</p>
+                                <p class="text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">Rp <span x-text="requests[estimatorId]?.total ?? '0'"></span></p>
+                            </div>
+                        </div>
+
+                        <button type="button" @click="showItems = !showItems"
+                                class="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors duration-200 hover:border-slate-300 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 dark:border-slate-600 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-slate-100">
+                            <span x-text="showItems ? @js(__('Hide item details')) : @js(__('Show item details'))"></span>
+                        </button>
+
+                        <ul x-show="showItems" x-cloak x-transition.duration.150ms
+                            class="mt-2 divide-y divide-slate-100 dark:divide-slate-700/60">
+                            <template x-for="item in (requests[estimatorId]?.items ?? [])" :key="item.description + '|' + item.quantity + '|' + item.cost">
+                                <li class="flex items-center justify-between gap-3 py-1.5 text-xs">
+                                    <span class="min-w-0 truncate text-slate-600 dark:text-slate-300" x-text="item.description"></span>
+                                    <span class="shrink-0 tabular-nums text-slate-700 dark:text-slate-200">
+                                        <span x-text="item.quantity + ' ' + item.unit"></span>
+                                        <span class="mx-1 text-slate-300 dark:text-slate-600">·</span>
+                                        <span>Rp <span x-text="item.cost"></span></span>
+                                    </span>
+                                </li>
+                            </template>
+                        </ul>
+                    </div>
                 </div>
             @endif
 

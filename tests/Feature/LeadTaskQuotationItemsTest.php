@@ -631,7 +631,6 @@ class LeadTaskQuotationItemsTest extends TestCase
             ->assertOk()
             ->assertSeeText(__('Price Source from Estimator'))
             ->assertSee('name="estimator_request_id"', false)
-            ->assertSee('value="'.$estimator->id.'"', false)
             ->assertSee('Switch Pilihan')
             ->assertSee('#'.$estimator->id);
     }
