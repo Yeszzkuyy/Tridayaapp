@@ -5,22 +5,11 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class PublicHomepageTest extends TestCase
+class LegalPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_sees_public_homepage_with_legal_links(): void
-    {
-        $response = $this->get('/');
-
-        $response->assertOk();
-        $response->assertSee('3DY App');
-        $response->assertSee(route('login'), false);
-        $response->assertSee(route('privacy.policy'), false);
-        $response->assertSee(route('terms.service'), false);
-    }
-
-    public function test_authenticated_user_is_redirected_to_dashboard(): void
+    public function test_authenticated_user_is_redirected_to_dashboard_from_root(): void
     {
         $user = $this->makeUserWithRole();
 

@@ -75,8 +75,8 @@ use App\Livewire\ProjectStatusList;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : view('welcome');
-})->name('home');
+    return auth()->check() ? redirect()->route('dashboard') : view('auth.login');
+});
 
 Route::view('/privacy-policy', 'legal.privacy')->name('privacy.policy');
 Route::view('/terms-of-service', 'legal.terms')->name('terms.service');
