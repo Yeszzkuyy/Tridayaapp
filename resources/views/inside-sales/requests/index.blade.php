@@ -1,6 +1,7 @@
 <x-app-layout>
     @php
         $source = $source ?? 'all';
+        $jenis = $jenis ?? 'all';
         $user = auth()->user();
         $canGenerateQuotation = $user && (
             $user->hasRole('super-admin')
@@ -10,6 +11,11 @@
             ['value' => 'all', 'label' => __('Semua'), 'count' => $counts['all']],
             ['value' => 'marketing', 'label' => __('Follow Up Inside Sales'), 'count' => $counts['marketing']],
             ['value' => 'sales', 'label' => __('Request Sales'), 'count' => $counts['sales']],
+        ];
+        $typePills = [
+            ['value' => 'all', 'label' => __('All types'), 'count' => $counts['all']],
+            ['value' => 'quotation', 'label' => __('Quotation'), 'count' => $counts['quotation']],
+            ['value' => 'document', 'label' => __('Dokumen'), 'count' => $counts['document']],
         ];
         $statusOptions = collect(\App\Models\LeadTask::STATUSES)
             ->map(fn ($status) => ['value' => $status, 'label' => \App\Models\LeadTask::statusLabel($status)])
@@ -28,7 +34,7 @@
     <div class="mb-6 flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">{{ __('Request Queue') }}</h1>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Quotation requests assigned to you.') }}</p>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ __('Quotation and document requests assigned to you.') }}</p>
         </div>
         <x-back-button :href="route('inside-sales.dashboard')" :label="__('Back')" />
     </div>
@@ -68,8 +74,27 @@
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-2">
+        @foreach($typePills as $pill)
+            @php
+                $isActive = $jenis === $pill['value'];
+                $pillQuery = array_merge(request()->except(['page', 'jenis']), ['jenis' => $pill['value']]);
+            @endphp
+            <a href="{{ route('inside-sales.requests.index', $pillQuery) }}"
+               class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 {{ $isActive
+                    ? 'border-slate-800 bg-slate-800 text-white dark:border-slate-200 dark:bg-slate-200 dark:text-slate-900'
+                    : 'border-slate-200 bg-[var(--card-bg)] text-slate-600 hover:border-slate-400 hover:text-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-slate-100' }}">
+                {{ $pill['label'] }}
+                <span class="rounded-full px-2 py-0.5 text-[11px] tabular-nums {{ $isActive
+                    ? 'bg-white/20 text-white dark:bg-slate-900/15 dark:text-slate-900'
+                    : 'bg-[var(--input-bg)] text-slate-500 dark:text-slate-400' }}">{{ number_format($pill['count']) }}</span>
+            </a>
+        @endforeach
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2">
         <form method="GET" action="{{ route('inside-sales.requests.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="hidden" name="source" value="{{ $source }}">
+            <input type="hidden" name="jenis" value="{{ $jenis }}">
             <input type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search request or customer...') }}"
                    class="h-10 w-64 rounded-xl border border-slate-300 px-3 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
             <x-glide-select name="status" size="field" :options="$statusOptions" :value="request('status')"
@@ -98,7 +123,7 @@
                             <th class="px-5 py-3">{{ __('PIC / Sales Owner') }}</th>
                             <th class="px-5 py-3">{{ __('Due') }}</th>
                             <th class="px-5 py-3">{{ __('Status') }}</th>
-                            <th class="px-5 py-3">{{ __('Quotation') }}</th>
+                            <th class="px-5 py-3">{{ __('Result') }}</th>
                             <th class="px-5 py-3 text-right">{{ __('Actions') }}</th>
                         </tr>
                     </thead>
@@ -107,7 +132,12 @@
                             <tr class="transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-700/35">
                                 <td class="px-5 py-3">
                                     <p class="max-w-[260px] truncate font-medium text-slate-800 dark:text-slate-100">{{ $task->title }}</p>
-                                    <p class="mt-0.5 text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }} · {{ $task->attachments_count }} {{ __('file(s)') }}</p>
+                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $task->isDocumentRequest() ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' : 'bg-accent-500/10 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300' }}">
+                                            {{ $task->requestTypeBadge() }}
+                                        </span>
+                                        <span class="text-xs text-slate-400">{{ $task->items_count }} {{ __('item(s)') }} · {{ $task->attachments_count }} {{ __('file(s)') }}</span>
+                                    </div>
                                 </td>
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
                                 <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->senderLabel() }}</td>
@@ -126,6 +156,10 @@
                                 <td class="px-5 py-3">
                                     @if($task->proposal)
                                         <span class="font-semibold text-slate-600 dark:text-slate-300">{{ $task->proposal->proposal_number }}</span>
+                                    @elseif($task->isDocumentRequest())
+                                        <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                            {{ $task->attachments_count > 0 ? __('Document ready') : __('Waiting for document') }}
+                                        </span>
                                     @else
                                         <span class="text-slate-400">-</span>
                                     @endif
@@ -134,7 +168,7 @@
                                     <div class="flex items-center justify-end gap-2">
                                         @if($task->proposal)
                                             <x-task-complete-button :task="$task" />
-                                        @elseif($canGenerateQuotation)
+                                        @elseif($canGenerateQuotation && ! $task->isDocumentRequest())
                                             <x-icon-button as="a" icon="sparkles" label="{{ __('Buat Quotation') }}"
                                                            href="{{ route('inside-sales.quotations.create', $task) }}"
                                                            title="{{ __('Buat Quotation') }}" />

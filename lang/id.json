@@ -6547,5 +6547,8 @@
     "Document result uploaded.": "Dokumen hasil berhasil diunggah.",
     "Document accepted.": "Dokumen diterima.",
     "This request is for a document, not a quotation.": "Request ini untuk dokumen, bukan quotation.",
-    "Use a full link starting with https://": "Gunakan link lengkap yang diawali https://"
+    "Use a full link starting with https://": "Gunakan link lengkap yang diawali https://",
+    "Quotation and document requests assigned to you.": "Request quotation dan dokumen yang ditugaskan kepadamu.",
+    "Document ready": "Dokumen siap",
+    "Waiting for document": "Menunggu dokumen"
 }

@@ -21,6 +21,12 @@ class InsideSalesRequestController extends Controller
             $source = 'all';
         }
 
+        // Jenis request: quotation (alur lama) atau dokumen.
+        $jenis = (string) $request->query('jenis', 'all');
+        if (! in_array($jenis, ['all', 'quotation', 'document'], true)) {
+            $jenis = 'all';
+        }
+
         $query = (clone $base)
             ->with(['lead.customer', 'lead.assignee', 'assignee', 'creator', 'proposal'])
             ->withCount(['items', 'attachments'])
@@ -30,6 +36,12 @@ class InsideSalesRequestController extends Controller
             $query->retailRequests();
         } elseif ($source === 'sales') {
             $query->salesRequests();
+        }
+
+        if ($jenis === 'document') {
+            $query->where('request_type', LeadTask::REQUEST_TYPE_DOCUMENT);
+        } elseif ($jenis === 'quotation') {
+            $query->where('request_type', LeadTask::REQUEST_TYPE_QUOTATION);
         }
 
         if ($request->filled('status') && in_array($request->status, LeadTask::STATUSES, true)) {
@@ -50,6 +62,8 @@ class InsideSalesRequestController extends Controller
             'all' => (clone $base)->count(),
             'marketing' => (clone $base)->retailRequests()->count(),
             'sales' => (clone $base)->salesRequests()->count(),
+            'quotation' => (clone $base)->where('request_type', LeadTask::REQUEST_TYPE_QUOTATION)->count(),
+            'document' => (clone $base)->where('request_type', LeadTask::REQUEST_TYPE_DOCUMENT)->count(),
             'waiting_inside_sales' => (clone $base)->where('status', 'waiting_inside_sales')->count(),
             'todo' => (clone $base)->where('status', 'todo')->count(),
             'in_progress' => (clone $base)->where('status', 'in_progress')->count(),
@@ -59,7 +73,7 @@ class InsideSalesRequestController extends Controller
             'cancelled' => (clone $base)->where('status', 'cancelled')->count(),
         ];
 
-        return view('inside-sales.requests.index', compact('tasks', 'counts', 'source'));
+        return view('inside-sales.requests.index', compact('tasks', 'counts', 'source', 'jenis'));
     }
 
     /** Detail request di workspace Inside Sales (notifikasi role-aware). */

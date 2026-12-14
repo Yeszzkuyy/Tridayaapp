@@ -6549,5 +6549,8 @@
     "Document result uploaded.": "Document result uploaded.",
     "Document accepted.": "Document accepted.",
     "This request is for a document, not a quotation.": "This request is for a document, not a quotation.",
-    "Use a full link starting with https://": "Use a full link starting with https://"
+    "Use a full link starting with https://": "Use a full link starting with https://",
+    "Quotation and document requests assigned to you.": "Quotation and document requests assigned to you.",
+    "Document ready": "Document ready",
+    "Waiting for document": "Waiting for document"
 }
