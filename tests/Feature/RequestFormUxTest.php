@@ -167,7 +167,7 @@ class RequestFormUxTest extends TestCase
 
         $this->actingAs($sales)
             ->post(route('lead-tasks.cancel', $task), ['reason' => 'Cancel'])
-            ->assertRedirect();
+            ->assertRedirect(route('sales.requests.index', ['tab' => 'inside-sales']));
 
         $this->assertSame('cancelled', $task->fresh()->status);
     }

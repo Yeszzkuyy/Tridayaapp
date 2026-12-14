@@ -913,7 +913,16 @@ class LeadTaskController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', __('Request cancelled.'));
+        // Setelah dibatalkan, kembali ke daftar Request (bukan halaman detail
+        // yang sudah berstatus Cancelled), supaya Sales langsung lanjut kerja.
+        $actor = $request->user();
+        $redirectTo = $actor && $actor->can('view-sales')
+            ? route('sales.requests.index', ['tab' => 'inside-sales'])
+            : (($actor && $actor->can('manage-inside-sales'))
+                ? route('inside-sales.requests.index')
+                : route('lead-tasks.index'));
+
+        return redirect($redirectTo)->with('success', __('Request cancelled.'));
     }
 
     /**
