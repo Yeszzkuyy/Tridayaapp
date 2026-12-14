@@ -93,6 +93,20 @@
   }
 }
 
+.rubber-segment__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.rubber-segment__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
 .rubber-segment__badge {
   display: inline-flex;
   align-items: center;
