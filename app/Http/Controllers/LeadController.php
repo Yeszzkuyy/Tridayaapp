@@ -655,7 +655,7 @@ class LeadController extends Controller
         $activeTechRequest = $techRequests->first(fn ($r) => ! in_array($r->status, ['completed', 'cancelled', 'rejected']));
         $proposalsList = $lead->proposals->sortByDesc('created_at')->values();
 
-        return view('leads.show', compact('lead', 'documents', 'projectStatuses', 'workTypes', 'timeline', 'upcomingSchedules', 'pastSchedules', 'techRequests', 'activeTechRequest', 'proposalsList'));
+        return view('leads.show', compact('lead', 'documents', 'timeline', 'upcomingSchedules', 'pastSchedules', 'techRequests', 'activeTechRequest', 'proposalsList'));
     }
 
     /**

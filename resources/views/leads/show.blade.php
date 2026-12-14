@@ -516,8 +516,11 @@
                                     {{ \App\Models\TechnicalRequest::typeLabel($tech->request_type) }}
                                     @if($tech->technician) • {{ $tech->technician->name }} @endif
                                 </p>
-                                @if($tech->status === 'completed' && $tech->technical_result)
-                                    <p class="mt-1 text-xs text-content-secondary line-clamp-2">{{ $tech->technical_result }}</p>
+                                @if(filled($tech->technical_result))
+                                    <div class="mt-2 rounded-lg border border-slate-200 bg-white/70 px-2.5 py-2 dark:border-slate-600 dark:bg-slate-800/60">
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-content-tertiary">{{ __('Keterangan') }}</p>
+                                        <p class="mt-0.5 whitespace-pre-wrap text-xs leading-5 text-content-secondary">{{ $tech->technical_result }}</p>
+                                    </div>
                                 @endif
                             </div>
                             <x-icon-button as="a" icon="view" href="{{ route('sales.technical-requests.show', $tech) }}" title="{{ __('View details') }}" class="shrink-0" />

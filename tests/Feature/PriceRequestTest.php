@@ -351,14 +351,15 @@ class PriceRequestTest extends TestCase
             'status' => 'waiting_lead',
         ]);
 
+        // Harga instalasi punya halaman Requests sendiri, bukan papan Work.
         $this->actingAs($leadTech)
-            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
+            ->get(route('teknisi.requests.index'))
             ->assertOk()
             ->assertSee('PT Inbox Harga')
             ->assertDontSee('Survey Inbox');
 
         $this->actingAs($leadTech)
-            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'request']))
+            ->get(route('teknisi.requests.index', ['tab' => 'engineer']))
             ->assertOk()
             ->assertSee('Survey Inbox')
             ->assertDontSee('PT Inbox Harga');
@@ -378,14 +379,12 @@ class PriceRequestTest extends TestCase
         $request = $this->makePriceRequest($sales);
 
         $html = $this->actingAs($leadTech)
-            ->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
+            ->get(route('teknisi.requests.index'))
             ->assertOk()->getContent();
 
         $this->assertStringContainsString(route('teknisi.work.index'), $html);
-        $this->assertStringContainsString(__('Work'), $html);
+        $this->assertStringContainsString(__('Installation Price'), $html);
         $this->assertStringContainsString(e($sales->name), $html);
-        $this->assertStringNotContainsString(__('New Installation Price'), $html);
-        $this->assertStringNotContainsString(route('sales.price-requests.create'), $html);
     }
 
     public function test_technician_can_create_price_request_with_same_form(): void
@@ -688,16 +687,18 @@ class PriceRequestTest extends TestCase
         $this->assertSame('accepted', $request->fresh()->status);
     }
 
-    public function test_teknisi_price_tab_has_no_new_request_entry(): void
+    public function test_work_board_tidak_menampilkan_harga_instalasi(): void
     {
         $leadTech = $this->userWithRole('lead-technician');
+        $sales = $this->userWithRole('sales');
+        $this->makePriceRequest($sales);
 
-        $html = $this->actingAs($leadTech)->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
+        $html = $this->actingAs($leadTech)->get(route('teknisi.work.index'))
             ->assertOk()->getContent();
 
-        // Work hanya papan monitoring; pembuatan request harga ada di alurnya sendiri.
+        // Work hanya papan pekerjaan lapangan; harga instalasi ada di Requests.
+        $this->assertStringNotContainsString(__('Installation Price'), $html);
         $this->assertStringNotContainsString(route('sales.price-requests.create'), $html);
-        $this->assertStringNotContainsString(__('New Installation Price'), $html);
     }
 
     public function test_notification_center_renders_price_request_cards(): void

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Customer;
 use App\Models\Instalasi;
 use App\Models\Lead;
+use App\Models\PriceRequest;
 use App\Models\Project;
 use App\Models\SizingProject;
 use App\Models\Survey;
@@ -93,17 +94,50 @@ class EngineerWorkBoardTest extends TestCase
             ->assertOk()
             ->assertSee(__('My Tasks'));
 
+        // Requests tetap punya halaman sendiri: harga instalasi tidak
+        // dipindahkan ke papan Work.
         $this->actingAs($technician)
             ->get(route('teknisi.requests.index'))
-            ->assertRedirect(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']));
+            ->assertOk()
+            ->assertSee(__('Installation Price'));
 
         $this->actingAs($technician)
             ->get(route('teknisi.requests.index', ['tab' => 'engineer']))
-            ->assertRedirect(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'request']));
+            ->assertOk()
+            ->assertSee(__('Engineer'));
 
         $this->actingAs($technician)
             ->get(route('teknisi.field-work.index', ['tab' => 'installation']))
             ->assertRedirect(route('teknisi.work.index', ['tab' => 'active', 'type' => 'installation']));
+    }
+
+    public function test_installation_price_tidak_muncul_di_work_tetapi_ada_di_requests(): void
+    {
+        $technician = $this->userWithRole('technician');
+        $sales = $this->userWithRole('sales');
+        $customer = Customer::create(['name' => 'PT Harga Bukan Work']);
+
+        PriceRequest::create([
+            'customer_id' => $customer->id,
+            'requested_by' => $sales->id,
+            'status' => 'waiting_lead',
+        ]);
+
+        $workHtml = $this->actingAs($technician)
+            ->get(route('teknisi.work.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('PT Harga Bukan Work', $workHtml);
+        $this->assertStringNotContainsString(__('Installation Price'), $workHtml);
+
+        $requestHtml = $this->actingAs($technician)
+            ->get(route('teknisi.requests.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString('PT Harga Bukan Work', $requestHtml);
+        $this->assertStringContainsString(__('Installation Price'), $requestHtml);
     }
 
     public function test_work_board_defaults_to_all_stages(): void
