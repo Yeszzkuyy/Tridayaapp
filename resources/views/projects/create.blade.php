@@ -6,7 +6,12 @@
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Add Project') }}</h1>
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        {{ __('Project selalu dibuat dari Lead. Satu Lead hanya boleh punya satu Project.') }}
+                        @if($customer)
+                            {{ __('Create a new project for:') }}
+                            <span class="font-semibold text-slate-700 dark:text-slate-200">{{ $customer->name }}</span>
+                        @else
+                            {{ __('Project selalu dibuat dari Lead. Satu Lead hanya boleh punya satu Project.') }}
+                        @endif
                     </p>
                 </div>
             </div>
@@ -36,7 +41,11 @@
                             </label>
                             @if($leadOptions === [])
                                 <div class="rounded-xl border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500 dark:border-slate-600 dark:text-slate-400">
-                                    {{ __('Belum ada Lead yang siap dibuatkan project.') }}
+                                    @if($customer)
+                                        {{ __('Belum ada Lead yang siap dibuatkan project untuk customer ini.') }}
+                                    @else
+                                        {{ __('Belum ada Lead yang siap dibuatkan project.') }}
+                                    @endif
                                     <a href="{{ route('leads.index') }}" class="font-semibold text-accent-600 hover:underline dark:text-accent-400">{{ __('Buka Lead') }}</a>
                                 </div>
                             @else
@@ -113,7 +122,7 @@
 
                     <div class="mt-6 flex flex-wrap items-center gap-2">
                         <x-primary-button>{{ __('Simpan Project') }}</x-primary-button>
-                        <a href="{{ $lead ? route('leads.show', $lead) : route('projects.index') }}"
+                        <a href="{{ $lead ? route('leads.show', $lead) : ($customer ? route('customers.show', $customer) : route('projects.index')) }}"
                            class="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 transition hover:border-accent-500 hover:text-accent-600 dark:border-slate-600 dark:text-slate-200">
                             {{ __('Cancel') }}
                         </a>

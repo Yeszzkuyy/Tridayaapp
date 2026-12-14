@@ -99,20 +99,50 @@ class ProjectCreateAccessTest extends TestCase
         ], $overrides);
     }
 
-    public function test_customer_detail_tidak_lagi_punya_tombol_add_project(): void
+    public function test_customer_detail_punya_pintu_add_project_yang_tetap_lewat_lead(): void
     {
         $sales = $this->userWithRoles('Sales', ['sales', 'sales-nti']);
         $leadEngineer = $this->userWithRoles('Lead Engineer', ['lead-technician']);
+        $mgmt = $this->userWithRoles('Management', ['management']);
         $customer = $this->makeCustomer('NTI');
-        $lead = $this->makeLead($customer, $sales);
+        $this->makeLead($customer, $sales);
 
         foreach ([$sales, $leadEngineer] as $user) {
             $this->actingAs($user)
                 ->get(route('customers.show', $customer))
                 ->assertOk()
-                ->assertDontSee(route('projects.create', ['customer_id' => $customer->id]), false)
-                ->assertDontSee(route('projects.create', ['lead_id' => $lead->id]), false);
+                ->assertSee(route('projects.create', ['customer_id' => $customer->id]), false);
         }
+
+        $this->actingAs($mgmt)
+            ->get(route('customers.show', $customer))
+            ->assertOk()
+            ->assertDontSee(route('projects.create', ['customer_id' => $customer->id]), false);
+    }
+
+    public function test_add_project_dari_customer_hanya_menampilkan_lead_customer_itu(): void
+    {
+        $leadEngineer = $this->userWithRoles('Lead Engineer', ['lead-technician']);
+        $customerA = $this->makeCustomer('NTI');
+        $customerB = $this->makeCustomer('NTI');
+        $leadA = $this->makeLead($customerA);
+        $leadB = $this->makeLead($customerB);
+
+        $html = $this->actingAs($leadEngineer)
+            ->get(route('projects.create', ['customer_id' => $customerA->id]))
+            ->assertOk()
+            ->assertSee($customerA->name)
+            ->getContent();
+
+        $this->assertStringContainsString($customerA->name, $html);
+        $this->assertStringNotContainsString($customerB->name, $html);
+
+        $ids = array_keys($this->actingAs($leadEngineer)
+            ->get(route('projects.create', ['customer_id' => $customerA->id]))
+            ->viewData('leadOptions'));
+
+        $this->assertContains($leadA->id, $ids);
+        $this->assertNotContains($leadB->id, $ids);
     }
 
     public function test_project_index_add_button_opens_lead_picker(): void

@@ -6598,5 +6598,7 @@
     "Tambah Account Manager": "Tambah Account Manager",
     "Tidak bisa menghapus super-admin terakhir (sistem akan terkunci).": "Tidak bisa menghapus super-admin terakhir (sistem akan terkunci).",
     "Waiting for Admin Approval": "Menunggu Persetujuan Admin",
-    "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.": "Akun Anda sudah terhubung. Untuk mulai mengakses sistem, akun Anda memerlukan izin dan saat ini sedang diproses oleh administrator."
+    "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.": "Akun Anda sudah terhubung. Untuk mulai mengakses sistem, akun Anda memerlukan izin dan saat ini sedang diproses oleh administrator.",
+    "Customer ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.": "Customer ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.",
+    "Belum ada Lead yang siap dibuatkan project untuk customer ini.": "Belum ada Lead yang siap dibuatkan project untuk customer ini."
 }

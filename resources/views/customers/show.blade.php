@@ -237,7 +237,13 @@
 
                 {{-- TAB 2: PROJECTS --}}
                 <div x-show="tab === 'projects'" x-transition>
-                    <x-section-header title="{{ __('Project List') }}" />
+                    <x-section-header title="{{ __('Project List') }}">
+                        @if(! $customer->isArchived() && auth()->user()->can('create', App\Models\Project::class))
+                            <x-flow-button as="a" href="{{ route('projects.create', ['customer_id' => $customer->id]) }}"
+                                           icon="folder"
+                                           label="{{ __('Add Project') }}" title="{{ __('Add Project') }}" />
+                        @endif
+                    </x-section-header>
 
                     @if($customer->projects->isNotEmpty())
                         {{-- Satu kartu per project, 3 kolom seperti kartu dokumen. --}}

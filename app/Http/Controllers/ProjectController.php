@@ -99,7 +99,18 @@ class ProjectController extends Controller
         $user = auth()->user();
         $isLeadEngineer = $user->hasRole('lead-technician') || $user->hasRole('super-admin');
         $leadId = $request->query('lead_id');
+        $customerId = $request->query('customer_id');
         $lead = null;
+        $customer = null;
+
+        if ($customerId) {
+            $customer = Customer::withTrashed()->findOrFail($customerId);
+
+            if ($customer->trashed() || $customer->isArchived()) {
+                return redirect()->route('projects.index')
+                    ->with('error', __('Customer ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.'));
+            }
+        }
 
         if ($leadId) {
             $lead = Lead::with(['customer', 'proposals.items'])->findOrFail($leadId);
@@ -107,6 +118,7 @@ class ProjectController extends Controller
                 $isLeadEngineer || (int) $lead->assigned_to === (int) $user->id,
                 403
             );
+            $customer = $lead->customer;
 
             // Customer yang diarsipkan/dihapus tidak boleh menerima project baru.
             if (! $lead->customer || $lead->customer->isArchived() || $lead->customer->trashed()) {
@@ -150,6 +162,7 @@ class ProjectController extends Controller
                 ->whereNull('customers.deleted_at'))
             ->whereDoesntHave('project')
             ->where('status', '!=', 'lost')
+            ->when($customer, fn ($query) => $query->where('customer_id', $customer->id))
             ->when(! $isLeadEngineer, fn ($query) => $query->where('assigned_to', $user->id))
             ->orderByDesc('id')
             ->limit(300)
@@ -181,7 +194,7 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.create', compact('lead', 'leadOptions', 'workTypes', 'technicalFields', 'technicians'));
+        return view('projects.create', compact('lead', 'customer', 'leadOptions', 'workTypes', 'technicalFields', 'technicians'));
     }
 
     public function store(Request $request, ProjectCreationService $creation)
