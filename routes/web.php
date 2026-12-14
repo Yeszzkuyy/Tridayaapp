@@ -410,6 +410,8 @@ Route::middleware('auth')->group(function () {
         Route::post('technical-requests/{technicalRequest}/assign', [TechnicalRequestController::class, 'assign'])->name('technical-requests.assign');
         Route::post('technical-requests/{technicalRequest}/progress', [TechnicalRequestController::class, 'progress'])->name('technical-requests.progress');
         Route::post('technical-requests/{technicalRequest}/result', [TechnicalRequestController::class, 'result'])->name('technical-requests.result');
+        Route::patch('technical-requests/{technicalRequest}/notes/{note}', [TechnicalRequestController::class, 'updateNote'])->name('technical-requests.notes.update');
+        Route::delete('technical-requests/{technicalRequest}/notes/{note}', [TechnicalRequestController::class, 'destroyNote'])->name('technical-requests.notes.destroy');
         Route::post('technical-requests/{technicalRequest}/complete', [TechnicalRequestController::class, 'complete'])->name('technical-requests.complete');
 
         Route::post('price-requests/{priceRequest}/take', [PriceRequestController::class, 'take'])->name('price-requests.take');

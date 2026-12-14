@@ -6607,5 +6607,8 @@
     "Simpan Keterangan": "Save Notes",
     "Isi keterangan pekerjaan": "Fill in the job notes",
     "Tambah keterangan": "Add notes",
-    "Keterangan tersimpan.": "Notes saved."
+    "Keterangan tersimpan.": "Notes saved.",
+    "Keterangan diperbarui.": "Notes updated.",
+    "Keterangan dihapus.": "Notes deleted.",
+    "Delete this note?": "Delete this note?"
 }
