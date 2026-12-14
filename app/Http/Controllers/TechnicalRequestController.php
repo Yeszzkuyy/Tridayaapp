@@ -23,6 +23,7 @@ use App\Services\Project\FieldJobWorkflowService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -304,7 +305,7 @@ class TechnicalRequestController extends Controller
 
     public function show(TechnicalRequest $technicalRequest)
     {
-        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules', 'progressFiles.uploader']);
+        $technicalRequest->load(['lead.customer', 'requester', 'technician', 'supportUsers', 'project', 'survey', 'installation', 'schedules', 'progressFiles.uploader', 'resultNotes.author']);
         $this->authorizeView($technicalRequest);
 
         $technicians = $this->isTechnicalCoordinator()
@@ -507,10 +508,23 @@ class TechnicalRequestController extends Controller
         // Hasil teknis hanya bisa diisi pelaksana (teknisi yang di-assign) — Sales dilarang.
         $validated = $request->validate(['technical_result' => 'required|string']);
 
-        $technicalRequest->update(['technical_result' => $validated['technical_result']]);
-        $this->log($technicalRequest->lead, 'technical_result_submitted', ['title' => $technicalRequest->title]);
+        DB::transaction(function () use ($technicalRequest, $validated) {
+            // Simpan sebagai catatan baru agar riwayat tidak saling menimpa.
+            $note = $technicalRequest->resultNotes()->create([
+                'user_id' => auth()->id(),
+                'body' => $validated['technical_result'],
+            ]);
 
-        return back()->with('success', __('Technical results saved.'));
+            // technical_result tetap berisi keterangan terbaru untuk workflow
+            // dan tampilan ringkas yang sudah ada.
+            $technicalRequest->update(['technical_result' => $validated['technical_result']]);
+            $this->log($technicalRequest->lead, 'technical_result_submitted', [
+                'title' => $technicalRequest->title,
+                'note_id' => $note->id,
+            ]);
+        });
+
+        return back()->with('success', __('Keterangan tersimpan.'));
     }
 
     public function complete(TechnicalRequest $technicalRequest)
