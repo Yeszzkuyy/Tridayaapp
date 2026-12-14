@@ -97,7 +97,7 @@ window.ApexCharts = ApexCharts;
 │   │   ├── AdminController.php       # Invoice, PO, Payment
 │   │   ├── MonitoringController.php  # Rekap per customer lintas divisi
 │   │   ├── AdminPanelController.php  # User, role, audit log
-│   │   └── ...                       # WorkType, ProjectStatus, AccountManager, dll.
+│   │   └── ...                       # WorkType, ProjectStatus, dll.
 │   ├── Livewire/               # Komponen Livewire (ProjectStatusList)
 │   └── Models/                 # 23 model Eloquent
 ├── config/                     # Konfigurasi Laravel
@@ -201,7 +201,6 @@ Saat lead `won`, marketing klik **"Konversi ke Project"** → isi nama project +
 
 - **User Management**: buat/ubah/hapus user, assign role.
 - **Roles**: kelola role & permission (Spatie).
-- **Account Manager**: master data AM.
 - **Work Type**: master tipe pekerjaan.
 - **Document Category**: master kategori dokumen.
 - **Project Status**: master status project (Livewire).
@@ -266,7 +265,7 @@ Project   ──→ TechnicianSchedule ──→ User (teknisi)
 | `lead_activities` | lead_id, user_id, action, changes (JSON) |
 | `lead_documents` | lead_id, file_name, file_path, mime_type |
 | `partners` | name, type, contact_person, phone, email, address |
-| `projects` | customer_id, account_manager_id, work_type_id, project_status_id, pic_engineer, support_technicians, project_name, project_code, quotation_number, progress, start_date, end_date |
+| `projects` | customer_id, work_type_id, project_status_id, pic_engineer, support_technicians, project_name, project_code, quotation_number, progress, start_date, end_date |
 | `meetings` | customer_id, meeting_date, participants, user_needs, user_complaints, existing_system |
 | `follow_ups` | customer_id, meeting_id, description, follow_up_date |
 | `invoices` | invoice_number, customer_id, project_id, amount, status, issue_date, due_date |

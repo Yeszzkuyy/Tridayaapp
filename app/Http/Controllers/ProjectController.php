@@ -3,14 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ProjectStatus as ProjectStatusEnum;
-use App\Models\AccountManager;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\ProjectStatus;
 use App\Models\User;
 use App\Models\WorkType;
-use App\Rules\ActiveCustomer;
 use App\Rules\ActiveWorkType;
 use App\Services\Project\ProjectCreationService;
 use App\Services\Project\ProjectService;
@@ -241,7 +239,6 @@ class ProjectController extends Controller
             'customer',
             'workType',
             'technicalField',
-            'accountManager',
             'tasks',
             'documents',
             'supports',
@@ -275,7 +272,6 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get();
         $technicalFields = WorkType::selectable($project->technical_field_id)->fields()->orderBy('name')->get(['id', 'name']);
-        $accountManagers = AccountManager::all();
         $statuses = ProjectStatus::query()
             ->where(function ($query) use ($project) {
                 $query->whereIn('name', ProjectWorkflowService::MANUAL_STATUSES)
@@ -287,7 +283,7 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        return view('projects.edit', compact('project', 'customers', 'workTypes', 'technicalFields', 'accountManagers', 'statuses', 'technicians'));
+        return view('projects.edit', compact('project', 'customers', 'workTypes', 'technicalFields', 'statuses', 'technicians'));
     }
 
     public function update(Request $request, Project $project)
@@ -302,7 +298,6 @@ class ProjectController extends Controller
                 new ActiveWorkType($project->technical_field_id),
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'account_manager_id' => 'nullable|exists:account_managers,id',
             'teknisi_user_id' => 'nullable|exists:users,id',
             'pic_engineer' => 'nullable|string|max:255',
             'support_user_ids' => 'nullable|array',

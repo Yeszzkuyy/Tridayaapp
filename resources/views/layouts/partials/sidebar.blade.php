@@ -709,12 +709,6 @@
                                         <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" aria-hidden="true"></span>
                                         <span>{{ __('User Management') }}</span>
                                     </a>
-                                    <a wire:navigate.hover href="{{ route('admin-panel.account-managers.index') }}"
-                                       aria-current="{{ request()->routeIs('admin-panel.account-managers.*') ? 'page' : 'false' }}"
-                                       class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('admin-panel.account-managers.*') ? $navActive : $navInactive }}">
-                                        <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" aria-hidden="true"></span>
-                                        <span>{{ __('Account Manager') }}</span>
-                                    </a>
                                     <a wire:navigate.hover href="{{ route('admin-panel.work-types.index') }}"
                                        aria-current="{{ request()->routeIs('admin-panel.work-types.*') ? 'page' : 'false' }}"
                                        class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('admin-panel.work-types.*') ? $navActive : $navInactive }}">

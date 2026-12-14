@@ -504,8 +504,8 @@
                 border-radius: 0 0 50% 50% / 0 0 34px 34px;
                 box-shadow: inset 0 -1px 0 rgb(125 211 252 / .25),
                             0 26px 42px -30px rgb(56 189 248 / .6);
-                transition: padding 1.1s var(--morph), margin 1.1s var(--morph),
-                            border-radius 1.1s var(--morph), box-shadow 1.1s var(--morph);
+                transition: padding .3s var(--morph), margin .3s var(--morph),
+                            border-radius .3s var(--morph), box-shadow .3s var(--morph);
             }
             .lockup-img { height: 38px; }
             .lockup i { height: 34px; margin: 0 12px; }
@@ -516,16 +516,16 @@
                 max-height: 100px;
                 overflow: hidden;
                 transform-origin: left bottom;
-                transition: max-height 1.1s var(--morph), opacity 1s ease,
-                            margin 1.1s var(--morph), transform 1.1s var(--morph);
+                transition: max-height .3s var(--morph), opacity .25s ease,
+                            margin .3s var(--morph), transform .3s var(--morph);
             }
             .art-wrap {
                 display: block;
                 max-height: 260px;
                 overflow: hidden;
                 transform-origin: 50% 100%;
-                transition: max-height 1.1s var(--morph), opacity 1s ease,
-                            transform 1.1s var(--morph);
+                transition: max-height .3s var(--morph), opacity .25s ease,
+                            transform .3s var(--morph);
             }
             .art { width: min(100%, 12rem); height: auto; margin: .6rem auto 0; }
 
@@ -600,6 +600,24 @@
         .btn-ghost:hover { color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
         .btn-ghost:active { transform: scale(.99); }
         .foot-link { margin: 20px 0 0; text-align: center; font-size: 14px; }
+        .legal-note {
+            margin: 18px 0 0;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.65;
+            color: var(--muted);
+        }
+        .legal-note a {
+            color: var(--text);
+            text-decoration: underline;
+            text-decoration-color: rgb(148 163 184 / .55);
+            text-underline-offset: 3px;
+            transition: color .2s, text-decoration-color .2s;
+        }
+        .legal-note a:hover {
+            color: var(--accent);
+            text-decoration-color: var(--accent);
+        }
         .pending-name { margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
         .pending-email { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
         .pending-avatar, .pending-initial {
@@ -642,14 +660,14 @@
             border: 1px solid rgb(255 255 255 / .18);
         }
         .pill-shine {
-            position: absolute; top: -60%; bottom: -60%; left: -45%; width: 22%;
+            position: absolute; top: -60%; bottom: -60%; left: 0; width: 22%;
             background: linear-gradient(100deg, transparent, rgb(255 255 255 / .2), transparent);
-            transform: skewX(-18deg);
+            transform: translateX(-130%) skewX(-18deg);
             animation: pill-shine 7s ease-in-out 1.4s infinite;
         }
         @keyframes pill-shine {
-            0% { left: -45%; }
-            30%, 100% { left: 145%; }
+            0% { transform: translateX(-130%) skewX(-18deg); }
+            30%, 100% { transform: translateX(460%) skewX(-18deg); }
         }
         .pill-spark {
             position: absolute; width: 5px; height: 5px; border-radius: 50%;
@@ -672,6 +690,68 @@
             .shell:has(.panel :focus) .pill-deco { opacity: 1; }
             .panel .lead { font-size: 14px; }
             .btn-ghost { height: 48px; font-size: 15px; }
+        }
+
+        /* ===== Versi ringan untuk HP: animasi komposit, tanpa blur/blend ===== */
+        @media (max-width: 860px) {
+            /* Aurora: gradient lembut tanpa filter/blend, gerak transform tipis */
+            .aurora {
+                filter: none;
+                mix-blend-mode: normal;
+                opacity: .9;
+                background:
+                    radial-gradient(70% 55% at 78% -8%, rgb(56 189 248 / .30), transparent 70%),
+                    radial-gradient(55% 45% at 12% 2%, rgb(45 212 191 / .20), transparent 72%),
+                    radial-gradient(45% 40% at 55% 30%, rgb(129 140 248 / .14), transparent 75%);
+                animation: sky 70s ease-in-out infinite alternate;
+            }
+            .aurora-thin { display: none; }
+
+            /* Hiasan statis: hemat animasi */
+            .rings i, .pt, .plus, .shine { animation: none; }
+            .sp { filter: none; }
+            .art { filter: none; }
+
+            /* Tepi field: satu lapisan berputar (komposit), bukan repaint */
+            .box::before, .box::after { display: none; }
+            .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) { animation: none; }
+            .box-ring {
+                position: absolute; inset: 0; border-radius: inherit;
+                padding: 1.5px; pointer-events: none; opacity: 0;
+                overflow: hidden;
+                -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+                -webkit-mask-composite: xor;
+                mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+                mask-composite: exclude;
+                transition: opacity .2s ease;
+            }
+            .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) .box-ring { opacity: 1; }
+            .box-ring::before {
+                content: ""; position: absolute; left: 50%; top: 50%;
+                width: 170%; aspect-ratio: 1;
+                transform: translate(-50%, -50%);
+                background: conic-gradient(from 0deg,
+                    transparent 0%,
+                    rgb(125 211 252 / .05) 3%,
+                    rgb(125 211 252 / .35) 6%,
+                    rgb(125 211 252 / .85) 7.5%,
+                    rgb(125 211 252 / .30) 9%,
+                    transparent 12%,
+                    transparent 50%,
+                    rgb(125 211 252 / .05) 53%,
+                    rgb(125 211 252 / .35) 56%,
+                    rgb(125 211 252 / .85) 57.5%,
+                    rgb(125 211 252 / .30) 59%,
+                    transparent 62%,
+                    transparent 100%);
+                animation: ring-spin 4s linear infinite;
+            }
+            @keyframes ring-spin {
+                to { transform: translate(-50%, -50%) rotate(360deg); }
+            }
+
+            /* Dekorasi pil muncul lebih cepat mengikuti morph 300ms */
+            .pill-deco { transition-duration: .5s; transition-delay: .1s; }
         }
 </style>
     @stack('styles')
@@ -748,9 +828,10 @@
     <script>
         (() => {
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const compact = window.matchMedia('(max-width: 860px)').matches;
 
-            /* Reveal teks saat halaman dibuka */
-            if (!reduce) {
+            /* Reveal teks saat halaman dibuka (desktop saja; HP tampil langsung) */
+            if (!reduce && !compact) {
                 const chars = (el, start, step, glintAt) => {
                     if (!el) return 0;
                     const txt = el.textContent;

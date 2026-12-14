@@ -17,6 +17,7 @@
     <div class="field" style="--i:1">
         <label class="t" for="email">{{ __('Email') }}</label>
         <div class="box{{ $errors->has('email') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="email"
                 type="email"
@@ -40,6 +41,7 @@
     <div x-data="{ showPassword: false, capsLock: false }" class="field" style="--i:2">
         <label class="t" for="password">{{ __('Password') }}</label>
         <div class="box{{ $errors->has('password') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="password"
                 type="password"
@@ -115,6 +117,13 @@
     </svg>
     <span>{{ __('Sign in with Google') }}</span>
 </a>
+
+<p class="legal-note">
+    {{ __('By signing in, you agree to our') }}
+    <a href="{{ route('terms.service') }}" target="_blank" rel="noopener">{{ __('Terms of Service') }}</a>
+    {{ __('and') }}
+    <a href="{{ route('privacy.policy') }}" target="_blank" rel="noopener">{{ __('Privacy Policy') }}</a>.
+</p>
 @endsection
 
 @push('scripts')

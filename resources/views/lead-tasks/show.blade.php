@@ -50,7 +50,12 @@
 
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $task->title }}</h1>
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ $task->title }}</h1>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $task->isDocumentRequest() ? 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/60' : 'bg-accent-500/10 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300' }}">
+                    {{ $task->requestTypeBadge() }}
+                </span>
+            </div>
             <p class="mt-1 text-slate-500 dark:text-slate-400">
                 {{ $task->lead?->customer?->name ?? '-' }}
                 · {{ \App\Models\Lead::opportunityTypeLabel($task->opportunity_type ?: $task->lead?->opportunity_type) }}
@@ -58,6 +63,17 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if($task->isDocumentRequest() && $task->status === 'review' && (int) $task->created_by === (int) auth()->id())
+                <form action="{{ route('lead-tasks.complete', $task) }}" method="POST"
+                      data-confirm="{{ __('The request will be closed as Done and Inside Sales is notified.') }}"
+                      data-confirm-title="{{ __('Accept this document?') }}"
+                      data-confirm-tone="success"
+                      data-confirm-label="{{ __('Yes, accept document') }}">
+                    @csrf
+                    @method('PATCH')
+                    <x-icon-button type="submit" icon="folder-check" label="{{ __('Accept Document') }}" title="{{ __('Accept Document') }}" />
+                </form>
+            @endif
             <x-task-complete-button :task="$task" />
             @if($canManageTask)
                 <x-icon-button as="a" icon="edit" href="{{ route('lead-tasks.edit', $task) }}" title="{{ __('Edit') }}" />
@@ -108,12 +124,20 @@
         $hasProposal = (bool) $proposal;
         $isReady = $hasProposal;
         $isClosed = in_array($task->status, ['done'], true);
+        $isDocument = $task->isDocumentRequest();
+        $hasDocumentResult = $task->attachments->isNotEmpty();
+        $documentReviewed = in_array($task->status, ['review', 'done'], true);
     @endphp
     <div class="mb-6 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
         <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span class="rounded-full px-3 py-1.5 {{ $stepTone(true, false) }}">1. {{ __('Brief from Sales') }}</span>
-            <span class="rounded-full px-3 py-1.5 {{ $stepTone($hasProposal, ! $hasProposal) }}">2. {{ __('Buat Quotation') }}</span>
-            <span class="rounded-full px-3 py-1.5 {{ $stepTone($isReady, $isReady && ! $isClosed) }}">3. {{ __('Quotation Siap') }}</span>
+            @if($isDocument)
+                <span class="rounded-full px-3 py-1.5 {{ $stepTone($hasDocumentResult, ! $hasDocumentResult) }}">2. {{ __('Proses Dokumen') }}</span>
+                <span class="rounded-full px-3 py-1.5 {{ $stepTone($documentReviewed, $documentReviewed && ! $isClosed) }}">3. {{ __('Review / Cek Sales') }}</span>
+            @else
+                <span class="rounded-full px-3 py-1.5 {{ $stepTone($hasProposal, ! $hasProposal) }}">2. {{ __('Buat Quotation') }}</span>
+                <span class="rounded-full px-3 py-1.5 {{ $stepTone($isReady, $isReady && ! $isClosed) }}">3. {{ __('Quotation Siap') }}</span>
+            @endif
         </div>
     </div>
 
@@ -147,6 +171,17 @@
 
         <h3 class="mb-2 text-sm font-semibold uppercase tracking-wider text-slate-500">{{ __('Brief / Requirement') }}</h3>
         <p class="whitespace-pre-wrap text-slate-700 dark:text-slate-200">{{ $task->description ?: '-' }}</p>
+
+        @if($task->reference_link)
+            <div class="mt-4">
+                <p class="text-xs text-slate-400">{{ __('Reference Link') }}</p>
+                <a href="{{ $task->reference_link }}" target="_blank" rel="noopener noreferrer"
+                   class="mt-0.5 inline-flex items-center gap-1.5 break-all text-sm font-medium text-accent-600 hover:text-accent-700 dark:text-accent-400 dark:hover:text-accent-300">
+                    <x-icon name="folder" class="h-4 w-4 shrink-0" />
+                    {{ $task->reference_link }}
+                </a>
+            </div>
+        @endif
 
         @if($canManageTask)
             <div class="mt-6 border-t border-slate-100 pt-4 dark:border-slate-700">
@@ -209,6 +244,7 @@
     @endif
 
     {{-- Hasil quotation: satu kartu, aksi utama lengkap. --}}
+    @unless($isDocument)
     <div class="mb-6 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800/60">
             <div class="flex min-w-0 items-center gap-3.5">
@@ -296,6 +332,65 @@
             <p class="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">{{ __('No quotation yet. Inside Sales opens the unified form and saves it here.') }}</p>
         @endif
     </div>
+    @endunless
+
+    {{-- Hasil dokumen: file jadi dari Inside Sales, tanpa membuat quotation. --}}
+    @if($isDocument)
+        <div class="mb-6 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800/60">
+                <div class="flex min-w-0 items-center gap-3.5">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ $hasDocumentResult ? 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300' }}">
+                        <x-icon name="file-text" class="h-5 w-5" />
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Document Result') }}</h3>
+                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                            {{ \App\Models\LeadTask::documentTypeLabel($task->document_type) }}
+                            @if($hasDocumentResult)
+                                &middot; {{ $task->attachments->count() }} {{ __('file(s)') }}
+                            @endif
+                        </p>
+                    </div>
+                </div>
+                @if($hasDocumentResult)
+                    <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{{ \App\Models\LeadTask::statusLabel($task->status) }}</span>
+                @endif
+            </div>
+
+            @if($canGenerateQuotation && ! in_array($task->status, ['done', 'cancelled'], true))
+                <form action="{{ route('lead-tasks.attachments.store', $task) }}" method="POST" enctype="multipart/form-data"
+                      class="border-b border-slate-100 px-5 py-4 dark:border-slate-800/60">
+                    @csrf
+                    <x-file-drop id="document-result-{{ $task->id }}" name="attachment" :max="1" :multiple="false" />
+                    @error('attachment') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                    <div class="mt-3 flex justify-end">
+                        <x-icon-button type="submit" icon="upload" label="{{ __('Upload Result') }}" title="{{ __('Upload Result') }}" />
+                    </div>
+                </form>
+            @endif
+
+            @if($hasDocumentResult)
+                <ul class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    @foreach($task->attachments as $attachment)
+                        <li class="flex flex-wrap items-center gap-3 px-5 py-3">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
+                                <x-icon name="file-text" class="h-4 w-4" />
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ $attachment->original_name }}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ $attachment->humanSize() }} &middot; {{ $attachment->uploader?->name ?? '-' }} &middot; {{ $attachment->created_at?->format('d M Y H:i') }}
+                                </p>
+                            </div>
+                            <x-icon-button as="a" icon="download" href="{{ route('lead-tasks.attachments.download', [$task, $attachment]) }}" title="{{ __('Download') }}" />
+                        </li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="px-5 py-4 text-sm text-slate-500 dark:text-slate-400">{{ __('No document yet. Inside Sales uploads the finished document here.') }}</p>
+            @endif
+        </div>
+    @endif
 
     @include('lead-tasks.partials.sales-attachments')
 

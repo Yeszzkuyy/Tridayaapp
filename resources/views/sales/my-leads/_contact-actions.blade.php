@@ -17,12 +17,6 @@
          langsung memantul ke daftar Follow Up karena alamatnya satu keluarga
          menu Follow Up. --}}
     @can('manage-sales')
-        @if($first)
-            <span data-tour="followup">
-                <x-icon-button as="a" icon="add" target="_top" :href="$followUpUrl" title="{{ __('Follow Up') }}" />
-            </span>
-        @else
-            <x-icon-button as="a" icon="add" target="_top" :href="$followUpUrl" title="{{ __('Follow Up') }}" />
-        @endif
+        <x-icon-button as="a" icon="add" target="_top" :href="$followUpUrl" title="{{ __('Follow Up') }}" />
     @endcan
 </div>

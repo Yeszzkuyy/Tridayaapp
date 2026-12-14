@@ -268,5 +268,15 @@
                 </div>
             </div>
         </div>
+
+        @if($user->google_id)
+            @include('profile.partials.delete-google-account-form')
+        @endif
+
+        <footer class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2 pb-6 text-sm text-slate-500 dark:text-slate-400">
+            <a href="{{ route('privacy.policy') }}" target="_blank" rel="noopener" class="underline decoration-slate-300 underline-offset-4 transition hover:text-accent-600 dark:decoration-slate-600 dark:hover:text-accent-400">{{ __('Privacy Policy') }}</a>
+            <span aria-hidden="true">&middot;</span>
+            <a href="{{ route('terms.service') }}" target="_blank" rel="noopener" class="underline decoration-slate-300 underline-offset-4 transition hover:text-accent-600 dark:decoration-slate-600 dark:hover:text-accent-400">{{ __('Terms of Service') }}</a>
+        </footer>
     </div>
 </x-app-layout>

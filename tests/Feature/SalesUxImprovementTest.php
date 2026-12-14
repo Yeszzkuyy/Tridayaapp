@@ -86,15 +86,15 @@ class SalesUxImprovementTest extends TestCase
         $this->actingAs($sales)->get(route('manage-sales.team-activity'))->assertForbidden();
     }
 
-    public function test_my_leads_marks_new_lead_with_labeled_follow_up_and_tour(): void
+    public function test_my_leads_shows_labeled_follow_up_without_onboarding_tour(): void
     {
         $sales = $this->userWithRole('sales');
         $this->makeLead($sales);
 
         $html = $this->actingAs($sales)->get(route('sales.my-leads'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-tour="followup"', $html);
-        $this->assertStringContainsString(__('Quick guide: 3 steps to follow up'), $html);
+        $this->assertStringNotContainsString('data-tour="followup"', $html);
+        $this->assertStringNotContainsString(__('Quick guide: 3 steps to follow up'), $html);
         $this->assertStringContainsString('rounded-[100px]', $html);
         $this->assertStringContainsString(__('Add Follow Up'), $html);
     }

@@ -83,6 +83,7 @@ class LeadTaskNotification extends Notification implements ShouldQueue
             'created' => 'Task baru',
             'comment' => 'Balasan baru di task: '.$this->task->title,
             'quotation' => 'Quotation baru',
+            'document' => 'Dokumen baru',
             'accepted' => 'Quotation diterima',
             default => 'Status task',
         };
@@ -141,6 +142,7 @@ class LeadTaskNotification extends Notification implements ShouldQueue
                 : match ($this->event) {
                     'created' => 'Inside Sales Task Baru',
                     'quotation' => 'File Quotation Baru',
+                    'document' => 'Dokumen Request Baru',
                     'accepted' => 'Quotation Diterima',
                     default => 'Status Task Berubah',
                 })

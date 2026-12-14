@@ -292,14 +292,34 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
-        ]);
-
         $user = $request->user();
+        $usesGoogle = filled($user->google_id);
+        $errorKey = $usesGoogle ? 'confirm_email' : 'password';
+
+        if ($usesGoogle) {
+            // Akun yang dibuat lewat Google memakai password acak yang tidak
+            // diketahui user, jadi konfirmasi memakai email akun.
+            $request->validateWithBag('userDeletion', [
+                'confirm_email' => [
+                    'required',
+                    'string',
+                    'email',
+                    function (string $attribute, mixed $value, \Closure $fail) use ($user): void {
+                        if (Str::lower(trim((string) $value)) !== Str::lower((string) $user->email)) {
+                            $fail(__('The email address does not match your account.'));
+                        }
+                    },
+                ],
+            ]);
+        } else {
+            $request->validateWithBag('userDeletion', [
+                'password' => ['required', 'current_password'],
+            ]);
+        }
 
         if ($reason = $user->deletionBlockReason()) {
-            return Redirect::route('profile.edit')->withErrors(['password' => $reason], 'userDeletion');
+            return Redirect::route('profile.edit')
+                ->withErrors([$errorKey => $reason], 'userDeletion');
         }
 
         Auth::logout();

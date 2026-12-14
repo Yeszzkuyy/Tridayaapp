@@ -2,7 +2,7 @@
 
 @section('title', __('Pending Approval'))
 @section('heading', __('Pending Approval'))
-@section('subheading', __('Waiting for Admin Approval'))
+@section('subheading', __('Waiting for Super Admin Approval'))
 
 @section('content')
 <div class="pending-wrap" style="--i:1">
@@ -16,7 +16,7 @@
     <p class="pending-email">{{ $user?->email }}</p>
 
     <p class="lead">
-        {{ __('Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.') }}
+        {{ __('Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by a Super Admin.') }}
     </p>
 
     <p id="pending-name-status" class="status" role="status" hidden></p>

@@ -17,6 +17,7 @@
     <div class="field" style="--i:1">
         <label class="t" for="email">{{ __('Email') }}</label>
         <div class="box{{ $errors->has('email') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="email"
                 type="email"

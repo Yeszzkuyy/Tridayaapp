@@ -8,7 +8,7 @@
             'inside-sales' => [
                 'label' => __('Inside Sales'),
                 'icon' => 'user',
-                'desc' => __('Ask Inside Sales to prepare a quotation for your customer.'),
+                'desc' => __('Ask Inside Sales to prepare a quotation or a document for your customer.'),
                 'create' => route('lead-tasks.create'),
                 'can_create' => $canCreateInsideSales,
             ],
@@ -123,12 +123,17 @@
                                     <a href="{{ route('lead-tasks.show', $task) }}" class="block truncate hover:text-accent-600 dark:hover:text-accent-400 transition-colors" title="{{ $task->title }}">
                                         {{ $task->title }}
                                     </a>
-                                    @if(($task->attachments_count ?? 0) > 0)
-                                        <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
-                                              title="{{ __('Quotation attachment') }}">
-                                            📎 {{ $task->attachments_count }}
+                                    <div class="mt-1 flex flex-wrap items-center gap-1">
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $task->isDocumentRequest() ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' : 'bg-accent-500/10 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300' }}">
+                                            {{ $task->requestTypeBadge() }}
                                         </span>
-                                    @endif
+                                        @if(($task->attachments_count ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+                                                  title="{{ __('Attachment') }}">
+                                                <x-icon name="file-text" class="h-3 w-3" /> {{ $task->attachments_count }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     @if($task->description)
                                         <p class="text-xs text-slate-400 line-clamp-1 mt-0.5 font-normal break-words" title="{{ $task->description }}">{{ $task->description }}</p>
                                     @endif

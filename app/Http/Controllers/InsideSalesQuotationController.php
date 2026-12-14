@@ -31,6 +31,12 @@ class InsideSalesQuotationController extends Controller
     {
         $this->authorizeTask($leadTask);
 
+        if ($leadTask->isDocumentRequest()) {
+            return redirect()
+                ->route('lead-tasks.show', $leadTask)
+                ->with('error', __('This request is for a document, not a quotation.'));
+        }
+
         if ($leadTask->proposal()->exists()) {
             return redirect()
                 ->route('lead-tasks.show', $leadTask)
@@ -106,6 +112,12 @@ class InsideSalesQuotationController extends Controller
     public function store(Request $request, LeadTask $leadTask, QuotationPdfService $pdfService)
     {
         $this->authorizeTask($leadTask);
+
+        abort_if(
+            $leadTask->isDocumentRequest(),
+            422,
+            __('This request is for a document, not a quotation.')
+        );
 
         $companies = array_keys(config('companies'));
 

@@ -98,7 +98,6 @@ class PageContext
             ['monitoring',                      ['Monitoring']],
             ['lead-tasks',                      ['Sales', 'Inside Sales']],
             ['admin-panel.index',               ['Admin Panel', 'User Management']],
-            ['admin-panel.account-managers',    ['Admin Panel', 'Account Manager']],
             ['admin-panel.work-types',          ['Admin Panel', 'Work Type']],
             ['admin-panel.document-categories', ['Admin Panel', 'Document Category']],
             ['admin-panel.project-statuses',    ['Admin Panel', 'Project Status']],

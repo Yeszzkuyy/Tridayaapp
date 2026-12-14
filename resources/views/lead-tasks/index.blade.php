@@ -35,7 +35,7 @@
                 'inside-sales' => [
                     'label' => __('Inside Sales'),
                     'icon' => 'user',
-                    'desc' => __('Ask Inside Sales to prepare a quotation for your customer.'),
+                    'desc' => __('Ask Inside Sales to prepare a quotation or a document for your customer.'),
                 ],
                 'price' => [
                     'label' => __('Price'),
@@ -54,7 +54,7 @@
 
     <div class="mb-6 text-center">
         <p class="mx-auto max-w-lg text-center text-sm text-slate-500 dark:text-slate-400">
-            {{ __('Ask Inside Sales to prepare a quotation for your customer.') }}
+            {{ __('Ask Inside Sales to prepare a quotation or a document for your customer.') }}
         </p>
     </div>
 
@@ -95,6 +95,9 @@
                             <a href="{{ route('lead-tasks.show', $task) }}" class="hover:text-accent-600 dark:hover:text-accent-400 transition-colors">
                                 {{ $task->title }}
                             </a>
+                            <span class="ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $task->isDocumentRequest() ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300' : 'bg-accent-500/10 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300' }}">
+                                {{ $task->requestTypeBadge() }}
+                            </span>
                             @if(($task->attachments_count ?? 0) > 0)
                                 <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
                                       title="{{ __('Quotation attachment') }}">

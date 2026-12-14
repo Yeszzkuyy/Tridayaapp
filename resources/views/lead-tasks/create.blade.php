@@ -1,19 +1,20 @@
 <x-app-layout>
-    <div class="flex items-center justify-between mb-6">
+    <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-3xl font-bold text-slate-800">{{ __('Request Quotation ke Inside Sales') }}</h1>
-            <p class="text-slate-500 mt-1">
+            <h1 class="text-3xl font-bold text-slate-800 dark:text-slate-100">{{ __('Request to Inside Sales') }}</h1>
+            <p class="mt-1 text-slate-500 dark:text-slate-400">
                 {{ isset($lead) && $lead ? ($lead->customer?->name ?? 'Lead #'.$lead->id) : __('Select a lead first.') }}
-                · {{ __('Status setelah dikirim: Menunggu Inside Sales') }}
+                · {{ __('Status after sending: Waiting for Inside Sales') }}
             </p>
         </div>
         <x-icon-button as="a" icon="back" href="{{ url()->previous() }}" title="{{ __('Back') }}" />
     </div>
 
-    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6">
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-600 dark:bg-slate-800"
+         x-data="{ requestType: @js(old('request_type', \App\Models\LeadTask::REQUEST_TYPE_QUOTATION)) }"
+         x-on:change="if ($event.target.name === 'request_type') requestType = $event.target.value">
         <form action="{{ route('lead-tasks.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
             @csrf
-            <input type="hidden" name="request_type" value="quotation">
             @if(isset($lead) && $lead)
                 <input type="hidden" name="lead_id" value="{{ $lead->id }}">
             @else
@@ -24,13 +25,33 @@
                         <option value="">{{ __('-- Select Lead --') }}</option>
                         @foreach($leads ?? [] as $option)
                             <option value="{{ $option->id }}" @selected(old('lead_id') == $option->id)>
-                                {{ $option->customer?->name ?? 'Lead #'.$option->id }} — {{ ucfirst($option->status) }}
+                                {{ $option->customer?->name ?? 'Lead #'.$option->id }} - {{ ucfirst($option->status) }}
                             </option>
                         @endforeach
                     </select>
                     @error('lead_id') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
             @endif
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Request Type') }} <span class="text-red-500">*</span></label>
+                    <x-glide-select name="request_type" size="field" :label="__('Request Type')"
+                        :options="collect($requestTypes ?? \App\Models\LeadTask::REQUEST_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\LeadTask::requestTypeLabel($type)])->all()"
+                        :value="old('request_type', \App\Models\LeadTask::REQUEST_TYPE_QUOTATION)" />
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Quotation to be drafted, or an administrative document to be prepared.') }}</p>
+                    @error('request_type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+
+                <div x-show="requestType === 'document'" x-cloak>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Document Type') }} <span class="text-red-500">*</span></label>
+                    <x-glide-select name="document_type" size="field" :label="__('Document Type')"
+                        :options="collect($documentTypes ?? \App\Models\LeadTask::ENABLED_DOCUMENT_TYPES)->map(fn ($type) => ['value' => $type, 'label' => \App\Models\LeadTask::documentTypeLabel($type)])->all()"
+                        :value="old('document_type', \App\Models\LeadTask::ENABLED_DOCUMENT_TYPES[0] ?? '')" />
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Supplier/Vendor and SPK will be available later.') }}</p>
+                    @error('document_type') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
+            </div>
 
             <div>
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Task Title') }} <span class="text-red-500">*</span></label>
@@ -48,6 +69,15 @@
                 @error('description') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
+            <div x-show="requestType === 'document'" x-cloak>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Reference Link') }}</label>
+                <input type="url" name="reference_link" value="{{ old('reference_link') }}"
+                       placeholder="https://..."
+                       class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ __('Link to the tender portal, form, or vendor page.') }}</p>
+                @error('reference_link') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+            </div>
+
             <div>
                 <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('Opportunity Type') }}</label>
                 <x-glide-select name="opportunity_type" size="field"
@@ -58,7 +88,8 @@
             </div>
 
             @if($estimatorRequests->isNotEmpty())
-                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
+                <div x-show="requestType === 'quotation'" x-cloak
+                     class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/60">
                     <div class="flex items-start gap-3">
                         <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:bg-accent-500/15 dark:text-accent-300">
                             <x-icon name="cube" class="h-5 w-5" />
@@ -72,6 +103,7 @@
                     <div class="mt-4 space-y-2">
                         <label class="flex cursor-pointer items-start gap-3">
                             <input type="radio" name="estimator_request_id" value="" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
+                                   x-bind:disabled="requestType === 'document'"
                                    @checked(old('estimator_request_id') === null || old('estimator_request_id') === '')>
                             <span class="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
                                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300">
@@ -90,6 +122,7 @@
                             @endphp
                             <label class="flex cursor-pointer items-start gap-3">
                                 <input type="radio" name="estimator_request_id" value="{{ $estimatorRequest->id }}" class="peer mt-1 h-4 w-4 shrink-0 accent-accent-600"
+                                       x-bind:disabled="requestType === 'document'"
                                        @checked((string) old('estimator_request_id') === (string) $estimatorRequest->id)>
                                 <span class="block min-w-0 flex-1 rounded-xl border border-slate-200 bg-white p-4 transition-all duration-300 hover:border-slate-300 peer-checked:border-accent-500 peer-checked:bg-accent-50 peer-checked:ring-2 peer-checked:ring-accent-500/20 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-slate-600 dark:peer-checked:border-accent-500 dark:peer-checked:bg-accent-500/10">
                                     <span class="flex flex-wrap items-start justify-between gap-3">
@@ -139,12 +172,13 @@
                     <span class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ __('Supporting Attachments') }}</span>
                     <span class="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">{{ __('Optional') }}</span>
                 </div>
+                <p class="mb-2 text-xs text-slate-500 dark:text-slate-400">{{ __('Attach the document format to be filled, or the customer brief.') }}</p>
                 <x-file-drop id="request_files_create" />
                 @error('request_files') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 @error('request_files.*') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
                     <label class="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">{{ __('PIC Inside Sales') }}</label>
                     <select name="assigned_to"
@@ -177,7 +211,7 @@
 
             <div class="flex gap-3 pt-2">
                 <button type="submit"
-                        class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95">
+                        class="group relative overflow-hidden rounded-xl bg-accent-600 px-6 py-2.5 text-sm font-medium text-white transition-all duration-300 hover:bg-accent-700 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95">
                     {{ __('Send Request') }}
                     <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
                 </button>
