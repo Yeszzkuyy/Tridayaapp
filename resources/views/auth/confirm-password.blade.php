@@ -2,6 +2,7 @@
 
 @section('title', __('Confirm Password'))
 @section('heading', __('Confirm Password'))
+@section('heading_size', 'compact')
 @section('subheading', __('This is a secure area. Please confirm your password before continuing.'))
 
 @section('content')
