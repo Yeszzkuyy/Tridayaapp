@@ -79,7 +79,7 @@ class MyLeadsWorkspaceTest extends TestCase
         $this->assertStringNotContainsString('Proyek Sales Lain', $html);
         // Kolom Action My Leads tinggal Detail + Follow Up; tombol kontak cepat tidak tampil.
         $this->assertStringNotContainsString('data-contact-channel', $html);
-        $this->assertStringContainsString('data-tour="followup"', $html);
+        $this->assertStringNotContainsString('data-tour="followup"', $html);
         // Formulir dibuka halaman penuh supaya tidak memantul ke daftar Follow Up.
         $this->assertMatchesRegularExpression('/<a href="[^"]*follow-ups\/create[^"]*"[^>]*target="_top"/', $html);
         $this->assertStringContainsString('myLeadsRow({', $html);

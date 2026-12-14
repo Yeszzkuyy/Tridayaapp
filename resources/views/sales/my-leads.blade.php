@@ -1,5 +1,4 @@
 <x-app-layout>
-    <div x-data="{ tips: localStorage.getItem('sales_followup_tips') !== 'off' }">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
             <h1 class="text-3xl font-bold text-content-primary">{{ __('My Leads') }}</h1>
@@ -12,49 +11,8 @@
                                label="{{ __('Add Follow Up') }}"
                                title="{{ __('Add Follow Up') }}" />
             @endcan
-            <button type="button"
-                    @click="tips = true; localStorage.setItem('sales_followup_tips', 'on')"
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-300 bg-[var(--card-bg)] text-content-secondary transition-all duration-300 hover:bg-slate-50 hover:text-accent-600 active:scale-95 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
-                    title="{{ __('Show guide') }}">
-                <span class="text-sm font-bold">?</span>
-                <span class="sr-only">{{ __('Show guide') }}</span>
-            </button>
             <x-icon-button as="a" icon="import" href="{{ route('sales.my-leads.export', request()->only(['search', 'company', 'pic', 'project', 'status', 'last_activity', 'next_follow_up', 'overdue', 'touched', 'active', 'won_month', 'sort', 'sales_id'])) }}" title="{{ __('Export CSV') }}" />
             <x-back-button :href="route('sales.dashboard')" :label="__('Back')" />
-        </div>
-    </div>
-
-    @php($newLeadCount = $leads->getCollection()->whereNull('acknowledged_at')->count())
-    <div x-show="tips" x-cloak
-         class="mb-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-800/60">
-        <div class="flex items-start gap-3">
-            <x-icon name="bolt" class="h-5 w-5 shrink-0 text-content-tertiary" />
-            <div class="min-w-0 flex-1 text-sm text-content-secondary">
-                <p class="font-semibold">{{ __('Quick guide: 3 steps to follow up') }}</p>
-                <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                    <div class="rounded-xl border border-slate-200 bg-[var(--card-bg)] px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-                        <span class="text-xs font-semibold text-content-secondary">1</span>
-                        <p class="mt-0.5">{{ __('Pick a prospect from the table.') }}</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-[var(--card-bg)] px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-                        <span class="text-xs font-semibold text-content-secondary">2</span>
-                        <p class="mt-0.5">{{ __('Contact the PIC or write the latest note.') }}</p>
-                    </div>
-                    <div class="rounded-xl border border-slate-200 bg-[var(--card-bg)] px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-                        <span class="text-xs font-semibold text-content-secondary">3</span>
-                        <p class="mt-0.5">{{ __('Set the next follow up and update the stage.') }}</p>
-                    </div>
-                </div>
-                @if($newLeadCount > 0)
-                    <p class="mt-2 font-medium text-content-secondary">{{ __('You have :count new lead(s) from Management. Record the first follow up today.', ['count' => $newLeadCount]) }}</p>
-                @endif
-            </div>
-            <button type="button" @click="localStorage.setItem('sales_followup_tips', 'off'); tips = false"
-                    class="rounded-xl p-1.5 text-content-tertiary transition hover:bg-white hover:text-content-secondary dark:hover:bg-slate-700 dark:hover:text-content-tertiary"
-                    title="{{ __('Dismiss') }}">
-                <span class="sr-only">{{ __('Dismiss') }}</span>
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-            </button>
         </div>
     </div>
 
@@ -74,7 +32,6 @@
                 {{ $leads->links() }}
             </div>
         @endif
-    </div>
     </div>
 
     <script>
@@ -272,8 +229,4 @@
             };
         };
     </script>
-
-    @if($leads->isNotEmpty())
-        <script type="module" src="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/leads-tour.js') }}"></script>
-    @endif
 </x-app-layout>
