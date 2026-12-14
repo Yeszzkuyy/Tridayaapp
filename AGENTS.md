@@ -392,7 +392,10 @@ Ringkasan kondisi utama (detail di `DESIGN_SYSTEM.md` bab 1):
 - Animasi → durasi dan kurva wajib dari bab 8 (dilarang mengarang angka).
 - Bayangan, garis tepi, radius bersarang, hover → aturan bab 9.
 
-Verifikasi penjaga: `php artisan test --filter=UiFeedbackStandardTest`.
+Verifikasi penjaga: `php artisan test --filter=UiFeedbackStandardTest` dan
+`php artisan test --filter=DesignSystemGuardTest` (menolak dropdown bawaan
+browser, teks di bawah 12px, dan durasi animasi di luar skala bab 8).
+Hook `pre-commit` sudah menjalankan penjaga desain otomatis.
 Setelah menambah kelas Tailwind baru: `npm run build` dari `/var/www/3dyapp`.
 
 ## 8. Database Safety Rules
@@ -774,6 +777,7 @@ menunggu user menyebut namanya.
 | Logika Laravel/PHP umum | `laravel-development` |
 | Review diff/PR sebelum merge | `code-review-and-quality` |
 | Desain halaman/komponen UI | `ui-ux-pro-max` + **wajib baca `DESIGN_SYSTEM.md`** |
+| Animasi, transisi, hover, bayangan, ikon | **wajib baca `DESIGN_SYSTEM.md` bab 8–9** (tidak ada skill motion terpisah) |
 | Audit keamanan menyeluruh | `security-audit` + `3dy-security` |
 | Performa/query lambat | `performance-optimization` |
 | Spec/rencana fitur baru | `spec-driven-development` + `docs/plans/<divisi>/PLAN-*.md` |
