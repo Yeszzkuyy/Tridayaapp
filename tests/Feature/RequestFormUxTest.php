@@ -141,10 +141,13 @@ class RequestFormUxTest extends TestCase
             ->assertOk()
             ->getContent();
 
+        // Kartu lama di atas halaman sudah tidak ada; diganti tombol + panel
+        // yang hanya muncul setelah tombol diklik.
         $this->assertStringNotContainsString('id="cancel-request"', $html);
         $this->assertStringContainsString(__('Cancel Request'), $html);
-        $this->assertStringContainsString("open-modal', 'cancel-request'", $html);
-        $this->assertStringContainsString('x-on:open-modal.window', $html);
+        $this->assertStringContainsString('cancelOpen = ! cancelOpen', $html);
+        $this->assertStringContainsString('id="cancel-request-panel"', $html);
+        $this->assertStringContainsString('x-show="cancelOpen"', $html);
         $this->assertStringContainsString('placeholder="Cancel"', $html);
     }
 
