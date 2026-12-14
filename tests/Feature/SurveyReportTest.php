@@ -219,7 +219,7 @@ class SurveyReportTest extends TestCase
             ->assertRedirect(route('teknisi.work.index', ['tab' => 'done', 'type' => 'survey']));
     }
 
-    public function test_work_board_provides_add_survey_and_template_entry(): void
+    public function test_work_board_is_read_only_and_survey_template_stays_on_detail(): void
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
@@ -227,8 +227,8 @@ class SurveyReportTest extends TestCase
 
         $html = $this->actingAs($technician)->get(route('teknisi.work.index'))->assertOk()->getContent();
 
-        $this->assertStringContainsString(route('teknisi.surveys.create'), $html);
-        $this->assertStringContainsString('>Add Survey</a>', $html);
+        $this->assertStringNotContainsString(route('teknisi.surveys.create'), $html);
+        $this->assertStringNotContainsString('>Add Survey</a>', $html);
 
         // Template laporan survey tetap tersedia dari halaman detail survey.
         $showHtml = $this->actingAs($technician)->get(route('teknisi.surveys.show', $survey))->assertOk()->getContent();

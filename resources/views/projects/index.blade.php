@@ -9,9 +9,11 @@
             </span>
         </div>
         <div class="flex gap-2">
-            @can('manage-technician')
-                <x-icon-button as="a" variant="solid" reveal icon="add" href="{{ route('projects.create') }}" label="{{ __('Add Project') }}" title="{{ __('Add Project') }}" />
-            @endcan
+            @if(auth()->user()->can('create', App\Models\Project::class))
+                <x-icon-button as="a" variant="solid" reveal icon="add"
+                               href="{{ route('customers.index', ['pick' => 'project']) }}"
+                               label="{{ __('Add Project') }}" title="{{ __('Choose a customer first') }}" />
+            @endif
         </div>
     </div>
 

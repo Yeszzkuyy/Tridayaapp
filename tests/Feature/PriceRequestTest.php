@@ -383,9 +383,9 @@ class PriceRequestTest extends TestCase
 
         $this->assertStringContainsString(route('teknisi.work.index'), $html);
         $this->assertStringContainsString(__('Work'), $html);
-        $this->assertStringContainsString(__('New Installation Price'), $html);
         $this->assertStringContainsString(e($sales->name), $html);
-        $this->assertStringContainsString(route('sales.price-requests.create'), $html);
+        $this->assertStringNotContainsString(__('New Installation Price'), $html);
+        $this->assertStringNotContainsString(route('sales.price-requests.create'), $html);
     }
 
     public function test_technician_can_create_price_request_with_same_form(): void
@@ -688,16 +688,16 @@ class PriceRequestTest extends TestCase
         $this->assertSame('accepted', $request->fresh()->status);
     }
 
-    public function test_teknisi_price_tab_has_same_new_request_entry(): void
+    public function test_teknisi_price_tab_has_no_new_request_entry(): void
     {
         $leadTech = $this->userWithRole('lead-technician');
 
         $html = $this->actingAs($leadTech)->get(route('teknisi.work.index', ['tab' => 'incoming', 'type' => 'price']))
             ->assertOk()->getContent();
 
-        // Tombol menjelaskan bahwa teknisi membuat request harga.
-        $this->assertStringContainsString(route('sales.price-requests.create'), $html);
-        $this->assertStringContainsString(__('New Installation Price'), $html);
+        // Work hanya papan monitoring; pembuatan request harga ada di alurnya sendiri.
+        $this->assertStringNotContainsString(route('sales.price-requests.create'), $html);
+        $this->assertStringNotContainsString(__('New Installation Price'), $html);
     }
 
     public function test_notification_center_renders_price_request_cards(): void

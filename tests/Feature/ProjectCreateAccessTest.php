@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\WorkType;
@@ -44,6 +45,45 @@ class ProjectCreateAccessTest extends TestCase
             'name' => 'Project Baru',
             'work_type_id' => $workType->id,
         ], $overrides);
+    }
+
+    public function test_customer_detail_only_shows_add_project_for_authorized_roles(): void
+    {
+        $sales = $this->userWithRoles('Sales', ['sales', 'sales-nti']);
+        $mgmt = $this->userWithRoles('Management', ['management']);
+        $customer = $this->makeCustomer('NTI');
+
+        Lead::create([
+            'customer_id' => $customer->id,
+            'assigned_to' => $sales->id,
+            'status' => 'warm',
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('customers.show', $customer))
+            ->assertOk()
+            ->assertDontSee(route('projects.create', ['customer_id' => $customer->id]), false);
+
+        $this->actingAs($mgmt)
+            ->get(route('customers.show', $customer))
+            ->assertOk()
+            ->assertSee(route('projects.create', ['customer_id' => $customer->id]), false);
+    }
+
+    public function test_project_index_add_button_opens_customer_picker(): void
+    {
+        $tech = $this->userWithRoles('Teknisi', ['technician']);
+        $sales = $this->userWithRoles('Sales', ['sales', 'sales-nti']);
+
+        $this->actingAs($tech)
+            ->get(route('projects.index'))
+            ->assertOk()
+            ->assertSee(route('customers.index', ['pick' => 'project']), false);
+
+        $this->actingAs($sales)
+            ->get(route('projects.index'))
+            ->assertOk()
+            ->assertDontSee(route('customers.index', ['pick' => 'project']), false);
     }
 
     public function test_sales_tidak_bisa_tambah_project(): void

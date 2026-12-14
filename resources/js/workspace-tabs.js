@@ -908,22 +908,28 @@ export function registerWorkspaceStore(Alpine) {
          * tab asal dikembalikan ke menu rumahnya, lalu tab tujuan diaktifkan
          * atau dibuka. Tab asal tidak boleh berubah jadi menu lain.
          */
-        reconcileMenuNavigation(tab, targetMenu) {
+        reconcileMenuNavigation(tab, targetMenu, targetUrl = null) {
             if (!targetMenu) return;
             if (targetMenu.id === tab.id) return;
 
             const wasActive = this.activeId === tab.id;
             const targetTab = this.tabs.find((item) => item.id === targetMenu.id);
+            const destination = targetUrl || targetMenu.menuPath;
 
             this.resetTabToHome(tab);
 
             if (targetTab) {
+                // Jangan buang URL tujuan: link ke halaman create/detail harus
+                // membuka halaman itu, bukan hanya tab menu induknya.
+                if (targetUrl && !sameWorkspaceUrl(targetTab.url, targetUrl)) {
+                    this.navigateTab(targetTab, targetUrl);
+                }
                 if (wasActive) this.activate(targetTab.id);
                 return;
             }
 
             this.openByUrl(
-                targetMenu.menuPath,
+                destination,
                 {
                     title: targetMenu.title,
                     dept: targetMenu.dept,
@@ -931,7 +937,7 @@ export function registerWorkspaceStore(Alpine) {
                     icon: targetMenu.icon,
                     dot: targetMenu.dot,
                 },
-                { activate: wasActive, home: true },
+                { activate: wasActive, home: !targetUrl },
             );
         },
 
@@ -1643,7 +1649,7 @@ export function registerWorkspaceStore(Alpine) {
                                 }
                                 this.renameTab(tab, nextMenu);
                             } else {
-                                this.reconcileMenuNavigation(tab, nextMenu);
+                                this.reconcileMenuNavigation(tab, nextMenu, nextUrl);
                                 return;
                             }
                         }
