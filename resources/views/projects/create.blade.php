@@ -1,8 +1,8 @@
 <x-app-layout>
     <div class="px-4 sm:px-6 lg:px-8">
-        <div class="mx-auto max-w-3xl">
+        <div class="w-full">
             <div class="mb-6 flex items-start gap-3">
-                <x-back-button href="{{ route('projects.index') }}" />
+                <x-back-button href="{{ $customer ? route('customers.show', $customer) : route('projects.index') }}" />
                 <div class="min-w-0">
                     <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">{{ __('Add Project') }}</h1>
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
