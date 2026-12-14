@@ -495,12 +495,59 @@
                             @if($technicalRequest->resultNotes->isNotEmpty())
                                 <ol class="mt-3 space-y-2">
                                     @foreach($technicalRequest->resultNotes as $note)
-                                        <li class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-700/40">
-                                            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                                <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $note->author?->name ?? __('System') }}</p>
-                                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ $note->created_at?->format('d M Y H:i') }}</p>
+                                        @php
+                                            $canManageNote = $isSuperAdmin
+                                                || $isCoordinator
+                                                || (int) $note->user_id === (int) $user?->id
+                                                || $technicalRequest->isAssignedTo($user);
+                                        @endphp
+                                        <li class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-700/40"
+                                            x-data="{ editing: false }">
+                                            <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                                                <div class="min-w-0">
+                                                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">{{ $note->author?->name ?? __('System') }}</p>
+                                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ $note->created_at?->format('d M Y H:i') }}</p>
+                                                </div>
+                                                @if($canManageNote)
+                                                    <div class="flex shrink-0 items-center gap-1.5">
+                                                        <button type="button" x-show="!editing" @click="editing = true"
+                                                                class="rounded-lg px-2 py-1 text-xs font-semibold text-accent-600 transition hover:bg-accent-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:text-accent-400 dark:hover:bg-accent-500/10">
+                                                            {{ __('Edit') }}
+                                                        </button>
+                                                        <form action="{{ route('sales.technical-requests.notes.destroy', [$technicalRequest, $note]) }}" method="POST"
+                                                              data-confirm="{{ __('Delete this note?') }}" data-confirm-tone="danger">
+                                                            @csrf
+                                                            @method('DELETE')
+                                                            <button type="submit"
+                                                                    class="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-400 dark:hover:bg-red-500/10">
+                                                                {{ __('Delete') }}
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                @endif
                                             </div>
-                                            <p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ $note->body }}</p>
+
+                                            <p x-show="!editing" class="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ $note->body }}</p>
+
+                                            @if($canManageNote)
+                                                <form x-show="editing" x-cloak
+                                                      action="{{ route('sales.technical-requests.notes.update', [$technicalRequest, $note]) }}"
+                                                      method="POST" class="mt-2"
+                                                      data-loading-text="{{ __('Saving…') }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <textarea name="body" rows="3" required
+                                                              aria-label="{{ __('Edit') }}"
+                                                              class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ $note->body }}</textarea>
+                                                    <div class="mt-2 flex justify-end gap-2">
+                                                        <button type="button" @click="editing = false"
+                                                                class="inline-flex h-9 items-center justify-center rounded-xl px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">
+                                                            {{ __('Cancel') }}
+                                                        </button>
+                                                        <x-primary-button class="!h-9 !px-3 !text-xs">{{ __('Save') }}</x-primary-button>
+                                                    </div>
+                                                </form>
+                                            @endif
                                         </li>
                                     @endforeach
                                 </ol>
