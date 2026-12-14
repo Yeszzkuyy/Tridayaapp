@@ -9,7 +9,11 @@ Cara pakai untuk AI/developer:
 
 1. Baca bab 1 (tabel kondisi) sebelum membuka file view.
 2. Ikuti bab komponen yang relevan (tombol, dropdown, toast, dst).
-3. Sebelum bilang selesai, jalankan Pre-Flight Check di bab 4 bagian H.
+3. Sebelum menambah animasi apa pun, buka bab 8 (skala waktu + preset).
+   Jangan mengarang durasi atau kurva baru.
+4. Sebelum menyentuh bayangan, garis tepi, radius bersarang, atau hover,
+   buka bab 9 (polish detail).
+5. Sebelum bilang selesai, jalankan Pre-Flight Check di bab 4 bagian H.
 
 ## 1. Kondisi Kapan Pakai Apa (tabel keputusan cepat)
 
@@ -36,6 +40,9 @@ Tabel ini ringkasan; aturan lengkap tiap komponen ada di bab masing-masing.
 | Aksi berisiko (hapus, tolak, terima, kirim, ubah status) | `<x-confirm-dialog>` (bab 5) |
 | Kartu KPI, donut status, list bersih | Anatomi Lynk Dashboard Style (bab 3) |
 | 2+ bagian/halaman sejajar dalam satu konteks (tab) | Bar slider `RubberSegment` (`data-rubber-segment`) |
+| Animasi buka/tutup, tukar teks atau ikon, angka berubah | Preset resmi **bab 8** — durasi dan kurva wajib dari tabel bab 8, dilarang mengarang nilai baru |
+| Baris daftar muncul pertama kali saat halaman dibuka | Masuk bertahap 40ms per baris, maksimal 8 baris (bab 8) |
+| Bayangan, garis tepi, radius bersarang, dan hover | Aturan polish **bab 9** — hover hanya untuk perangkat ber-mouse |
 
 **Contoh resmi bar slider (sudah terpasang, JANGAN diubah — jadi rujukan):**
 
@@ -495,7 +502,211 @@ sedang disentuh.
 4. Jangan menurunkan ambang kontras untuk meloloskan token. Sesuaikan token
    atau layout.
 
-## 8. Rujukan lain
+## 8. Motion: Skala Waktu, Kurva, dan Preset Animasi (WAJIB)
+
+Sumber: skala waktu dan kurva dari **transitions.dev** (lisensi boleh dipakai
+komersial), disesuaikan dengan nilai yang sudah berjalan di repo ini. Bab ini
+adalah rujukan resmi. Jangan mengarang durasi atau kurva baru di view.
+
+**Satu animasi satu cara:** pakai CSS/Tailwind **atau** library `motion`
+(sudah terpasang untuk React). Dilarang mencampur keduanya di satu elemen.
+
+Seluruh token di bab ini **sudah terpasang** di `resources/css/app.css` pada
+blok `:root`, jadi cukup dipakai lewat `var(--motion-...)`. Dilarang menulis
+angka mentah baru di view.
+
+### A. Skala waktu resmi
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--motion-instant` | `100ms` | umpan tekan (`active:scale-95`), ganti warna ikon kecil |
+| `--motion-quick` | `150ms` | tutup dropdown/modal, tukar teks, tooltip muncul |
+| `--motion-fast` | `200ms` | tutup panel/toast, hover kecil, tukar ikon |
+| `--motion-base` | `300ms` | transisi umum, hover kartu/tombol (**standar saat ini**) |
+| `--motion-slow` | `400ms` | buka panel, skeleton ke konten, centang sukses, getar error |
+| `--motion-emphasis` | `500ms` | Back panel, Add reveal, badge muncul, angka berubah |
+| `--motion-shine` | `700ms` | **khusus** efek kilau tombol, jangan dipakai untuk hal lain |
+
+**Angka `300ms` dipertahankan** karena sudah dipakai di 187 tempat. Jangan
+mengubahnya massal; migrasi dilakukan bertahap saat file disentuh.
+
+**Durasi khusus data dashboard (sudah berjalan, JANGAN diubah):** stagger
+`650ms`, area/progress `1000ms`, donut `1200ms`, sparkline `1400ms`, count-up
+angka `1800ms` (bab 3 poin 5).
+
+### B. Kurva resmi
+
+| Token | Nilai | Dipakai untuk |
+|---|---|---|
+| `--motion-ease-ui` | `cubic-bezier(0.22, 1, 0.36, 1)` | buka/tutup, geser, resize (kurva utama aplikasi) |
+| `--motion-ease-inout` | `ease-in-out` | tukar teks/ikon, skeleton ke konten |
+| `--motion-ease-out` | `ease-out` | tooltip |
+| `--motion-ease-bounce` | `cubic-bezier(0.34, 1.36, 0.64, 1)` | badge dan centang sukses (memantul halus) |
+| `--motion-ease-linear` | `linear` | shimmer dan denyut skeleton |
+
+Kurva `--motion-ease-ui` sudah dipakai toast dan dashboard Lynk, jadi jangan
+diganti. Dilarang memakai `ease` bawaan atau `cubic-bezier` buatan sendiri
+untuk pekerjaan baru.
+
+Catatan: di `app.css` sudah ada `--ease-out` bernilai
+`cubic-bezier(0.16, 1, 0.3, 1)` yang dipakai kurva lama sidebar. Biarkan apa
+adanya dan **jangan dipakai untuk komponen baru**; komponen baru memakai
+`--motion-ease-ui`.
+
+### C. Preset resmi
+
+Dua belas preset berikut adalah satu-satunya pola animasi yang diizinkan.
+Pakai nilai di tabel apa adanya.
+
+| # | Preset | Kapan dipakai | Nilai wajib |
+|---|---|---|---|
+| 1 | **Modal buka/tutup** | Modal, dialog, konfirmasi | opacity `0 → 1` + scale `0.96 → 1`; buka `--motion-base`, tutup `--motion-quick`; `--motion-ease-ui`; titik tumbuh di tengah |
+| 2 | **Dropdown/menu tumbuh** | Menu aksi, filter, pilihan | opacity + scale `0.97 → 1`; `--motion-quick`; `--motion-ease-ui`; titik tumbuh dari sisi tombol pemicu |
+| 3 | **Toast masuk/keluar** | Semua toast | geser `8px` + opacity; masuk `--motion-slow`, keluar `--motion-fast`; `--motion-ease-ui`; kartu di belakang turun `8px` per tumpukan |
+| 4 | **Skeleton ke konten** | Daftar/kartu yang masih memuat | denyut `linear` **1.4 detik** berulang; saat data siap ganti silang `--motion-slow` |
+| 5 | **Centang sukses** | Aksi berhasil di toast/dialog | gambar garis centang **400ms** + pop scale `0.8 → 1` dengan `--motion-ease-bounce` |
+| 6 | **Getar error form** | Isian ditolak, aksi gagal | geser `0 → 6px → -6px → 6px → 0` dalam **400ms**; maksimal 3 ayunan; garis merah muncul `--motion-quick` |
+| 7 | **Tukar ikon** | Ikon berubah per state (buka/tutup, suka) | redup + blur `2px` + scale `0.98 → 1`; `--motion-fast`; `--motion-ease-inout` |
+| 8 | **Angka berubah** | Angka berubah **setelah** halaman tampil | angka lama naik `4px` + hilang `--motion-quick`; angka baru dari bawah `4px` + muncul `--motion-quick` |
+| 9 | **Tab/segmen geser** | 2+ bagian sejajar | **WAJIB** `RubberSegment` yang sudah ada (bab 1). Dilarang membuat sendiri |
+| 10 | **Tooltip** | Keterangan singkat saat arahkan | muncul `--motion-quick` `--motion-ease-out` setelah jeda **300ms**; hilang instan `--motion-instant` |
+| 11 | **Baris daftar masuk** | Daftar/kartu pertama kali tampil | geser `8px` + opacity `--motion-slow`; jeda **40ms** per baris, **maksimal 8 baris** |
+| 12 | **Panel geser** | Drawer/panel samping | masuk `--motion-slow`, keluar `--motion-fast`; `--motion-ease-ui`; geser penuh dari sisi masuk |
+
+**Catatan preset 8:** count-up `1800ms` di dashboard (bab 3) tetap dipakai
+untuk **pemuatan pertama**. Preset 8 hanya untuk angka yang berubah karena
+aksi user atau data masuk, supaya tidak terasa lambat.
+
+### D. Aturan pakai
+
+1. **Hanya `transform` dan `opacity`.** Dilarang menganimasikan `width`,
+   `height`, `top`, `left`, `margin`. Pengecualian: buka-tutup akordeon boleh
+   memakai trik `grid-template-rows`.
+2. **Dilarang `transition: all`** pada animasi baru; sebutkan propertinya.
+   Boleh tetap untuk tombol yang sudah ada agar tidak mengubah perilaku.
+3. **Masuk hanya sekali.** Animasi masuk hanya saat halaman/tab pertama
+   dibuka, bukan diulang setiap kali menggulir.
+4. **Animasi berulang hanya untuk** skeleton dan shimmer. Selain itu dilarang.
+5. **Tidak ada interaksi lebih dari `500ms`.** Bila terasa perlu lebih lama,
+   itu tanda animasinya salah, bukan durasinya yang kurang.
+6. **Hormati pengaturan "kurangi gerakan" perangkat.** Semua preset wajib
+   berhenti otomatis; animasi dashbor tidak boleh menghalangi pembacaan angka.
+7. **Satu animasi per elemen.** Jangan menumpuk dua efek pada elemen yang sama.
+8. **Jangan mengubah yang sudah mapan:** tombol Back (panel meluncur
+   `500ms`), Add reveal (`500ms`), `RubberSegment`, `GlideSelect`, dan
+   animasi dashboard Lynk. Preset di atas hanya untuk yang belum ada.
+
+### E. Cara menulis
+
+- CSS: `transition: transform var(--motion-base) var(--motion-ease-ui);`
+  Tambahkan `@media (prefers-reduced-motion: reduce) { transition: none; }`.
+- Tailwind (bila tidak memakai variabel): `transition-transform duration-300`
+  + `motion-reduce:transition-none`. Durasi wajib dari tabel bagian A.
+- React (`motion`): `transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}`
+  dan hentikan bila `useReducedMotion()` bernilai benar. Angka `0.3` mengikuti
+  `--motion-base` dalam satuan detik.
+- Blade/Alpine: `x-transition:enter` dan `x-transition:leave` dengan durasi
+  dari tabel, bukan angka tebakan.
+
+### F. Checklist sebelum merge
+
+1. Durasi dan kurva diambil dari tabel bab 8, bukan dikarang.
+2. Hanya `transform`/`opacity` yang dianimasikan.
+3. Preset yang sudah ada tidak ditimpa (Back, Add reveal, `RubberSegment`,
+   `GlideSelect`, dashboard).
+4. Light & dark, desktop & HP: animasi sama, tidak ada yang "nyangkut".
+5. "Kurangi gerakan" aktif: animasi berhenti, isi tetap terbaca.
+6. Bila menambah kelas Tailwind baru: `npm run build` dari `/var/www/3dyapp`.
+
+## 9. Polish Detail: Bayangan, Garis, Radius & Ikon (WAJIB)
+
+Sumber: ringkasan aturan **Better UI** (`jakubkrehel/better-ui`). Skill-nya
+**tidak dipasang** di repo ini; isi yang relevan dicatat di sini agar tidak
+ada sumber aturan ganda. Prinsipnya: **nilai yang pasti**, bukan kira-kira.
+
+**Batas kewenangan:** kalau `DESIGN_SYSTEM.md` sudah menentukan sesuatu
+(mis. tombol wajib `rounded-xl`), aturan di sini **tidak boleh mengubahnya**.
+Pilihan yang sengaja konsisten di repo ini bukan temuan, bukan pelanggaran.
+
+### A. Radius bersarang
+
+1. Bila dua permukaan bertumpuk dengan jarak dalam yang terlihat, **radius
+   luar = radius dalam + jarak dalam + tebal garis**.
+2. Contoh: kartu `rounded-2xl` berisi kotak `rounded-xl` dengan jarak `4px`
+   → radius dalam `12px`, radius luar `16px`. Cocok.
+3. Kalau jarak dalam **lebih dari 24px** atau jarak sengaja tidak rata,
+   perlakukan sebagai **dua permukaan terpisah** dan pakai token masing-masing.
+4. Dilarang memberi radius sama pada induk dan anak yang diberi jarak dalam;
+   hasilnya terlihat "nyempil".
+
+### B. Bayangan untuk kedalaman, garis untuk struktur
+
+1. **Garis** dipakai untuk pemisah baris, sel tabel, kolom input, dan status
+   terpilih.
+2. **Bayangan** dipakai untuk kedalaman/kartu mengambang, bukan garis tebal.
+3. Bila memakai cincin `box-shadow: 0 0 0 1px` tanpa garis, sertakan juga
+   `border: 1px solid transparent` agar mode kontras paksa tetap menggambar
+   tepi.
+4. Bayangan wajib diberi tint warna latar, bukan hitam pekat (bab 4 bagian D).
+
+### C. Garis tepi gambar
+
+1. Gambar konten diberi garis dalam `1px` dengan jarak `1px`.
+2. Warna: `oklch(0 0 0 / 0.1)` di terang dan `oklch(1 0 0 / 0.1)` di gelap.
+3. Dilarang memakai warna aksen atau hitam pekat; tint-nya akan muncul sebagai
+   garis berwarna di tepi gambar.
+4. Logo dan ilustrasi transparan tidak perlu garis.
+
+### D. Hover hanya untuk perangkat ber-mouse
+
+1. Gaya hover-only wajib dibungkus `@media (hover: hover)`.
+2. **Tailwind 3 (versi repo ini) belum otomatis** membungkusnya; Tailwind 4
+   sudah. Jadi untuk komponen baru yang memakai `hover:` murni, bungkus
+   dengan media query atau tambahkan varian `pointer-fine`.
+3. Pada layar sentuh, `:hover` bisa "nyangkut" setelah disentuh dan terlihat
+   seperti status terpilih yang macet.
+4. Bila kontrol punya efek tekan sendiri, setel
+   `-webkit-tap-highlight-color: transparent` agar tidak muncul kilatan abu.
+
+### E. Scroll di dalam lapisan mengambang
+
+1. Modal, drawer, menu, dan panel samping yang bisa digulir wajib memakai
+   `overscroll-behavior: contain`.
+2. Tanpa itu, menggeser sampai ujung ikut menggeser halaman di belakangnya.
+
+### F. Ikon
+
+1. **Ketebalan ikon mengikuti berat teks** di sebelahnya: `1.5px` untuk teks
+   biasa sampai `2.5px` untuk teks tebal. Aturan rumus di bab 2 tetap dipakai
+   (`stroke-width × ukuran ikon / 24`).
+2. **Satu keluarga ikon per permukaan.** Repo ini memakai `<x-icon>`; jangan
+   mencampur ikon dari sumber lain di satu halaman.
+3. **Satu SVG, warna per state.** Ikon memakai `currentColor` dan mengambil
+   warna dari CSS, bukan file terpisah per state. Bentuk garis (outline)
+   adalah bawaan; bentuk penuh (fill) menandai aktif.
+4. Ikon yang maknanya mengikuti arah baca boleh dicerminkan saat bahasa
+   kanan-ke-kiri; ikon lain tidak.
+
+### G. Daftar periksa cepat
+
+| Terdeteksi | Perbaikan |
+|---|---|
+| Induk dan anak memakai radius sama padahal ada jarak dalam | Tambahkan jarak dalam ke radius luar |
+| `box-shadow: 0 0 0 1px` tanpa garis | Tambahkan `border: 1px solid transparent` |
+| Garis tepi gambar berwarna aksen atau hitam pekat | `outline-black/10` + `dark:outline-white/10` |
+| `fill="#..."` atau `stroke="#..."` di dalam ikon | Ganti ke `currentColor` |
+| `hover:` di luar `@media (hover: hover)` | Bungkus dengan media query |
+| `overflow-y-auto` di modal/menu tanpa `overscroll-behavior` | Tambahkan `overscroll-behavior: contain` |
+
+### H. Pelaporan
+
+1. Tanpa browser, periksa setiap state dari kode: normal, hover, tekan,
+   terpilih, memuat, dan kosong.
+2. Dengan browser, jalankan tiap state di mode terang dan gelap.
+3. State yang tidak bisa diperiksa ditulis **"belum diverifikasi"**, bukan
+   dianggap lulus.
+
+## 10. Rujukan lain
 
 - `docs/reference/TYPOGRAPHY-COLOR-STANDARD.md` — sumber lengkap tipografi &
   warna (bab 7 merangkum aturan wajibnya).
@@ -503,7 +714,20 @@ sedang disentuh.
 - `docs/reference/DARK-MODE-SYSTEM.md` — sistem dark mode & tema aksen.
 - Pekerjaan UI otomatis memuat aturan file ini (peta skill `AGENTS.md` §16.1).
 
-## 9. Verifikasi & penjaga
+**Sumber luar (hanya bahan, bukan aturan tambahan).** Isinya sudah diringkas
+ke bab 8 dan bab 9; yang dipakai tetap aturan di file ini.
+
+- **transitions.dev** — skala waktu, kurva, dan preset animasi (bab 8).
+  Boleh dipakai komersial; hanya dilarang dijual ulang sebagai library tandingan.
+- **Better UI** (`jakubkrehel/better-ui`) — aturan polish permukaan dan ikon
+  (bab 9). Skill-nya tidak dipasang sebagai skill AI.
+- **UI Skills** (`ibelick/ui-skills`) — katalog untuk mencari skill desain,
+  bukan kumpulan aturan. Tidak dipasang.
+
+Dilarang menyalin aturan dari sumber luar langsung ke view tanpa mencatatnya
+di bab 8 atau bab 9 lebih dulu.
+
+## 11. Verifikasi & penjaga
 
 1. `php artisan test --filter=UiFeedbackStandardTest` — menolak view yang
    masih memakai `confirm()` atau komponen feedback lama.
@@ -513,3 +737,8 @@ sedang disentuh.
 4. File view yang sedang disentuh wajib mengikuti bab 1; view lama dimigrasi
    bertahap setiap kali disentuh, jangan dirapikan massal tanpa paket
    terpisah.
+5. Animasi baru wajib lolos checklist bab 8 bagian F.
+6. Elemen yang menyentuh bayangan, garis tepi, radius bersarang, atau hover
+   wajib lolos daftar periksa bab 9 bagian G.
+7. Setelah mengubah file ini: `php artisan view:clear` dan
+   `sudo systemctl reload php8.3-fpm` di folder utama (lihat `AGENTS.md` §5).
