@@ -18,6 +18,7 @@
     <div class="field" style="--i:1">
         <label class="t" for="email">{{ __('Email') }}</label>
         <div class="box{{ $errors->has('email') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="email"
                 type="email"
@@ -41,6 +42,7 @@
     <div x-data="{ showPassword: false }" class="field" style="--i:2">
         <label class="t" for="password">{{ __('New Password') }}</label>
         <div class="box{{ $errors->has('password') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="password"
                 type="password"
@@ -74,6 +76,7 @@
     <div x-data="{ showConfirmPassword: false }" class="field" style="--i:3">
         <label class="t" for="password_confirmation">{{ __('Confirm new password') }}</label>
         <div class="box{{ $errors->has('password_confirmation') ? ' bad' : '' }}">
+            <span class="box-ring" aria-hidden="true"></span>
             <input
                 id="password_confirmation"
                 type="password"
