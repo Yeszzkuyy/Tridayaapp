@@ -254,6 +254,9 @@
         @keyframes in { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
         .panel h1, .panel .sub { animation: none; }
         .panel h1 { margin: 0; font-size: 46px; font-weight: 700; letter-spacing: -.05em; line-height: 1.1; }
+        @media (min-width: 861px) {
+            .panel h1.compact { font-size: 40px; line-height: 1.15; }
+        }
         .sub { margin: 12px 0 38px; color: var(--muted); font-size: 18px; letter-spacing: -.03em; }
 
         .status { margin: 0 0 1.1rem; padding: .8rem .9rem; border: 1px solid rgb(22 163 74 / .35); border-radius: .55rem; color: var(--success); background: rgb(22 163 74 / .1); font-size: .85rem; line-height: 1.5; }
@@ -591,7 +594,7 @@
         a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
         .btn-ghost {
             display: flex; align-items: center; justify-content: center; gap: 10px;
-            width: 100%; height: 56px; padding: 0 18px;
+            width: 100%; height: 62px; padding: 0 18px;
             border: 1px solid var(--field-border); border-radius: 8px;
             background: transparent; color: var(--muted);
             font: inherit; font-size: 16px; font-weight: 600; letter-spacing: -.02em;
@@ -805,7 +808,7 @@
             </aside>
 
             <div class="panel">
-                <h1 id="page-title">@yield('heading', __('Welcome back'))</h1>
+                <h1 id="page-title" class="@yield('heading_size')">@yield('heading', __('Welcome back'))</h1>
                 <p class="sub">@yield('subheading', __('Sign in to your 3DY account'))</p>
 
                 @hasSection('custom-status')

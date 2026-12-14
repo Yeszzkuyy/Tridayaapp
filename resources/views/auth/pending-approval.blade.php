@@ -2,6 +2,7 @@
 
 @section('title', __('Pending Approval'))
 @section('heading', __('Pending Approval'))
+@section('heading_size', 'compact')
 @section('subheading', __('Waiting for Super Admin Approval'))
 
 @section('content')
