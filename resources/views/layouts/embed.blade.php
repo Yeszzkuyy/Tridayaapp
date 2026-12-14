@@ -158,7 +158,8 @@
 
             function report(force) {
                 var open = isOpen(document.getElementById('doc-lightbox'))
-                    || isOpen(document.getElementById('gs-confirm-dialog'));
+                    || isOpen(document.getElementById('gs-confirm-dialog'))
+                    || isOpen(document.getElementById('gs-submit-overlay'));
                 if (!force && open === last) return;
                 last = open;
                 try {
