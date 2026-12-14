@@ -143,6 +143,37 @@
 
     <x-doc-lightbox />
     <x-confirm-dialog />
+    <script>
+        // Modal di dalam iframe hanya menutup pane konten. Kirim status ke
+        // shell luar agar header/sidebar ikut digelapkan.
+        (function () {
+            if (window.parent === window) return;
+            var last = null;
+
+            function isOpen(el) {
+                if (!el) return false;
+                var style = getComputedStyle(el);
+                return style.display !== 'none' && style.visibility !== 'hidden' && !el.hasAttribute('x-cloak');
+            }
+
+            function report(force) {
+                var open = isOpen(document.getElementById('doc-lightbox'))
+                    || isOpen(document.getElementById('gs-confirm-dialog'));
+                if (!force && open === last) return;
+                last = open;
+                try {
+                    parent.postMessage({ type: 'workspace:chrome-dim', open: open }, location.origin);
+                } catch (e) {}
+            }
+
+            new MutationObserver(function () { report(false); })
+                .observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'style', 'x-cloak'] });
+            window.addEventListener('load', function () { report(true); });
+            window.addEventListener('pagehide', function () {
+                try { parent.postMessage({ type: 'workspace:chrome-dim', open: false }, location.origin); } catch (e) {}
+            });
+        })();
+    </script>
     <script type="module" src="{{ \Illuminate\Support\Facades\Vite::asset('resources/js/doc-thumbs.js') }}"></script>
     @stack('scripts')
     @livewireScripts
