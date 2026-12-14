@@ -479,26 +479,40 @@
                         </section>
                     @endif
 
-                    {{-- Hasil teknis: tampil dan/atau form --}}
-                    @if($technicalRequest->technical_result || $canWork)
+                    {{-- Keterangan pekerjaan: hasil tersimpan tampil terpisah --}}
+                    @if(filled($technicalRequest->technical_result) || $canWork)
                         <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-labelledby="technical-request-result-heading">
-                            <h2 id="technical-request-result-heading" class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ __('Technical Result') }}</h2>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 id="technical-request-result-heading" class="text-base font-semibold text-slate-900 dark:text-slate-100">{{ __('Keterangan') }}</h2>
+                                @if(filled($technicalRequest->technical_result))
+                                    <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                                        <x-icon name="check-circle" class="h-3.5 w-3.5" />
+                                        {{ __('Tersimpan') }}
+                                    </span>
+                                @endif
+                            </div>
 
-                            @if($technicalRequest->technical_result && ! $canWork)
-                                <p class="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ $technicalRequest->technical_result }}</p>
+                            @if(filled($technicalRequest->technical_result))
+                                <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-700/40">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{{ __('Keterangan tersimpan') }}</p>
+                                    <p class="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700 dark:text-slate-200">{{ $technicalRequest->technical_result }}</p>
+                                </div>
                             @endif
 
                             @if($canWork)
                                 <form action="{{ route('sales.technical-requests.result', $technicalRequest) }}" method="POST"
-                                      class="mt-3"
+                                      class="mt-4"
                                       data-loading-text="{{ __('Saving…') }}">
                                     @csrf
+                                    <label for="technical-result" class="mb-1 block text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                        {{ filled($technicalRequest->technical_result) ? __('Perbarui keterangan') : __('Keterangan') }}
+                                    </label>
                                     <textarea id="technical-result" name="technical_result" rows="4" required
-                                              aria-label="{{ __('Technical Result') }}"
+                                              aria-label="{{ __('Keterangan') }}"
                                               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('technical_result', $technicalRequest->technical_result) }}</textarea>
                                     @error('technical_result') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                     <div class="mt-2 flex justify-end">
-                                        <x-primary-button>{{ __('Save Technical Result') }}</x-primary-button>
+                                        <x-primary-button>{{ __('Simpan Keterangan') }}</x-primary-button>
                                     </div>
                                 </form>
                             @endif

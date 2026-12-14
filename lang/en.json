@@ -6600,5 +6600,10 @@
     "Waiting for Admin Approval": "Waiting for Admin Approval",
     "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.": "Your account is connected. To start accessing the system, your account requires permissions and is currently being processed by an administrator.",
     "Customer ini sedang diarsipkan atau dihapus, jadi belum bisa dibuatkan project.": "This customer is archived or deleted, so a project cannot be created yet.",
-    "Belum ada Lead yang siap dibuatkan project untuk customer ini.": "No Lead is ready to be turned into a project for this customer yet."
+    "Belum ada Lead yang siap dibuatkan project untuk customer ini.": "No Lead is ready to be turned into a project for this customer yet.",
+    "Keterangan": "Notes",
+    "Keterangan tersimpan": "Saved notes",
+    "Perbarui keterangan": "Update notes",
+    "Simpan Keterangan": "Save Notes",
+    "Isi keterangan pekerjaan": "Fill in the job notes"
 }
