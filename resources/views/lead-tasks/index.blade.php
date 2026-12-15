@@ -52,6 +52,7 @@
         <x-request-hub-tabs :tabs="$tabs" active="inside-sales" :counts="['inside-sales' => $tasks->total()]" route-name="sales.requests.index" :show-zero="true" />
     @endif
 
+    <div class="tab-panel-enter">
     <div class="mb-6 text-center">
         <p class="mx-auto max-w-lg text-center text-sm text-slate-500 dark:text-slate-400">
             {{ __('Ask Inside Sales to prepare a quotation or a document for your customer.') }}
@@ -147,9 +148,10 @@
         </table>
     </div>
 
-    @if($tasks->hasPages())
-        <div class="mt-4 p-4">
-            {{ $tasks->links() }}
+        @if($tasks->hasPages())
+            <div class="mt-4 p-4">
+                {{ $tasks->links() }}
+            </div>
+        @endif
         </div>
-    @endif
 </x-app-layout>

@@ -70,6 +70,8 @@
 
         <x-request-hub-tabs :tabs="$tabs" :active="$tab" :counts="$counts" route-name="sales.requests.index" :show-zero="true" />
 
+        {{-- Panel masuk halus tiap ganti tab (DESIGN_SYSTEM bab 8). --}}
+        <div class="tab-panel-enter">
         <div class="mb-6 text-center">
             <p class="mx-auto max-w-lg text-center text-sm text-slate-500 dark:text-slate-400">
                 {{ $tabs[$tab]['desc'] }}
@@ -449,4 +451,5 @@
                 <div class="mt-4 p-4">{{ $estimatorRequests->links() }}</div>
             @endif
         @endif
+        </div>
 </x-app-layout>
