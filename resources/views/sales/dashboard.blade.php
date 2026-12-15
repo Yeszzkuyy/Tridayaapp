@@ -22,11 +22,11 @@
                 <div class="flex items-center gap-4">
                     <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl shadow-inner {{ $myKpi['celebration']['icon_color'] }}">
                         @if($myKpi['celebration']['type'] === 'congratulations')
-                            🎉
+                            <x-icon name="check-circle" class="h-6 w-6" />
                         @elseif($myKpi['celebration']['type'] === 'progress')
-                            🚀
+                            <x-icon name="activity" class="h-6 w-6" />
                         @else
-                            💪
+                            <x-icon name="chart-bar" class="h-6 w-6" />
                         @endif
                     </span>
                     <div>
@@ -36,10 +36,10 @@
                             </span>
                             <span class="text-xs text-content-tertiary font-medium">{{ \Carbon\Carbon::create(null, $myKpi['period_month'], 1)->locale(app()->getLocale())->translatedFormat('F Y') }}</span>
                         </div>
-                        <h2 class="mt-1 text-lg font-bold text-slate-800 dark:text-white leading-tight">
+                        <h2 class="mt-1 text-lg font-bold text-content-primary leading-tight">
                             {{ $myKpi['celebration']['title'] }}
                         </h2>
-                        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                        <p class="text-xs sm:text-sm text-content-secondary mt-0.5">
                             {{ $myKpi['celebration']['description'] }}
                         </p>
                     </div>
@@ -48,7 +48,7 @@
                     <div class="shrink-0 flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur px-4 py-2.5 rounded-2xl border border-slate-200/60 dark:border-slate-700">
                         <div class="text-right">
                             <p class="text-xs uppercase font-bold text-content-tertiary">{{ __('Closing Bulan Ini') }}</p>
-                            <p class="text-base font-extrabold text-slate-800 dark:text-white tabular-nums">{{ $myKpi['actual_deals'] }} PO / Deal</p>
+                            <p class="text-base font-extrabold text-content-primary tabular-nums">{{ $myKpi['actual_deals'] }} PO / Deal</p>
                         </div>
                         <div class="h-8 w-px bg-slate-200 dark:bg-slate-700"></div>
                         <div class="text-right">
@@ -211,7 +211,7 @@
                         </span>
                     </div>
                     <div class="flex items-baseline justify-between mb-1">
-                        <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
+                        <p class="text-xl font-black text-content-primary tabular-nums">
                             Rp {{ number_format($myKpi['actual_revenue'], 0, ',', '.') }}
                         </p>
                         <span class="text-xs text-content-tertiary tabular-nums">
@@ -243,7 +243,7 @@
                         </span>
                     </div>
                     <div class="flex items-baseline justify-between mb-2">
-                        <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
+                        <p class="text-xl font-black text-content-primary tabular-nums">
                             {{ $myKpi['actual_deals'] }} <span class="text-sm font-semibold text-content-tertiary">{{ __('Closing') }}</span>
                         </p>
                         <span class="text-xs text-content-tertiary tabular-nums">
@@ -274,7 +274,7 @@
                         @endif
                     </div>
                     <div class="flex items-baseline justify-between mb-1">
-                        <p class="text-xl font-black text-slate-800 dark:text-white tabular-nums">
+                        <p class="text-xl font-black text-content-primary tabular-nums">
                             Rp {{ number_format($myKpi['actual_margin'], 0, ',', '.') }}
                         </p>
                         <span class="text-xs text-content-tertiary tabular-nums">
@@ -431,7 +431,7 @@
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
                 <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ __('Today') }}</p>
-                <p class="mt-1.5 text-2xl font-extrabold text-slate-800 dark:text-white tabular-nums">{{ $dailyReport['total'] }}</p>
+                <p class="mt-1.5 text-2xl font-extrabold text-content-primary tabular-nums">{{ $dailyReport['total'] }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-3">
                 <p class="text-xs font-semibold uppercase tracking-wider text-content-tertiary">{{ __('Report Sent') }}</p>

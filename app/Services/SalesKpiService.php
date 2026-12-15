@@ -338,10 +338,14 @@ class SalesKpiService
         if (($actualRev >= $targetRev && $targetRev > 0) || ($actualDeals >= $targetDeals && $targetDeals > 0)) {
             return [
                 'type' => 'congratulations',
-                'badge' => __('TARGET ACHIEVED 🏆'),
-                'title' => __('Selamat :name, target bulan ini sukses tercapai!', ['name' => $name]),
-                'description' => __('Luar biasa! Anda mencatatkan :deals closing deal dengan pencapaian omset :pct% dari target. Pertahankan performa juara ini!', [
+                'badge' => __('TARGET TERCAPAI'),
+                'title' => __('Target bulan ini tercapai: :deals deal, Rp :rev.', [
                     'deals' => $actualDeals,
+                    'rev' => number_format($actualRev, 0, ',', '.'),
+                ]),
+                'description' => __('Realisasi Rp :rev dari target Rp :target (:pct%).', [
+                    'rev' => number_format($actualRev, 0, ',', '.'),
+                    'target' => number_format($targetRev, 0, ',', '.'),
                     'pct' => $revPct,
                 ]),
                 'bg_gradient' => 'from-emerald-500/10 via-teal-500/5 to-transparent border-emerald-500/30',
@@ -353,11 +357,16 @@ class SalesKpiService
         if ($actualDeals > 0 || $actualRev > 0) {
             return [
                 'type' => 'progress',
-                'badge' => __('ON TRACK 🚀'),
-                'title' => __('Hebat :name, :count project berhasil closing!', ['name' => $name, 'count' => $actualDeals]),
-                'description' => __('Progres Anda saat ini :pct% dari target. Tinggal :shortfall closing lagi untuk menuntaskan 100% target bulan ini!', [
+                'badge' => __('PROGRES TARGET'),
+                'title' => __(':pct% dari target bulan ini (:deals deal, Rp :rev).', [
                     'pct' => $revPct,
-                    'shortfall' => max(1, $dealsShortfall),
+                    'deals' => $actualDeals,
+                    'rev' => number_format($actualRev, 0, ',', '.'),
+                ]),
+                'description' => __('Sisa :deals closing dan Rp :shortfall untuk mencapai target Rp :target.', [
+                    'deals' => max(0, $dealsShortfall),
+                    'shortfall' => number_format(max(0, $targetRev - $actualRev), 0, ',', '.'),
+                    'target' => number_format($targetRev, 0, ',', '.'),
                 ]),
                 'bg_gradient' => 'from-blue-500/10 via-indigo-500/5 to-transparent border-blue-500/30',
                 'icon_color' => 'text-blue-500 bg-blue-100 dark:bg-blue-950/60',
@@ -367,11 +376,13 @@ class SalesKpiService
         // Kasus 3: Belum ada closing bulan ini (Motivasi)
         return [
             'type' => 'motivation',
-            'badge' => __('FOCUS ON TARGET 💪'),
-            'title' => __('Semangat :name, target bulan ini siap diraih!', ['name' => $name]),
-            'description' => __('Target bulan ini: :deals Closing Deals & Rp :target. Terus gencarkan follow up dan dekati prospek Anda hari ini!', [
+            'badge' => __('TARGET BULAN INI'),
+            'title' => __('Belum ada closing bulan ini.'),
+            'description' => __('Target :deals deal / Rp :target. Realisasi Rp :rev (:pct%).', [
                 'deals' => $targetDeals,
                 'target' => number_format($targetRev, 0, ',', '.'),
+                'rev' => number_format($actualRev, 0, ',', '.'),
+                'pct' => $revPct,
             ]),
             'bg_gradient' => 'from-amber-500/10 via-orange-500/5 to-transparent border-amber-500/30',
             'icon_color' => 'text-amber-500 bg-amber-100 dark:bg-amber-950/60',

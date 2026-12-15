@@ -234,6 +234,13 @@
                             </div>
                         </div>
 
+                        @if(($documentsThisMonth ?? 0) > 0)
+                        <p class="mt-4 flex items-center gap-2 text-xs font-medium text-content-secondary">
+                            <span class="font-semibold text-pink-600 tabular-nums dark:text-pink-400">+{{ number_format($documentsThisMonth) }}</span>
+                            <span>{{ __('new this month') }}</span>
+                        </p>
+                        @endif
+
                     </div>
 
                     <div class="relative z-10 mt-4 -mx-5 -mb-5 pt-1">

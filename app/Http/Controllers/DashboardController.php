@@ -169,6 +169,7 @@ class DashboardController extends Controller
 
         // 6. Real-Time 6-Month Historical Sparklines (Flat line jika nilai 0 / datar)
         $docSeries = SparklineBuilder::monthlyCounts(ProjectDocument::query(), 'created_at', 6, $now);
+        $documentsThisMonth = (int) ($docSeries[5] ?? 0);
         $prodSeries = SparklineBuilder::monthlyCounts(
             Product::where('status', '!=', Product::STATUS_REJECTED),
             'created_at',
@@ -218,6 +219,7 @@ class DashboardController extends Controller
             'customerCount',
             'newCustomersThisMonth',
             'documentCount',
+            'documentsThisMonth',
             'kbDocumentCount',
             'productKbCount',
             'kbTotalCount',
