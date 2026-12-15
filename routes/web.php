@@ -157,7 +157,7 @@ Route::middleware('auth')->group(function () {
     // ============================================
     // SALES — manage
     // ============================================
-    Route::middleware('permission:manage-sales')->group(function () {
+    Route::middleware('permission:manage-sales|manage-inside-sales')->group(function () {
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
         Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
         Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
@@ -950,6 +950,16 @@ Route::middleware('auth')->group(function () {
             Route::get('/requests/{leadTask}', [InsideSalesRequestController::class, 'show'])->name('requests.show');
 
             Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
+            Route::post('/customers', [CustomerController::class, 'store'])->name('customers.store');
+            Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
+            Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+            Route::get('/customers/{customer}/contacts/create', [CustomerContactController::class, 'create'])->name('customer-contacts.create');
+            Route::post('/customers/{customer}/contacts', [CustomerContactController::class, 'store'])->name('customer-contacts.store');
+            Route::get('/customer-contacts/{customerContact}/edit', [CustomerContactController::class, 'edit'])->name('customer-contacts.edit');
+            Route::put('/customer-contacts/{customerContact}', [CustomerContactController::class, 'update'])->name('customer-contacts.update');
+            Route::delete('/customer-contacts/{customerContact}', [CustomerContactController::class, 'destroy'])->name('customer-contacts.destroy');
+            Route::patch('/customer-contacts/{customerContact}/primary', [CustomerContactController::class, 'togglePrimary'])->name('customer-contacts.primary');
             Route::get('/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
             Route::get('/customers/{customer}/timeline', [CustomerController::class, 'timeline'])->name('customers.timeline');
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\Lead;
+use App\Models\User;
 use App\Services\CustomerArchiveService;
 use App\Services\CustomerContactService;
 use App\Support\CustomerAccess;
@@ -31,6 +32,9 @@ class CustomerController extends Controller
         $isInsideSales = $request->routeIs('inside-sales.customers.*') && $user->can('manage-inside-sales');
         $isRestricted = CustomerAccess::isRestricted($user);
         $statusFilter = $request->string('status')->toString();
+        if (! in_array($statusFilter, ['all', 'retail', 'project', 'archived', 'lead'], true)) {
+            $statusFilter = '';
+        }
 
         // Tab kepemilikan hanya ada di menu Inside Sales.
         $activeTab = null;
@@ -85,18 +89,25 @@ class CustomerController extends Controller
                 $ptFilter !== '',
                 fn ($query) => $query->where('pt_group', $ptFilter)
             )
-            // Default: lead/prospek dan customer arsip tidak tampil.
-            // ?status=lead hanya prospek, ?status=all customer + prospek,
-            // ?status=archived hanya customer yang diarsipkan.
+            // Filter jalur: All (default), Retail (Inside Sales),
+            // Project (Sales), dan Archived. Data lama tanpa filter tetap
+            // menyembunyikan prospek (status lead) seperti perilaku menu.
             ->when(
                 $statusFilter === 'archived',
                 fn ($query) => $query->whereNotNull('archived_at'),
                 function ($query) use ($statusFilter) {
                     $query->whereNull('archived_at');
 
-                    if ($statusFilter === 'lead') {
+                    if ($statusFilter === 'retail') {
+                        $query->where('opportunity_type', 'retail');
+                    } elseif ($statusFilter === 'project') {
+                        $query->where(function ($q) {
+                            $q->where('opportunity_type', 'project')
+                                ->orWhereNull('opportunity_type');
+                        });
+                    } elseif ($statusFilter === 'lead') {
                         $query->where('status', 'lead');
-                    } elseif ($statusFilter !== 'all') {
+                    } elseif ($statusFilter === '') {
                         $query->where('status', '!=', 'lead');
                     }
                 },
@@ -104,16 +115,15 @@ class CustomerController extends Controller
 
         $customers = $query
             ->withCount('projects')
-            ->with(['contacts' => function ($query) {
-                $query->orderByDesc('is_primary')->latest();
-            }])
-            // Badge Sales Owner di tab "Semua Klien" butuh nama sales pemegang
-            // lead. Eager-load supaya 15 baris tidak memicu query per baris.
-            ->when($isInsideSales && $activeTab === 'all', fn ($query) => $query->with([
+            ->with([
+                'contacts' => function ($query) {
+                    $query->orderByDesc('is_primary')->latest();
+                },
+                'salesOwner:id,name',
                 'creator:id,name',
                 'leads' => fn ($lead) => $lead->select('id', 'customer_id', 'assigned_to')
                     ->with('assignee:id,name'),
-            ]))
+            ])
             // Urut per PT supaya baris satu company tetap bersebelahan.
             ->orderByRaw('CASE WHEN customers.pt_group IS NULL THEN 1 ELSE 0 END')
             ->orderBy('customers.pt_group')
@@ -133,7 +143,8 @@ class CustomerController extends Controller
             'listRoute' => $listRoute,
             'showRoute' => $showRoute,
             'showCompanyFilter' => $showCompanyFilter,
-            'showSalesOwner' => $isInsideSales && $activeTab === 'all',
+            'showSalesOwner' => true,
+            'statusFilter' => $statusFilter,
         ];
 
         return $request->ajax()
@@ -155,11 +166,21 @@ class CustomerController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request)
     {
         $this->authorize('create', Customer::class);
 
-        return view('customers.create', ['ptGroups' => $this->writablePtGroups()]);
+        $inside = $request->routeIs('inside-sales.customers.*');
+
+        return view('customers.create', [
+            'ptGroups' => $this->writablePtGroups(),
+            'salesOwners' => $this->salesOwnerOptions(),
+            'defaultOpportunityType' => $inside ? 'retail' : 'project',
+            'defaultSalesOwnerId' => old('sales_owner_id', auth()->id()),
+            'routePrefix' => $inside ? 'inside-sales.customers.' : 'customers.',
+            'contactRoutePrefix' => $inside ? 'inside-sales.customer-contacts.' : 'customer-contacts.',
+            'isInsideSales' => $inside,
+        ]);
     }
 
     /**
@@ -168,15 +189,19 @@ class CustomerController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create', Customer::class);
+        $this->normalizeJourneyInput($request);
 
-        $validated = $request->validate([
+        $validated = $request->validate(array_merge([
             'name' => 'required|string|max:255',
             'contact_person' => 'nullable|string|max:255',
             'contact_position' => 'nullable|string|max:255',
+            'contact_phone' => 'nullable|string|max:50',
             'contact_whatsapp' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             'company' => 'nullable|string|max:255',
             'pt_group' => 'required|in:'.implode(',', $this->writablePtGroups()),
+            'opportunity_type' => 'nullable|in:'.implode(',', Customer::OPPORTUNITY_TYPES),
+            'sales_owner_id' => 'nullable|exists:users,id',
             'address' => 'nullable|string|max:1000',
             'billing_address' => 'nullable|string|max:1000',
             'shipping_address' => 'nullable|string|max:1000',
@@ -190,7 +215,7 @@ class CustomerController extends Controller
             'npwp_document' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
             'notes' => 'nullable|string|max:5000',
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
-        ]);
+        ], $this->picValidationRules()));
 
         // Form customer hanya punya satu kolom nama. Kolom company hanya
         // diisi bila memang berbeda dari nama customer; jangan disalin dari
@@ -201,16 +226,21 @@ class CustomerController extends Controller
         // resmi. Lead dari Marketing tetap berstatus `lead` dan tidak
         // muncul di menu ini sampai menjadi deal.
         $validated['status'] = $validated['status'] ?? 'deal';
+        $validated['opportunity_type'] = $validated['opportunity_type']
+            ?? ($request->routeIs('inside-sales.customers.*') ? 'retail' : 'project');
+        $validated['sales_owner_id'] = $validated['sales_owner_id'] ?? auth()->id();
 
-        // PIC di form diterjemahkan menjadi satu kontak primary (input eksplisit
+        // PIC di form diterjemahkan menjadi kontak primary (input eksplisit
         // pengguna), bukan lagi kolom legacy yang berdiri sendiri.
         $contactPerson = $validated['contact_person'] ?? null;
         $contactPosition = $validated['contact_position'] ?? null;
+        $contactPhone = $validated['contact_phone'] ?? null;
         $contactWhatsapp = $validated['contact_whatsapp'] ?? null;
         $contactEmail = $validated['contact_email'] ?? null;
         unset(
             $validated['contact_person'],
             $validated['contact_position'],
+            $validated['contact_phone'],
             $validated['contact_whatsapp'],
             $validated['contact_email'],
         );
@@ -219,10 +249,14 @@ class CustomerController extends Controller
 
         $customer = Customer::create($validated);
 
-        if (filled($contactPerson)) {
+        $picRows = $this->structuredPicRows($request);
+        if ($picRows !== []) {
+            $this->syncPicRows($customer, $picRows);
+        } elseif (filled($contactPerson)) {
             $this->contacts->create($customer, [
                 'name' => $contactPerson,
                 'position' => $contactPosition,
+                'phone' => $contactPhone,
                 'whatsapp' => $contactWhatsapp,
                 'email' => $contactEmail,
                 'is_primary' => true,
@@ -237,8 +271,12 @@ class CustomerController extends Controller
             ]);
         }
 
+        $indexRoute = $request->routeIs('inside-sales.customers.*')
+            ? 'inside-sales.customers.index'
+            : 'customers.index';
+
         return redirect()
-            ->route('customers.index')
+            ->route($indexRoute)
             ->with('success', __('Customer added successfully'));
     }
 
@@ -519,7 +557,7 @@ class CustomerController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Customer $customer)
+    public function edit(Request $request, Customer $customer)
     {
         $this->authorize('update', $customer);
 
@@ -527,7 +565,16 @@ class CustomerController extends Controller
 
         $customer->load(['contacts' => fn ($query) => $query->orderByDesc('is_primary')->latest()]);
 
-        return view('customers.edit', ['customer' => $customer, 'ptGroups' => $this->writablePtGroups()]);
+        $inside = $request->routeIs('inside-sales.customers.*');
+
+        return view('customers.edit', [
+            'customer' => $customer,
+            'ptGroups' => $this->writablePtGroups(),
+            'salesOwners' => $this->salesOwnerOptions(),
+            'routePrefix' => $inside ? 'inside-sales.customers.' : 'customers.',
+            'contactRoutePrefix' => $inside ? 'inside-sales.customer-contacts.' : 'customer-contacts.',
+            'isInsideSales' => $inside,
+        ]);
     }
 
     private function storeNpwp(UploadedFile $file, Customer $customer): string
@@ -561,14 +608,19 @@ class CustomerController extends Controller
 
         abort_if($customer->isArchived(), 403, __('Archived customers are read-only.'));
 
-        $validated = $request->validate([
+        $this->normalizeJourneyInput($request);
+
+        $validated = $request->validate(array_merge([
             'name' => 'required|string|max:255',
             'contact_person' => 'nullable|string|max:255',
             'contact_position' => 'nullable|string|max:255',
+            'contact_phone' => 'nullable|string|max:50',
             'contact_whatsapp' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             'company' => 'nullable|string|max:255',
             'pt_group' => 'required|in:'.implode(',', $this->writablePtGroups()),
+            'opportunity_type' => 'nullable|in:'.implode(',', Customer::OPPORTUNITY_TYPES),
+            'sales_owner_id' => 'nullable|exists:users,id',
             'address' => 'nullable|string|max:1000',
             'billing_address' => 'nullable|string|max:1000',
             'shipping_address' => 'nullable|string|max:1000',
@@ -582,27 +634,34 @@ class CustomerController extends Controller
             'npwp_document' => ['nullable', 'file', 'max:10240', \App\Rules\SecureFile::documents()],
             'notes' => 'nullable|string|max:5000',
             'status' => 'nullable|in:lead,deal,instalasi,selesai',
-        ]);
+        ], $this->picValidationRules()));
 
         if (array_key_exists('company', $validated)) {
             $validated['company'] = Customer::normalizeCompany($validated['company'], $validated['name']);
+        }
+
+        if (array_key_exists('sales_owner_id', $validated) && ! $validated['sales_owner_id']) {
+            unset($validated['sales_owner_id']);
         }
 
         // `contact_person` bukan lagi sumber tulis independen: arahkan ke
         // kontak primary supaya halaman Lead/Manage Sales tidak basi.
         $contactPerson = $validated['contact_person'] ?? null;
         $contactPosition = $validated['contact_position'] ?? null;
+        $contactPhone = $validated['contact_phone'] ?? null;
         $contactWhatsapp = $validated['contact_whatsapp'] ?? null;
         $contactEmail = $validated['contact_email'] ?? null;
         $hasPicPayload = $request->hasAny([
             'contact_person',
             'contact_position',
+            'contact_phone',
             'contact_whatsapp',
             'contact_email',
         ]);
         unset(
             $validated['contact_person'],
             $validated['contact_position'],
+            $validated['contact_phone'],
             $validated['contact_whatsapp'],
             $validated['contact_email'],
         );
@@ -618,32 +677,238 @@ class CustomerController extends Controller
 
         $customer->update($validated);
 
-        $primary = $this->contacts->primary($customer);
+        $picRows = $this->structuredPicRows($request);
+        $deletedContactIds = array_map('intval', (array) $request->input('deleted_contact_ids', []));
 
-        if ($primary && $hasPicPayload) {
-            // PIC utama diubah eksplisit dari form customer -> ikut ubah kontak.
-            $this->contacts->update($primary, [
-                'name' => filled($contactPerson) ? $contactPerson : $primary->name,
-                'position' => filled($contactPosition) ? $contactPosition : null,
-                'whatsapp' => filled($contactWhatsapp) ? $contactWhatsapp : null,
-                'email' => filled($contactEmail) ? $contactEmail : null,
-            ]);
-        } elseif (! $primary && filled($contactPerson)) {
-            // Customer lama tanpa kontak: angkat PIC yang diisi menjadi primary.
-            $this->contacts->create($customer, [
-                'name' => $contactPerson,
-                'position' => $contactPosition,
-                'whatsapp' => $contactWhatsapp,
-                'email' => $contactEmail,
-                'is_primary' => true,
-            ]);
+        if ($picRows !== [] || $request->has('contacts') || $request->has('pics') || $deletedContactIds !== []) {
+            $this->syncPicRows($customer, $picRows, $deletedContactIds);
         } else {
-            $this->contacts->syncPicCache($customer);
+            $primary = $this->contacts->primary($customer);
+
+            if ($primary && $hasPicPayload) {
+                // PIC utama diubah eksplisit dari form customer -> ikut ubah kontak.
+                $this->contacts->update($primary, [
+                    'name' => filled($contactPerson) ? $contactPerson : $primary->name,
+                    'position' => filled($contactPosition) ? $contactPosition : null,
+                    'phone' => filled($contactPhone) ? $contactPhone : null,
+                    'whatsapp' => filled($contactWhatsapp) ? $contactWhatsapp : null,
+                    'email' => filled($contactEmail) ? $contactEmail : null,
+                ]);
+            } elseif (! $primary && filled($contactPerson)) {
+                // Customer lama tanpa kontak: angkat PIC yang diisi menjadi primary.
+                $this->contacts->create($customer, [
+                    'name' => $contactPerson,
+                    'position' => $contactPosition,
+                    'whatsapp' => $contactWhatsapp,
+                    'email' => $contactEmail,
+                    'is_primary' => true,
+                ]);
+            } else {
+                $this->contacts->syncPicCache($customer);
+            }
         }
 
+        $indexRoute = $request->routeIs('inside-sales.customers.*')
+            ? 'inside-sales.customers.index'
+            : 'customers.index';
+
         return redirect()
-            ->route('customers.index')
+            ->route($indexRoute)
             ->with('success', __('Customer updated successfully'));
+    }
+
+    /** Terima alias input kategori/Sales Owner agar form lama tetap kompatibel. */
+    private function normalizeJourneyInput(Request $request): void
+    {
+        if (! $request->filled('opportunity_type')) {
+            foreach (['category', 'customer_type', 'customer_source', 'source'] as $key) {
+                if ($request->filled($key)) {
+                    $request->merge(['opportunity_type' => $request->input($key)]);
+                    break;
+                }
+            }
+        }
+
+        if ($request->filled('opportunity_type')) {
+            $value = strtolower(trim((string) $request->input('opportunity_type')));
+            if (in_array($value, ['retail', 'inside-sales', 'inside_sales', 'retail (inside sales)'], true)) {
+                $request->merge(['opportunity_type' => 'retail']);
+            } elseif (in_array($value, ['project', 'sales', 'project (sales)'], true)) {
+                $request->merge(['opportunity_type' => 'project']);
+            }
+        }
+
+        if (! $request->filled('sales_owner_id')) {
+            foreach (['sales_owner', 'owner_id'] as $key) {
+                if ($request->filled($key)) {
+                    $request->merge(['sales_owner_id' => $request->input($key)]);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Pilihan Sales Owner internal: sales lapangan maupun staf Inside Sales. */
+    private function salesOwnerOptions()
+    {
+        return User::query()
+            ->whereHas('roles', function ($query) {
+                $query->whereIn('name', ['sales', 'inside-sales', 'super-admin'])
+                    ->orWhere('name', 'like', 'sales-%');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    /** @return array<string,string> */
+    private function picValidationRules(): array
+    {
+        $rules = [];
+        foreach (['contacts', 'pics'] as $key) {
+            $rules[$key] = 'nullable|array';
+            $rules[$key.'.*.id'] = 'nullable|integer';
+            $rules[$key.'.*.name'] = 'nullable|string|max:255';
+            $rules[$key.'.*.position'] = 'nullable|string|max:255';
+            $rules[$key.'.*.phone'] = 'nullable|string|max:255';
+            $rules[$key.'.*.whatsapp'] = 'nullable|string|max:255';
+            $rules[$key.'.*.email'] = 'nullable|email|max:255';
+            $rules[$key.'.*.is_primary'] = 'nullable|boolean';
+            $rules[$key.'.*._delete'] = 'nullable|boolean';
+        }
+        $rules['deleted_contact_ids'] = 'nullable|array';
+        $rules['deleted_contact_ids.*'] = 'integer';
+
+        return $rules;
+    }
+
+    /**
+     * Baris PIC terstruktur dari form create/edit (mendukung alias `contacts`
+     * dan `pics`).
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function structuredPicRows(Request $request): array
+    {
+        $source = $request->input('contacts');
+        if (! is_array($source)) {
+            $source = $request->input('pics');
+        }
+
+        if (! is_array($source)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($source as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+
+            $name = trim((string) ($row['name'] ?? ''));
+            $id = isset($row['id']) && $row['id'] !== '' ? (int) $row['id'] : null;
+            $delete = filter_var($row['_delete'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            if ($name === '' && ! $id && ! $delete) {
+                continue;
+            }
+
+            $rows[] = [
+                'id' => $id,
+                'name' => $name,
+                'position' => $this->nullableString($row['position'] ?? null),
+                'phone' => $this->nullableString($row['phone'] ?? null),
+                'whatsapp' => $this->nullableString($row['whatsapp'] ?? null),
+                'email' => $this->nullableString($row['email'] ?? null),
+                'is_primary' => filter_var($row['is_primary'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                '_delete' => $delete,
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $rows
+     * @param  list<int>  $deletedIds
+     */
+    private function syncPicRows(Customer $customer, array $rows, array $deletedIds = []): void
+    {
+        $existing = $customer->contacts()->get()->keyBy('id');
+        $primaryContact = null;
+
+        foreach (array_unique($deletedIds) as $deletedId) {
+            $contact = $existing->get((int) $deletedId);
+            if ($contact) {
+                $this->contacts->delete($contact);
+                $existing->forget($contact->id);
+            }
+        }
+
+        foreach ($rows as $row) {
+            if (! $row['id']) {
+                continue;
+            }
+
+            $contact = $existing->get((int) $row['id']);
+            if (! $contact) {
+                continue;
+            }
+
+            if ($row['_delete']) {
+                $this->contacts->delete($contact);
+                $existing->forget($contact->id);
+
+                continue;
+            }
+
+            if ($row['name'] === '') {
+                continue;
+            }
+
+            $contact = $this->contacts->update($contact, [
+                'name' => $row['name'],
+                'position' => $row['position'],
+                'phone' => $row['phone'],
+                'whatsapp' => $row['whatsapp'],
+                'email' => $row['email'],
+            ]);
+
+            if ($row['is_primary']) {
+                $primaryContact = $contact;
+            }
+        }
+
+        foreach ($rows as $row) {
+            if ($row['id'] || $row['_delete'] || $row['name'] === '') {
+                continue;
+            }
+
+            $contact = $this->contacts->create($customer, [
+                'name' => $row['name'],
+                'position' => $row['position'],
+                'phone' => $row['phone'],
+                'whatsapp' => $row['whatsapp'],
+                'email' => $row['email'],
+                'is_primary' => $row['is_primary'],
+            ]);
+
+            if ($row['is_primary']) {
+                $primaryContact = $contact;
+            }
+        }
+
+        if ($primaryContact && ! $primaryContact->is_primary) {
+            $this->contacts->setPrimary($primaryContact);
+        }
+
+        $this->contacts->syncPicCache($customer->refresh());
     }
 
     /**

@@ -22,12 +22,12 @@ class CustomerPolicy
 
     public function create(User $user): bool
     {
-        return $user->can('manage-sales');
+        return $user->can('manage-sales') || $user->can('manage-inside-sales');
     }
 
     public function update(User $user, Customer $customer): bool
     {
-        return ! $customer->isArchived() && $this->canManage($user, $customer);
+        return ! $customer->isArchived() && $this->canManage($user, $customer, true);
     }
 
     public function delete(User $user, Customer $customer): bool
@@ -55,12 +55,31 @@ class CustomerPolicy
         return ! $customer->isArchived() && $this->ownsTrash($user, $customer);
     }
 
-    private function canManage(User $user, Customer $customer): bool
+    private function canManage(User $user, Customer $customer, bool $allowInsideSalesUpdate = false): bool
     {
-        return $user->can('manage-sales')
-            && PtAccess::canWritePt($user, $customer->pt_group)
-            // Hak ubah mengikuti kepemilikan, bukan cakupan baca satu PT.
-            && CustomerAccess::ownsCustomer($user, $customer);
+        $canManageSales = $user->can('manage-sales');
+        $canManageInsideSales = $allowInsideSalesUpdate && $user->can('manage-inside-sales');
+
+        if (! $canManageSales && ! $canManageInsideSales) {
+            return false;
+        }
+
+        if (! PtAccess::canWritePt($user, $customer->pt_group)) {
+            return false;
+        }
+
+        // Hak ubah mengikuti kepemilikan, bukan cakupan baca satu PT.
+        if ($canManageSales && CustomerAccess::ownsCustomer($user, $customer)) {
+            return true;
+        }
+
+        if ($canManageInsideSales) {
+            return CustomerAccess::queryOwnedByInsideSales($user)
+                ->whereKey($customer->getKey())
+                ->exists();
+        }
+
+        return false;
     }
 
     /**

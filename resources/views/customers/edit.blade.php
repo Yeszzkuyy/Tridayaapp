@@ -1,16 +1,46 @@
 <x-app-layout>
+    @php
+        $routePrefix = $routePrefix ?? (request()->routeIs('inside-sales.*') ? 'inside-sales.customers.' : 'customers.');
+        $contactRoutePrefix = $contactRoutePrefix ?? (request()->routeIs('inside-sales.*') ? 'inside-sales.customer-contacts.' : 'customer-contacts.');
+        $picInput = old('contacts', old('pics', $customer->contacts->map(fn ($c) => [
+            'id' => $c->id,
+            'name' => $c->name,
+            'position' => $c->position,
+            'phone' => $c->phone,
+            'whatsapp' => $c->whatsapp,
+            'email' => $c->email,
+            'is_primary' => $c->is_primary,
+        ])->all()));
+        if (! is_array($picInput) || $picInput === []) {
+            $picInput = [['id' => null, 'name' => '', 'position' => '', 'phone' => '', 'whatsapp' => '', 'email' => '', 'is_primary' => true]];
+        }
+        $picRows = collect(array_values($picInput))->map(fn ($row) => [
+            'id' => $row['id'] ?? null,
+            'name' => (string) ($row['name'] ?? ''),
+            'position' => (string) ($row['position'] ?? ''),
+            'phone' => (string) ($row['phone'] ?? ''),
+            'whatsapp' => (string) ($row['whatsapp'] ?? ''),
+            'email' => (string) ($row['email'] ?? ''),
+            'is_primary' => filter_var($row['is_primary'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        ])->all();
+        $journeyTypes = [
+            ['value' => 'retail', 'label' => __('Retail (Inside Sales)')],
+            ['value' => 'project', 'label' => __('Project (Sales)')],
+        ];
+        $ownerOptions = collect($salesOwners ?? [])->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->name])->all();
+    @endphp
     <div class="px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-content-primary">
                 {{ __('Edit Customer') }}
             </h1>
             <div class="sm:self-start">
-                <x-back-button href="{{ route('customers.show', $customer) }}" />
+                <x-back-button href="{{ route($routePrefix.'show', $customer) }}" />
             </div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 w-full">
-            <form action="{{ route('customers.update', $customer) }}" method="POST" enctype="multipart/form-data" data-loading-text="Saving…">
+            <form action="{{ route($routePrefix.'update', $customer) }}" method="POST" enctype="multipart/form-data" data-loading-text="Saving…">
                 @csrf
                 @method('PUT')
 
@@ -49,6 +79,24 @@
                         @endif
                     </div>
 
+                    {{-- Kategori jalur & Sales Owner internal --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Customer Source') }}</label>
+                            <x-glide-select name="opportunity_type" size="field" :label="__('Customer Source')"
+                                :options="$journeyTypes"
+                                :value="old('opportunity_type', $customer->opportunity_type ?? 'project')"
+                                :empty="false" :error="$errors->first('opportunity_type')" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-content-secondary mb-1">{{ __('Sales Owner') }}</label>
+                            <x-glide-select name="sales_owner_id" size="field" :label="__('Sales Owner')"
+                                :options="$ownerOptions"
+                                :value="(string) old('sales_owner_id', $customer->sales_owner_id ?? $customer->created_by ?? auth()->id())"
+                                :empty="false" :error="$errors->first('sales_owner_id')" />
+                        </div>
+                    </div>
+
                     {{-- Status Customer: prospek vs customer resmi --}}
                     @can('manage-sales')
                         <div>
@@ -68,7 +116,7 @@
                         <label class="block text-sm font-medium text-content-secondary mb-1">
                             {{ __('Address') }}
                         </label>
-                        <textarea name="address" 
+                        <textarea name="address"
                                   rows="3"
                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('address', $customer->address) }}</textarea>
                         @error('address') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
@@ -135,8 +183,8 @@
                         <label class="block text-sm font-medium text-content-secondary mb-1">
                             {{ __('Company Phone No.') }}
                         </label>
-                        <input type="text" 
-                               name="phone" 
+                        <input type="text"
+                               name="phone"
                                value="{{ old('phone', $customer->phone) }}"
                                placeholder="{{ __('e.g. 021-1234-5678') }}"
                                class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
@@ -162,8 +210,8 @@
                         <label class="block text-sm font-medium text-content-secondary mb-1">
                             {{ __('Email') }}
                         </label>
-                        <input type="email" 
-                               name="email" 
+                        <input type="email"
+                               name="email"
                                value="{{ old('email', $customer->email) }}"
                                class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
                         @error('email') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
@@ -203,15 +251,79 @@
                         <label class="block text-sm font-medium text-content-secondary mb-1">
                             {{ __('Notes') }}
                         </label>
-                        <textarea name="notes" 
+                        <textarea name="notes"
                                   rows="3"
                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('notes', $customer->notes) }}</textarea>
                         @error('notes') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
+                {{-- Daftar PIC --}}
+                <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 space-y-3"
+                     x-data='{ rows: @json($picRows), deletedIds: [], addRow() { this.rows.push({ id: null, name: "", position: "", phone: "", whatsapp: "", email: "", is_primary: this.rows.length === 0 }); }, removeRow(i) { const row = this.rows[i]; if (row.id) this.deletedIds.push(row.id); this.rows.splice(i, 1); }, setPrimary(i) { this.rows.forEach((r, idx) => { r.is_primary = idx === i; }); } }'>
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-semibold text-content-secondary">{{ __('PIC / Customer Contacts List') }}</p>
+                            <p class="text-xs text-content-tertiary">{{ __('Add or update customer PIC contacts.') }}</p>
+                        </div>
+                        <button type="button" @click="addRow()"
+                                class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-content-secondary hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700/40">
+                            + {{ __('Add PIC') }}
+                        </button>
+                    </div>
+                    <template x-for="id in deletedIds" :key="'del-' + id">
+                        <input type="hidden" name="deleted_contact_ids[]" :value="id">
+                    </template>
+                    <template x-for="(row, index) in rows" :key="index">
+                        <div class="rounded-xl border border-slate-200 p-3 space-y-3 dark:border-slate-600">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-content-tertiary" x-text="'PIC ' + (index + 1)"></p>
+                                <div class="flex items-center gap-3">
+                                    <label class="flex items-center gap-1.5 text-xs font-medium text-content-secondary">
+                                        <input type="checkbox" :name="`contacts[${index}][is_primary]`" value="1"
+                                               x-model="row.is_primary" @change="setPrimary(index)"
+                                               class="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
+                                        {{ __('Primary') }}
+                                    </label>
+                                    <button type="button" @click="removeRow(index)"
+                                            class="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                                            x-show="rows.length > 1">{{ __('Remove') }}</button>
+                                </div>
+                            </div>
+                            <input type="hidden" :name="`contacts[${index}][id]`" x-model="row.id">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Name') }}</label>
+                                    <input type="text" :name="`contacts[${index}][name]`" x-model="row.name"
+                                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Position') }}</label>
+                                    <input type="text" :name="`contacts[${index}][position]`" x-model="row.position"
+                                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Phone') }}</label>
+                                    <input type="text" inputmode="tel" :name="`contacts[${index}][phone]`" x-model="row.phone"
+                                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                                </div>
+                                <div>
+                                    <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('WhatsApp') }}</label>
+                                    <input type="text" inputmode="tel" :name="`contacts[${index}][whatsapp]`" x-model="row.whatsapp"
+                                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Email') }}</label>
+                                    <input type="email" :name="`contacts[${index}][email]`" x-model="row.email"
+                                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
                 <div class="mt-6 flex flex-col-reverse sm:flex-row gap-3">
-                    <a href="{{ route('customers.show', $customer) }}" 
+                    <a href="{{ route($routePrefix.'show', $customer) }}"
                        class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95 text-center">
                         {{ __('Cancel') }}
                         <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
@@ -225,43 +337,5 @@
             </form>
         </div>
 
-        {{-- PIC / Kontak perusahaan --}}
-        <div class="mt-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 w-full">
-            <div class="mb-2 flex items-center justify-between gap-3">
-                <h2 class="text-lg font-bold text-content-primary">{{ __('PIC / Customer Contacts List') }}</h2>
-                <x-icon-button as="a" icon="add" href="{{ route('customer-contacts.create', $customer) }}" label="{{ __('Add PIC') }}" title="{{ __('Add PIC') }}" />
-            </div>
-
-            @if($customer->contacts->isNotEmpty())
-                <ul class="divide-y divide-slate-200">
-                    @foreach($customer->contacts as $contact)
-                        <li class="flex items-center justify-between gap-3 py-3">
-                            <div class="min-w-0">
-                                <p class="flex flex-wrap items-center gap-2 font-semibold text-content-primary">
-                                    <span class="truncate">{{ $contact->name }}</span>
-                                    @if($contact->is_primary)
-                                        <x-status-badge color="green">{{ __('Primary') }}</x-status-badge>
-                                    @endif
-                                </p>
-                                <p class="mt-0.5 truncate text-sm text-content-secondary">
-                                    {{ $contact->position ?? '-' }}
-                                    @if($contact->whatsapp) · {{ \App\Support\PhoneFormatter::format($contact->whatsapp) }} @endif
-                                    @if($contact->email) · {{ $contact->email }} @endif
-                                </p>
-                            </div>
-                            <div class="flex shrink-0 gap-2">
-                                <x-icon-button as="a" icon="edit" href="{{ route('customer-contacts.edit', $contact) }}" title="{{ __('Edit PIC') }}" />
-                                <form action="{{ route('customer-contacts.destroy', $contact) }}" method="POST" class="inline-flex" data-confirm="{{ __('Delete this PIC?') }}" data-confirm-tone="danger">
-                                    @csrf @method('DELETE')
-                                    <x-icon-button icon="delete" type="submit" title="{{ __('Delete PIC') }}" />
-                                </form>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            @else
-                <x-empty-state label="{{ __('PIC') }}" />
-            @endif
-        </div>
     </div>
 </x-app-layout>

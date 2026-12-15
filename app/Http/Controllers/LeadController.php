@@ -552,6 +552,8 @@ class LeadController extends Controller
                 'whatsapp' => $validated['customer_whatsapp'] ?? null,
                 'address' => $validated['customer_address'] ?? null,
                 'status' => 'lead',
+                'opportunity_type' => ($validated['opportunity_type'] ?? 'project') === 'retail' ? 'retail' : 'project',
+                'sales_owner_id' => $validated['assigned_to'] ?? $request->user()->id,
             ]);
 
             // PIC yang diisi saat membuat lead = satu kontak primary,
@@ -772,6 +774,8 @@ class LeadController extends Controller
                 'whatsapp' => $validated['customer_whatsapp'] ?? null,
                 'address' => $validated['customer_address'] ?? null,
                 'status' => 'lead',
+                'opportunity_type' => ($validated['opportunity_type'] ?? 'project') === 'retail' ? 'retail' : 'project',
+                'sales_owner_id' => $validated['assigned_to'] ?? $request->user()->id,
             ]);
 
             if (filled($validated['customer_contact_person'] ?? null)) {

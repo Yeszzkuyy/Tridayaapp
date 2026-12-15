@@ -9,11 +9,11 @@
                     {{ __('Add PIC for customer:') }} <span class="font-semibold text-slate-700">{{ $customer->name }}</span>
                 </p>
             </div>
-            <x-icon-button as="a" icon="back" href="{{ route('customers.show', $customer) }}" title="{{ __('Back to Customer') }}" />
+            <x-icon-button as="a" icon="back" href="{{ route($showRoute ?? 'customers.show', $customer) }}" title="{{ __('Back to Customer') }}" />
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 w-full">
-            <form action="{{ route('customer-contacts.store', $customer) }}" method="POST">
+            <form action="{{ route(($routePrefix ?? 'customer-contacts.').'store', $customer) }}" method="POST">
                 @csrf
 
                 <div class="space-y-4">
@@ -22,9 +22,9 @@
                         <label class="block text-sm font-medium text-slate-700 mb-1">
                             {{ __('Name') }} <span class="text-red-500">*</span>
                         </label>
-                        <input type="text" 
-                               name="name" 
-                               value="{{ old('name') }}" 
+                        <input type="text"
+                               name="name"
+                               value="{{ old('name') }}"
                                required
                                class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
                         @error('name') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
@@ -35,12 +35,26 @@
                         <label class="block text-sm font-medium text-slate-700 mb-1">
                             {{ __('Position') }}
                         </label>
-                        <input type="text" 
-                               name="position" 
+                        <input type="text"
+                               name="position"
                                value="{{ old('position') }}"
                                placeholder="{{ __('e.g. Manager, Technician, etc.') }}"
                                class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
                         @error('position') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    {{-- Telepon --}}
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">
+                            {{ __('Phone') }}
+                        </label>
+                        <input type="text"
+                               name="phone"
+                               value="{{ old('phone', '') }}"
+                               placeholder="{{ __('PIC Phone Number') }}"
+                               inputmode="tel"
+                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        @error('phone') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     {{-- WhatsApp --}}
@@ -48,8 +62,8 @@
                         <label class="block text-sm font-medium text-slate-700 mb-1">
                             {{ __('WhatsApp No.') }}
                         </label>
-                        <input type="text" 
-                               name="whatsapp" 
+                        <input type="text"
+                               name="whatsapp"
                                value="{{ old('whatsapp') }}"
                                placeholder="{{ __('PIC WhatsApp Number') }}"
                                inputmode="tel"
@@ -62,8 +76,8 @@
                         <label class="block text-sm font-medium text-slate-700 mb-1">
                             {{ __('Email') }}
                         </label>
-                        <input type="email" 
-                               name="email" 
+                        <input type="email"
+                               name="email"
                                value="{{ old('email') }}"
                                placeholder="{{ __('PIC Email') }}"
                                class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
@@ -72,10 +86,10 @@
 
                     {{-- Jadikan Primary --}}
                     <div class="flex items-center gap-2">
-                        <input type="checkbox" 
-                               name="is_primary" 
-                               id="is_primary" 
-                               value="1" 
+                        <input type="checkbox"
+                               name="is_primary"
+                               id="is_primary"
+                               value="1"
                                {{ old('is_primary') ? 'checked' : '' }}
                                class="w-5 h-5 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
                         <label for="is_primary" class="text-sm font-medium text-slate-700">
@@ -91,7 +105,7 @@
                         {{ __('Save PIC') }}
                         <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
                     </button>
-                    <a href="{{ route('customers.show', $customer) }}" 
+                    <a href="{{ route($showRoute ?? 'customers.show', $customer) }}"
                        class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95 text-center">
                         {{ __('Cancel') }}
                         <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>
