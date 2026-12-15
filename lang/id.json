@@ -544,6 +544,7 @@
     "Assigned to": "Di-assign ke",
     "Assigning…": "Meng-assign…",
     "Assignment Status": "Status Assignment",
+    "Assignment target must be a Sales or Inside Sales user.": "Target assignment harus user Sales atau Inside Sales.",
     "Assignment target must be a user with the Sales role.": "Target assignment harus user dengan role Sales.",
     "Attach the quotation you have prepared — Engineering will reply with the installation price.": "Lampirkan quotation yang sudah kamu susun — tim Engineer akan membalas dengan harga instalasinya.",
     "Attach your quotation — Engineering replies with the installation price.": "Lampirkan quotation-mu — tim Engineer membalas dengan harga instalasi.",
