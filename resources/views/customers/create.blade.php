@@ -1,14 +1,35 @@
 <x-app-layout>
+    @php
+        $routePrefix = $routePrefix ?? (request()->routeIs('inside-sales.*') ? 'inside-sales.customers.' : 'customers.');
+        $picInput = old('contacts', old('pics', []));
+        if (! is_array($picInput) || $picInput === []) {
+            $picInput = [['name' => '', 'position' => '', 'phone' => '', 'whatsapp' => '', 'email' => '', 'is_primary' => true]];
+        }
+        $picRows = collect(array_values($picInput))->map(fn ($row) => [
+            'id' => $row['id'] ?? null,
+            'name' => (string) ($row['name'] ?? ''),
+            'position' => (string) ($row['position'] ?? ''),
+            'phone' => (string) ($row['phone'] ?? ''),
+            'whatsapp' => (string) ($row['whatsapp'] ?? ''),
+            'email' => (string) ($row['email'] ?? ''),
+            'is_primary' => filter_var($row['is_primary'] ?? false, FILTER_VALIDATE_BOOLEAN),
+        ])->all();
+        $journeyTypes = [
+            ['value' => 'retail', 'label' => __('Retail (Inside Sales)')],
+            ['value' => 'project', 'label' => __('Project (Sales)')],
+        ];
+        $ownerOptions = collect($salesOwners ?? [])->map(fn ($u) => ['value' => (string) $u->id, 'label' => $u->name])->all();
+    @endphp
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-content-primary">
             {{ __('Add Customer') }}
         </h1>
         <div class="sm:self-start">
-            <x-icon-button as="a" icon="back" size="lg" href="{{ route('customers.index') }}" title="{{ __('Back') }}" />
+            <x-icon-button as="a" icon="back" size="lg" href="{{ route($routePrefix.'index') }}" title="{{ __('Back') }}" />
         </div>
     </div>
 
-    <form action="{{ route('customers.store') }}" method="POST" enctype="multipart/form-data"
+    <form action="{{ route($routePrefix.'store') }}" method="POST" enctype="multipart/form-data"
           data-loading-text="Saving…"
           class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-600 p-6 space-y-4 w-full">
         @csrf
@@ -42,6 +63,23 @@
             @endif
         </div>
 
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Customer Source') }}</label>
+                <x-glide-select name="opportunity_type" size="field" :label="__('Customer Source')"
+                    :options="$journeyTypes"
+                    :value="old('opportunity_type', $defaultOpportunityType ?? 'project')"
+                    :empty="false" :error="$errors->first('opportunity_type')" />
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Sales Owner') }}</label>
+                <x-glide-select name="sales_owner_id" size="field" :label="__('Sales Owner')"
+                    :options="$ownerOptions"
+                    :value="(string) old('sales_owner_id', $defaultSalesOwnerId ?? auth()->id())"
+                    :empty="false" :error="$errors->first('sales_owner_id')" />
+            </div>
+        </div>
+
         <div>
             <label for="address" class="block text-sm font-medium text-content-secondary mb-1">
                 {{ __('Address') }}
@@ -51,36 +89,66 @@
             @error('address') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
         </div>
 
-        {{-- PIC utama --}}
-        <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 space-y-3">
-            <p class="text-sm font-semibold text-content-secondary">{{ __('PIC') }}</p>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label for="contact_person" class="block text-sm font-medium text-content-secondary mb-1">{{ __('Name') }}</label>
-                    <input type="text" id="contact_person" name="contact_person" value="{{ old('contact_person') }}"
-                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                    @error('contact_person') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="contact_position" class="block text-sm font-medium text-content-secondary mb-1">{{ __('Position') }}</label>
-                    <input type="text" id="contact_position" name="contact_position" value="{{ old('contact_position') }}"
-                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                    @error('contact_position') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="contact_whatsapp" class="block text-sm font-medium text-content-secondary mb-1">{{ __('WhatsApp') }}</label>
-                    <input type="text" id="contact_whatsapp" name="contact_whatsapp" value="{{ old('contact_whatsapp') }}"
-                           inputmode="tel"
-                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                    @error('contact_whatsapp') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label for="contact_email" class="block text-sm font-medium text-content-secondary mb-1">{{ __('Email') }}</label>
-                    <input type="email" id="contact_email" name="contact_email" value="{{ old('contact_email') }}"
-                           class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
-                    @error('contact_email') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
-                </div>
+        {{-- Daftar PIC --}}
+        <div class="rounded-xl border border-slate-200 dark:border-slate-600 p-4 space-y-3"
+             x-data='{ rows: @json($picRows), addRow() { this.rows.push({ id: null, name: "", position: "", phone: "", whatsapp: "", email: "", is_primary: this.rows.length === 0 }); }, removeRow(i) { this.rows.splice(i, 1); }, setPrimary(i) { this.rows.forEach((r, idx) => { r.is_primary = idx === i; }); } }'>
+            <div class="flex items-center justify-between gap-3">
+                <p class="text-sm font-semibold text-content-secondary">{{ __('PIC / Customer Contacts List') }}</p>
+                <button type="button" @click="addRow()"
+                        class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-content-secondary hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-700/40">
+                    + {{ __('Add PIC') }}
+                </button>
             </div>
+            <template x-for="(row, index) in rows" :key="index">
+                <div class="rounded-xl border border-slate-200 p-3 space-y-3 dark:border-slate-600">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-content-tertiary" x-text="'PIC ' + (index + 1)"></p>
+                        <div class="flex items-center gap-3">
+                            <label class="flex items-center gap-1.5 text-xs font-medium text-content-secondary">
+                                <input type="checkbox" :name="`contacts[${index}][is_primary]`" value="1"
+                                       x-model="row.is_primary" @change="setPrimary(index)"
+                                       class="h-4 w-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500">
+                                {{ __('Primary') }}
+                            </label>
+                            <button type="button" @click="removeRow(index)"
+                                    class="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                                    x-show="rows.length > 1">{{ __('Remove') }}</button>
+                        </div>
+                    </div>
+                    <input type="hidden" :name="`contacts[${index}][id]`" x-model="row.id">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Name') }}</label>
+                            <input type="text" :name="`contacts[${index}][name]`" x-model="row.name"
+                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Position') }}</label>
+                            <input type="text" :name="`contacts[${index}][position]`" x-model="row.position"
+                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Phone') }}</label>
+                            <input type="text" inputmode="tel" :name="`contacts[${index}][phone]`" x-model="row.phone"
+                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('WhatsApp') }}</label>
+                            <input type="text" inputmode="tel" :name="`contacts[${index}][whatsapp]`" x-model="row.whatsapp"
+                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Email') }}</label>
+                            <input type="email" :name="`contacts[${index}][email]`" x-model="row.email"
+                                   class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
+                        </div>
+                    </div>
+                </div>
+            </template>
+            @error('contacts.*.name') <p class="text-red-500 text-sm">{{ $message }}</p> @enderror
+            @if($errors->has('pics'))
+                <p class="text-red-500 text-sm">{{ $errors->first('pics') }}</p>
+            @endif
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -196,7 +264,7 @@
         </div>
 
         <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 border-t border-slate-200 dark:border-slate-600 pt-5">
-            <a href="{{ route('customers.index') }}"
+            <a href="{{ route($routePrefix.'index') }}"
                class="group relative overflow-hidden px-6 py-2.5 rounded-xl bg-accent-500 hover:bg-accent-600 text-white text-sm font-medium transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95 text-center">
                 {{ __('Cancel') }}
                 <span class="pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full" aria-hidden="true"></span>

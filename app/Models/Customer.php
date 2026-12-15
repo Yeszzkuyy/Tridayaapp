@@ -10,8 +10,13 @@ class Customer extends Model
 {
     use SoftDeletes; // Pastikan ini ada
 
+    /** Jalur customer: retail masuk Inside Sales, project milik Sales lapangan. */
+    public const OPPORTUNITY_TYPES = ['retail', 'project'];
+
     protected $fillable = [
         'created_by',
+        'sales_owner_id',
+        'opportunity_type',
         'name',
         'contact_person',
         'company',
@@ -38,8 +43,26 @@ class Customer extends Model
 
     protected $casts = [
         'status' => 'string',
+        'opportunity_type' => 'string',
         'archived_at' => 'datetime',
     ];
+
+    public static function opportunityTypeLabel(?string $type): string
+    {
+        return $type === 'retail'
+            ? __('Retail (Inside Sales)')
+            : __('Project (Sales)');
+    }
+
+    public function isRetailCustomer(): bool
+    {
+        return $this->opportunity_type === 'retail';
+    }
+
+    public function journeyLabel(): string
+    {
+        return self::opportunityTypeLabel($this->opportunity_type);
+    }
 
     /** Arsip terpisah dari Trash (`deleted_at`). */
     public function scopeActive(Builder $query): Builder
@@ -95,18 +118,32 @@ class Customer extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function salesOwner()
+    {
+        return $this->belongsTo(User::class, 'sales_owner_id');
+    }
+
     /**
-     * Sales pemilik customer untuk badge daftar Inside Sales.
+     * Sales pemilik customer untuk badge daftar Customer/Inside Sales.
      *
-     * Prioritas: sales yang memegang lead customer. Bila customer belum punya
-     * lead, pembuat data dipakai sebagai owner supaya kolom tidak kosong.
-     * Relasi `leads.assignee` dan `creator` sebaiknya di-eager-load agar
-     * daftar customer tidak N+1.
+     * Prioritas: Sales Owner yang tersimpan di customer. Bila belum diisi
+     * (data lama), sales yang memegang lead dipakai, lalu pembuat data
+     * sebagai fallback agar kolom tidak kosong.
      *
      * @return \Illuminate\Support\Collection<int, User>
      */
     public function salesOwners()
     {
+        if ($this->sales_owner_id) {
+            $owner = $this->relationLoaded('salesOwner')
+                ? $this->salesOwner
+                : $this->salesOwner()->first();
+
+            if ($owner) {
+                return collect([$owner]);
+            }
+        }
+
         $leads = $this->relationLoaded('leads')
             ? $this->leads
             : $this->leads()->with('assignee')->get();

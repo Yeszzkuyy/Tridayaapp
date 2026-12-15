@@ -122,6 +122,7 @@ final class CustomerAccess
 
         return $query->where(function (Builder $q) use ($userId, $allowUnowned, $pts) {
             $q->where('customers.created_by', $userId)
+                ->orWhere('customers.sales_owner_id', $userId)
                 ->orWhereHas('leads', fn ($lead) => $lead->where('assigned_to', $userId))
                 ->orWhereHas('leads.proposals', fn ($proposal) => $proposal->where('created_by', $userId))
                 ->orWhereHas('projects', fn ($project) => $project->where('sales_user_id', $userId))
@@ -167,6 +168,7 @@ final class CustomerAccess
 
         return Customer::query()->where(function (Builder $q) use ($userId) {
             $q->where('customers.created_by', $userId)
+                ->orWhere('customers.sales_owner_id', $userId)
                 ->orWhereHas('leads.tasks', fn ($task) => $task->where('assigned_to', $userId))
                 ->orWhereHas('leads.proposals', fn ($proposal) => $proposal->where('created_by', $userId));
         });

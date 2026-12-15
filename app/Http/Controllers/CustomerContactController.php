@@ -14,11 +14,17 @@ class CustomerContactController extends Controller
     /**
      * Show the form for creating a new contact.
      */
-    public function create(Customer $customer)
+    public function create(Request $request, Customer $customer)
     {
         $this->authorizeManage($customer);
 
-        return view('customer_contacts.create', compact('customer'));
+        $inside = $request->routeIs('inside-sales.*');
+
+        return view('customer_contacts.create', [
+            'customer' => $customer,
+            'routePrefix' => $inside ? 'inside-sales.customer-contacts.' : 'customer-contacts.',
+            'showRoute' => $inside ? 'inside-sales.customers.show' : 'customers.show',
+        ]);
     }
 
     /**
@@ -33,21 +39,25 @@ class CustomerContactController extends Controller
 
         $this->contacts->create($customer, $validated);
 
-        return redirect()
-            ->route('customers.show', $customer)
-            ->with('success', __('PIC added successfully.'));
+        return $this->redirectToCustomer($request, $customer, __('PIC added successfully.'));
     }
 
     /**
      * Show the form for editing a contact.
      */
-    public function edit(CustomerContact $customerContact)
+    public function edit(Request $request, CustomerContact $customerContact)
     {
         $this->authorizeManage($customerContact->customer);
 
         $customer = $customerContact->customer;
+        $inside = $request->routeIs('inside-sales.*');
 
-        return view('customer_contacts.edit', compact('customerContact', 'customer'));
+        return view('customer_contacts.edit', [
+            'customerContact' => $customerContact,
+            'customer' => $customer,
+            'routePrefix' => $inside ? 'inside-sales.customer-contacts.' : 'customer-contacts.',
+            'showRoute' => $inside ? 'inside-sales.customers.show' : 'customers.show',
+        ]);
     }
 
     /**
@@ -62,15 +72,13 @@ class CustomerContactController extends Controller
 
         $this->contacts->update($customerContact, $validated);
 
-        return redirect()
-            ->route('customers.show', $customerContact->customer)
-            ->with('success', __('PIC updated successfully.'));
+        return $this->redirectToCustomer($request, $customerContact->customer, __('PIC updated successfully.'));
     }
 
     /**
      * Toggle primary PIC dari daftar contacts.
      */
-    public function togglePrimary(CustomerContact $customerContact)
+    public function togglePrimary(Request $request, CustomerContact $customerContact)
     {
         $this->authorizeManage($customerContact->customer);
 
@@ -80,22 +88,20 @@ class CustomerContactController extends Controller
             $this->contacts->update($customerContact, ['is_primary' => false]);
         }
 
-        return redirect()->route('customers.show', $customerContact->customer);
+        return $this->redirectToCustomer($request, $customerContact->customer);
     }
 
     /**
      * Remove the specified contact.
      */
-    public function destroy(CustomerContact $customerContact)
+    public function destroy(Request $request, CustomerContact $customerContact)
     {
         $this->authorizeManage($customerContact->customer);
 
         $customer = $customerContact->customer;
         $this->contacts->delete($customerContact);
 
-        return redirect()
-            ->route('customers.show', $customer)
-            ->with('success', __('PIC deleted successfully.'));
+        return $this->redirectToCustomer($request, $customer, __('PIC deleted successfully.'));
     }
 
     private function authorizeManage(Customer $customer): void
@@ -103,6 +109,17 @@ class CustomerContactController extends Controller
         $this->authorize('update', $customer);
 
         abort_if($customer->isArchived(), 403, __('Archived customers are read-only.'));
+    }
+
+    private function redirectToCustomer(Request $request, Customer $customer, ?string $message = null)
+    {
+        $route = $request->routeIs('inside-sales.*')
+            ? 'inside-sales.customers.show'
+            : 'customers.show';
+
+        $redirect = redirect()->route($route, $customer);
+
+        return $message ? $redirect->with('success', $message) : $redirect;
     }
 
     /** @return array<string,mixed> */

@@ -13,9 +13,9 @@
                 </p>
             </div>
 
-            @can('manage-sales')
+            @can('create', \App\Models\Customer::class)
                 <x-icon-button as="a" variant="solid" reveal icon="add"
-                               href="{{ route('customers.create') }}"
+                               href="{{ route($isInsideSales ? 'inside-sales.customers.create' : 'customers.create') }}"
                                label="{{ __('Add Customer') }}"
                                title="{{ __('Add Customer') }}"
                                class="shrink-0" />
@@ -112,15 +112,16 @@
                         </div>
                     @endif
 
-                    <div class="w-full sm:w-40 sm:shrink-0">
+                    <div class="w-full sm:w-56 sm:shrink-0">
                         <label for="customer-status" class="sr-only">{{ __('Status') }}</label>
                         <x-glide-select id="customer-status" name="status" size="field" :label="__('Status')"
                             :options="[
-                                ['value' => 'lead', 'label' => __('Prospects')],
-                                ['value' => 'all', 'label' => __('Customers & Prospects')],
+                                ['value' => 'all', 'label' => __('All')],
+                                ['value' => 'retail', 'label' => __('Retail (Inside Sales)')],
+                                ['value' => 'project', 'label' => __('Project (Sales)')],
                                 ['value' => 'archived', 'label' => __('Archived')],
                             ]"
-                            :value="request('status', '')" :empty-label="__('Customers')" autosubmit />
+                            :value="request('status', 'all')" :empty="false" autosubmit />
                     </div>
 
                     <x-icon-button icon="search" type="submit" title="{{ __('Search') }}" class="shrink-0" />

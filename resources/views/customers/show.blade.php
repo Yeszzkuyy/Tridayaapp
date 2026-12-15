@@ -1,5 +1,10 @@
 <x-app-layout>
     @include('partials.live-feed')
+    @php
+        $insideContext = request()->routeIs('inside-sales.customers.*');
+        $customerRoutePrefix = $insideContext ? 'inside-sales.customers.' : 'customers.';
+        $contactRoutePrefix = $insideContext ? 'inside-sales.customer-contacts.' : 'customer-contacts.';
+    @endphp
     <div class="px-4 sm:px-6 lg:px-8">
         
         {{-- Header ringkas (open header, tanpa banner dekoratif) --}}
@@ -14,6 +19,9 @@
                         @if($customer->pt_group)
                             <x-pt-badge :pt="$customer->pt_group" />
                         @endif
+                        <span class="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold {{ $customer->isRetailCustomer() ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300' }}">
+                            {{ $customer->isRetailCustomer() ? __('Retail (Inside Sales)') : __('Project (Sales)') }}
+                        </span>
                         @if($customer->isArchived())
                             <x-status-badge color="slate">{{ __('Archived') }}</x-status-badge>
                         @endif
@@ -41,7 +49,7 @@
                     @endcan
                 @else
                     @can('update', $customer)
-                        <x-flow-button as="a" href="{{ route('customers.edit', $customer) }}"
+                        <x-flow-button as="a" href="{{ route($customerRoutePrefix.'edit', $customer) }}"
                                        icon="edit"
                                        label="{{ __('Edit Customer') }}" title="{{ __('Edit Customer') }}" />
                     @endcan
@@ -262,7 +270,7 @@
                     <x-section-header title="{{ __('PIC / Customer Contacts List') }}">
                         @if(! $customer->isArchived())
                             @can('update', $customer)
-                                <x-flow-button as="a" href="{{ route('customer-contacts.create', $customer) }}"
+                                <x-flow-button as="a" href="{{ route($contactRoutePrefix.'create', $customer) }}"
                                                icon="users"
                                                label="{{ __('Add PIC') }}" title="{{ __('Add PIC') }}" />
                             @endcan
@@ -292,7 +300,7 @@
                                         <td class="px-6 py-3 align-middle">
                                             @if(! $customer->isArchived())
                                                 @can('update', $customer)
-                                                    <form action="{{ route('customer-contacts.primary', $contact) }}" method="POST">
+                                                    <form action="{{ route($contactRoutePrefix.'primary', $contact) }}" method="POST">
                                                         @csrf @method('PATCH')
                                                         <label class="flex cursor-pointer items-center gap-1.5">
                                                             <input type="checkbox" value="1" {{ $contact->is_primary ? 'checked' : '' }}
@@ -313,11 +321,11 @@
                                         <td class="px-6 py-3 text-right align-middle">
                                             @if(! $customer->isArchived())
                                                 @can('update', $customer)
-                                                    <a href="{{ route('customer-contacts.edit', $contact) }}"
+                                                    <a href="{{ route($contactRoutePrefix.'edit', $contact) }}"
                                                        class="text-amber-600 hover:text-amber-800 text-sm inline-block align-middle">{{ __('Edit') }}</a>
                                                 @endcan
                                                 @can('update', $customer)
-                                                    <form action="{{ route('customer-contacts.destroy', $contact) }}"
+                                                    <form action="{{ route($contactRoutePrefix.'destroy', $contact) }}"
                                                           method="POST"
                                                           data-confirm="{{ __('Delete this PIC?') }}" data-confirm-tone="danger"
                                                           class="inline-block align-middle ml-2">
