@@ -1474,9 +1474,6 @@ export function registerWorkspaceStore(Alpine) {
                 });
             });
 
-            const stopNavBar = () =>
-                document.getElementById('navigate-progress')?.removeAttribute('data-run');
-
             window.addEventListener(
                 'click',
                 (event) => {
@@ -1520,7 +1517,6 @@ export function registerWorkspaceStore(Alpine) {
 
                     event.preventDefault();
                     event.stopPropagation();
-                    stopNavBar();
 
                     this.openByUrl(url.pathname + url.search, {}, { home: true });
 

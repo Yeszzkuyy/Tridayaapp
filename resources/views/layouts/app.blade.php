@@ -490,9 +490,6 @@
         input:focus,select:focus,textarea:focus{border-color:var(--input-border-focus)!important}
         input::placeholder,textarea::placeholder{color:var(--text-muted)!important}
         .dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]){color-scheme:dark}
-        /* Progress bar pindah menu (wire:navigate): strip accent meluncur
-           kiri-ke-kanan selama navigating; hormati reduced-motion. */
-        #navigate-progress{position:fixed;top:0;left:0;height:3px;width:35%;z-index:1002;opacity:0;pointer-events:none;border-radius:0 3px 3px 0;background:linear-gradient(90deg,rgb(var(--accent-500)/0),rgb(var(--accent-500)),rgb(var(--accent-400)));box-shadow:0 0 12px rgb(var(--accent-500)/.7);transform:translateX(-110%);transition:opacity .25s ease}
         .workspace-stage{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;overflow:hidden}
         .workspace-stage--split{flex-direction:row;align-items:stretch}
         .workspace-pane{position:relative;display:flex;flex-direction:column;flex:1 1 0;min-width:0;min-height:0;overflow:hidden}
@@ -538,14 +535,10 @@
         #workspace-tabbar[data-overflow="right"] .ws-scroll-btn-right,
         #workspace-tabbar[data-overflow="both"] .ws-scroll-btn-right{opacity:1;pointer-events:auto}
         @media(prefers-reduced-motion:reduce){#workspace-tablist{scroll-behavior:auto}}
-        #navigate-progress[data-run]{opacity:1;animation:nav-progress-slide 1.1s ease-in-out infinite}
-        @keyframes nav-progress-slide{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
-        @media(prefers-reduced-motion:reduce){#navigate-progress{display:none}}
     </style>
 </head>
 <body class="font-sans antialiased">
 
-    <div id="navigate-progress" aria-hidden="true"></div>
     <button id="sidebarRail" class="sb-rail" type="button" tabindex="-1"
             aria-label="{{ __('Collapse sidebar') }}"></button>
     <div id="sidebarOverlay" class="sidebar-overlay dark:bg-black/60"></div>
@@ -1023,33 +1016,6 @@
         initRevealSafe();
         // Last-resort: jalan saat parse, tak tergantung initChrome sukses.
         setTimeout(function(){try{forceReveal()}catch(e){}},2000);
-        // Progress bar pindah halaman: navigasi di app ini full page reload,
-        // jadi bar dinyalakan saat link internal diklik (bukan event
-        // livewire:navigating yang tidak pernah fire). Failsafe + pageshow
-        // (bfcache) memastikan bar tak pernah menggantung.
-        (function(){
-            var bar=document.getElementById('navigate-progress');if(!bar||bar.dataset.navBound)return;bar.dataset.navBound='1';
-            var failsafe=null;
-            function run(){bar.setAttribute('data-run','');if(failsafe)clearTimeout(failsafe);failsafe=setTimeout(stop,10000);}
-            function stop(){bar.removeAttribute('data-run');if(failsafe){clearTimeout(failsafe);failsafe=null;}}
-            document.addEventListener('click',function(e){
-                var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
-                if(!a||a.target||a.hasAttribute('download'))return;
-                var href=a.getAttribute('href')||'';
-                if(!href||href.charAt(0)==='#'||href.indexOf('mailto:')===0||href.indexOf('tel:')===0)return;
-                if(a.origin&&a.origin!==window.location.origin)return;
-                if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
-                run();
-            },true);
-            // Submit form = navigasi juga (kecuali AJAX internal).
-            document.addEventListener('submit',function(e){
-                var f=e.target;if(!f||f.dataset&&f.dataset.ajax)return;
-                if(f.method&&f.method.toLowerCase()==='post'&&e.defaultPrevented)return;
-                run();
-            },true);
-            window.addEventListener('pageshow',stop);
-            stop();
-        })();
         // Pertahankan posisi scroll halaman saat reload dari halaman yang sama
         // (mis. preset This Month/3/6 Month + submit filter dashboard marketing):
         // reload full page me-reset scroll ke atas. Pulihkan hanya bila datang
