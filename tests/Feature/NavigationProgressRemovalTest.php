@@ -42,4 +42,14 @@ class NavigationProgressRemovalTest extends TestCase
         $this->assertStringContainsString('var(--motion-ease-ui)', $css);
         $this->assertStringContainsString('prefers-reduced-motion: reduce', $css);
     }
+
+    public function test_livewire_builtin_navigation_bar_is_hidden(): void
+    {
+        $css = file_get_contents(resource_path('css/app.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/#nprogress\s*\{[^}]*display:\s*none\s*!important;/s',
+            $css
+        );
+    }
 }

@@ -835,3 +835,13 @@ input[type="radio"].form-validation-invalid {
         animation: none;
     }
 }
+
+/* ============================================================
+   Bar navigasi bawaan Livewire 4 (#nprogress)
+   Livewire menampilkan garis biru 2px di atas area konten setiap navigasi
+   halus. Aplikasi ini tidak memakai bar tersebut, jadi disembunyikan.
+   Navigasi tetap berjalan normal.
+   ============================================================ */
+#nprogress {
+    display: none !important;
+}
