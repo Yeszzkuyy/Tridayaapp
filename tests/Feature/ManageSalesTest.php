@@ -96,6 +96,82 @@ class ManageSalesTest extends TestCase
         $this->actingAs($management)->get(route('manage-sales.index'))->assertOk();
     }
 
+    public function test_manage_sales_dropdown_lists_inside_sales_and_selects_retail_pic(): void
+    {
+        $management = $this->loginAs('management');
+        $dini = User::factory()->create(['name' => 'Dini']);
+        $dini->assignRole('inside-sales');
+        $aldy = User::factory()->create(['name' => 'Aldy']);
+        $aldy->assignRole(['inside-sales', 'sales-nti']);
+        $sales = User::factory()->create(['name' => 'Sari Sales']);
+        $sales->assignRole('sales');
+
+        $lead = $this->makeLead($dini, 'PT Retail Dini');
+        $lead->update(['opportunity_type' => 'retail']);
+
+        $html = $this->actingAs($management)
+            ->get(route('manage-sales.index'))
+            ->assertOk()
+            ->getContent();
+
+        // Inside Sales masuk daftar opsi bersama Sales lapangan.
+        $this->assertStringContainsString('"value":"'.$dini->id.'","label":"Dini"', $html);
+        $this->assertStringContainsString('"value":"'.$aldy->id.'","label":"Aldy"', $html);
+        $this->assertStringContainsString('"value":"'.$sales->id.'","label":"Sari Sales"', $html);
+        // PIC RETAIL yang sudah assigned (badge Dini ASSIGNED) ikut terpilih di dropdown.
+        $this->assertMatchesRegularExpression('/name="assigned_to"\s+value="'.$dini->id.'"/', $html);
+    }
+
+    public function test_manage_sales_dropdown_stays_unselected_for_project_assigned_to_management(): void
+    {
+        $management = $this->loginAs('management');
+        $managementSales = User::factory()->create(['name' => 'Christina Yoan']);
+        $managementSales->assignRole('management');
+        $sales = User::factory()->create(['name' => 'Sari Sales']);
+        $sales->assignRole('sales');
+
+        $lead = $this->makeLead($managementSales, 'PT Project Management');
+        $lead->update(['opportunity_type' => 'project']);
+
+        $html = $this->actingAs($management)
+            ->get(route('manage-sales.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('"value":"'.$managementSales->id.'","label":"Christina Yoan"', $html);
+        $this->assertStringContainsString('"value":"'.$sales->id.'","label":"Sari Sales"', $html);
+        $this->assertMatchesRegularExpression('/name="assigned_to"\s+value=""/', $html);
+    }
+
+    public function test_management_can_assign_lead_to_inside_sales(): void
+    {
+        $management = $this->loginAs('management');
+        $dini = User::factory()->create(['name' => 'Dini']);
+        $dini->assignRole('inside-sales');
+        $lead = $this->makeLead();
+        $this->withoutDefer();
+        Notification::fake();
+
+        $this->actingAs($management)
+            ->postJson(route('manage-sales.assign', $lead), ['assigned_to' => $dini->id])
+            ->assertOk()
+            ->assertJson([
+                'lead_id' => $lead->id,
+                'assigned_to' => $dini->id,
+                'assignee_name' => 'Dini',
+            ]);
+
+        $this->assertSame($dini->id, (int) $lead->fresh()->assigned_to);
+
+        // Setelah assign, badge STATUS dan dropdown memakai PIC yang sama.
+        $html = $this->actingAs($management)
+            ->get(route('manage-sales.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Dini', $html);
+        $this->assertMatchesRegularExpression('/name="assigned_to"\s+value="'.$dini->id.'"/', $html);
+    }
+
     public function test_management_assigns_lead_to_sales_via_json(): void
     {
         $management = $this->loginAs('management');

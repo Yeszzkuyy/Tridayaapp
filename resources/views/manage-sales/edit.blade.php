@@ -97,10 +97,14 @@
                         </p>
                         <p class="mt-1 text-xs text-slate-500">{{ __('Lead closed') }} · {{ __('Cannot be reassigned') }}</p>
                     @else
+                        @php
+                            $assigneeValue = (string) old('assigned_to', $lead->assigned_to);
+                            $selectedAssignee = in_array($assigneeValue, $assignableIds ?? [], true) ? $assigneeValue : '';
+                        @endphp
                         <x-glide-select name="assigned_to" id="assigned_to" :label="__('Assign / Direct to Sales')"
                             :placeholder="__('— Unassigned (NEW) —')"
                             :options="$salesUsers->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all()"
-                            :value="old('assigned_to', $lead->assigned_to)" :error="$errors->first('assigned_to')" />
+                            :value="$selectedAssignee" :error="$errors->first('assigned_to')" />
                     @endif
                     @if($lead->assignee)
                         <p class="mt-1 text-xs text-slate-500">

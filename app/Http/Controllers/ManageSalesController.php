@@ -45,7 +45,8 @@ class ManageSalesController extends Controller
 
         $leads = $query->latest()->paginate(15)->withQueryString();
 
-        $salesUsers = User::role('sales')->orderBy('name')->get(['id', 'name']);
+        $salesUsers = $this->assignableUsers();
+        $assignableIds = $salesUsers->pluck('id')->map(fn ($id) => (string) $id)->all();
 
         // Agregat global (tidak ikut filter tabel).
         $stats = [
@@ -65,16 +66,17 @@ class ManageSalesController extends Controller
             ->orderByDesc('total')
             ->limit(5)->with('assignee:id,name')->get();
 
-        return view('manage-sales.index', compact('leads', 'salesUsers', 'stats', 'bySales'));
+        return view('manage-sales.index', compact('leads', 'salesUsers', 'assignableIds', 'stats', 'bySales'));
     }
 
     public function edit(Lead $lead)
     {
         $lead->load(['customer.contacts', 'assignee']);
 
-        $salesUsers = User::role('sales')->orderBy('name')->get(['id', 'name']);
+        $salesUsers = $this->assignableUsers();
+        $assignableIds = $salesUsers->pluck('id')->map(fn ($id) => (string) $id)->all();
 
-        return view('manage-sales.edit', compact('lead', 'salesUsers'));
+        return view('manage-sales.edit', compact('lead', 'salesUsers', 'assignableIds'));
     }
 
     public function update(Request $request, Lead $lead)
@@ -88,10 +90,7 @@ class ManageSalesController extends Controller
         ]);
 
         if (!empty($validated['assigned_to'])) {
-            $salesUser = User::find($validated['assigned_to']);
-            if (!$salesUser?->hasRole('sales')) {
-                abort(422, __('Assignment target must be a user with the Sales role.'));
-            }
+            $this->assertAssignableUser($validated['assigned_to']);
         }
 
         $assigneeChanged = $request->has('assigned_to')
@@ -150,10 +149,7 @@ class ManageSalesController extends Controller
             'assigned_to' => 'required|exists:users,id',
         ]);
 
-        $salesUser = User::find($validated['assigned_to']);
-        if (!$salesUser?->hasRole('sales')) {
-            abort(422, 'Target assignment harus user dengan role Sales.');
-        }
+        $salesUser = $this->assertAssignableUser($validated['assigned_to']);
 
         $previousAssignee = $lead->getOriginal('assigned_to');
         $lead->assigned_to = $salesUser->id;
@@ -912,6 +908,37 @@ class ManageSalesController extends Controller
             'filterUser' => $request->filled('user') ? User::find($request->user) : null,
             'grouped' => $grouped,
         ];
+    }
+
+    /**
+     * Penerima lead: Sales lapangan (termasuk sales per PT) dan Inside Sales.
+     * User Management Sales tetap tidak masuk daftar agar lead PROJEK harus
+     * dipilihkan Sales oleh Management Sales lewat dropdown.
+     */
+    private function assignableUsers()
+    {
+        return User::query()
+            ->whereHas('roles', function ($query) {
+                $query->whereIn('name', ['sales', 'inside-sales'])
+                    ->orWhere('name', 'like', 'sales-%');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    }
+
+    private function assertAssignableUser(mixed $userId): User
+    {
+        $user = User::find($userId);
+        $assignable = $user && $user->roles->contains(
+            fn ($role) => in_array($role->name, ['sales', 'inside-sales'], true)
+                || str_starts_with($role->name, 'sales-')
+        );
+
+        if (! $assignable) {
+            abort(422, __('Assignment target must be a Sales or Inside Sales user.'));
+        }
+
+        return $user;
     }
 
     private function trackAssignment(Lead $lead, ?int $assignedTo): void
