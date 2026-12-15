@@ -94,7 +94,9 @@ class Lead extends Model
             'cool' => __('New'),
             'warm' => __('Warm'),
             'hot' => __('Hot'),
-            default => ucfirst((string) $status),
+            'won' => __('Won'),
+            'lost' => __('Lost'),
+            default => __(ucfirst((string) $status)),
         };
     }
 

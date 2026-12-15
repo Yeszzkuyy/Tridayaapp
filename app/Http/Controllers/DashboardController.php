@@ -241,6 +241,18 @@ class DashboardController extends Controller
         ));
     }
 
+    /** Format tanggal mengikuti locale aktif. */
+    private function localizedFormat(Carbon $date, string $format): string
+    {
+        return $date->copy()->locale(app()->getLocale())->translatedFormat($format);
+    }
+
+    /** Singkatan bulan 3 huruf (huruf besar) sesuai locale aktif. */
+    private function localizedMonth(Carbon $date): string
+    {
+        return strtoupper($this->localizedFormat($date, 'M'));
+    }
+
     /**
      * Build up to 5 role-aware agenda/task items for the current user.
      *
@@ -287,10 +299,10 @@ class DashboardController extends Controller
                     'badge_color' => 'violet',
                     'status_label' => $schedule->status === 'on_progress' ? __('On Progress') : __('Scheduled'),
                     'time_label' => $schedule->start_at
-                        ? ($isToday ? $dt->format('H:i').' WIB' : $dt->format('d M, H:i'))
+                        ? ($isToday ? $dt->format('H:i').' WIB' : $this->localizedFormat($dt, 'd M, H:i'))
                         : __('Today'),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => route('teknisi.jadwal', [
                         'date' => $dt->toDateString(),
                         'open' => $schedule->id,
@@ -318,12 +330,12 @@ class DashboardController extends Controller
                     'subtitle' => $req->lead?->customer?->name ?: ($req->location ?: __('Technical Support')),
                     'type_label' => __('Tech Task'),
                     'badge_color' => 'cyan',
-                    'status_label' => ucfirst(str_replace('_', ' ', (string) $req->status)),
+                    'status_label' => TechnicalRequest::statusLabel((string) $req->status),
                     'time_label' => $req->scheduled_at
-                        ? $dt->format('d M Y')
+                        ? $this->localizedFormat($dt, 'd M Y')
                         : __('Active'),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => route('teknisi.technical-requests.show', $req),
                 ]);
             }
@@ -344,9 +356,9 @@ class DashboardController extends Controller
                         'type_label' => __('Survey'),
                         'badge_color' => 'emerald',
                         'status_label' => $survey->status === 'on_survey' ? __('In Progress') : __('Scheduled'),
-                        'time_label' => $survey->survey_date ? $survey->survey_date->format('d M Y') : __('Active'),
+                        'time_label' => $survey->survey_date ? $this->localizedFormat($survey->survey_date, 'd M Y') : __('Active'),
                         'day' => $dt->format('d'),
-                        'month' => strtoupper($dt->format('M')),
+                        'month' => $this->localizedMonth($dt),
                         'url' => route('teknisi.surveys.show', $survey),
                     ]);
                 }
@@ -366,9 +378,9 @@ class DashboardController extends Controller
                         'type_label' => __('Installation'),
                         'badge_color' => 'blue',
                         'status_label' => $instalasi->status === 'on_progress' ? __('On Progress') : __('Scheduled'),
-                        'time_label' => $instalasi->schedule_date ? $instalasi->schedule_date->format('d M Y') : __('Active'),
+                        'time_label' => $instalasi->schedule_date ? $this->localizedFormat($instalasi->schedule_date, 'd M Y') : __('Active'),
                         'day' => $dt->format('d'),
-                        'month' => strtoupper($dt->format('M')),
+                        'month' => $this->localizedMonth($dt),
                         'url' => route('teknisi.instalasis.show', $instalasi),
                     ]);
                 }
@@ -398,10 +410,10 @@ class DashboardController extends Controller
                     'badge_color' => 'indigo',
                     'status_label' => SalesSchedule::statusLabel((string) $sched->status),
                     'time_label' => $sched->start_at
-                        ? ($isToday ? $dt->format('H:i').' WIB' : $dt->format('d M, H:i'))
+                        ? ($isToday ? $dt->format('H:i').' WIB' : $this->localizedFormat($dt, 'd M, H:i'))
                         : __('Scheduled'),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => route('sales.schedules.index'),
                 ]);
             }
@@ -431,9 +443,9 @@ class DashboardController extends Controller
                     'status_label' => $targetDate->isToday() ? __('Today') : __('Pending'),
                     'time_label' => $fu->activity_time
                         ? substr((string) $fu->activity_time, 0, 5).' WIB'
-                        : $targetDate->format('d M Y'),
+                        : $this->localizedFormat($targetDate, 'd M Y'),
                     'day' => $targetDate->format('d'),
-                    'month' => strtoupper($targetDate->format('M')),
+                    'month' => $this->localizedMonth($targetDate),
                     'url' => $isMeeting ? route('sales.meetings.index') : route('sales.follow-ups.index'),
                 ]);
             }
@@ -456,9 +468,9 @@ class DashboardController extends Controller
                     'type_label' => __('Inside Sales'),
                     'badge_color' => 'amber',
                     'status_label' => LeadTask::statusLabel($task->status),
-                    'time_label' => $task->due_date ? __('Due :date', ['date' => $task->due_date->format('d M')]) : __('Active'),
+                    'time_label' => $task->due_date ? __('Due :date', ['date' => $this->localizedFormat($task->due_date, 'd M')]) : __('Active'),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => route('lead-tasks.show', $task),
                 ]);
             }
@@ -480,10 +492,10 @@ class DashboardController extends Controller
                     'subtitle' => $pt->project?->project_name ?: ($pt->project?->customer?->name ?? '-'),
                     'type_label' => __('Task'),
                     'badge_color' => 'blue',
-                    'status_label' => ucfirst((string) ($pt->status ?: 'Open')),
-                    'time_label' => $pt->due_date ? __('Due :date', ['date' => $pt->due_date->format('d M')]) : __('Active'),
+                    'status_label' => ProjectTask::statusLabel($pt->status ? (string) $pt->status : 'Open'),
+                    'time_label' => $pt->due_date ? __('Due :date', ['date' => $this->localizedFormat($pt->due_date, 'd M')]) : __('Active'),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => $pt->project_id && $user->canAny(['view-technician', 'manage-technician', 'view-sales', 'manage-sales', 'view-admin', 'manage-admin'])
                         ? route('projects.show', $pt->project_id)
                         : route('customers.index'),
@@ -531,12 +543,12 @@ class DashboardController extends Controller
                     'subtitle' => $proj->customer?->name ?: ($proj->engineer?->name ? __('PIC: :name', ['name' => $proj->engineer->name]) : __('Active Project')),
                     'type_label' => __('Project'),
                     'badge_color' => $isOnProgress ? 'amber' : 'blue',
-                    'status_label' => $proj->status?->name ?? __('Active'),
+                    'status_label' => $proj->status?->name ? __($proj->status->name) : __('Active'),
                     'time_label' => $proj->delivery_deadline
-                        ? __('Due :date', ['date' => $proj->delivery_deadline->format('d M')])
-                        : ($proj->updated_at ? $proj->updated_at->setTimezone('Asia/Jakarta')->format('d M Y') : __('Ongoing')),
+                        ? __('Due :date', ['date' => $this->localizedFormat($proj->delivery_deadline, 'd M')])
+                        : ($proj->updated_at ? $this->localizedFormat($proj->updated_at->setTimezone('Asia/Jakarta'), 'd M Y') : __('Ongoing')),
                     'day' => $dt->format('d'),
-                    'month' => strtoupper($dt->format('M')),
+                    'month' => $this->localizedMonth($dt),
                     'url' => $canOpenProject ? route('projects.show', $proj) : route('customers.index'),
                 ]);
             }

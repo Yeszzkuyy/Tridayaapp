@@ -168,10 +168,13 @@ class TechnicalRequest extends Model
     {
         return match ($status) {
             'waiting_lead' => __('Waiting for Lead Technician'),
+            'pending' => __('Pending'),
+            'scheduled' => __('Scheduled'),
             'accepted' => __('Accepted'),
             'rejected' => __('Rejected'),
             'assigned' => __('Assigned'),
             'in_progress' => __('In Progress'),
+            'on_progress' => __('On Progress'),
             'completed' => __('Completed'),
             'cancelled' => __('Cancelled'),
             default => $status,

@@ -32,4 +32,14 @@ class ProjectTask extends Model
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
+
+    public static function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            'Open' => __('Open'),
+            'Progress' => __('In Progress'),
+            'Done' => __('Done'),
+            default => $status ? __($status) : __('Open'),
+        };
+    }
 }

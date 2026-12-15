@@ -296,7 +296,7 @@
                                     {{-- Date Block Box bergaya kalender --}}
                                     <div class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $theme['box'] }}">
                                         <span class="text-sm font-extrabold leading-none tabular-nums">{{ $item['day'] ?? ($now ?? now())->format('d') }}</span>
-                                        <span class="mt-0.5 text-xs font-bold uppercase tracking-wider">{{ $item['month'] ?? strtoupper(($now ?? now())->format('M')) }}</span>
+                                        <span class="mt-0.5 text-xs font-bold uppercase tracking-wider">{{ $item['month'] ?? strtoupper(($now ?? now())->locale(app()->getLocale())->translatedFormat('M')) }}</span>
                                     </div>
                                     <div class="min-w-0">
                                         <p class="truncate text-sm font-semibold text-content-primary transition-colors group-hover:text-accent-600 dark:group-hover:text-accent-400">
@@ -436,7 +436,7 @@
                                 </div>
 
                                 <time class="shrink-0 text-xs font-medium text-content-tertiary tabular-nums" datetime="{{ $activity['date']?->toIso8601String() }}">
-                                    {{ $activity['date']?->setTimezone('Asia/Jakarta')->shortRelativeDiffForHumans() ?? '-' }}
+                                    {{ $activity['date']?->setTimezone('Asia/Jakarta')->diffForHumans() ?? '-' }}
                                 </time>
                             </article>
                         @empty
@@ -490,7 +490,7 @@
                                         <p class="mt-0.5 truncate text-xs text-content-tertiary">
                                             {{ $customer->pt_group ?: __('Direct customer') }}
                                             <span>·</span>
-                                            <span class="tabular-nums">{{ $customer->created_at?->setTimezone('Asia/Jakarta')->format('d M Y') }}</span>
+                                            <span class="tabular-nums">{{ $customer->created_at?->setTimezone('Asia/Jakarta')->locale(app()->getLocale())->translatedFormat('d M Y') }}</span>
                                         </p>
                                     </div>
                                 </div>

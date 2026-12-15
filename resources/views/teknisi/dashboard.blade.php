@@ -439,7 +439,7 @@
                                     </div>
                                 </div>
                                 <time class="shrink-0 text-xs font-medium text-slate-400 tabular-nums">
-                                    {{ $activity['date']?->setTimezone('Asia/Jakarta')->shortRelativeDiffForHumans() ?? '-' }}
+                                    {{ $activity['date']?->setTimezone('Asia/Jakarta')->diffForHumans() ?? '-' }}
                                 </time>
                             </article>
                         @empty
