@@ -39,6 +39,7 @@
                         route-name="teknisi.sizing-projects.index" :show-zero="true"
                         param="type" :aria-label="__('Sizing Type')" />
 
+    <div class="tab-panel-enter">
     <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p class="mx-auto max-w-lg text-sm text-slate-500 dark:text-slate-400 sm:mx-0">
             {{ $typeTabs[$type]['desc'] }}
@@ -143,5 +144,6 @@
     @if ($sizings->hasPages())
         <div class="mt-4 p-4">{{ $sizings->links() }}</div>
     @endif
+    </div>
 </div>
 </x-app-layout>

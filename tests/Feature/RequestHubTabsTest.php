@@ -94,6 +94,12 @@ class RequestHubTabsTest extends TestCase
             ->assertOk()
             ->assertSee('data-rubber-segment', false)
             ->assertSee('data-rs-icon="user"', false)
+            ->assertSee('tab-panel-enter', false)
             ->assertSeeText('Installation Price');
+
+        $this->actingAs($sales)
+            ->get(route('lead-tasks.index'))
+            ->assertOk()
+            ->assertSee('tab-panel-enter', false);
     }
 }

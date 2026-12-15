@@ -37,6 +37,7 @@
 
     <x-request-hub-tabs :tabs="$tabs" :active="$tab" :counts="$openCounts" route-name="teknisi.requests.index" />
 
+    <div class="tab-panel-enter">
     <div class="mb-4 flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-600 dark:bg-slate-800">
         <x-icon name="{{ $tabs[$tab]['icon'] }}" class="mt-0.5 h-4 w-4 shrink-0 text-accent-600 dark:text-accent-400" />
         <p class="text-sm leading-5 text-slate-600 dark:text-slate-300">{{ $tabs[$tab]['desc'] }}</p>
@@ -131,4 +132,5 @@
             @endif
         </section>
     @endif
+    </div>
 </x-app-layout>
