@@ -24,10 +24,10 @@ Cara pakai untuk AI/developer:
 
 ### 1.1 Larangan Mutlak (Wajib Dipatuhi Sebelum Coding View)
 
-- **Radius wajib seragam:** Seluruh tombol wajib `rounded-xl` (12px) dan kartu wajib `rounded-2xl` (16px). **Dilarang keras** mencampur `rounded-lg` atau `rounded-md`. Radius internal komponen bawaan (mis. baris menu `GlideSelect`) mengikuti komponennya.
+- **Radius wajib seragam:** Seluruh tombol wajib `rounded-xl` (12px) dan kartu wajib `rounded-2xl` (16px). **Dilarang keras** mencampur `rounded-lg` atau `rounded-md`. Radius internal komponen bawaan (mis. baris menu `GlideSelect`) dan bentuk pill `<x-flow-button>` mengikuti komponennya.
 - **Tinggi kontrol seragam:** Tombol teks (`primary`, `secondary`, `danger`) dan field input form (termasuk `<x-glide-select size="field">`) sejajar di `h-10` (~40px). Kontrol ringkas di toolbar, filter, atau tabel boleh memakai `<x-glide-select size="md">` (32px) dan `<x-icon-button size="lg">` (44px).
 - **Dilarang elemen HTML mentah:** Dilarang memakai `<select>` native (wajib `<x-glide-select>`), `window.confirm()` / `confirm()` / `alert()` (wajib `<x-confirm-dialog>` & Toast), atau tombol teks di luar komponen standar.
-- **Dilarang warna mentah & transparan pada tombol:** Untuk tombol yang ditulis manual di view, jangan pakai `bg-slate-*`, `bg-gray-*`, atau `bg-white` sebagai background (CSS dark-mode global mengoverride kelas tersebut sehingga tombol menyatu dengan background); komponen standar seperti `<x-icon-button>` dan `<x-primary-button>` sudah mengurus warnanya sendiri. Semua warna tombol wajib solid — dilarang warna transparan (`/15`, `/25`, `bg-white/50`) di light maupun dark mode.
+- **Dilarang warna mentah & transparan pada tombol:** Untuk tombol yang ditulis manual di view, jangan pakai `bg-slate-*`, `bg-gray-*`, atau `bg-white` sebagai background (CSS dark-mode global mengoverride kelas tersebut sehingga tombol menyatu dengan background); komponen standar seperti `<x-icon-button>` dan `<x-primary-button>` sudah mengurus warnanya sendiri. Semua warna tombol wajib solid — dilarang warna transparan (`/15`, `/25`, `bg-white/50`) di light maupun dark mode. Pengecualian: `<x-flow-button>` (template 21st.dev) memakai border dan lingkaran transparan sesuai komponennya.
 - **Dilarang hex acak & opacity pada teks:** Jangan gunakan `dark:bg-[#232b3e]` atau `dark:border-[#334070]` (pakai token Tailwind slate konsisten). Dilarang `opacity`/`alpha` pada teks (`text-white/60`, `text-slate-500`, `text-gray-400`).
 - **Dilarang teks di bawah 12px:** Ukuran teks minimum **12px** (`text-xs`). Dilarang `text-[10px]`, `text-[11px]`, `font-size: 10px`, atau `font-size: 11px`.
 - **Dilarang filler text & em-dash:** Dilarang sub-judul basa-basi di bawah judul (*"Latest figures from..."*, *"Monitor project status..."*, *"4 indicators"*), kata klise AI (*"Elevate"*, *"Seamless"*, *"Unleash"*, *"Next-Gen"*, *"Revolutionize"*), data palsu (`John Doe`, `Acme`, `99.99%`), maupun karakter em-dash (`—`) dan en-dash (`–`) di teks yang dilihat user (pakai hyphen biasa).
@@ -43,7 +43,8 @@ Tabel ini ringkasan; aturan lengkap tiap komponen ada di bab masing-masing.
 |---|---|
 | Navigasi kembali (Back) di halaman apa pun | `<x-back-button>` — standar + animasi panel accent meluncur dari kiri (Bab 2.1) |
 | CTA Add/New satu-satunya di header halaman | `<x-icon-button variant="solid" reveal>` — label meluncur keluar saat hover (Bab 2.1) |
-| 2 tombol utama atau lebih berdampingan | `<x-flow-button>` — maksimal 2 bersebelahan (Bab 2.1) |
+| Tombol utama berdampingan (2 atau 3) | `<x-flow-button>` (maksimal 2 bersebelahan, pengecualian template) atau `<x-icon-button variant="solid">` tanpa `reveal` (Bab 2.1) |
+| Tombol berdampingan / di toolbar | `<x-icon-button>` varian statis — **jangan** pakai `reveal` karena labelnya melebar saat hover dan menumpuk tombol sebelahnya |
 | Simpan / submit utama form | `<x-primary-button>` |
 | Batal di form/modal | `<x-secondary-button>` |
 | Hapus baris (icon-only) | `<x-icon-button icon="delete">` |
@@ -102,11 +103,12 @@ ukuran, feedback interaktif, dan warna agar tidak ada tombol yang terasa belang.
 - **Ukuran ikon tombol berlabel (WAJIB):** ikon memakai **`h-4 w-4` (16px) + `stroke-width="3.5"`** agar sejajar dengan teks `text-sm` (14px) dan terasa tegas. **Dilarang** memakai ikon `h-5 w-5` di tombol berlabel karena membuat ikon terlihat lebih besar dari teksnya. Icon-only tetap `h-5 w-5` + stroke 2.
   - **Rumus ketebalan tampil:** `stroke-width × (ukuran ikon / 24)`. Contoh: 3.5 pada 16px ≈ **2.33px** (tegas); 2.5 pada 20px ≈ 2.08px; 2 pada 20px ≈ 1.67px (terlalu tipis). Saat mengecilkan ikon, naikkan `stroke-width` agar ketebalan tampil tidak ikut menipis.
   - Varian label di `<x-add-button>` wajib ikut aturan ini (`h-4 w-4` + stroke 3.5).
-- **Animasi `reveal` (standar untuk CTA Add berdiri sendiri):** `<x-icon-button variant="solid" reveal>` meringkas tombol jadi icon-only (`px-2.5`) lalu melebarkan label saat hover (`max-w-0 → max-w-44`, ikon `rotate-90`, 500ms). Tombol Add/New yang berdiri sendiri di header halaman **wajib** memakai `reveal` (keputusan user, Des 2026) agar tetap stylist namun hemat tempat. Wajib tetap isi `title`/`aria-label` supaya terbaca saat collapsed, dan `motion-reduce:transition-none` sudah otomatis. Varian statis (label selalu tampil) hanya untuk toolbar/aksi kecil yang labelnya memang harus selalu terlihat.
+- **Animasi `reveal` (standar untuk CTA Add berdiri sendiri):** `<x-icon-button variant="solid" reveal>` meringkas tombol jadi icon-only (`px-2.5`) lalu melebarkan label saat hover (`max-w-0 → max-w-44`, ikon `rotate-90`, 500ms). Tombol Add/New yang berdiri sendiri di header halaman **wajib** memakai `reveal` (keputusan user, Des 2026) agar tetap stylist namun hemat tempat. Wajib tetap isi `title`/`aria-label` supaya terbaca saat collapsed, dan `motion-reduce:transition-none` sudah otomatis. **Dilarang** memakai `reveal` pada tombol yang berdampingan dengan tombol lain atau di toolbar: label yang melebar saat hover akan menumpuk atau mendorong tombol sebelahnya. Untuk deretan tombol pakai varian statis (`reveal` tidak diisi) atau `<x-flow-button>`.
 - **Hierarki CTA (WAJIB):** **satu CTA primer per halaman** (`variant="solid"` atau `<x-flow-button>`). Aksi sekunder, baris tabel, filter, dan navigasi wajib icon-only. Jangan menaruh dua CTA primer yang bersaing di header yang sama.
 - **Sumber ikon (WAJIB):** nama ikon harus ada di `<x-icon>`. `<x-icon-button>` otomatis fallback ke `<x-icon>` bila nama tidak ada di peta lokalnya, sehingga tombol tidak pernah tampil kosong — tetap cek `title`/`aria-label` tetap terisi.
 - **Tombol Back (WAJIB):** semua navigasi kembali memakai **`<x-back-button>`** (label default "Back"), **bukan** `<x-icon-button icon="back" />` atau tombol teks buatan sendiri. Bila satu baris punya CTA + Back (mis. `Edit Customer` + `Back`), pasangkan `<x-flow-button>`/`<x-icon-button variant="solid">` untuk CTA dan `<x-back-button>` untuk Back.
-- **Flow button:** `<x-flow-button>` (pill → kotak + lingkaran membesar) maksimal **2 tombol berdampingan**; warna mengikuti `variant` (`accent` default, `neutral` opsional) dan ikon aksi masuk dari kiri saat hover. Ikon `h-4 w-4` stroke 2.5.
+- **Flow button:** `<x-flow-button>` (pill → kotak + lingkaran membesar) maksimal **2 tombol berdampingan**; warna mengikuti `variant` (`accent` default, `neutral` opsional) dan ikon aksi masuk dari kiri saat hover. Ikon `h-4 w-4` stroke 2.5. Untuk 3 tombol berdampingan, sisanya memakai `<x-icon-button variant="solid">` tanpa `reveal`.
+- **Pengecualian template `<x-flow-button>`:** komponen ini mengikuti desain 21st.dev apa adanya — bentuk pill `rounded-[100px]` → `rounded-xl`, border/lingkaran transparan, dan durasi 600–800ms. Aturan radius, warna solid, dan batas durasi 500ms di Bab 1/Bab 4.1 tidak berlaku untuk komponen ini; gayanya jangan ditiru elemen lain.
 - **Feedback Interaktif:** Seluruh tombol wajib memiliki respon sentuhan instan `active:scale-95` dan transisi halus `transition-all duration-300` ditambah efek kilau (*shine effect*):
   `group relative overflow-hidden` + span shine (`pointer-events-none absolute inset-0 -translate-x-full -skew-x-12 bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full`) + `transition-all duration-300 hover:shadow-xl hover:shadow-accent-500/50 hover:brightness-110 active:scale-95`.
   Untuk tombol baru, ganti `transition-all` dengan properti eksplisit (`transition-[transform,box-shadow,filter]`); `transition-all` hanya dipertahankan untuk tombol lama agar perilakunya tidak berubah (Bab 4.1 D2).
@@ -578,20 +580,24 @@ aksi user atau data masuk, supaya tidak terasa lambat.
 
 1. **Hanya `transform` dan `opacity`.** Dilarang menganimasikan `width`,
    `height`, `top`, `left`, `margin`. Pengecualian: buka-tutup akordeon boleh
-   memakai trik `grid-template-rows`.
+   memakai trik `grid-template-rows`, dan `<x-flow-button>` mengikuti template
+   21st.dev (lingkaran dan lebarnya ikut beranimasi).
 2. **Dilarang `transition: all`** pada animasi baru; sebutkan propertinya.
    Boleh tetap untuk komponen yang sudah ada agar tidak mengubah perilaku.
 3. **Masuk hanya sekali.** Animasi masuk hanya saat halaman/tab pertama
    dibuka, bukan diulang setiap kali menggulir.
 4. **Animasi berulang hanya untuk** skeleton dan shimmer. Selain itu dilarang.
 5. **Tidak ada interaksi lebih dari `500ms`.** Bila terasa perlu lebih lama,
-   itu tanda animasinya salah, bukan durasinya yang kurang.
+   itu tanda animasinya salah, bukan durasinya yang kurang. Pengecualian:
+   `<x-flow-button>` (600–800ms, bagian dari template) dan efek kilau tombol
+   (`--motion-shine`, 700ms).
 6. **Hormati pengaturan "kurangi gerakan" perangkat.** Semua preset wajib
    berhenti otomatis; animasi dashboard tidak boleh menghalangi pembacaan angka.
 7. **Satu animasi per elemen.** Jangan menumpuk dua efek pada elemen yang sama.
 8. **Jangan mengubah yang sudah mapan:** tombol Back (panel meluncur
-   `500ms`), Add reveal (`500ms`), `RubberSegment`, `GlideSelect`, dan
-   animasi dashboard Lynk. Preset di atas hanya untuk yang belum ada.
+   `500ms`), Add reveal (`500ms`), `<x-flow-button>`, `RubberSegment`,
+   `GlideSelect`, dan animasi dashboard Lynk. Preset di atas hanya untuk yang
+   belum ada.
 9. **Pengecualian ambient dekoratif halaman auth.** Efek latar dekoratif di
    halaman login/auth (aurora, kilau panel, sparkle, ring) boleh berulang
    maksimal 15 elemen karena bukan animasi interaksi. Wajib hanya memakai
