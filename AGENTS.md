@@ -328,8 +328,8 @@ Ringkasan kondisi utama (detail lengkap di `DESIGN_SYSTEM.md`):
 - Input harga → `<x-rupiah-input>` (format Rp, tanpa desimal).
 - Feedback hasil aksi → toast; aksi berisiko → `<x-confirm-dialog>`.
 - Tab/halaman sejajar → bar slider `RubberSegment`.
-- Animasi → durasi dan kurva wajib dari tabel motion resmi (bab 8, dilarang mengarang angka).
-- Bayangan, garis tepi, radius bersarang, hover → aturan polish detail (bab 9).
+- Animasi → durasi dan kurva wajib dari tabel motion resmi (DESIGN_SYSTEM.md Bab 4.1, dilarang mengarang angka).
+- Bayangan, garis tepi, radius bersarang, hover → aturan polish detail (DESIGN_SYSTEM.md Bab 4.2).
 
 Verifikasi penjaga: `php artisan test --filter=UiFeedbackStandardTest` dan
 `php artisan test --filter=DesignSystemGuardTest` (menolak dropdown bawaan

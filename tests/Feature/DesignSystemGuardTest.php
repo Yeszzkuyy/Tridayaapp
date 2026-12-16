@@ -5,11 +5,11 @@ namespace Tests\Feature;
 use Tests\TestCase;
 
 /**
- * Penjaga DESIGN_SYSTEM.md bab 8 (Motion) dan bab 9 (Polish Detail).
+ * Penjaga DESIGN_SYSTEM.md Bab 4.1 (Motion) dan Bab 4.2 (Polish Detail).
  *
  * Yang dijaga:
  * - token gerak resmi tetap ada di stylesheet;
- * - bab 8 dan bab 9 tidak hilang dari dokumen, dan AGENTS.md §3 tetap menunjuk;
+ * - Bab 4.1 dan Bab 4.2 tidak hilang dari dokumen, dan AGENTS.md §3 tetap menunjuk;
  * - durasi animasi memakai skala resmi (bukan angka karangan);
  * - file yang sedang diubah tidak menambah pilihan bawaan browser
  *   atau teks di bawah 12px.
@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 class DesignSystemGuardTest extends TestCase
 {
-    /** Durasi resmi bab 8 bagian A, ditambah 75ms bawaan lama. */
+    /** Durasi resmi Bab 4.1 bagian A, ditambah 75ms bawaan lama. */
     private const APPROVED_DURATIONS = [75, 100, 150, 200, 300, 400, 500, 700];
 
     /** File lama yang masih memakai durasi di luar skala. */
@@ -55,7 +55,7 @@ class DesignSystemGuardTest extends TestCase
             $this->assertStringContainsString(
                 $token,
                 $css,
-                'Token gerak hilang dari app.css: '.$token.' (DESIGN_SYSTEM.md bab 8)'
+                'Token gerak hilang dari app.css: '.$token.' (DESIGN_SYSTEM.md Bab 4.1)'
             );
         }
     }
@@ -65,15 +65,25 @@ class DesignSystemGuardTest extends TestCase
         $doc = file_get_contents(base_path('DESIGN_SYSTEM.md'));
 
         $required = [
-            '## 8. Motion',
-            '### A. Skala waktu resmi',
-            '### B. Kurva resmi',
-            '### C. Preset resmi',
-            '### D. Aturan pakai',
-            '## 9. Polish Detail',
-            '### A. Radius bersarang',
-            '### D. Hover hanya untuk perangkat ber-mouse',
-            '### E. Scroll di dalam lapisan mengambang',
+            '## 1. Hard Guardrails',
+            '### 1.2 Tabel Keputusan Cepat',
+            '## 2. Standar Komponen Blade',
+            '### 2.1 Tombol',
+            '### 2.2 Standar Dropdown',
+            '### 2.3 Standar Feedback Aksi',
+            '## 3. Standar Desain',
+            '### 3.1 Lynk Dashboard Style',
+            '### 3.2 Standar Tipografi',
+            '### 3.3 Aturan Anti-Slop',
+            '### 4.1 Motion',
+            '#### A. Skala waktu resmi',
+            '#### B. Kurva resmi',
+            '#### C. Preset resmi',
+            '#### D. Aturan pakai',
+            '### 4.2 Polish Detail',
+            '#### A. Radius bersarang',
+            '#### D. Hover hanya untuk perangkat ber-mouse',
+            '#### E. Scroll di dalam lapisan mengambang',
             'overscroll-behavior: contain',
         ];
 
@@ -91,8 +101,8 @@ class DesignSystemGuardTest extends TestCase
         $agents = file_get_contents(base_path('AGENTS.md'));
 
         $this->assertStringContainsString('DESIGN_SYSTEM.md', $agents);
-        $this->assertStringContainsString('bab 8', $agents, 'AGENTS.md §3 harus menunjuk aturan motion (bab 8).');
-        $this->assertStringContainsString('bab 9', $agents, 'AGENTS.md §3 harus menunjuk aturan polish (bab 9).');
+        $this->assertStringContainsString('Bab 4.1', $agents, 'AGENTS.md §3 harus menunjuk aturan motion (Bab 4.1).');
+        $this->assertStringContainsString('Bab 4.2', $agents, 'AGENTS.md §3 harus menunjuk aturan polish (Bab 4.2).');
     }
 
     public function test_durations_follow_the_approved_scale(): void
@@ -120,7 +130,7 @@ class DesignSystemGuardTest extends TestCase
         $this->assertSame(
             [],
             array_values(array_unique($offenders)),
-            'Durasi animasi di luar skala bab 8. Pakai salah satu dari: '
+            'Durasi animasi di luar skala Bab 4.1. Pakai salah satu dari: '
             .implode(', ', self::APPROVED_DURATIONS).' ms.'
         );
     }
@@ -144,7 +154,7 @@ class DesignSystemGuardTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'Durasi bebas (duration-[...]) tidak diizinkan; pakai token --motion-* atau kelas duration-N dari bab 8.'
+            'Durasi bebas (duration-[...]) tidak diizinkan; pakai token --motion-* atau kelas duration-N dari Bab 4.1.'
         );
     }
 
@@ -173,7 +183,7 @@ class DesignSystemGuardTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'Pilihan baru wajib memakai <x-glide-select> (bab 6), bukan <select> bawaan browser.'
+            'Pilihan baru wajib memakai <x-glide-select> (Bab 2.2), bukan <select> bawaan browser.'
         );
     }
 
@@ -202,7 +212,7 @@ class DesignSystemGuardTest extends TestCase
         $this->assertSame(
             [],
             $offenders,
-            'Ukuran teks minimum 12px (bab 7). Perbaiki layout, jangan mengecilkan teks.'
+            'Ukuran teks minimum 12px (Bab 3.2 A). Perbaiki layout, jangan mengecilkan teks.'
         );
     }
 
