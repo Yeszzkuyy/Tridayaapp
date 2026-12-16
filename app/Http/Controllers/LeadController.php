@@ -61,8 +61,16 @@ class LeadController extends Controller
             'principle' => 'Principle',
             'distributor' => 'Distributor',
             'kontraktor' => __('Contractor'),
-            'canvasing' => __('Canvassing'),
+            'whatsapp' => 'WhatsApp',
+            'email' => __('Email'),
             'telpon' => __('Telpon'),
+            'canvasing' => __('Canvassing'),
+            'event' => __('Event'),
+            'website' => __('Website'),
+            'referral' => __('Referral'),
+            'social_media' => __('Social Media'),
+            'other' => __('Others'),
+            'lainnya' => __('Others'),
             default => __(ucfirst(str_replace('_', ' ', $value))),
         };
     }
@@ -330,7 +338,11 @@ class LeadController extends Controller
             ->groupBy('source')
             ->orderByDesc('total')
             ->get()
-            ->map(fn ($row) => (object) ['source' => $row->source ?? 'lainnya', 'total' => (int) $row->total])
+            ->map(fn ($row) => (object) [
+                'source' => $row->source ?? 'lainnya',
+                'label' => self::label((string) ($row->source ?? 'lainnya')),
+                'total' => (int) $row->total,
+            ])
             ->values();
 
         // Agregat per bulan di SQL; ekspresi bulan beda per driver
@@ -362,7 +374,7 @@ class LeadController extends Controller
 
         // Funnel: jumlah lead per status, diurutkan sesuai STATUSES (New → Lost)
         $funnel = collect(self::STATUSES)->map(fn ($status) => [
-            'label' => ucfirst($status),
+            'label' => Lead::salesStatusLabel($status),
             'value' => (int) ($statusCounts[$status] ?? 0),
             'key' => $status,
         ]);
@@ -400,12 +412,15 @@ class LeadController extends Controller
                 'company' => $lead->customer?->company && $lead->customer->company !== $lead->customer?->name
                     ? $lead->customer->company
                     : null,
-                'source' => $lead->source ? ucfirst(str_replace('_', ' ', $lead->source)) : '-',
+                'source' => $lead->source ? self::label((string) $lead->source) : '-',
                 'partner' => $lead->partner?->name ?? '-',
-                'date' => $lead->incoming_date?->format('d M Y') ?? '-',
+                'date' => $lead->incoming_date?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '-',
             ]));
 
-        return view('marketing.dashboard', compact('stats', 'perSource', 'trend', 'statusCounts', 'dateFrom', 'dateTo', 'funnel', 'donutMarketing', 'funnelTotal', 'leadsByStatus'));
+        $dateFromLabel = Carbon::parse($dateFrom)->locale(app()->getLocale())->translatedFormat('d M Y');
+        $dateToLabel = Carbon::parse($dateTo)->locale(app()->getLocale())->translatedFormat('d M Y');
+
+        return view('marketing.dashboard', compact('stats', 'perSource', 'trend', 'statusCounts', 'dateFrom', 'dateTo', 'dateFromLabel', 'dateToLabel', 'funnel', 'donutMarketing', 'funnelTotal', 'leadsByStatus'));
     }
 
     public function create(Request $request)

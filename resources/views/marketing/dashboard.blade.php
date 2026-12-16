@@ -149,7 +149,7 @@
                 'label' => __('Conversion Rate'),
                 'value' => (int) ($stats['conversion'] ?? 0),
                 'suffix' => '%',
-                'sub' => __('won ÷ (won + lost)'),
+                'sub' => __('Won ÷ (Won + Lost)'),
                 'subClass' => 'text-content-tertiary',
                 'icon' => 'chart-bar',
                 'ambient' => 'bg-pink-500/15 dark:bg-pink-500/20',
@@ -200,7 +200,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Tren lead masuk --}}
         <div style="--d: 420ms" class="lynk-enter rounded-2xl border border-slate-100 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800/60 dark:bg-slate-800/90">
-            <h2 class="font-semibold text-content-primary mb-4">{{ __('Incoming Leads') }} — {{ $dateFrom }} {{ __('s/d') }} {{ $dateTo }}</h2>
+            <h2 class="font-semibold text-content-primary mb-4">{{ __('Incoming Leads') }} — {{ $dateFromLabel }} {{ __('s/d') }} {{ $dateToLabel }}</h2>
             @php $maxTrend = max($trend->max('total'), 1); @endphp
             <div class="flex items-end justify-between gap-3 h-44">
                 @foreach($trend as $month)
@@ -225,7 +225,7 @@
                     @foreach($perSource as $row)
                         <div>
                             <div class="flex items-center justify-between text-xs mb-1">
-                                <span class="text-content-secondary font-medium capitalize">{{ str_replace('_', ' ', $row->source) }}</span>
+                                <span class="text-content-secondary font-medium">{{ $row->label }}</span>
                                 <span class="font-bold text-content-primary tabular-nums" data-countup="{{ (int) $row->total }}" data-countup-delay="520">{{ $row->total }}</span>
                             </div>
                             <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-700/70 overflow-hidden">
@@ -302,7 +302,7 @@
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-semibold text-content-secondary">
                     <span x-show="!selectedStatus">{{ __('All Leads') }}</span>
-                    <span x-show="selectedStatus">{{ __('Lead Detail') }} <span class="text-accent-600 dark:text-accent-400 uppercase" x-text="selectedStatus"></span></span>
+                    <span x-show="selectedStatus">{{ __('Lead Detail') }} <span class="text-accent-600 dark:text-accent-400 uppercase" x-text="statusLabel(selectedStatus)"></span></span>
                     <span class="text-sm font-medium text-content-tertiary">(<span x-text="filteredLeads().length"></span> {{ __('lead') }})</span>
                 </h3>
                 <button type="button" x-show="selectedStatus" @click="select(selectedStatus)"
@@ -345,7 +345,7 @@
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-900/40 px-5 py-8 text-center">
                     <p class="text-sm font-medium text-content-secondary">
                         <span x-show="!selectedStatus">{{ __('No leads in this date range.') }}</span>
-                        <span x-show="selectedStatus">{{ __('No leads with status') }} <span class="uppercase" x-text="selectedStatus"></span> {{ __('in this date range.') }}</span>
+                        <span x-show="selectedStatus">{{ __('No leads with status') }} <span class="uppercase" x-text="statusLabel(selectedStatus)"></span> {{ __('in this date range.') }}</span>
                     </p>
                 </div>
             </template>

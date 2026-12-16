@@ -4033,7 +4033,6 @@
     "unread": "unread",
     "visits": "visits",
     "will be deleted": "will be deleted",
-    "won ÷ (won + lost)": "won ÷ (won + lost)",
     "— Belum di-assign (NEW) —": "— Unassigned (NEW) —",
     "— Pilih PT —": "— Select PT —",
     "— Pilih Project —": "— Select Project —",
@@ -6625,5 +6624,10 @@
     "Project (Sales)": "Project (Sales)",
     "Customer Source": "Customer Source",
     "Add or update customer PIC contacts.": "Add or update customer PIC contacts.",
-    "PIC Phone Number": "PIC Phone Number"
+    "PIC Phone Number": "PIC Phone Number",
+    "Social Media": "Social Media",
+    "Won ÷ (Won + Lost)": "Won ÷ (Won + Lost)",
+    "Event": "Event",
+    "Website": "Website",
+    "Referral": "Referral"
 }
