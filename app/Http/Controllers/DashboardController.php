@@ -555,7 +555,15 @@ class DashboardController extends Controller
         }
 
         // Metadata header widget sesuai role utama user
-        if ($user->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician'])) {
+        $projectsMeta = [
+            'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
+            'action_label' => __('View all projects'),
+            'action_url' => route('projects.index'),
+        ];
+
+        if ($user->hasRole('super-admin')) {
+            $meta = $projectsMeta;
+        } elseif ($user->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician'])) {
             $meta = [
                 'subtitle' => __('Your technical schedules, field work, and active engineering tasks.'),
                 'action_label' => __('View all schedules'),
@@ -575,19 +583,18 @@ class DashboardController extends Controller
             ];
         } else {
             $canOpenProject = $user->canAny(['view-technician', 'manage-technician', 'view-sales', 'manage-sales', 'view-admin', 'manage-admin']);
+            // Role marketing dicek lebih dulu; lead-marketing juga punya view-technician.
+            $isMarketing = $user->hasAnyRole(['marketing', 'lead-marketing'])
+                || (! $canOpenProject && $user->can('manage-marketing'));
 
-            if ($canOpenProject) {
-                $meta = [
-                    'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
-                    'action_label' => __('View all projects'),
-                    'action_url' => route('projects.index'),
-                ];
-            } elseif ($user->can('manage-marketing')) {
+            if ($isMarketing) {
                 $meta = [
                     'subtitle' => __('Your tasks and active projects for today.'),
                     'action_label' => __('View all tasks'),
                     'action_url' => route('lead-tasks.index'),
                 ];
+            } elseif ($canOpenProject) {
+                $meta = $projectsMeta;
             } else {
                 $meta = [
                     'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
