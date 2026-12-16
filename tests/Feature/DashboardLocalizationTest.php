@@ -181,4 +181,26 @@ class DashboardLocalizationTest extends TestCase
             $this->assertStringContainsString('Anda', __($key), $key);
         }
     }
+
+    public function test_all_five_dashboards_render_in_indonesian_and_english(): void
+    {
+        $dashboards = [
+            ['role' => 'sales', 'route' => 'sales.dashboard', 'id' => 'KPI Pribadi Saya', 'en' => 'My Personal KPI'],
+            ['role' => 'marketing', 'route' => 'marketing.dashboard', 'id' => 'Lead per Sumber', 'en' => 'Leads by Source'],
+            ['role' => 'technician', 'route' => 'teknisi.dashboard', 'id' => 'Progres Pekerjaan', 'en' => 'Work Progress'],
+            ['role' => 'inside-sales', 'route' => 'inside-sales.dashboard', 'id' => 'Antrean Request', 'en' => 'Request Queue'],
+            ['role' => 'sales', 'route' => 'dashboard', 'id' => 'Rincian Status Project', 'en' => 'Project Status Breakdown'],
+        ];
+
+        foreach (['id', 'en'] as $locale) {
+            foreach ($dashboards as $dashboard) {
+                $user = $this->userWithLocale($dashboard['role'], $locale);
+
+                $this->actingAs($user)
+                    ->get(route($dashboard['route']))
+                    ->assertOk()
+                    ->assertSee($dashboard[$locale]);
+            }
+        }
+    }
 }

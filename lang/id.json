@@ -6629,5 +6629,10 @@
     "Won ÷ (Won + Lost)": "Won ÷ (Won + Lost)",
     "Event": "Event",
     "Website": "Website",
-    "Referral": "Referral"
+    "Referral": "Referral",
+    ":count day|:count days": ":count hari|:count hari",
+    ":count document|:count documents": ":count dokumen|:count dokumen",
+    ":count item|:count items": ":count item|:count item",
+    ":count product|:count products": ":count produk|:count produk",
+    ":count version|:count versions": ":count versi|:count versi"
 }
