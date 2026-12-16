@@ -401,7 +401,7 @@
                                 <div id="sidebar-inside-sales-menu" class="sb-sub sidebar-hide">
                                     <div class="sb-sub-list">
                                         <a wire:navigate.hover href="{{ route('inside-sales.dashboard') }}"
-                                           data-workspace-icon="grid"
+                                           data-workspace-icon="handshake"
                                            data-workspace-key="inside-sales/dashboard"
                                            data-workspace-dot="bg-accent-500"
                                            aria-current="{{ request()->routeIs('inside-sales.dashboard') ? 'page' : 'false' }}"

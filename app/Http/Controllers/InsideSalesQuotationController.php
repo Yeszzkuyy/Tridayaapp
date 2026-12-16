@@ -147,6 +147,10 @@ class InsideSalesQuotationController extends Controller
             'items.*.option_group' => 'nullable|string|max:60',
             'items.*.item_category' => 'nullable|in:product,installation',
             'items.*.item_code' => 'nullable|string|max:100',
+            'items.*.option_group' => 'nullable|string|max:60',
+            'items.*.option_label' => 'nullable|string|max:255',
+            'option_labels' => 'nullable|array',
+            'option_labels.*' => 'nullable|string|max:255',
             'items.*.lead_time' => 'nullable|string|max:100',
             'items.*.discount_type' => 'nullable|in:percent,amount',
             'items.*.discount_value' => 'nullable|numeric|min:0|max:999999999999',
@@ -194,7 +198,7 @@ class InsideSalesQuotationController extends Controller
                 'customer_address' => $validated['customer_address'] ?? null,
                 'contact_name' => $validated['contact_name'] ?? null,
                 'contact_email' => $validated['contact_email'] ?? null,
-                'contact_phone' => $validated['contact_phone'] ?? null,
+                'contact_phone' => $validated['contact_phone'] ?? \App\Support\QuotationContactPrefill::phone($leadTask->lead?->customer),
                 'project_description' => $validated['project_description'] ?? null,
                 'payment_terms_text' => QuotationHeader::PAYMENT,
                 'delivery_terms' => $deliveryTerms,
@@ -212,8 +216,15 @@ class InsideSalesQuotationController extends Controller
                 'internal_notes' => __('Created from Inside Sales task #:task.', ['task' => $leadTask->id]),
             ]);
 
+            $optionLabels = $request->input('option_labels', []);
+            $optionLabels = is_array($optionLabels) ? $optionLabels : [];
+
             foreach ($items as $item) {
                 $posted = $postedItems[$item->id] ?? [];
+                $optionGroupValue = trim((string) ($posted['option_group'] ?? '')) ?: 'Opsi 1';
+                $optionLabelValue = array_key_exists($optionGroupValue, $optionLabels)
+                    ? trim((string) $optionLabels[$optionGroupValue])
+                    : trim((string) ($posted['option_label'] ?? ''));
                 $hasPostedPricing = $posted !== [];
                 $margin = (float) ($posted['margin_percent'] ?? $item->target_margin_percent ?? $defaultMargin);
                 $roundupStep = (int) ($posted['roundup_step'] ?? -5);
@@ -278,7 +289,8 @@ class InsideSalesQuotationController extends Controller
                     'stock_eta' => $item->stock_eta,
                     'warranty_info' => $item->warranty_info,
                     'section' => $item->section ?: 'MATERIAL',
-                    'option_group' => trim((string) ($posted['option_group'] ?? '')) ?: 'Opsi 1',
+                    'option_group' => $optionGroupValue,
+                    'option_label' => $optionLabelValue !== '' ? $optionLabelValue : null,
                     'item_category' => in_array(($categoryValue = ($posted['item_category'] ?? 'product')), ['product', 'installation'], true)
                         ? $categoryValue : 'product',
                     'product_image_path' => $imagePath,

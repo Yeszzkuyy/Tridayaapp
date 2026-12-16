@@ -6634,5 +6634,9 @@
     ":count document|:count documents": ":count document|:count documents",
     ":count item|:count items": ":count item|:count items",
     ":count product|:count products": ":count product|:count products",
-    ":count version|:count versions": ":count version|:count versions"
+    ":count version|:count versions": ":count version|:count versions",
+    "Opsi": "Option",
+    "Option name (optional), e.g. Paket Standar": "Option name (optional), e.g. Standard Package",
+    "Delete Option": "Delete Option",
+    "Minimal harus ada 1 opsi dalam quotation.": "At least 1 option is required in the quotation."
 }

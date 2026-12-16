@@ -19,10 +19,11 @@
     </thead>
     <tbody>
         @forelse($pdfOptions as $option)
+            @php $optionDisplayName = $option['english_name'] ?? $option['display_name'] ?? $option['name']; @endphp
             @if($pdfMultiOption)
                 <tr>
                     <td colspan="9" class="center" style="background: #f3f4f6; font-weight: bold; text-align: left;">
-                        {{ strtoupper($option['name']) }}
+                        {{ strtoupper($optionDisplayName) }}
                     </td>
                 </tr>
             @endif
@@ -67,8 +68,28 @@
             @endforeach
             @if($pdfMultiOption)
                 <tr>
-                    <td colspan="8" style="text-align: right; font-weight: bold;">Subtotal {{ $option['name'] }}</td>
+                    <td colspan="8" style="text-align: right; font-weight: bold;">Subtotal {{ $optionDisplayName }}</td>
                     <td class="num" style="font-weight: bold;">{{ $money($option['subtotal']) }}</td>
+                </tr>
+                @if($option['discount'] > 0)
+                    <tr>
+                        <td colspan="8" style="text-align: right;">Discount {{ $optionDisplayName }}</td>
+                        <td class="num">{{ $money($option['discount']) }}</td>
+                    </tr>
+                @endif
+                <tr>
+                    <td colspan="8" style="text-align: right;">VAT {{ $optionDisplayName }}</td>
+                    <td class="num">{{ $money($option['tax']) }}</td>
+                </tr>
+                @if($option['shipping'] > 0)
+                    <tr>
+                        <td colspan="8" style="text-align: right;">Shipping {{ $optionDisplayName }}</td>
+                        <td class="num">{{ $money($option['shipping']) }}</td>
+                    </tr>
+                @endif
+                <tr>
+                    <td colspan="8" style="text-align: right; font-weight: bold;">Grand Total {{ $optionDisplayName }}</td>
+                    <td class="num" style="font-weight: bold;">{{ $money($option['grand_total']) }}</td>
                 </tr>
             @endif
         @empty

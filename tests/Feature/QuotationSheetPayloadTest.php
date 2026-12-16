@@ -92,9 +92,9 @@ class QuotationSheetPayloadTest extends TestCase
         $payload = QuotationSheetPayload::build($this->proposal());
         $flat = collect($payload['values'])->flatten()->map(fn ($v) => (string) $v)->implode(' | ');
 
-        $this->assertStringContainsString('OPSI 1', strtoupper($flat));
-        $this->assertStringContainsString('OPSI 2', strtoupper($flat));
-        $this->assertStringContainsString('Grand Total Opsi 1', $flat);
+        $this->assertStringContainsString('OPTION 1', strtoupper($flat));
+        $this->assertStringContainsString('OPTION 2', strtoupper($flat));
+        $this->assertStringContainsString('Grand Total Option 1', $flat);
         $this->assertStringContainsString('VAT', $flat);
         $this->assertStringContainsString('Shipping', $flat);
     }

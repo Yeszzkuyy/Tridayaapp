@@ -105,6 +105,7 @@ class QuotationRevisionService
                     'warranty_info' => $item->warranty_info,
                     'section' => $item->section,
                     'option_group' => $item->option_group,
+                    'option_label' => $item->option_label,
                     'item_category' => $item->item_category,
                     'product_image_path' => $item->product_image_path,
                     'quantity' => $item->quantity,

@@ -35,7 +35,7 @@ class LeadActivity extends Model
         'segment' => 'Segment',
         'status' => 'Status',
         'source' => 'Sumber Lead',
-        'kebutuhan' => 'Kebutuhan',
+        'kebutuhan' => 'Project Name',
         'notes' => 'Catatan',
         'incoming_date' => 'Tanggal Masuk',
         'sender' => 'Pengirim WA',

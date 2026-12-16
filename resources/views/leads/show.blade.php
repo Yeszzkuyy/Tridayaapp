@@ -259,7 +259,7 @@
                         @endif
                         @if($lead->kebutuhan)
                             <div>
-                                <p class="text-xs font-semibold text-content-tertiary uppercase tracking-wide">{{ __('Requirement') }}</p>
+                                <p class="text-xs font-semibold text-content-tertiary uppercase tracking-wide">{{ __('Project Name') }}</p>
                                 <div class="mt-1 p-3 bg-slate-50 dark:bg-slate-700 rounded-xl text-content-primary whitespace-pre-wrap">{{ $lead->kebutuhan }}</div>
                             </div>
                         @endif
