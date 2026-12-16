@@ -17,6 +17,7 @@ use App\Models\ProjectStatus;
 use App\Models\Proposal;
 use App\Models\ProposalAttachment;
 use App\Models\ProposalItem;
+use App\Models\SalesQuotationMapping;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPurchaseOrder;
 use App\Models\User;
@@ -2436,15 +2437,119 @@ class ProposalController extends Controller
         );
     }
 
-    /** Pilihan Sales Owner untuk retail / direct order. */
+    /** Pilihan Sales Owner untuk retail / direct order (urutan nama baku A–Z). */
+    private const SALES_OWNER_NAMES = [
+        'Adi',
+        'Aldy',
+        'Ardian Widhi P.',
+        'Ayu',
+        'Deby',
+        'Dini',
+        'Felicia',
+        'Irfan',
+        'Jeremi',
+        'Tsamara',
+        'Yanita',
+        'Yoan',
+    ];
+
     private function salesOwnerOptions()
     {
-        return User::query()
-            ->whereHas('roles', function ($query) {
-                $query->whereIn('name', ['sales', 'inside-sales', 'super-admin'])
-                    ->orWhere('name', 'like', 'sales-%');
-            })
-            ->orderBy('name')
+        $users = User::query()
+            ->with('roles:id,name')
+            ->orderBy('id')
             ->get(['id', 'name']);
+
+        $used = [];
+        $options = collect();
+
+        foreach (self::SALES_OWNER_NAMES as $displayName) {
+            $best = null;
+            $bestScore = 0.0;
+            $bestPreferred = false;
+
+            foreach ($users as $user) {
+                if (in_array((int) $user->id, $used, true)) {
+                    continue;
+                }
+
+                $score = $this->salesOwnerNameScore($displayName, (string) $user->name);
+                if ($score <= 0) {
+                    continue;
+                }
+
+                // Utamakan akun dengan role Sales/Inside Sales bila ada kandidat bernama mirip.
+                $preferred = $user->roles->contains(function ($role) {
+                    $name = (string) $role->name;
+
+                    return in_array($name, ['sales', 'inside-sales', 'super-admin', 'management'], true)
+                        || str_starts_with($name, 'sales-');
+                });
+
+                if ($score > $bestScore || ($score === $bestScore && $preferred && ! $bestPreferred)) {
+                    $best = $user;
+                    $bestScore = $score;
+                    $bestPreferred = $preferred;
+                }
+            }
+
+            if ($best) {
+                $used[] = (int) $best->id;
+                // Tampilkan dan urutkan memakai nama baku, bukan gelar/nama belakang di DB.
+                $best->setAttribute('name', $displayName);
+                $options->push($best);
+            }
+        }
+
+        return $options;
+    }
+
+    /** Skor kecocokan nama user aktif terhadap nama baku Sales Owner. */
+    private function salesOwnerNameScore(string $alias, string $userName): float
+    {
+        $aliasNorm = SalesQuotationMapping::normalizeName($alias);
+        $userNorm = SalesQuotationMapping::normalizeName($userName);
+
+        if ($aliasNorm === '' || $userNorm === '') {
+            return 0.0;
+        }
+
+        if ($userNorm === $aliasNorm) {
+            return 100.0;
+        }
+
+        $aliasTokens = preg_split('/\s+/', $aliasNorm) ?: [];
+        $userTokens = preg_split('/\s+/', $userNorm) ?: [];
+        $aliasCount = count($aliasTokens);
+        $userCount = count($userTokens);
+
+        for ($start = 0; $start + $aliasCount <= $userCount; $start++) {
+            $matches = true;
+            foreach ($aliasTokens as $offset => $aliasToken) {
+                $userToken = $userTokens[$start + $offset];
+                if ($userToken === $aliasToken) {
+                    continue;
+                }
+                // Inisial di nama baku (mis. "P.") boleh cocok dengan nama panjang (Prabowo).
+                if ($offset > 0 && str_starts_with($userToken, $aliasToken)) {
+                    continue;
+                }
+                $matches = false;
+                break;
+            }
+
+            if ($matches) {
+                return $start === 0 ? 98.0 : 93.0;
+            }
+        }
+
+        // Toleransi ejaan mirip (mis. Felicia ↔ Felisia, Jeremi ↔ Jeremy).
+        $bestSimilarity = 0.0;
+        foreach ($userTokens as $userToken) {
+            similar_text($aliasTokens[0] ?? $aliasNorm, $userToken, $percent);
+            $bestSimilarity = max($bestSimilarity, $percent);
+        }
+
+        return $bestSimilarity >= 80.0 ? $bestSimilarity : 0.0;
     }
 }
