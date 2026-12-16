@@ -3,7 +3,9 @@
 **Status:** aturan resmi desain UI/UX seluruh halaman website.
 **Pemutus akhir:** Yeski. Perubahan standar desain wajib seizin user dulu.
 **Relasi:** `AGENTS.md` §3 menunjuk ke file ini. Urusan desain, file ini
-sumbernya; aturan kerja tim tetap di `AGENTS.md`.
+sumbernya; aturan kerja tim tetap di `AGENTS.md`, standar backend di
+`CODE_STANDARDS.md`, dan gambaran produk di
+`docs/reference/TENTANG-WEBSITE.md`.
 
 Cara pakai untuk AI/developer:
 
