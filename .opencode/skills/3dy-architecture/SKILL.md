@@ -61,7 +61,7 @@ terjadi benturan. Semua path di bawah relatif terhadap root repo
 - `.agents/` bersifat lokal dan di-gitignore. Skill proyek yang dibagikan
   disimpan di `.opencode/skills/`.
 - Perubahan struktur database harus lewat `php artisan make:migration`; jangan
-  mengedit migration yang sudah merge ke `main` (§15).
+  mengedit migration yang sudah merge ke `main` (§4.2).
 
 ## Alur request
 
@@ -100,7 +100,7 @@ terjadi benturan. Semua path di bawah relatif terhadap root repo
 | `app/Rules` | Validasi kustom | Dipakai lewat `$request->validate` |
 | `routes/web.php` | Route + peta permission | Sumber utama route aktif |
 | `database/seeders/RoleAndPermissionSeeder.php` | Sumber kebenaran role dan permission | Perubahan role wajib lewat sini |
-| `resources/views` | Blade per menu | Ikuti komponen dan §7 `AGENTS.md` |
+| `resources/views` | Blade per menu | Ikuti komponen dan §3 `AGENTS.md` serta `DESIGN_SYSTEM.md` |
 | `resources/js` | Island React dan script halaman | Daftarkan lewat Vite, bukan `<script>` liar |
 
 ## Peta domain per divisi
@@ -131,7 +131,7 @@ baru dari nama menu; baca konstanta model dan test terkait.
    Jangan hardcode string status di query atau view.
 5. **Label UI lewat terjemahan.** `__('...')` dengan default Inggris;
    terjemahan Indonesia di `lang/id.json` atau `lang/id/`.
-6. **Komponen UI dipakai ulang.** Tombol wajib ikut §7 `AGENTS.md`
+6. **Komponen UI dipakai ulang.** Tombol wajib ikut §3 `AGENTS.md` dan `DESIGN_SYSTEM.md`
    (`x-icon-button`, `x-flow-button`, `x-back-button`, `rounded-xl`).
 7. **Migration baru, bukan edit lama.** Sertakan rollback yang benar dan
    jangan pernah memakai perintah destruktif.
@@ -198,4 +198,5 @@ git status --short
 - `app/Support/PtAccess.php`, `app/Support/DocumentAccess.php`
 - `app/Observers/CustomerObserver.php`, `app/Observers/ProjectObserver.php`
 - `phpunit.xml`, `tests/TestCase.php`
-- `AGENTS.md` (§1, §5, §7, §7.1, §8, §12, §15)
+- `AGENTS.md` (§1, §3, §4, §5, §6, §7, §8)
+- `DESIGN_SYSTEM.md`, `CODE_STANDARDS.md`

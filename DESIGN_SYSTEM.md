@@ -2,7 +2,7 @@
 
 **Status:** aturan resmi desain UI/UX seluruh halaman website.
 **Pemutus akhir:** Yeski. Perubahan standar desain wajib seizin user dulu.
-**Relasi:** `AGENTS.md` §7 menunjuk ke file ini. Urusan desain, file ini
+**Relasi:** `AGENTS.md` §3 menunjuk ke file ini. Urusan desain, file ini
 sumbernya; aturan kerja tim tetap di `AGENTS.md`.
 
 Cara pakai untuk AI/developer:
@@ -717,7 +717,7 @@ Pilihan yang sengaja konsisten di repo ini bukan temuan, bukan pelanggaran.
   warna (bab 7 merangkum aturan wajibnya).
 - `docs/reference/DESIGN.md` — design token, layout, daftar komponen Blade.
 - `docs/reference/DARK-MODE-SYSTEM.md` — sistem dark mode & tema aksen.
-- Pekerjaan UI otomatis memuat aturan file ini (peta skill `AGENTS.md` §16.1).
+- Pekerjaan UI otomatis memuat aturan file ini (peta skill `AGENTS.md` §8.1).
 
 **Sumber luar (hanya bahan, bukan aturan tambahan).** Isinya sudah diringkas
 ke bab 8 dan bab 9; yang dipakai tetap aturan di file ini.
@@ -746,4 +746,4 @@ di bab 8 atau bab 9 lebih dulu.
 6. Elemen yang menyentuh bayangan, garis tepi, radius bersarang, atau hover
    wajib lolos daftar periksa bab 9 bagian G.
 7. Setelah mengubah file ini: `php artisan view:clear` dan
-   `sudo systemctl reload php8.3-fpm` di folder utama (lihat `AGENTS.md` §5).
+   `sudo systemctl reload php8.3-fpm` di folder utama (lihat `AGENTS.md` §2.3).

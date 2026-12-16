@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 /**
- * Mengunci standar tombol (§7 AGENTS.md):
+ * Mengunci standar tombol (DESIGN_SYSTEM.md bab 2, §3 AGENTS.md):
  * - Tombol berlabel: ikon h-4 w-4 + stroke 2.5 (tidak lebih besar dari teks).
  * - Tombol icon-only: ikon h-5 w-5 + stroke 2.
  * - CTA solid: variant="solid" memakai accent penuh.

@@ -2,7 +2,7 @@
 
 **Status:** Aturan resmi. Pilot tiga halaman selesai; rollout halaman lain bertahap.
 **Berlaku sejak:** 2026-11-20
-**Rujukan aturan kerja:** `AGENTS.md` §7.2 dan §7.5
+**Rujukan aturan kerja:** `AGENTS.md` §3 dan `DESIGN_SYSTEM.md` bab 7
 
 Dokumen ini adalah sumber kebenaran untuk ukuran teks, warna teks, dan kontras.
 Perubahan pada dokumen ini tidak otomatis mengubah tampilan. Penerapan ke

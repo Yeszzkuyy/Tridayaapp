@@ -107,7 +107,7 @@ tidak mengubah kode.
 
 **Alur bisnis**
 
-- [ ] Status dan gate mengikuti `AGENTS.md` §18.
+- [ ] Status dan gate mengikuti `AGENTS.md` §7.
 - [ ] Quotation accepted, PO verified, convert sekali, dan invoice tidak
       dilanggar.
 - [ ] Pelanggaran aturan menghasilkan 422, bukan error 500.

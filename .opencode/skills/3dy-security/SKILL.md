@@ -26,7 +26,7 @@ atau nama belum dipastikan; cek dulu di repo, jangan ditebak.
    yang sama. Jangan membuat daftar role duplikat di view atau controller.
 5. **Semua input tidak tepercaya.** ID dari URL, body, header, file, webhook,
    dan hasil AI dianggap tidak tepercaya sampai divalidasi dan diotorisasi.
-6. **Jangan melemahkan pengaman.** `DestructiveCommandGuard`, aturan §8
+6. **Jangan melemahkan pengaman.** `DestructiveCommandGuard`, aturan §4
    `AGENTS.md`, CSRF, dan verifikasi webhook tidak boleh dibypass, termasuk
    saat memperbaiki bug atau menulis test.
 7. **Jangan membocorkan lewat sisi samping.** Pesan error, log, notifikasi,

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tolak commit berisi kredensial, file sisa, log (AGENTS.md §6 & §10),
-# dan pelanggaran DESIGN_SYSTEM.md (AGENTS.md §7).
+# Tolak commit berisi kredensial, file sisa, log (AGENTS.md §2.4),
+# dan pelanggaran DESIGN_SYSTEM.md (AGENTS.md §3).
 # Dipasang lewat: scripts/setup-hooks.sh  (git config core.hooksPath .githooks)
 
 set -uo pipefail
@@ -14,7 +14,7 @@ BLOCKED="$(printf '%s\n' "$STAGED" \
 
 if [ -n "$BLOCKED" ]; then
   {
-    echo "✗ commit ditolak: file berikut tidak boleh masuk repo (AGENTS.md §6/§10):"
+    echo "✗ commit ditolak: file berikut tidak boleh masuk repo (AGENTS.md §2.4):"
     printf '%s\n' "$BLOCKED" | sed 's/^/    - /'
     echo "  Hapus dari staging: git restore --staged <file>"
   } >&2
@@ -40,7 +40,7 @@ STATUS=$?
 if [ $STATUS -ne 0 ]; then
   {
     echo ""
-    echo "✗ commit ditolak: ada pelanggaran DESIGN_SYSTEM.md (AGENTS.md §7)."
+    echo "✗ commit ditolak: ada pelanggaran DESIGN_SYSTEM.md (AGENTS.md §3)."
     echo ""
     printf '%s\n' "$OUTPUT" | php -r '
       $raw = stream_get_contents(STDIN);
