@@ -161,7 +161,7 @@
                                     </td>
                                     <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
                                     <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
-                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->format('d M Y') ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '-' }}</td>
                                     <td class="px-5 py-3">
                                         <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">
                                             {{ \App\Models\LeadTask::statusLabel($task->status) }}
@@ -244,11 +244,11 @@
                                 <p class="text-sm font-medium text-slate-700 dark:text-slate-200">{{ $todo->title }}</p>
                                 <p class="mt-0.5 text-xs {{ $todo->isOverdue() ? 'font-semibold text-red-500' : ($todo->isDueToday() ? 'font-semibold text-amber-600 dark:text-amber-400' : 'text-slate-400') }}">
                                     @if($todo->isOverdue())
-                                        {{ __('Overdue') }} · {{ $todo->due_date->format('d M Y') }}
+                                        {{ __('Overdue') }} · {{ $todo->due_date->locale(app()->getLocale())->translatedFormat('d M Y') }}
                                     @elseif($todo->isDueToday())
                                         {{ __('Today') }}
                                     @elseif($todo->due_date)
-                                        {{ $todo->due_date->format('d M Y') }}
+                                        {{ $todo->due_date->locale(app()->getLocale())->translatedFormat('d M Y') }}
                                     @else
                                         {{ __('No due date') }}
                                     @endif
