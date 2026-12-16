@@ -173,14 +173,13 @@
         .dark .shell { box-shadow: 0 40px 90px -30px rgb(0 0 0 / .7), 0 0 60px -22px rgb(34 211 238 / .35); }
         @keyframes rise { from { opacity: 0; transform: translate3d(0, 30px, 0); } }
 
-        @property --a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
         .shell::before {
             content: "";
             position: absolute;
             inset: -1px;
             padding: 2px;
             border-radius: inherit;
-            background: conic-gradient(from var(--a), transparent 0 58%, rgb(34 211 238 / .95) 78%, #3b82f6 90%, transparent 100%);
+            background: conic-gradient(from 0deg, transparent 0 58%, rgb(34 211 238 / .95) 78%, #3b82f6 90%, transparent 100%);
             -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
             -webkit-mask-composite: xor;
             mask-composite: exclude;
@@ -270,7 +269,7 @@
             inset: 0;
             padding: 1px;
             border-radius: inherit;
-            background: conic-gradient(from var(--a),
+            background: conic-gradient(from 0deg,
                 transparent 0%,
                 rgb(125 211 252 / .04) 1.5%,
                 rgb(125 211 252 / .18) 4%,
@@ -300,11 +299,9 @@
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) {
             border-color: transparent;
             box-shadow: 0 0 0 4px rgb(56 189 248 / .14), 0 0 22px -8px rgb(125 211 252 / .5);
-            animation: borderflow 4s linear infinite;
         }
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid))::after { opacity: 1; }
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid))::before { opacity: .85; }
-        @keyframes borderflow { to { --a: 360deg; } }
         .box.bad, .box:has(.form-validation-invalid) { border-color: var(--danger); animation: shake .4s; }
         @keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
         .box input,
@@ -700,7 +697,7 @@
 
         /* ===== Versi ringan untuk HP: animasi komposit, tanpa blur/blend ===== */
         @media (max-width: 860px) {
-            /* Aurora: gradient lembut tanpa filter/blend, gerak transform tipis */
+            /* Aurora: gradient lembut tanpa filter/blend */
             .aurora {
                 filter: none;
                 mix-blend-mode: normal;
@@ -709,7 +706,7 @@
                     radial-gradient(70% 55% at 78% -8%, rgb(56 189 248 / .30), transparent 70%),
                     radial-gradient(55% 45% at 12% 2%, rgb(45 212 191 / .20), transparent 72%),
                     radial-gradient(45% 40% at 55% 30%, rgb(129 140 248 / .14), transparent 75%);
-                animation: sky 70s ease-in-out infinite alternate;
+                animation: none;
             }
             .aurora-thin { display: none; }
 
@@ -718,9 +715,8 @@
             .sp { filter: none; }
             .art { filter: none; }
 
-            /* Tepi field: satu lapisan berputar (komposit), bukan repaint */
+            /* Tepi field: satu lapisan glow statis, tanpa repaint */
             .box::before, .box::after { display: none; }
-            .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) { animation: none; }
             .box-ring {
                 position: absolute; inset: 0; border-radius: inherit;
                 padding: 1.5px; pointer-events: none; opacity: 0;
@@ -750,10 +746,6 @@
                     rgb(125 211 252 / .30) 59%,
                     transparent 62%,
                     transparent 100%);
-                animation: ring-spin 4s linear infinite;
-            }
-            @keyframes ring-spin {
-                to { transform: translate(-50%, -50%) rotate(360deg); }
             }
 
             /* Dekorasi pil muncul lebih cepat mengikuti morph 300ms */
