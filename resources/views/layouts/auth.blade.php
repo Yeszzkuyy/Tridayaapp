@@ -235,8 +235,8 @@
         .plus::before { top: 0; left: 6px; width: 2px; height: 14px; }
         .plus::after { top: 6px; left: 0; width: 14px; height: 2px; }
         @keyframes plusf { to { transform: translate3d(8px, -14px, 0) rotate(90deg); } }
-        .shine { position: absolute; top: -20%; bottom: -20%; left: -50%; width: 34%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .16), transparent); transform: skewX(-18deg); animation: shn 7s ease-in-out 1.6s infinite; }
-        @keyframes shn { 0% { left: -50%; } 35%, 100% { left: 140%; } }
+        .shine { position: absolute; top: -20%; bottom: -20%; left: -50%; width: 34%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .16), transparent); transform: translateX(0) skewX(-18deg); animation: shn 7s ease-in-out 1.6s infinite; }
+        @keyframes shn { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(560%) skewX(-18deg); } }
 
         .lockup { display: inline-flex; align-items: center; }
         .lockup-img { display: block; width: auto; height: 52px; padding: 5px; border-radius: 10px; background: #fff; }
@@ -393,6 +393,9 @@
         .btn.loading .lab { opacity: 0; transform: translateY(-100%); }
         .btn.loading .spn { opacity: 1; transform: none; }
         .foot { margin: 26px 0 0; color: var(--muted); font-size: 15px; text-align: center; }
+
+        /* Pause semua animasi saat tab tidak aktif (hemat CPU/baterai) */
+        .anim-paused *, .anim-paused *::before, .anim-paused *::after { animation-play-state: paused !important; }
 
         /* ===== Text reveal on load ===== */
         .w { display: inline-block; white-space: nowrap; }
@@ -911,6 +914,12 @@
             const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             requestAnimationFrame(() => firstError.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }));
         })();
+    </script>
+    <script>
+        document.addEventListener('visibilitychange', () => {
+            document.documentElement.classList.toggle('anim-paused', document.hidden);
+        });
+        if (document.hidden) document.documentElement.classList.add('anim-paused');
     </script>
     @stack('scripts')
 </body>

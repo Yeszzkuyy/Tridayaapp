@@ -595,6 +595,11 @@ aksi user atau data masuk, supaya tidak terasa lambat.
 8. **Jangan mengubah yang sudah mapan:** tombol Back (panel meluncur
    `500ms`), Add reveal (`500ms`), `RubberSegment`, `GlideSelect`, dan
    animasi dashboard Lynk. Preset di atas hanya untuk yang belum ada.
+9. **Pengecualian ambient dekoratif halaman auth.** Efek latar dekoratif di
+   halaman login/auth (aurora, kilau panel, sparkle, ring) boleh berulang
+   maksimal 15 elemen karena bukan animasi interaksi. Wajib hanya memakai
+   `transform`/`opacity`, berhenti saat tab tidak aktif, dan mati pada
+   `prefers-reduced-motion`.
 
 ### E. Cara menulis
 
