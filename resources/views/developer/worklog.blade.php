@@ -8,7 +8,7 @@
                         {{ __('Rekap Progres Kerja') }}
                     </h1>
                     <span class="inline-flex items-center rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
-                        WhatsApp 2-Harian
+                        {{ __('WhatsApp 2-Harian') }}
                     </span>
                 </div>
                 <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -23,7 +23,7 @@
                             @click="changeDays(p)"
                             :class="days === p ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'"
                             class="rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-200">
-                        <span x-text="p === 1 ? 'Hari Ini' : p + ' Hari Terakhir'"></span>
+                        <span x-text="p === 1 ? @js(__('Hari Ini')) : @js(__(':days hari terakhir')).replace(':days', p)"></span>
                     </button>
                 </template>
             </div>
@@ -38,8 +38,8 @@
                     </svg>
                 </span>
                 <div class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-                    <strong class="font-semibold text-slate-900 dark:text-white">Cara Pakai Cepat:</strong>
-                    Teks di bawah ini sudah otomatis dibuatkan oleh sistem berdasarkan update commit terbaru. Cukup klik tombol <span class="font-semibold text-emerald-700 dark:text-emerald-400">"Salin Pesan WhatsApp"</span>, lalu paste ke chat WhatsApp Pak Senior. Untuk screenshot hasil pengerjaan, Anda tinggal melampirkannya langsung di chat WhatsApp tersebut.
+                    <strong class="font-semibold text-slate-900 dark:text-white">{{ __('Cara Pakai Cepat:') }}</strong>
+                    {{ __('Teks di bawah ini sudah otomatis dibuatkan oleh sistem berdasarkan update commit terbaru. Cukup klik tombol') }} <span class="font-semibold text-emerald-700 dark:text-emerald-400">"{{ __('Salin Pesan WhatsApp') }}"</span>{{ __(', lalu tempel ke chat WhatsApp Pak Senior. Untuk screenshot hasil pengerjaan, Anda tinggal melampirkannya langsung di chat WhatsApp tersebut.') }}
                 </div>
             </div>
         </div>
@@ -58,8 +58,8 @@
                                 </svg>
                             </span>
                             <div>
-                                <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Format Pesan WhatsApp (Siap Kirim)</h2>
-                                <p class="text-xs text-slate-400 dark:text-slate-500">Otomatis terisi, dapat diedit jika ingin menambahkan catatan</p>
+                                <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ __('Format Pesan WhatsApp (Siap Kirim)') }}</h2>
+                                <p class="text-xs text-slate-400 dark:text-slate-500">{{ __('Otomatis terisi, dapat diedit jika ingin menambahkan catatan') }}</p>
                             </div>
                         </div>
 
@@ -73,7 +73,7 @@
                             <svg x-show="copied" x-cloak class="h-4 w-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                             </svg>
-                            <span x-text="copied ? '✅ Berhasil Disalin!' : '📋 Salin Pesan WhatsApp'"></span>
+                            <span x-text="copied ? '✅ ' + @js(__('Berhasil Disalin!')) : '📋 ' + @js(__('Salin Pesan WhatsApp'))"></span>
                         </button>
                     </div>
 
@@ -93,7 +93,7 @@
                             <svg :class="{'animate-spin': loading}" class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                             </svg>
-                            <span x-text="loading ? 'Memuat Ulang...' : 'Muat Ulang dari Git'"></span>
+                            <span x-text="loading ? @js(__('Memuat Ulang...')) : @js(__('Muat Ulang dari Git'))"></span>
                         </button>
 
                         <button type="button"
@@ -102,7 +102,7 @@
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
                             </svg>
-                            <span>Buka WhatsApp Langsung</span>
+                            <span>{{ __('Buka WhatsApp Langsung') }}</span>
                         </button>
                     </div>
                 </div>
@@ -110,31 +110,31 @@
                 {{-- Penyesuaian Opsional: Kendala & Next Steps --}}
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                     <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">
-                        Kustomisasi Catatan Tambahan (Opsional)
+                        {{ __('Kustomisasi Catatan Tambahan (Opsional)') }}
                     </h3>
                     <p class="text-xs text-slate-400 dark:text-slate-500 mb-4">
-                        Isi di bawah ini jika ingin mengubah keterangan kendala atau target berikutnya, draf teks di atas akan otomatis terupdate.
+                        {{ __('Isi di bawah ini jika ingin mengubah keterangan kendala atau target berikutnya, draf teks di atas akan otomatis terupdate.') }}
                     </p>
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                                Kendala & Catatan:
+                                {{ __('Kendala & Catatan:') }}
                             </label>
                             <input type="text"
                                    x-model="kendalaInput"
                                    @input.debounce.400ms="regenerate()"
-                                   placeholder="Default: Tidak ada kendala teknis yang menghambat"
+                                   placeholder="{{ __('Default: Tidak ada kendala teknis yang menghambat') }}"
                                    class="w-full rounded-xl border-slate-200 text-xs focus:border-accent-500 focus:ring-accent-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
                         </div>
 
                         <div>
                             <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
-                                Next Steps (Target 2 Hari Ke Depan):
+                                {{ __('Next Steps (Target 2 Hari Ke Depan):') }}
                             </label>
                             <textarea rows="2"
                                       x-model="nextStepsInput"
                                       @input.debounce.400ms="regenerate()"
-                                      placeholder="Default: Lanjut pengujian alur modul dan pemeliharaan fitur"
+                                      placeholder="{{ __('Default: Lanjut pengujian alur modul dan pemeliharaan fitur') }}"
                                       class="w-full rounded-xl border-slate-200 text-xs focus:border-accent-500 focus:ring-accent-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"></textarea>
                         </div>
                     </div>
@@ -150,10 +150,10 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
                             </svg>
                             <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
-                                Commit Git Terdeteksi (<span x-text="commits.length"></span>)
+                                {{ __('Commit Git Terdeteksi') }} (<span x-text="commits.length"></span>)
                             </h3>
                         </div>
-                        <span class="text-xs text-slate-400" x-text="days + ' hari terakhir'"></span>
+                        <span class="text-xs text-slate-400" x-text="@js(__(':days hari terakhir')).replace(':days', days)"></span>
                     </div>
 
                     <div class="mt-3 space-y-2.5 max-h-[640px] overflow-y-auto pr-1">
@@ -167,13 +167,13 @@
                                 <p class="mt-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 leading-snug"
                                    x-text="c.summary"></p>
                                 <div class="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                                    <span x-text="'Oleh: ' + c.author"></span>
+                                    <span x-text="@js(__('Oleh:')) + ' ' + c.author"></span>
                                 </div>
                             </div>
                         </template>
 
                         <div x-show="commits.length === 0" class="py-8 text-center text-xs text-slate-400">
-                            Tidak ada commit git dalam periode ini.
+                            {{ __('Tidak ada commit git dalam periode ini.') }}
                         </div>
                     </div>
                 </div>
