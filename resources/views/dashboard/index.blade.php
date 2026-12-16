@@ -87,7 +87,7 @@
                 {{-- Card 1: Total Customers (Violet) --}}
                 <a wire:navigate.hover href="{{ route('customers.index') }}"
                    style="--d: 100ms"
-                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600">
+                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600 dark:focus-visible:ring-offset-slate-900">
                     <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-violet-500/15 blur-2xl dark:bg-violet-500/20"></span>
                     <div class="relative z-10">
                         <div class="flex items-center gap-3.5">
@@ -133,7 +133,7 @@
                 {{-- Card 2: Completed Projects (Emerald) --}}
                 <a wire:navigate.hover href="{{ $projectsIndexUrl }}"
                    style="--d: 180ms"
-                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600">
+                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600 dark:focus-visible:ring-offset-slate-900">
                     <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-emerald-500/15 blur-2xl dark:bg-emerald-500/20"></span>
                     <div class="relative z-10">
                         <div class="flex items-center gap-3.5">
@@ -178,7 +178,7 @@
                 {{-- Card 3: Active Projects (Amber) --}}
                 <a wire:navigate.hover href="{{ $projectsIndexUrl }}"
                    style="--d: 260ms"
-                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600">
+                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600 dark:focus-visible:ring-offset-slate-900">
                     <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-amber-500/15 blur-2xl dark:bg-amber-500/20"></span>
                     <div class="relative z-10">
                         <div class="flex items-center gap-3.5">
@@ -218,7 +218,7 @@
                 {{-- Card 4: Project Documents (Pink) --}}
                 <a wire:navigate.hover href="{{ route('documents.index') }}"
                    style="--d: 340ms"
-                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600">
+                   class="lynk-enter lynk-kpi-card group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 dark:border-slate-800/60 dark:bg-slate-800/90 dark:hover:border-slate-600 dark:focus-visible:ring-offset-slate-900">
                     <span aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-pink-500/15 blur-2xl dark:bg-pink-500/20"></span>
                     <div class="relative z-10">
                         <div class="flex items-center gap-3.5">

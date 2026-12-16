@@ -265,8 +265,8 @@ class DashboardController extends Controller
         if (! $user) {
             return [$items, [
                 'subtitle' => __('Your scheduled activities and active tasks for today.'),
-                'action_label' => __('View all customers'),
-                'action_url' => route('customers.index'),
+                'action_label' => '',
+                'action_url' => '',
             ]];
         }
 
@@ -575,11 +575,26 @@ class DashboardController extends Controller
             ];
         } else {
             $canOpenProject = $user->canAny(['view-technician', 'manage-technician', 'view-sales', 'manage-sales', 'view-admin', 'manage-admin']);
-            $meta = [
-                'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
-                'action_label' => $canOpenProject ? __('View all projects') : __('View all customers'),
-                'action_url' => $canOpenProject ? route('projects.index') : route('customers.index'),
-            ];
+
+            if ($canOpenProject) {
+                $meta = [
+                    'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
+                    'action_label' => __('View all projects'),
+                    'action_url' => route('projects.index'),
+                ];
+            } elseif ($user->can('manage-marketing')) {
+                $meta = [
+                    'subtitle' => __('Your tasks and active projects for today.'),
+                    'action_label' => __('View all tasks'),
+                    'action_url' => route('lead-tasks.index'),
+                ];
+            } else {
+                $meta = [
+                    'subtitle' => __('Active schedules, ongoing projects, and operational priorities today.'),
+                    'action_label' => '',
+                    'action_url' => '',
+                ];
+            }
         }
 
         return [$items->take(4)->values(), $meta];
