@@ -40,7 +40,7 @@ class SalesQuotationMappingSeeder extends Seeder
                 'tab' => 'TEMPLATE',
                 'people' => [
                     ['Adi', 'AS'],
-                    ['Hendry', 'HS'],
+                    ['Yanita', 'YT'],
                     ['Yoan', 'YC'],
                     ['Dini', 'PP'],
                     ['Aldy', 'RE'],
@@ -77,6 +77,21 @@ class SalesQuotationMappingSeeder extends Seeder
                 ],
             ],
         ];
+
+        // Mapping Sales yang sudah keluar tidak boleh tersisa/aktif lagi.
+        $obsolete = [
+            ['company' => 'MGK', 'sales_name' => 'Hendry', 'sales_code' => 'HS'],
+        ];
+
+        foreach ($obsolete as $row) {
+            SalesQuotationMapping::query()
+                ->where('company_code', $row['company'])
+                ->where(function ($query) use ($row) {
+                    $query->where('sales_name', $row['sales_name'])
+                        ->orWhere('sales_code', $row['sales_code']);
+                })
+                ->delete();
+        }
 
         foreach ($groups as $group) {
             foreach ($group['people'] as [$salesName, $salesCode]) {
