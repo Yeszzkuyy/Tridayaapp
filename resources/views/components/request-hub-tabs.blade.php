@@ -34,7 +34,7 @@
 @endphp
 
 <div class="mb-4 w-full overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-    {{-- Slider geser resmi (DESIGN_SYSTEM bab 8). Ikon diambil dari template
+    {{-- Slider geser resmi (DESIGN_SYSTEM Bab 4.1). Ikon diambil dari template
          tersembunyi di bawah supaya tetap satu sumber dengan <x-icon>.
          mx-auto + w-max: tab tetap di tengah saat muat, dan bisa digeser
          dari sisi kiri saat layar sempit. --}}

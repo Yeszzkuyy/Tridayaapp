@@ -9,7 +9,7 @@ use Tests\TestCase;
 
 /**
  * Bar progres navigasi biru dihapus dari layout, dan transisi panel tab
- * memakai skala gerak resmi (DESIGN_SYSTEM bab 8).
+ * memakai skala gerak resmi (DESIGN_SYSTEM Bab 4.1).
  */
 class NavigationProgressRemovalTest extends TestCase
 {

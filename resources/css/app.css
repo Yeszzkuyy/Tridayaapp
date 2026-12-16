@@ -117,7 +117,7 @@
     --theme-indigo-950: 30 27 75;
 
     /* ============================================================
-       Motion tokens — rujukan resmi: DESIGN_SYSTEM.md bab 8.
+       Motion tokens — rujukan resmi: DESIGN_SYSTEM.md Bab 4.1.
        Jangan mengarang durasi/kurva baru di view; pakai token ini.
        Catatan: --ease-out (0.16,1,0.3,1) di atas adalah kurva lama
        sidebar; biarkan, jangan dipakai untuk komponen baru.
@@ -813,7 +813,7 @@ input[type="radio"].form-validation-invalid {
 /* ============================================================
    Transisi panel tab (Request Sales/Teknisi, Sizing)
    Fade naik 8px sekali saat tab berganti. Durasi dan kurva mengikuti
-   DESIGN_SYSTEM bab 8: --motion-slow (400ms) + --motion-ease-ui.
+   DESIGN_SYSTEM Bab 4.1: --motion-slow (400ms) + --motion-ease-ui.
    ============================================================ */
 @keyframes tab-panel-in {
     from {

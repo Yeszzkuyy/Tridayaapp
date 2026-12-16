@@ -70,7 +70,7 @@
 
         <x-request-hub-tabs :tabs="$tabs" :active="$tab" :counts="$counts" route-name="sales.requests.index" :show-zero="true" />
 
-        {{-- Panel masuk halus tiap ganti tab (DESIGN_SYSTEM bab 8). --}}
+        {{-- Panel masuk halus tiap ganti tab (DESIGN_SYSTEM Bab 4.1). --}}
         <div class="tab-panel-enter">
         <div class="mb-6 text-center">
             <p class="mx-auto max-w-lg text-center text-sm text-slate-500 dark:text-slate-400">
