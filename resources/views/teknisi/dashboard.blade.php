@@ -84,7 +84,7 @@
         $totalShown = $donutStatuses->sum('count');
 
         $donutData = $donutStatuses->map(fn ($s) => [
-            'label' => $s['name'],
+            'label' => __($s['name']),
             'value' => $s['count'],
             'color' => $statusBarColors[$s['name']] ?? '#64748b',
         ])->values();
@@ -258,7 +258,7 @@
                                 <div class="flex min-w-0 items-center gap-3.5">
                                     <div class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl {{ $boxColor }}">
                                         <span class="text-sm font-extrabold leading-none tabular-nums">{{ $dt->format('d') }}</span>
-                                        <span class="mt-0.5 text-[10px] font-bold uppercase tracking-wider opacity-80">{{ strtoupper($dt->format('M')) }}</span>
+                                        <span class="mt-0.5 text-xs font-bold uppercase tracking-wider opacity-80">{{ strtoupper($dt->locale(app()->getLocale())->translatedFormat('M')) }}</span>
                                     </div>
                                     <div class="min-w-0">
                                         <a href="{{ route('projects.show', $project) }}" class="block truncate text-sm font-semibold text-slate-800 hover:text-accent-600 dark:text-slate-100 dark:hover:text-accent-400">
@@ -275,7 +275,7 @@
                                         <div class="lynk-progress-bar h-1.5 rounded-full {{ $barColor }}" style="--target-w: {{ $progVal }}%; --d: 500ms"></div>
                                     </div>
                                     <x-status-badge :color="($project->status ? ($statusBadgeColors[$project->status->name] ?? 'slate') : 'slate')">
-                                        {{ $project->status?->name ?? '-' }}
+                                        {{ $project->status ? __($project->status->name) : '-' }}
                                     </x-status-badge>
                                 </div>
                             </article>
@@ -471,7 +471,7 @@
                         <div class="flex min-w-0 items-center gap-3.5">
                             <div class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">
                                 <span class="text-sm font-extrabold leading-none tabular-nums">{{ $job['date']?->format('d') ?? '-' }}</span>
-                                <span class="mt-0.5 text-[10px] font-bold uppercase tracking-wider opacity-80">{{ $job['date'] ? strtoupper($job['date']->format('M')) : '' }}</span>
+                                <span class="mt-0.5 text-xs font-bold uppercase tracking-wider opacity-80">{{ $job['date'] ? strtoupper($job['date']->locale(app()->getLocale())->translatedFormat('M')) : '' }}</span>
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-semibold text-slate-800 group-hover:text-accent-600 dark:text-slate-100 dark:group-hover:text-accent-400">
