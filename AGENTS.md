@@ -323,7 +323,9 @@ Finance, Documents, Procurement & AP — sudah terpasang, jangan diubah).
 Ringkasan kondisi utama (detail lengkap di `DESIGN_SYSTEM.md`):
 
 - Back → `<x-back-button>`; CTA Add berdiri sendiri → `<x-icon-button
-  variant="solid" reveal>`; 2+ tombol berdampingan → `<x-flow-button>`.
+  variant="solid" reveal>`; tombol berdampingan → `<x-flow-button>` (maks 2)
+  atau `<x-icon-button variant="solid">` tanpa `reveal` (jangan pakai `reveal`
+  di deretan tombol karena melebar saat hover).
 - Dropdown → `<x-glide-select>`; opsi banyak → wajib versi ber-pencarian.
 - Input harga → `<x-rupiah-input>` (format Rp, tanpa desimal).
 - Feedback hasil aksi → toast; aksi berisiko → `<x-confirm-dialog>`.
