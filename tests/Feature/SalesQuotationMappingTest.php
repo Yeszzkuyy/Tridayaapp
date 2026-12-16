@@ -8,6 +8,7 @@ use App\Models\Proposal;
 use App\Models\SalesQuotationMapping;
 use App\Models\User;
 use App\Services\QuotationNumberService;
+use App\Support\QuotationSheetLayout;
 use Database\Seeders\SalesQuotationMappingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,11 +25,25 @@ class SalesQuotationMappingTest extends TestCase
         User::factory()->create(['name' => 'Christina Yoan']);
         User::factory()->create(['name' => 'Felisia']);
         User::factory()->create(['name' => 'Adi Santosa']);
+        $yanitaUser = User::factory()->create(['name' => 'Yanita']);
 
         $this->seed(SalesQuotationMappingSeeder::class);
         $this->seed(SalesQuotationMappingSeeder::class);
 
         $this->assertDatabaseCount('sales_quotation_mappings', 21);
+
+        $mgk = SalesQuotationMapping::where('company_code', 'MGK')->orderBy('id')->get();
+        $this->assertSame(['Adi', 'Yanita', 'Yoan', 'Dini', 'Aldy'], $mgk->pluck('sales_name')->all());
+        $this->assertSame(['AS', 'YT', 'YC', 'PP', 'RE'], $mgk->pluck('sales_code')->all());
+
+        $yanitaMgk = $mgk->firstWhere('sales_name', 'Yanita');
+        $this->assertSame($yanitaUser->id, $yanitaMgk->user_id);
+        $this->assertSame('Q-YT-MGK-2026', $yanitaMgk->spreadsheet_title);
+        $this->assertTrue($yanitaMgk->is_active);
+        $this->assertDatabaseMissing('sales_quotation_mappings', [
+            'company_code' => 'MGK',
+            'sales_name' => 'Hendry',
+        ]);
 
         $irfan = SalesQuotationMapping::where('sales_name', 'Irfan')->where('company_code', 'NTI')->firstOrFail();
         $this->assertNotNull($irfan->user_id);
@@ -69,6 +84,81 @@ class SalesQuotationMappingTest extends TestCase
 
         $this->assertSame($user->id, $dini->fresh()->user_id);
         $this->assertDatabaseCount('sales_quotation_mappings', 21);
+    }
+
+    public function test_reseed_removes_obsolete_hendry_mgk_mapping(): void
+    {
+        SalesQuotationMapping::create([
+            'sales_name' => 'Hendry',
+            'company_code' => 'MGK',
+            'sales_code' => 'HS',
+            'spreadsheet_title' => 'Q-HS-MGK-2026',
+            'template_tab_name' => 'TEMPLATE',
+            'is_active' => true,
+        ]);
+
+        $this->seed(SalesQuotationMappingSeeder::class);
+        $this->seed(SalesQuotationMappingSeeder::class);
+
+        $this->assertDatabaseCount('sales_quotation_mappings', 21);
+        $this->assertDatabaseMissing('sales_quotation_mappings', [
+            'company_code' => 'MGK',
+            'sales_name' => 'Hendry',
+        ]);
+        $this->assertDatabaseMissing('sales_quotation_mappings', [
+            'company_code' => 'MGK',
+            'sales_code' => 'HS',
+        ]);
+        $this->assertDatabaseHas('sales_quotation_mappings', [
+            'company_code' => 'MGK',
+            'sales_name' => 'Yanita',
+            'sales_code' => 'YT',
+            'spreadsheet_title' => 'Q-YT-MGK-2026',
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_mgk_yanita_numbering_revision_and_sync_target(): void
+    {
+        $yanita = User::factory()->create(['name' => 'Yanita']);
+        $mapping = SalesQuotationMapping::create([
+            'user_id' => $yanita->id,
+            'sales_name' => 'Yanita',
+            'company_code' => 'MGK',
+            'sales_code' => 'YT',
+            'spreadsheet_title' => 'Q-YT-MGK-2026',
+            'spreadsheet_id' => '1YanitaMgkSpreadsheet0000000000000',
+            'template_tab_name' => 'TEMPLATE',
+            'is_active' => true,
+        ]);
+
+        $numbers = app(QuotationNumberService::class);
+        $number = $numbers->next('MGK', $yanita, 2026);
+
+        $this->assertSame('YT', $number['user_initials']);
+        $this->assertSame('001-MGK-YT/2026', $number['proposal_number']);
+
+        $proposal = Proposal::create([
+            'lead_id' => null,
+            'sales_owner_id' => $yanita->id,
+            'created_by' => $yanita->id,
+            'proposal_number' => $number['proposal_number'],
+            'company_code' => 'MGK',
+            'letterhead_pt' => 'MGK',
+            'quotation_year' => 2026,
+            'sequence_number' => $number['sequence_number'],
+            'revision_number' => 0,
+            'user_initials' => $number['user_initials'],
+            'proposal_date' => '2026-12-16',
+            'customer' => 'PT Klien MGK',
+            'grand_total' => 1000000,
+            'status' => 'draft',
+        ]);
+
+        $this->assertSame($mapping->id, $proposal->quotationMapping()?->id);
+        $this->assertSame('Q-YT-MGK-2026', $proposal->quotationMapping()?->spreadsheet_title);
+        $this->assertSame('No. 001-MGK-YT/2026', QuotationSheetLayout::headerCells($proposal, 'MGK')['I1']);
+        $this->assertSame('001R1-MGK-YT/2026', $numbers->nextRevision($proposal)['proposal_number']);
     }
 
     public function test_numbering_uses_sales_owner_mapping_not_logged_in_inside_sales(): void
