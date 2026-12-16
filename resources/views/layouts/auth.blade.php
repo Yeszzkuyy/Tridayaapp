@@ -173,6 +173,7 @@
         .dark .shell { box-shadow: 0 40px 90px -30px rgb(0 0 0 / .7), 0 0 60px -22px rgb(34 211 238 / .35); }
         @keyframes rise { from { opacity: 0; transform: translate3d(0, 30px, 0); } }
 
+        @property --a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
         .shell::before {
             content: "";
             position: absolute;
@@ -269,7 +270,7 @@
             inset: 0;
             padding: 1px;
             border-radius: inherit;
-            background: conic-gradient(from 0deg,
+            background: conic-gradient(from var(--a),
                 transparent 0%,
                 rgb(125 211 252 / .04) 1.5%,
                 rgb(125 211 252 / .18) 4%,
@@ -299,9 +300,11 @@
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) {
             border-color: transparent;
             box-shadow: 0 0 0 4px rgb(56 189 248 / .14), 0 0 22px -8px rgb(125 211 252 / .5);
+            animation: borderflow 4s linear infinite;
         }
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid))::after { opacity: 1; }
         .box:focus-within:not(.bad):not(:has(.form-validation-invalid))::before { opacity: .85; }
+        @keyframes borderflow { to { --a: 360deg; } }
         .box.bad, .box:has(.form-validation-invalid) { border-color: var(--danger); animation: shake .4s; }
         @keyframes shake { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
         .box input,
@@ -715,8 +718,9 @@
             .sp { filter: none; }
             .art { filter: none; }
 
-            /* Tepi field: satu lapisan glow statis, tanpa repaint */
+            /* Tepi field: satu lapisan berputar (komposit), bukan repaint */
             .box::before, .box::after { display: none; }
+            .box:focus-within:not(.bad):not(:has(.form-validation-invalid)) { animation: none; }
             .box-ring {
                 position: absolute; inset: 0; border-radius: inherit;
                 padding: 1.5px; pointer-events: none; opacity: 0;
@@ -746,6 +750,10 @@
                     rgb(125 211 252 / .30) 59%,
                     transparent 62%,
                     transparent 100%);
+                animation: ring-spin 4s linear infinite;
+            }
+            @keyframes ring-spin {
+                to { transform: translate(-50%, -50%) rotate(360deg); }
             }
 
             /* Dekorasi pil muncul lebih cepat mengikuti morph 300ms */
