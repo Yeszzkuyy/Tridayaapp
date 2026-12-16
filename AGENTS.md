@@ -129,8 +129,6 @@ Testing:
 - Protokol ini mengatur gaya komunikasi di chat, bukan kualitas kode.
 - Aturan teknis di §3 (desain, lihat `DESIGN_SYSTEM.md`), §4 (database &
   migrasi), dan §5 (commit) tetap wajib dipatuhi.
-- Laporan WhatsApp ke Senior tetap mengikuti §8.3 (skill
-  `report-update-progress-web`), bukan format §0.4.
 
 ### 0.6 Mekanisme Proteksi Konteks (Self-Correction)
 
@@ -184,8 +182,6 @@ Aturan tabel ini:
   selesai. Folder baru mengikuti pola di tabel.
 - Setelah divisi selesai dan semua pekerjaannya sudah merge ke `main`:
   hapus folder dan branch dalam **7 hari**, lalu kosongkan statusnya.
-- Branch yang belum merge tetapi tidak punya folder aktif wajib dicatat di
-  papan Plane, bukan dibiarkan tanpa pemilik.
 - **Database lokal:** folder divisi memakai **database lokal (SQLite)** di
   dalam folder itu, bukan database production. Jangan pernah menyalin atau
   mengarahkan `.env` production ke folder divisi.
@@ -492,8 +488,6 @@ Aturan ini melengkapi §5, bukan menggantikan.
   `Assisted-by`). Dilarang commit otomatis tanpa permintaan eksplisit user.
   `--no-verify` hanya dengan persetujuan user. Dilarang menempelkan prompt/tool
   log ke body commit.
-- **Kartu papan:** setiap commit paket wajib punya kartu di papan Plane dan
-  statusnya ikut diperbarui (§8.3).
 
 ## 6. Matriks role (acuan: `RoleAndPermissionSeeder.php`)
 
@@ -644,7 +638,7 @@ Test terkait: `SalesFlowTest`, `InvoiceHandoffTest`, `InvoiceSnapshotTest`,
 Kalau ada dokumen lama yang menyebut lead bisa langsung menjadi project, aturan
 di bagian ini yang dipakai.
 
-## 8. Skill Proyek, Dokumen Rencana, Papan Plane & Laporan
+## 8. Skill Proyek & Dokumen Rencana
 
 ### 8.1 Skill Proyek 3DY & Pemilihan Otomatis
 
@@ -660,8 +654,6 @@ menunggu user menyebut namanya.
 | Route/controller/policy/permission, 403, menu hilang, akses PT, data sensitif, upload, webhook | `3dy-security` |
 | Lead, follow-up, meeting, quotation, PO, convert project, delivery, instalasi, BAST, invoice, payment | `3dy-crm-workflow` |
 | Menulis/menjalankan test, bug fix, verifikasi sebelum merge | `3dy-testing` |
-| Pencatatan/update kartu papan Plane | `3dy-plane-tracker` |
-| Laporan update progres 2-harian ke Senior via WhatsApp | `report-update-progress-web` |
 | Logika Laravel/PHP umum | `laravel-development` |
 | Review diff/PR sebelum merge | `code-review-and-quality` |
 | Desain halaman/komponen UI, animasi, bayangan, ikon | `ui-ux-pro-max` + **wajib baca `DESIGN_SYSTEM.md`** |
@@ -748,134 +740,8 @@ Semua rencana perubahan website disimpan di `docs/plans/`. Satu file = satu renc
   yang tidak dikerjakan), langkah pengerjaan, kriteria selesai/cara verifikasi,
   dan dependensi ke menu/divisi lain.
 - **Status & Larangan:** Nilai `Status Pengerjaan` hanya `Belum Dikerjakan`,
-  `Siap Dikerjakan`, `Selesai` (sinkron dengan papan Plane, diperbarui pada
-  commit `docs(...)` yang sama; rencana `Selesai` tetap disimpan). Dilarang
-  menaruh rencana di root repo, memakai nama bebas (`plan.md`/`rencana.md`/
-  `todo.md`), atau membuat kembali folder `docs/rencana-kerja/`. Catatan audit
-  dan referensi teknis taruh di `docs/audit/` atau `docs/reference/`.
-
-### 8.3 Papan Plane & Laporan Progres (WAJIB)
-
-#### A. Pencatatan pekerjaan ke Papan Plane
-
-Setiap pekerjaan Yeski/Raafi wajib punya jejak di papan Plane, bukan hanya di
-git. Papan: workspace **TridayaApp**, project **Progres Website 3DY** (`WEB`).
-Akses lewat MCP `plane`; kalau MCP belum tersambung, catat manual di
-`app.plane.so` dengan aturan yang sama. Panduan lengkapnya ada di skill
-`3dy-plane-tracker`.
-
-**Kapan kartu dibuat dan diubah**
-
-| Momen | Status kartu | Diubah oleh |
-|---|---|---|
-| Mulai mengerjakan, commit `wip(...)` sudah di-push | `Dikerjakan` | yang mengerjakan |
-| Commit paket selesai, di-push, dan di-merge ke `main` | `Cek User` | yang mengerjakan |
-| Yeski/Raafi menyatakan hasilnya sudah sesuai | `Selesai` | Yeski/Raafi |
-| Pekerjaan ditunda atau dibatalkan | `Ditunda` | yang mengerjakan, sebutkan alasannya |
-
-- `Cek User` **bukan** `Selesai`. Selama Yeski/Raafi belum menjawab atau
-  belum memutuskan "sudah sesuai", kartu tetap di `Cek User`.
-- Jangan memindahkan kartu ke `Selesai` atas inisiatif sendiri, termasuk
-  kalau test otomatis sudah lulus.
-- Satu kartu = satu paket = satu commit paket (§5). Revisi yang masih satu
-  paket memakai kartu yang sama, bukan kartu baru.
-
-**Isi wajib kartu**
-
-Judul: `<Menu> - <hasil yang terlihat user>`, maksimal 80 karakter, tanpa
-nama file dan tanpa hash commit.
-
-Deskripsi (ikut tampil di link publik senior):
-
-```text
-Divisi: Sales
-PIC: Yeski
-Branch: feature/sales-quotation
-Rencana: docs/plans/sales/PLAN-SALES-QUOTATION.md
-```
-
-Label wajib: satu label orang (`Yeski` atau `Raafi`), satu label divisi
-(`Marketing`, `Sales`, `Inside Sales`, `Estimator`, `Teknisi`, `Admin`,
-`Customer`, `Management`, `Sistem`), dan `Prioritas Tinggi` bila memang
-mendesak. Modul kartu mengikuti divisi yang sama.
-
-Hash commit, tautan, dan kendala ditulis sebagai **komentar** kartu — komentar
-tidak ikut tampil di link publik.
-
-Alat MCP yang dipakai: `workitem` (create/update/comment), `label`, `module`.
-Kalau MCP mati, jalankan `opencode mcp auth plane` lalu sambungkan ulang.
-
-**PIC dan identitas**
-
-- PIC = orang yang sedang mengerjakan, bukan AI dan bukan pemilik folder.
-  Folder divisi dipakai bergantian, jadi PIC ditentukan oleh user yang
-  benar-benar mengerjakan saat itu.
-- Sebelum commit, pastikan `git config user.name` dan `user.email` di folder
-  divisi memang milik orang yang mengerjakan. Jangan mengubah identitas git
-  milik orang lain.
-- Pekerjaan yang dikerjakan bersama tetap memakai satu PIC (yang memegang
-  folder saat itu), detailnya disebut di komentar.
-
-**Sinkron dengan file rencana**
-
-Status papan dan status `docs/plans/**` harus sejalan:
-
-| Papan | File rencana |
-|---|---|
-| `Backlog` | `Belum Dikerjakan` |
-| `Siap Dikerjakan` | `Siap Dikerjakan` |
-| `Dikerjakan` / `Cek User` | `Siap Dikerjakan` (belum `Selesai`) |
-| `Selesai` | `Selesai` |
-
-Perubahan status rencana ikut di commit `docs(...)` yang sama.
-
-**Larangan**
-
-- Merge ke `main` tanpa kartu di papan.
-- Menandai `Selesai` sebelum di-merge atau sebelum Yeski/Raafi menyatakan
-  sesuai.
-- Menulis nama customer lengkap di judul/deskripsi; pakai kode atau nama PT.
-- Menaruh hash commit di judul/deskripsi (taruh di komentar).
-- Membuat workspace atau project baru di luar `WEB` tanpa persetujuan user.
-- Membuat kartu untuk pekerjaan internal murni (`chore`, `docs`, `ci`),
-  kecuali menyentuh aturan kerja tim atau diminta user.
-
-#### B. Format laporan progres kerja (update 2-harian ke Senior)
-
-Aturan bagi AI dan developer (Yeski & Raafi) saat membuat laporan update progres
-website untuk Senior via WhatsApp setiap 2 hari sekali. Pelaksananya: skill
-`report-update-progress-web` (`~/.config/opencode/skills/`, global).
-
-1. **Gaya Bahasa & Nada Bicara**:
-   - Wajib **semi-formal terstruktur**, luwes, dan **100% terasa alami ditulis manusia** (programmer ke senior).
-   - Selalu gunakan sapaan **"Pak"** (bukan "Mas", "Kak", atau lainnya).
-   - Sapaan pembuka mengikuti jam WIB: 00–10 "Selamat pagi", 11–13 "Selamat siang", 14–17 "Selamat sore", 18–23 "Selamat malam".
-   - Dilarang keras memakai bahasa robotik atau menyertakan watermark/footer mesin (seperti *"Generated by AI/Bot"*, *"Dibuat otomatis oleh sistem"*).
-
-2. **Struktur Pesan WhatsApp**:
-   - **Pembuka**: `Selamat <waktu> Pak, izin update progres website N hari terakhir :` — **tanpa** menyebut nama pelapor.
-   - **📋 Sudah dikerjakan**: dikelompokkan per **sub-judul Menu** (mis. `Menu Sales & Quotation`, `Menu Admin / Panel`, `Login System`), lalu bullet `-` berisi kalimat utuh: perubahan **dan** dampaknya.
-   - **🎯 Yang Akan Kami Kerjakan Berikutnya**: langkah konkret berikutnya.
-   - **Tidak ada** blok bukti/screenshot, blok kendala, maupun penutup "Mohon arahan…". Bila memang perlu ditambahkan, taruh setelah blok 📋 tanpa mengubah bagian lain.
-
-3. **Format Standar Acuan (Salin & Sesuaikan)**:
-
-```text
-Selamat sore Pak, izin update progres website 2 hari terakhir :
-
-📋 Sudah dikerjakan:
-Menu Sales & Quotation
-- Penambahan tampilan KPI personal dan target di dashboard sales.
-- Alur quotation sekarang jadi satu pintu. Lead tidak bisa lagi di-convert langsung ke proyek — harus lewat quotation yang sudah accepted.
-Menu Admin / Panel
-- Penambahan modal Purchasing dan Finance di menu Admin.
-Login System
-- Ditambahkan fitur login lewat Google yang otomatis terauthorize.
-
-🎯 Yang Akan Kami Kerjakan Berikutnya:
-- Melanjutkan tautan Price Request ke Quotation yang belum selesai.
-- Melakukan full testing sistem termasuk menu admin.
-```
-
-4. **Larangan**: menempelkan hash commit, nama branch, atau path file; melaporkan
-   commit `chore`/`docs`/`ci` internal; mengarang kendala, target, atau nama orang.
+  `Siap Dikerjakan`, `Selesai` (diperbarui pada commit `docs(...)` yang sama;
+  rencana `Selesai` tetap disimpan). Dilarang menaruh rencana di root repo,
+  memakai nama bebas (`plan.md`/`rencana.md`/`todo.md`), atau membuat kembali
+  folder `docs/rencana-kerja/`. Catatan audit dan referensi teknis taruh di
+  `docs/audit/` atau `docs/reference/`.
