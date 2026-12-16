@@ -185,9 +185,7 @@
             -webkit-mask-composite: xor;
             mask-composite: exclude;
             pointer-events: none;
-            animation: sweep 7s linear infinite;
         }
-        @keyframes sweep { to { --a: 360deg; } }
         .sp { position: absolute; width: var(--s, 22px); height: var(--s, 22px); color: #7dd3fc; filter: drop-shadow(0 0 8px currentColor); pointer-events: none; animation: twinkle var(--t, 3.2s) ease-in-out infinite; animation-delay: var(--dl, 0s); }
         .sp svg { display: block; width: 100%; height: 100%; fill: currentColor; }
         @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.5) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
@@ -230,11 +228,10 @@
         @keyframes ping { from { opacity: .9; transform: scale(.35); } to { opacity: 0; transform: scale(1.5); } }
         .pt { position: absolute; bottom: -12px; left: var(--x); width: var(--z, 6px); height: var(--z, 6px); border-radius: 50%; background: rgb(255 255 255 / .55); box-shadow: 0 0 10px rgb(255 255 255 / .6); animation: rise2 var(--u, 9s) linear infinite; animation-delay: var(--dl, 0s); }
         @keyframes rise2 { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 10% { opacity: 1; } 90% { opacity: .8; } 100% { opacity: 0; transform: translate3d(var(--dx, 20px), -690px, 0); } }
-        .plus { position: absolute; width: 14px; height: 14px; opacity: .55; animation: plusf 8s ease-in-out infinite alternate; }
+        .plus { position: absolute; width: 14px; height: 14px; opacity: .55; }
         .plus::before, .plus::after { content: ""; position: absolute; border-radius: 2px; background: #fff; }
         .plus::before { top: 0; left: 6px; width: 2px; height: 14px; }
         .plus::after { top: 6px; left: 0; width: 14px; height: 2px; }
-        @keyframes plusf { to { transform: translate3d(8px, -14px, 0) rotate(90deg); } }
         .shine { position: absolute; top: -20%; bottom: -20%; left: -50%; width: 34%; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .16), transparent); transform: translateX(0) skewX(-18deg); animation: shn 7s ease-in-out 1.6s infinite; }
         @keyframes shn { 0% { transform: translateX(0) skewX(-18deg); } 35%, 100% { transform: translateX(560%) skewX(-18deg); } }
 
@@ -665,11 +662,11 @@
             width: 190px; height: 190px; border-radius: 50%;
             border: 1px solid rgb(255 255 255 / .18);
         }
+        /* Animasi pil hanya aktif saat pil tampil di HP (DESIGN_SYSTEM Bab 4.1 D.9). */
         .pill-shine {
             position: absolute; top: -60%; bottom: -60%; left: 0; width: 22%;
             background: linear-gradient(100deg, transparent, rgb(255 255 255 / .2), transparent);
             transform: translateX(-130%) skewX(-18deg);
-            animation: pill-shine 7s ease-in-out 1.4s infinite;
         }
         @keyframes pill-shine {
             0% { transform: translateX(-130%) skewX(-18deg); }
@@ -678,10 +675,10 @@
         .pill-spark {
             position: absolute; width: 5px; height: 5px; border-radius: 50%;
             background: #cfefff; box-shadow: 0 0 10px #7dd3fc;
-            opacity: 0; animation: twinkle 3.6s ease-in-out infinite;
+            opacity: 0;
         }
         .pill-spark.a { left: 18%; top: 22%; }
-        .pill-spark.b { left: 58%; top: 66%; animation-delay: 1.6s; }
+        .pill-spark.b { left: 58%; top: 66%; }
 
         @media (max-width: 860px) {
             .shell:has(.panel :focus) .brand {
@@ -694,6 +691,9 @@
             .shell:has(.panel :focus) .orn,
             .shell:has(.panel :focus) .orn2 { opacity: 0; }
             .shell:has(.panel :focus) .pill-deco { opacity: 1; }
+            .shell:has(.panel :focus) .pill-shine { animation: pill-shine 7s ease-in-out 1.4s infinite; }
+            .shell:has(.panel :focus) .pill-spark { animation: twinkle 3.6s ease-in-out infinite; }
+            .shell:has(.panel :focus) .pill-spark.b { animation-delay: 1.6s; }
             .panel .lead { font-size: 14px; }
             .btn-ghost { height: 48px; font-size: 15px; }
         }
@@ -778,7 +778,7 @@
             <aside class="brand" aria-labelledby="visual-title">
                 <div class="orn" aria-hidden="true"><span class="dotgrid"></span><span class="rings"><i></i><i></i><i></i></span>
                     <span class="pt" style="--x:12%;--u:9s;--dx:18px"></span><span class="pt" style="--x:28%;--u:12s;--dl:-4s;--z:4px;--dx:-14px"></span><span class="pt" style="--x:47%;--u:10s;--dl:-7s;--z:8px;--dx:22px"></span><span class="pt" style="--x:66%;--u:13s;--dl:-2s;--z:5px;--dx:-20px"></span><span class="pt" style="--x:84%;--u:8s;--dl:-5s;--z:6px;--dx:12px"></span>
-                    <span class="plus" style="left:58%;top:34%"></span><span class="plus" style="left:12%;top:52%;animation-delay:-3s"></span><span class="plus" style="left:88%;top:46%;animation-delay:-5s"></span></div>
+                    <span class="plus" style="left:58%;top:34%"></span><span class="plus" style="left:12%;top:52%"></span><span class="plus" style="left:88%;top:46%"></span></div>
                 <div class="orn2" aria-hidden="true"><span class="shine"></span></div>
                 <span class="pill-deco" aria-hidden="true">
                     <i class="pill-ring"></i>
