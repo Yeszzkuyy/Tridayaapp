@@ -122,7 +122,8 @@
         <div>
             <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Sales Owner') }}</label>
             @if(!empty($salesOwners ?? null))
-                <x-glide-select name="sales_owner_id" size="field"
+                <x-glide-select name="sales_owner_id" size="field" searchable :empty="false"
+                    :search-placeholder="__('Search sales...')"
                     :options="$salesOwners->map(fn ($user) => ['value' => (string) $user->id, 'label' => $user->name])->all()"
                     :value="(string) $salesOwnerValue" />
                 <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Prefilled with you or the lead owner. You can change it; the number follows the Sales x PT mapping.') }}</p>
