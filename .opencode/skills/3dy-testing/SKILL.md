@@ -130,7 +130,7 @@ Acuan: `SalesFlowTest`, `InvoiceHandoffTest`, `InvoiceSnapshotTest`,
 
 ### Konvensi UI
 
-`ButtonStyleStandardTest` mengunci aturan tombol §7 `AGENTS.md` (ukuran ikon,
+`ButtonStyleStandardTest` mengunci aturan tombol `DESIGN_SYSTEM.md` bab 2 dan §3 `AGENTS.md` (ukuran ikon,
 stroke, varian solid, fallback ikon). Jangan mengubah komponen tombol tanpa
 menjalankan test ini.
 

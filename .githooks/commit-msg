@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tolak pesan commit yang melanggar AGENTS.md §9 (satu commit = satu paket).
+# Tolak pesan commit yang melanggar AGENTS.md §5 (satu commit = satu paket).
 # Dipasang lewat: scripts/setup-hooks.sh  (git config core.hooksPath .githooks)
 
 set -uo pipefail
@@ -16,7 +16,7 @@ DIVISI='mkt|tek|user|mon|cus|dash|mng|sec|sales|auth|trash|panel|i18n|sys'
 fail() {
   {
     echo "✗ commit ditolak: $1"
-    echo "  Aturan : AGENTS.md §9 (satu commit = satu paket perubahan)"
+    echo "  Aturan : AGENTS.md §5 (satu commit = satu paket perubahan)"
     echo "  Bypass : git commit --no-verify  (hanya dengan persetujuan user)"
   } >&2
   exit 1

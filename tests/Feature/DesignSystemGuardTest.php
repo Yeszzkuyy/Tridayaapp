@@ -9,13 +9,13 @@ use Tests\TestCase;
  *
  * Yang dijaga:
  * - token gerak resmi tetap ada di stylesheet;
- * - bab 8 dan bab 9 tidak hilang dari dokumen, dan AGENTS.md §7 tetap menunjuk;
+ * - bab 8 dan bab 9 tidak hilang dari dokumen, dan AGENTS.md §3 tetap menunjuk;
  * - durasi animasi memakai skala resmi (bukan angka karangan);
  * - file yang sedang diubah tidak menambah pilihan bawaan browser
  *   atau teks di bawah 12px.
  *
  * Aturan hanya berlaku untuk baris yang BARU ditambah, supaya kode lama
- * tidak langsung dianggap salah (AGENTS.md §7: migrasi bertahap).
+ * tidak langsung dianggap salah (AGENTS.md §3: migrasi bertahap).
  */
 class DesignSystemGuardTest extends TestCase
 {
@@ -91,8 +91,8 @@ class DesignSystemGuardTest extends TestCase
         $agents = file_get_contents(base_path('AGENTS.md'));
 
         $this->assertStringContainsString('DESIGN_SYSTEM.md', $agents);
-        $this->assertStringContainsString('bab 8', $agents, 'AGENTS.md §7 harus menunjuk aturan motion (bab 8).');
-        $this->assertStringContainsString('bab 9', $agents, 'AGENTS.md §7 harus menunjuk aturan polish (bab 9).');
+        $this->assertStringContainsString('bab 8', $agents, 'AGENTS.md §3 harus menunjuk aturan motion (bab 8).');
+        $this->assertStringContainsString('bab 9', $agents, 'AGENTS.md §3 harus menunjuk aturan polish (bab 9).');
     }
 
     public function test_durations_follow_the_approved_scale(): void

@@ -341,7 +341,7 @@ Cek monitoring.index: rekap semua customer + aktivitas terakhir lintas divisi
 - Pengembangan pakai **git worktree** — satu divisi satu folder & branch:
   `3dyapp` (main), `3dyapp-mkt`, `3dyapp-cus`, `3dyapp-tek`, `3dyapp-user`, `3dyapp-mon`.
 - Alur: fitur di branch divisi → merge ke `main` → `git pull` semua worktree → `npm run build` jika ada perubahan CSS/JS.
-- Aturan lengkap: `AGENTS.md` (konvensi warna tombol, larangan commit `.env`, dll.).
+- Aturan lengkap: `AGENTS.md` §3 dan `DESIGN_SYSTEM.md` (konvensi tombol, warna, larangan commit `.env`, dll.).
 
 ### Perintah penting
 ```bash
@@ -368,7 +368,7 @@ php artisan db:seed --class=RoleAndPermissionSeeder
 - Contoh pola input (sudah dipakai di `datepicker`):
   `bg-white text-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700`.
 
-### Konvensi warna tombol (AGENTS.md bagian 7)
+### Konvensi warna tombol (`DESIGN_SYSTEM.md`)
 | Aksi | Kelas |
 |---|---|
 | Simpan / Tambah / Submit | `bg-blue-600 hover:bg-blue-700 text-white` |
