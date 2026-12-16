@@ -88,9 +88,9 @@ class ProposalController extends Controller
      * Buang baris item kosong dari form. Baris kosong tetap dikirim browser
      * saat Sales hanya melampirkan file, jadi jangan sampai dianggap item.
      */
-    private function normalizedItems(mixed $items): array
+    private function normalizedItems(mixed $items, mixed $optionLabels = null): array
     {
-        return collect(is_array($items) ? $items : [])
+        $normalized = collect(is_array($items) ? $items : [])
             ->filter(function ($item) {
                 if (! is_array($item)) {
                     return false;
@@ -102,6 +102,20 @@ class ProposalController extends Controller
             // Pertahankan key asli agar upload gambar per baris tetap cocok
             // dengan nama input `items[<key>][product_image]`.
             ->all();
+
+        if (! is_array($optionLabels)) {
+            return $normalized;
+        }
+
+        foreach ($normalized as $key => $item) {
+            $group = trim((string) ($item['option_group'] ?? '')) ?: 'Opsi 1';
+            if (array_key_exists($group, $optionLabels)) {
+                $label = trim((string) $optionLabels[$group]);
+                $normalized[$key]['option_label'] = $label !== '' ? $label : null;
+            }
+        }
+
+        return $normalized;
     }
 
     private function isSuperAdmin(): bool
@@ -335,6 +349,9 @@ class ProposalController extends Controller
             'items.*.margin_percent' => 'nullable|numeric|min:0|max:999',
             'items.*.roundup_step' => 'nullable|integer|in:-5,-4,-3,0',
             'items.*.option_group' => 'nullable|string|max:60',
+            'items.*.option_label' => 'nullable|string|max:255',
+            'option_labels' => 'nullable|array',
+            'option_labels.*' => 'nullable|string|max:255',
             'items.*.item_category' => 'nullable|in:product,installation',
             'items.*.product_image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:3072',
             'items.*.discount_type' => 'nullable|in:percent,amount',
@@ -451,6 +468,9 @@ class ProposalController extends Controller
                 : 'product';
             $key = $this->itemIdentityKey($optionGroup, $item['product_id'] ?? null, $item['description']);
             $previous = $existing[$key] ?? null;
+            $optionLabel = array_key_exists('option_label', $item)
+                ? (trim((string) ($item['option_label'] ?? '')) ?: null)
+                : $previous?->option_label;
 
             $priceLog = null;
             if (! empty($item['product_price_log_id'])) {
@@ -578,6 +598,7 @@ class ProposalController extends Controller
                     ? $item['section']
                     : ($previous?->section ?? 'MATERIAL'),
                 'option_group' => $optionGroup,
+                'option_label' => $optionLabel,
                 'item_category' => $category,
                 'product_image_path' => $imagePath,
                 'quantity' => $qty,
@@ -930,7 +951,7 @@ class ProposalController extends Controller
 
         $leadTask = null;
         if ($request->filled('lead_task_id')) {
-            $leadTask = LeadTask::with(['lead.customer', 'lead.assignee', 'items.product', 'proposal'])
+            $leadTask = LeadTask::with(['lead.customer.contacts', 'lead.assignee', 'items.product', 'proposal'])
                 ->findOrFail($request->integer('lead_task_id'));
             abort_if(
                 $leadTask->isDocumentRequest(),
@@ -981,7 +1002,7 @@ class ProposalController extends Controller
             return view('sales.proposals.select-lead', compact('leads', 'q', 'priceRequest'));
         }
 
-        $lead = Lead::with('customer')->findOrFail($request->get('lead_id'));
+        $lead = Lead::with('customer.contacts')->findOrFail($request->get('lead_id'));
         $this->authorize('view', $lead);
 
         if ($priceRequest) {
@@ -1006,7 +1027,7 @@ class ProposalController extends Controller
         $prefillNotes = $lead->kebutuhan;
         $prefillItems = $this->prefillQuotationItems($lead, $leadTask);
         $quantityWarnings = $this->estimatorQuantityWarnings($leadTask);
-        $prefillDescription = $lead->kebutuhan ?: ($leadTask?->description ?: '');
+        $prefillDescription = \App\Support\QuotationProjectDescriptionPrefill::forLead($lead, $leadTask);
 
         return view('sales.proposals.create', [
             'lead' => $lead,
@@ -1148,7 +1169,7 @@ class ProposalController extends Controller
     {
         $this->authorizeQuotationDraft($request);
 
-        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
+        $request->merge(['items' => $this->normalizedItems($request->input('items'), $request->input('option_labels'))]);
 
         $validated = $request->validate(array_merge([
             'lead_id' => 'required|exists:leads,id',
@@ -1160,7 +1181,7 @@ class ProposalController extends Controller
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:50',
             // Form mewajibkan isi; server tetap menerima kosong agar API lama
-            // dan data lead lama tidak pecah, lalu memakai kebutuhan lead.
+            // dan data lead lama tidak pecah, lalu memakai judul proyek lead.
             'project_description' => 'nullable|string|max:3000',
             'letterhead_pt' => 'nullable|in:'.implode(',', array_keys(config('companies'))),
             'discount' => 'nullable|numeric|min:0',
@@ -1181,7 +1202,7 @@ class ProposalController extends Controller
         $canManageCost = Gate::allows('updateCost', Proposal::class);
         $this->assertNoCostTampering($items, $canManageCost);
 
-        $lead = Lead::with('customer')->findOrFail($validated['lead_id']);
+        $lead = Lead::with('customer.contacts')->findOrFail($validated['lead_id']);
         $this->authorize('view', $lead);
 
         $leadTask = null;
@@ -1260,8 +1281,9 @@ class ProposalController extends Controller
                     'customer_address' => $validated['customer_address'] ?? $lead->customer?->billingAddress(),
                     'contact_name' => $validated['contact_name'] ?? $lead->customer?->picName(),
                     'contact_email' => $validated['contact_email'] ?? $lead->customer?->picEmail(),
-                    'contact_phone' => $validated['contact_phone'] ?? $lead->customer?->picPhone(),
-                    'project_description' => $validated['project_description'] ?? ($lead->kebutuhan ?: $leadTask?->description),
+                    'contact_phone' => $validated['contact_phone'] ?? \App\Support\QuotationContactPrefill::phone($lead->customer),
+                    'project_description' => $validated['project_description']
+                        ?? (\App\Support\QuotationProjectDescriptionPrefill::forLead($lead, $leadTask) ?: null),
                     'letterhead_pt' => $validated['letterhead_pt'] ?? ($lead->pt_group ?: $lead->customer?->pt_group),
                     'discount' => $validated['discount'] ?? 0,
                     'tax' => $validated['tax'] ?? 0,
@@ -1431,7 +1453,7 @@ class ProposalController extends Controller
     public function update(Request $request, Proposal $proposal)
     {
         $this->authorizeEdit($proposal);
-        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
+        $request->merge(['items' => $this->normalizedItems($request->input('items'), $request->input('option_labels'))]);
 
         $validated = $request->validate(array_merge([
             'proposal_date' => 'required|date',
@@ -2149,9 +2171,10 @@ class ProposalController extends Controller
         $this->authorizeQuotationDraft($request);
 
         $customers = Customer::query()
+            ->with(['contacts' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('id')])
             ->orderBy('name')
             ->limit(500)
-            ->get(['id', 'name', 'pt_group', 'address', 'billing_address']);
+            ->get(['id', 'name', 'pt_group', 'address', 'billing_address', 'phone', 'whatsapp', 'email']);
 
         $salesOwners = $this->salesOwnerOptions();
 
@@ -2177,7 +2200,7 @@ class ProposalController extends Controller
     public function storeRetail(Request $request)
     {
         $this->authorizeQuotationDraft($request);
-        $request->merge(['items' => $this->normalizedItems($request->input('items'))]);
+        $request->merge(['items' => $this->normalizedItems($request->input('items'), $request->input('option_labels'))]);
 
         $companies = array_keys(config('companies'));
 
@@ -2225,7 +2248,7 @@ class ProposalController extends Controller
                 'customer_address' => $validated['customer_address'] ?? $customer?->billingAddress(),
                 'contact_name' => $validated['contact_name'] ?? $customer?->picName(),
                 'contact_email' => $validated['contact_email'] ?? $customer?->picEmail(),
-                'contact_phone' => $validated['contact_phone'] ?? $customer?->picPhone(),
+                'contact_phone' => $validated['contact_phone'] ?? \App\Support\QuotationContactPrefill::phone($customer),
                 'project_description' => $validated['project_description'] ?? null,
                 'payment_terms_text' => $validated['payment_terms_text'] ?? 'TT in Advance',
                 'delivery_terms' => $validated['delivery_terms'] ?? null,
@@ -2329,7 +2352,7 @@ class ProposalController extends Controller
             foreach ($proposal->items as $item) {
                 $itemData = $item->only([
                     'product_id', 'product_price_log_id', 'item_code', 'description', 'scope_of_supply', 'lead_time',
-                    'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'item_category',
+                    'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'option_label', 'item_category',
                     'product_image_path', 'quantity', 'unit', 'unit_price', 'unit_cost', 'buying_price',
                     'buying_price_tax_mode', 'margin_percent', 'roundup_step', 'target_margin_percent',
                     'discount', 'discount_type', 'discount_value', 'subtotal',

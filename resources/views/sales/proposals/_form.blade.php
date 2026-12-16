@@ -5,6 +5,47 @@
     $leadTask = $leadTask ?? null;
     $proposal = $proposal ?? null;
     $prefillItems = $prefillItems ?? [];
+    $quotationCustomers = collect($customers ?? []);
+    $prefillCustomer = $lead?->customer;
+    if (! $prefillCustomer && ! empty($selectedCustomerId ?? null)) {
+        $prefillCustomer = $quotationCustomers->firstWhere('id', (int) $selectedCustomerId);
+    }
+    if (! $prefillCustomer && old('customer_id')) {
+        $prefillCustomer = $quotationCustomers->firstWhere('id', (int) old('customer_id'));
+    }
+    $prefillContactPhone = $proposal?->contact_phone
+        ?? \App\Support\QuotationContactPrefill::phone($prefillCustomer);
+    $quotationProjectDescription = $proposal?->project_description
+        ?? ($prefillDescription ?? \App\Support\QuotationProjectDescriptionPrefill::forLead($lead, $leadTask));
+    $customerPrefillData = $quotationCustomers->map(function ($customer) {
+        $contacts = $customer->relationLoaded('contacts')
+            ? $customer->contacts
+            : $customer->contacts()->orderByDesc('is_primary')->orderBy('id')->get();
+        $preferredContact = $contacts->firstWhere('is_primary', true) ?? $contacts->first();
+
+        return [
+            'id' => $customer->id,
+            'name' => $customer->name,
+            'address' => $customer->billingAddress(),
+            'phone' => $customer->phone,
+            'whatsapp' => $customer->whatsapp,
+            'company_phone' => $customer->phone,
+            'company_whatsapp' => $customer->whatsapp,
+            'pic_phone' => $preferredContact?->phone,
+            'pic_whatsapp' => $preferredContact?->whatsapp,
+            'project_description' => \App\Support\QuotationProjectDescriptionPrefill::forCustomer($customer),
+            'contacts' => $contacts->map(fn ($contact) => [
+                'id' => $contact->id,
+                'name' => $contact->name,
+                'email' => $contact->email,
+                'phone' => $contact->phone,
+                'whatsapp' => $contact->whatsapp,
+                'pic_phone' => $contact->phone,
+                'pic_whatsapp' => $contact->whatsapp,
+                'is_primary' => (bool) $contact->is_primary,
+            ])->values()->all(),
+        ];
+    })->values();
     $defaultMargin = isset($proposal)
         ? ($proposal->default_margin_percent ?? \App\Models\AppSetting::defaultMarginPercent())
         : \App\Models\AppSetting::defaultMarginPercent();
@@ -24,7 +65,7 @@
             : $lead?->assigned_to)
         ?? auth()->id());
     $paymentTermsTextValue = old('payment_terms_text', $proposal->payment_terms_text ?? 'TT in Advance');
-    $optionDefault = 'Opsi 1';
+    $optionDefault = \App\Support\QuotationOptionLabel::localizedKey('Opsi 1');
     $productLabel = \App\Support\QuotationHeader::productColumnLabel($letterheadValue);
     $itemCodePrefix = \App\Support\QuotationHeader::itemCodePrefix($letterheadValue);
 @endphp
@@ -123,7 +164,7 @@
             </div>
             <div>
                 <label class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Phone') }}</label>
-                <input type="text" name="contact_phone" maxlength="50" value="{{ old('contact_phone', $proposal->contact_phone ?? $lead?->customer?->picPhone()) }}"
+                <input type="text" name="contact_phone" maxlength="50" value="{{ old('contact_phone', $prefillContactPhone) }}"
                         class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
             </div>
             <div class="sm:col-span-2">
@@ -141,7 +182,7 @@
                   data-retail-placeholder="{{ __('Contoh: Rittal for PT Aqua Klaten') }}"
                   data-project-placeholder="{{ __('Nama Proyek / Lokasi') }}"
                   placeholder="{{ $isRetailValue ? __('Contoh: Rittal for PT Aqua Klaten') : __('Nama Proyek / Lokasi') }}"
-                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('project_description', $proposal->project_description ?? ($prefillDescription ?? '')) }}</textarea>
+                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">{{ old('project_description', $quotationProjectDescription) }}</textarea>
         <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Fill a short description so the quotation is easy to trace.') }}</p>
         @error('project_description') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
     </div>
@@ -190,10 +231,6 @@
                 <label class="text-sm font-semibold text-[var(--text-primary)]">{{ __('Quotation Items') }} @if($itemsRequired)<span class="text-rose-500">*</span>@endif</label>
                 <p class="text-xs text-[var(--text-tertiary)]">{{ __('Disc column sits between Price and Total Price.') }}</p>
             </div>
-            <div class="flex items-center gap-2">
-                <x-icon-button icon="add" label="{{ __('Add Option') }}" title="{{ __('Add Quotation Option') }}" type="button" onclick="proposalAddOption()" />
-                <x-icon-button icon="add" label="{{ __('Add Item') }}" title="{{ __('Add Item') }}" type="button" onclick="proposalAddRow()" />
-            </div>
         </div>
 
         <div class="relative mb-3">
@@ -202,71 +239,169 @@
             <div id="proposal-catalog-results" class="absolute z-20 mt-1 hidden max-h-56 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800"></div>
         </div>
 
-        <div id="proposal-items" class="space-y-3">
-            @php
-                $optionGroups = collect(old('items', ! empty($prefillItems) ? $prefillItems : (isset($proposal) ? $proposal->items->mapWithKeys(fn ($i, $key) => [$key => [
-                    'item_id' => $i->id,
-                    'product_id' => $i->product_id,
-                    'product_price_log_id' => $i->product_price_log_id,
-                    'item_code' => $i->item_code,
-                    'description' => $i->description,
-                    'scope_of_supply' => $i->scope_of_supply,
-                    'lead_time' => $i->lead_time,
-                    'section' => $i->section,
-                    'option_group' => $i->option_group ?: 'Opsi 1',
-                    'item_category' => $i->item_category ?: 'product',
-                    'product_image_path' => $i->product_image_path,
-                    'quantity' => $i->quantity,
-                    'unit' => $i->unit,
-                    'unit_price' => $i->unit_price,
-                    'unit_cost' => $i->unit_cost,
-                    'buying_price' => $i->buying_price ?: $i->unit_cost,
-                    'buying_price_tax_mode' => $i->buying_price_tax_mode ?: 'exclude',
-                    'margin_percent' => $i->margin_percent ?? $i->target_margin_percent ?? $defaultMargin,
-                    'roundup_step' => $i->roundup_step ?? -5,
-                    'stock_status' => $i->stock_status,
-                    'stock_eta' => $i->stock_eta,
-                    'warranty_info' => $i->warranty_info,
-                    'discount_type' => $i->discount_type ?: 'amount',
-                    'discount_value' => $i->discount_value ?: $i->discount,
-                ]])->all() : [])));
-                if ($optionGroups->isEmpty()) {
-                    $optionGroups = [[
-                        'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
-                        'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'item_category' => 'product',
-                        'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
-                        'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
-                        'roundup_step' => -5, 'stock_status' => null, 'stock_eta' => null, 'warranty_info' => null,
-                        'discount_type' => 'amount', 'discount_value' => 0,
-                    ]];
+        @php
+            $optionGroups = collect(old('items', ! empty($prefillItems) ? $prefillItems : (isset($proposal) ? $proposal->items->mapWithKeys(fn ($i, $key) => [$key => [
+                'item_id' => $i->id,
+                'product_id' => $i->product_id,
+                'product_price_log_id' => $i->product_price_log_id,
+                'item_code' => $i->item_code,
+                'description' => $i->description,
+                'scope_of_supply' => $i->scope_of_supply,
+                'lead_time' => $i->lead_time,
+                'section' => $i->section,
+                'option_group' => $i->option_group ?: $optionDefault,
+                'option_label' => $i->option_label,
+                'item_category' => $i->item_category ?: 'product',
+                'product_image_path' => $i->product_image_path,
+                'quantity' => $i->quantity,
+                'unit' => $i->unit,
+                'unit_price' => $i->unit_price,
+                'unit_cost' => $i->unit_cost,
+                'buying_price' => $i->buying_price ?: $i->unit_cost,
+                'buying_price_tax_mode' => $i->buying_price_tax_mode ?: 'exclude',
+                'margin_percent' => $i->margin_percent ?? $i->target_margin_percent ?? $defaultMargin,
+                'roundup_step' => $i->roundup_step ?? -5,
+                'stock_status' => $i->stock_status,
+                'stock_eta' => $i->stock_eta,
+                'warranty_info' => $i->warranty_info,
+                'discount_type' => $i->discount_type ?: 'amount',
+                'discount_value' => $i->discount_value ?: $i->discount,
+            ]])->all() : [])));
+            if ($optionGroups->isEmpty()) {
+                $optionGroups = [[
+                    'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
+                    'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'option_label' => '', 'item_category' => 'product',
+                    'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
+                    'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
+                    'roundup_step' => -5, 'stock_status' => null, 'stock_eta' => null, 'warranty_info' => null,
+                    'discount_type' => 'amount', 'discount_value' => 0,
+                ]];
+            }
+            $optionGroups = collect($optionGroups)->map(function ($row) {
+                $row = is_array($row) ? $row : [];
+                $row['option_group'] = trim((string) ($row['option_group'] ?? '')) ?: $optionDefault;
+                $row['option_label'] = trim((string) ($row['option_label'] ?? ''));
+
+                return $row;
+            });
+            $groups = $optionGroups->pluck('option_group')->filter()->unique()->values();
+            if ($groups->isEmpty()) { $groups = collect([$optionDefault]); }
+            $oldOptionLabels = old('option_labels', []);
+            if (! is_array($oldOptionLabels)) { $oldOptionLabels = []; }
+            $optionBlocksData = $groups->map(function ($groupName) use ($optionGroups, $oldOptionLabels, $optionDefault) {
+                $rows = $optionGroups->filter(fn ($row) => ($row['option_group'] ?: $optionDefault) === $groupName);
+                $label = trim((string) ($rows->first(fn ($row) => filled($row['option_label'] ?? null))['option_label'] ?? ''));
+                if (array_key_exists($groupName, $oldOptionLabels)) {
+                    $label = trim((string) $oldOptionLabels[$groupName]);
                 }
-                $groups = collect($optionGroups)->pluck('option_group')->filter()->unique()->values();
-                if ($groups->isEmpty()) { $groups = collect([$optionDefault]); }
-                $optionGroups = collect($optionGroups);
-                $productRows = $optionGroups->filter(fn ($row) => ($row['item_category'] ?? 'product') !== 'installation')->values();
-                $installationRows = $optionGroups->filter(fn ($row) => ($row['item_category'] ?? 'product') === 'installation')->values();
-                $historyByProduct = \App\Models\ProductPriceLog::with('supplier')
-                    ->where('price_type', 'cost')
-                    ->whereIn('product_id', collect($optionGroups)->pluck('product_id')->filter()->unique())
-                    ->orderByDesc('created_at')
-                    ->get()
-                    ->groupBy('product_id');
-            @endphp
-            @foreach($productRows as $i => $row)
-                @include('sales.proposals._item_row', [
-                    'i' => $i,
-                    'row' => $row,
-                    'groups' => $groups,
-                    'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
-                    'itemsRequired' => $itemsRequired,
-                    'defaultMargin' => $defaultMargin,
-                    'productLabel' => $productLabel,
-                    'itemCodePrefix' => $itemCodePrefix,
-                ])
+
+                return ['key' => $groupName, 'label' => $label, 'rows' => $rows];
+            })->values();
+            $historyByProduct = \App\Models\ProductPriceLog::with('supplier')
+                ->where('price_type', 'cost')
+                ->whereIn('product_id', $optionGroups->pluck('product_id')->filter()->unique())
+                ->orderByDesc('created_at')
+                ->get()
+                ->groupBy('product_id');
+            $prefillTaxRate = (float) old('tax_rate', $taxRateValue);
+            $prefillGlobalType = old('global_discount_type', $proposal->global_discount_type ?? 'amount');
+            $prefillGlobalValue = (float) old('global_discount_value', $proposal->global_discount_value ?? 0);
+            $prefillShipping = max(0, (float) old('shipping_cost', $proposal->shipping_cost ?? 0));
+            $blockSubtotals = [];
+            $totalOptionSubtotal = 0.0;
+            foreach ($optionBlocksData as $block) {
+                $sum = 0.0;
+                foreach ($block['rows'] as $row) {
+                    $discType = in_array(($row['discount_type'] ?? 'amount'), ['percent', 'amount'], true) ? $row['discount_type'] : 'amount';
+                    $discValue = (float) ($row['discount_value'] ?? $row['discount'] ?? 0);
+                    $sum += \App\Support\QuotationCalculator::lineTotal(
+                        (float) ($row['quantity'] ?? 0),
+                        (float) ($row['unit_price'] ?? 0),
+                        $discType,
+                        $discValue,
+                    );
+                }
+                $blockSubtotals[$block['key']] = round($sum, 2);
+                $totalOptionSubtotal += $sum;
+            }
+            $totalOptionSubtotal = round($totalOptionSubtotal, 2);
+            $prefillGlobalDiscount = \App\Support\QuotationCalculator::globalDiscountAmount(
+                $totalOptionSubtotal,
+                $prefillGlobalType,
+                $prefillGlobalValue,
+            );
+        @endphp
+
+        <div id="proposal-options" class="space-y-4">
+            @foreach($optionBlocksData as $block)
+                @php
+                    $optionKey = $block['key'];
+                    $optionLabel = $block['label'];
+                    $optionDisplay = \App\Support\QuotationOptionLabel::display($optionKey, $optionLabel);
+                    $blockSubtotal = $blockSubtotals[$optionKey] ?? 0.0;
+                    $share = $totalOptionSubtotal > 0 ? $blockSubtotal / $totalOptionSubtotal : 0.0;
+                    $blockDiscount = round($prefillGlobalDiscount * $share, 2);
+                    $blockNet = round($blockSubtotal - $blockDiscount, 2);
+                    $blockTax = round($blockNet * ($prefillTaxRate / 100), 2);
+                    $blockShipping = round($prefillShipping * $share, 2);
+                    $blockGrand = round($blockNet + $blockTax + $blockShipping, 2);
+                @endphp
+                <div class="proposal-option-block rounded-2xl border border-slate-200 bg-white/70 p-4 dark:border-slate-700 dark:bg-slate-800/40" data-option-group="{{ $optionKey }}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="proposal-option-title inline-flex items-center rounded-full bg-accent-500/10 px-3 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">{{ $optionDisplay }}</span>
+                            <input type="text" name="option_labels[{{ $optionKey }}]" data-option-label-input
+                                   value="{{ $optionLabel }}" maxlength="255"
+                                   placeholder="{{ __('Option name (optional), e.g. Paket Standar') }}"
+                                   class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 sm:w-64">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <x-icon-button icon="add" label="{{ __('Add Item') }}" title="{{ __('Add Item') }}" type="button" onclick="proposalAddRowForOption(this)" />
+                            <button type="button" title="{{ __('Delete Option') }}" data-remove-option
+                                    data-confirm="Apakah Anda yakin menghapus opsi ini?"
+                                    data-confirm-cancel="Batal"
+                                    data-confirm-label="Ya"
+                                    data-confirm-tone="danger"
+                                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-600 hover:text-white active:scale-95 dark:border-slate-700 dark:bg-slate-800">
+                                <x-icon name="trash" class="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="proposal-option-items mt-3 space-y-3" data-option-items="{{ $optionKey }}">
+                        @foreach($block['rows'] as $i => $row)
+                            @php $rowIsInstallation = ($row['item_category'] ?? 'product') === 'installation'; @endphp
+                            @include('sales.proposals._item_row', [
+                                'i' => $i,
+                                'displayNumber' => $loop->iteration,
+                                'row' => array_merge($row, ['option_group' => $optionKey, 'option_label' => $optionLabel]),
+                                'groups' => collect([$optionKey]),
+                                'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
+                                'itemsRequired' => $itemsRequired,
+                                'defaultMargin' => $defaultMargin,
+                                'productLabel' => $rowIsInstallation ? __('Service Code') : $productLabel,
+                                'itemCodePrefix' => $rowIsInstallation ? 'VAS-INST-' : $itemCodePrefix,
+                            ])
+                        @endforeach
+                    </div>
+
+                    <div class="proposal-option-summary mt-3 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-700/40" data-option-summary="{{ $optionKey }}">
+                        <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('Subtotal') }} {{ $optionDisplay }}</span><span class="tabular-nums font-semibold" data-option-subtotal="{{ $optionKey }}">Rp {{ number_format($blockSubtotal, 0, ',', '.') }}</span></p>
+                        <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('Discount') }} {{ $optionDisplay }}</span><span class="tabular-nums font-semibold" data-option-discount="{{ $optionKey }}">Rp {{ number_format($blockDiscount, 0, ',', '.') }}</span></p>
+                        <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('VAT') }} {{ $optionDisplay }}</span><span class="tabular-nums font-semibold" data-option-tax="{{ $optionKey }}">Rp {{ number_format($blockTax, 0, ',', '.') }}</span></p>
+                        <p class="flex justify-between text-[var(--text-secondary)] {{ $blockShipping > 0 ? '' : 'hidden' }}" data-option-shipping-row="{{ $optionKey }}"><span>{{ __('Shipping') }} {{ $optionDisplay }}</span><span class="tabular-nums font-semibold" data-option-shipping="{{ $optionKey }}">Rp {{ number_format($blockShipping, 0, ',', '.') }}</span></p>
+                        <p class="mt-2 flex justify-between border-t border-slate-200 pt-2 font-bold text-[var(--text-primary)] dark:border-slate-600"><span>{{ __('Grand Total') }} {{ $optionDisplay }}</span><span class="tabular-nums" data-option-grand-total="{{ $optionKey }}">Rp {{ number_format($blockGrand, 0, ',', '.') }}</span></p>
+                    </div>
+                </div>
             @endforeach
         </div>
+
+        <div class="mt-4 flex justify-start">
+            <x-icon-button icon="add" label="{{ __('Add Option') }}" title="{{ __('Add Quotation Option') }}" type="button" onclick="proposalAddOption()" />
+        </div>
+
         @error('items') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-        <div id="proposal-option-summary" class="mt-3 space-y-1 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-700/40"></div>
+        @error('option_labels') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
 
         {{-- Installation / Professional Services --}}
         <div class="mt-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
@@ -282,20 +417,6 @@
                     <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Quotation may contain products only, installation only, or both plus optional shipping.') }}</p>
                 </div>
                 <x-icon-button icon="add" label="{{ __('Add Installation') }}" title="{{ __('Add Installation Item') }}" type="button" onclick="proposalAddInstallationRow()" />
-            </div>
-            <div id="proposal-installation-items" class="mt-3 space-y-3">
-                @foreach($installationRows as $i => $row)
-                    @include('sales.proposals._item_row', [
-                        'i' => $i,
-                        'row' => $row,
-                        'groups' => $groups,
-                        'priceHistory' => $historyByProduct[$row['product_id']] ?? collect(),
-                        'itemsRequired' => false,
-                        'defaultMargin' => $defaultMargin,
-                        'productLabel' => __('Service Code'),
-                        'itemCodePrefix' => 'VAS-INST-',
-                    ])
-                @endforeach
             </div>
         </div>
     </div>
@@ -351,18 +472,106 @@
     ])
 </template>
 
+<template id="proposal-option-template">
+    <div class="proposal-option-block rounded-2xl border border-slate-200 bg-white/70 p-4 dark:border-slate-700 dark:bg-slate-800/40" data-option-group="__OPTION__">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-700">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="proposal-option-title inline-flex items-center rounded-full bg-accent-500/10 px-3 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">__OPTION_DISPLAY__</span>
+                <input type="text" name="option_labels[__OPTION__]" data-option-label-input value="" maxlength="255"
+                       placeholder="{{ __('Option name (optional), e.g. Paket Standar') }}"
+                       class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800 sm:w-64">
+            </div>
+            <div class="flex items-center gap-2">
+                <x-icon-button icon="add" label="{{ __('Add Item') }}" title="{{ __('Add Item') }}" type="button" onclick="proposalAddRowForOption(this)" />
+                <button type="button" title="{{ __('Delete Option') }}" data-remove-option
+                        data-confirm="Apakah Anda yakin menghapus opsi ini?"
+                        data-confirm-cancel="Batal"
+                        data-confirm-label="Ya"
+                        data-confirm-tone="danger"
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-600 hover:text-white active:scale-95 dark:border-slate-700 dark:bg-slate-800">
+                    <x-icon name="trash" class="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+                </button>
+            </div>
+        </div>
+        <div class="proposal-option-items mt-3 space-y-3" data-option-items="__OPTION__"></div>
+        <div class="proposal-option-summary mt-3 rounded-xl bg-slate-50 p-3 text-xs dark:bg-slate-700/40" data-option-summary="__OPTION__">
+            <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('Subtotal') }} __OPTION_DISPLAY__</span><span class="tabular-nums font-semibold" data-option-subtotal="__OPTION__">Rp 0</span></p>
+            <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('Discount') }} __OPTION_DISPLAY__</span><span class="tabular-nums font-semibold" data-option-discount="__OPTION__">Rp 0</span></p>
+            <p class="flex justify-between text-[var(--text-secondary)]"><span>{{ __('VAT') }} __OPTION_DISPLAY__</span><span class="tabular-nums font-semibold" data-option-tax="__OPTION__">Rp 0</span></p>
+            <p class="flex justify-between text-[var(--text-secondary)] hidden" data-option-shipping-row="__OPTION__"><span>{{ __('Shipping') }} __OPTION_DISPLAY__</span><span class="tabular-nums font-semibold" data-option-shipping="__OPTION__">Rp 0</span></p>
+            <p class="mt-2 flex justify-between border-t border-slate-200 pt-2 font-bold text-[var(--text-primary)] dark:border-slate-600"><span>{{ __('Grand Total') }} __OPTION_DISPLAY__</span><span class="tabular-nums" data-option-grand-total="__OPTION__">Rp 0</span></p>
+        </div>
+    </div>
+</template>
+
 <script>
 let proposalRowIdx = {{ count($optionGroups) + 1000 }};
-let proposalOptionNames = @json($groups->values());
 const proposalFmt = new Intl.NumberFormat('id-ID');
 const proposalItemsRequired = {{ $itemsRequired ? 'true' : 'false' }};
 let proposalDefaultMargin = parseFloat(document.getElementById('proposal-default-margin')?.value || 0) || 0;
 const proposalCodePrefixes = @json(\App\Support\QuotationHeader::ITEM_CODE_PREFIXES);
 const proposalProductLabels = @json(\App\Support\QuotationHeader::PRODUCT_COLUMN_LABELS);
 const proposalInstallationPrefix = 'VAS-INST-';
+const proposalOptionWord = @json(__('Opsi'));
+const proposalOptionMinWarning = @json(__('Minimal harus ada 1 opsi dalam quotation.'));
+let proposalActiveOptionGroup = null;
+
+function proposalOptionDisplayName(group) {
+    const match = String(group || '').trim().match(/^(?:Opsi|Option)\s+(\d+)$/i);
+    return match ? (proposalOptionWord + ' ' + match[1]) : String(group || '');
+}
+
+function proposalOptionBlocks() {
+    return Array.from(document.querySelectorAll('.proposal-option-block'));
+}
+
+function proposalOptionBlockFor(group) {
+    return proposalOptionBlocks().find(function (block) { return block.dataset.optionGroup === group; }) || null;
+}
+
+function proposalDefaultOptionBlock() {
+    return (proposalActiveOptionGroup && proposalOptionBlockFor(proposalActiveOptionGroup)) || proposalOptionBlocks()[0] || null;
+}
+
+function proposalRowIsInstallation(row) {
+    const select = row?.querySelector('select[name$="[item_category]"]');
+    return select ? select.value === 'installation' : false;
+}
 
 function proposalItemContainers() {
-    return [document.getElementById('proposal-items'), document.getElementById('proposal-installation-items')].filter(Boolean);
+    return Array.from(document.querySelectorAll('.proposal-option-items'));
+}
+
+function proposalRenumberRows() {
+    let globalIndex = 0;
+    proposalOptionBlocks().forEach(function (block) {
+        let localNumber = 0;
+        block.querySelectorAll('.proposal-row').forEach(function (row) {
+            const index = globalIndex++;
+            row.dataset.index = index;
+            row.querySelectorAll('[name]').forEach(function (field) {
+                field.name = field.name.replace(/^items\[[^\]]+\]/, 'items[' + index + ']');
+            });
+            localNumber++;
+            const number = row.querySelector('.proposal-row-number');
+            if (number) number.textContent = localNumber;
+        });
+    });
+    // Baris template sebelum blok opsi dibuat (jika ada) tetap diindeks unik.
+    document.querySelectorAll('.proposal-row').forEach(function (row) {
+        if (row.closest('.proposal-option-block')) return;
+        const index = globalIndex++;
+        row.dataset.index = index;
+        row.querySelectorAll('[name]').forEach(function (field) {
+            field.name = field.name.replace(/^items\[[^\]]+\]/, 'items[' + index + ']');
+        });
+    });
+}
+
+function proposalAutoGrowDescription(field) {
+    if (!field || field.tagName !== 'TEXTAREA') return;
+    field.style.height = 'auto';
+    field.style.height = Math.max(field.scrollHeight, 84) + 'px';
 }
 
 function proposalCurrentPrefix() {
@@ -374,10 +583,12 @@ function proposalApplyItemCodePrefix(prefix) {
     const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
     const label = proposalProductLabels[pt] || proposalProductLabels.WANI;
     document.querySelectorAll('[data-item-code-label]').forEach(function (el) {
-        if (!el.closest('#proposal-installation-items')) el.textContent = label;
+        const row = el.closest('.proposal-row');
+        el.textContent = row && proposalRowIsInstallation(row) ? @json(__('Service Code')) : label;
     });
     document.querySelectorAll('[data-item-code]').forEach(function (input) {
-        if (input.closest('#proposal-installation-items')) {
+        const row = input.closest('.proposal-row');
+        if (row && proposalRowIsInstallation(row)) {
             input.dataset.codePrefix = proposalInstallationPrefix;
             return;
         }
@@ -454,19 +665,113 @@ function proposalRowMarginLabel(row) {
     label.textContent = '{{ __('Margin') }}: Rp ' + proposalFmt.format(Math.round(amount)) + ' (' + pct.toFixed(2) + '%)';
 }
 
-function proposalRecalc() {
-    let subtotal = 0;
-    const byOption = {};
-    document.querySelectorAll('.proposal-row').forEach(function (row) {
-        const total = proposalRowTotal(row);
-        subtotal += total;
-        const label = row.querySelector('.proposal-row-total');
-        if (label) label.textContent = 'Rp ' + proposalFmt.format(Math.round(total));
-        proposalRowMarginLabel(row);
-        const option = row.querySelector('select[name$="[option_group]"]')?.value || 'Opsi 1';
-        byOption[option] = (byOption[option] || 0) + total;
+function proposalSyncOptionLabel(block) {
+    if (!block) return;
+    const labelInput = block.querySelector('[data-option-label-input]');
+    const value = labelInput ? labelInput.value : '';
+    block.querySelectorAll('input[name$="[option_label]"]').forEach(function (hidden) {
+        hidden.value = value;
     });
-    subtotal = Math.max(0, subtotal);
+}
+
+function proposalRenumberOptions() {
+    proposalOptionBlocks().forEach(function (block, index) {
+        const oldGroup = block.dataset.optionGroup;
+        const newGroup = proposalOptionWord + ' ' + (index + 1);
+        const oldDisplay = proposalOptionDisplayName(oldGroup);
+        const newDisplay = proposalOptionDisplayName(newGroup);
+        block.dataset.optionGroup = newGroup;
+
+        const title = block.querySelector('.proposal-option-title');
+        if (title) title.textContent = newDisplay;
+
+        const labelInput = block.querySelector('[data-option-label-input]');
+        if (labelInput) labelInput.name = 'option_labels[' + newGroup + ']';
+
+        const itemsContainer = block.querySelector('[data-option-items]');
+        if (itemsContainer) itemsContainer.dataset.optionItems = newGroup;
+
+        const summary = block.querySelector('[data-option-summary]');
+        if (summary) {
+            summary.dataset.optionSummary = newGroup;
+            summary.querySelectorAll('[data-option-subtotal]').forEach(function (el) { el.dataset.optionSubtotal = newGroup; });
+            summary.querySelectorAll('[data-option-discount]').forEach(function (el) { el.dataset.optionDiscount = newGroup; });
+            summary.querySelectorAll('[data-option-tax]').forEach(function (el) { el.dataset.optionTax = newGroup; });
+            summary.querySelectorAll('[data-option-shipping]').forEach(function (el) { el.dataset.optionShipping = newGroup; });
+            summary.querySelectorAll('[data-option-grand-total]').forEach(function (el) { el.dataset.optionGrandTotal = newGroup; });
+            summary.querySelectorAll('[data-option-shipping-row]').forEach(function (el) { el.dataset.optionShippingRow = newGroup; });
+            summary.querySelectorAll('span').forEach(function (span) {
+                if (oldDisplay && span.textContent.includes(oldDisplay)) {
+                    span.textContent = span.textContent.split(oldDisplay).join(newDisplay);
+                }
+            });
+        }
+
+        block.querySelectorAll('.proposal-row select[name$="[option_group]"]').forEach(function (select) {
+            select.innerHTML = '';
+            const option = document.createElement('option');
+            option.value = newGroup;
+            option.textContent = newDisplay;
+            select.appendChild(option);
+            select.value = newGroup;
+        });
+    });
+}
+
+function proposalBindOptionBlock(block) {
+    if (!block || block.dataset.proposalOptionBound === '1') return;
+    block.dataset.proposalOptionBound = '1';
+
+    const labelInput = block.querySelector('[data-option-label-input]');
+    labelInput?.addEventListener('input', function () {
+        proposalSyncOptionLabel(block);
+    });
+
+    const activate = function () {
+        proposalActiveOptionGroup = block.dataset.optionGroup;
+    };
+    block.addEventListener('click', activate);
+    block.addEventListener('focusin', activate);
+
+    block.querySelector('[data-remove-option]')?.addEventListener('click', function () {
+        if (proposalOptionBlocks().length <= 1) {
+            const message = proposalOptionMinWarning;
+            if (typeof window.toast === 'function') {
+                window.toast(message, false);
+            } else if (typeof window.alert === 'function') {
+                window.alert(message);
+            }
+            return;
+        }
+        block.remove();
+        proposalRenumberOptions();
+        proposalRenumberRows();
+        proposalRecalc();
+    });
+
+    proposalSyncOptionLabel(block);
+}
+
+function proposalRecalc() {
+    const blocks = proposalOptionBlocks();
+    let subtotal = 0;
+    const blockSubtotals = new Map();
+
+    blocks.forEach(function (block) {
+        let blockSubtotal = 0;
+        block.querySelectorAll('.proposal-row').forEach(function (row) {
+            const total = proposalRowTotal(row);
+            blockSubtotal += total;
+            subtotal += total;
+            const label = row.querySelector('.proposal-row-total');
+            if (label) label.textContent = 'Rp ' + proposalFmt.format(Math.round(total));
+            proposalRowMarginLabel(row);
+        });
+        blockSubtotal = Math.max(0, Math.round(blockSubtotal * 100) / 100);
+        blockSubtotals.set(block, blockSubtotal);
+    });
+
+    subtotal = Math.max(0, Math.round(subtotal * 100) / 100);
     const gType = document.querySelector('[name="global_discount_type"]')?.value || 'amount';
     const gValue = parseFloat(document.getElementById('proposal-global-discount')?.value || 0) || 0;
     const discount = Math.min(subtotal, gType === 'percent' ? subtotal * Math.min(100, gValue) / 100 : gValue);
@@ -474,42 +779,84 @@ function proposalRecalc() {
     const tax = Math.max(0, (subtotal - discount) * rate / 100);
     const shipping = parseFloat(document.getElementById('proposal-shipping')?.value || 0) || 0;
     const grand = Math.max(0, subtotal - discount + tax + shipping);
-    document.getElementById('proposal-prev-subtotal').textContent = 'Rp ' + proposalFmt.format(Math.round(subtotal));
-    document.getElementById('proposal-prev-discount').textContent = 'Rp ' + proposalFmt.format(Math.round(discount));
-    document.getElementById('proposal-prev-tax').textContent = 'Rp ' + proposalFmt.format(Math.round(tax));
-    document.getElementById('proposal-prev-shipping').textContent = 'Rp ' + proposalFmt.format(Math.round(shipping));
-    document.getElementById('proposal-prev-total').textContent = 'Rp ' + proposalFmt.format(Math.round(grand));
-    const summary = document.getElementById('proposal-option-summary');
-    if (summary) {
-        summary.innerHTML = Object.keys(byOption).map(function (name) {
-            return '<p class="flex justify-between"><span class="font-medium text-slate-600 dark:text-slate-300">' + name + '</span><span class="tabular-nums font-semibold">Rp ' + proposalFmt.format(Math.round(byOption[name])) + '</span></p>';
-        }).join('');
-    }
-}
 
-function proposalSyncOptionSelects() {
-    document.querySelectorAll('.proposal-row select[name$="[option_group]"]').forEach(function (select) {
-        const current = select.value;
-        select.innerHTML = proposalOptionNames.map(function (name) {
-            return '<option value="' + name + '">' + name + '</option>';
-        }).join('');
-        if (proposalOptionNames.includes(current)) select.value = current;
+    const setGlobal = function (id, value) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = 'Rp ' + proposalFmt.format(Math.round(value));
+    };
+    setGlobal('proposal-prev-subtotal', subtotal);
+    setGlobal('proposal-prev-discount', discount);
+    setGlobal('proposal-prev-tax', tax);
+    setGlobal('proposal-prev-shipping', shipping);
+    setGlobal('proposal-prev-total', grand);
+
+    blocks.forEach(function (block) {
+        const blockSubtotal = blockSubtotals.get(block) || 0;
+        const share = subtotal > 0 ? blockSubtotal / subtotal : 0;
+        const blockDiscount = Math.round(discount * share * 100) / 100;
+        const net = Math.round((blockSubtotal - blockDiscount) * 100) / 100;
+        const blockTax = Math.round(net * rate / 100 * 100) / 100;
+        const blockShipping = Math.round(shipping * share * 100) / 100;
+        const blockGrand = Math.round((net + blockTax + blockShipping) * 100) / 100;
+
+        const setBlock = function (selector, value) {
+            const el = block.querySelector(selector);
+            if (el) el.textContent = 'Rp ' + proposalFmt.format(Math.round(value));
+        };
+        setBlock('[data-option-subtotal]', blockSubtotal);
+        setBlock('[data-option-discount]', blockDiscount);
+        setBlock('[data-option-tax]', blockTax);
+        setBlock('[data-option-shipping]', blockShipping);
+        setBlock('[data-option-grand-total]', blockGrand);
+
+        const shippingRow = block.querySelector('[data-option-shipping-row]');
+        if (shippingRow) shippingRow.classList.toggle('hidden', blockShipping <= 0);
     });
 }
 
 function proposalAddOption() {
-    let n = proposalOptionNames.length + 1;
-    while (proposalOptionNames.includes('Opsi ' + n)) n++;
-    const name = 'Opsi ' + n;
-    proposalOptionNames.push(name);
-    proposalSyncOptionSelects();
-    const row = proposalAddRow({ option_group: name });
+    const blocks = proposalOptionBlocks();
+    let n = blocks.length + 1;
+    const existing = new Set(blocks.map(function (block) { return block.dataset.optionGroup; }));
+    while (existing.has(proposalOptionWord + ' ' + n)) n++;
+    const group = proposalOptionWord + ' ' + n;
+    const template = document.getElementById('proposal-option-template');
+    const container = document.getElementById('proposal-options');
+    if (!template || !container) return;
+
+    const wrapper = document.createElement('div');
+    const displayName = proposalOptionDisplayName(group);
+    wrapper.innerHTML = template.innerHTML
+        .split('__OPTION_DISPLAY__').join(displayName)
+        .split('__OPTION__').join(group);
+    const block = wrapper.querySelector('.proposal-option-block');
+    if (!block) return;
+
+    container.appendChild(block);
+    proposalBindOptionBlock(block);
+    proposalRenumberOptions();
+    proposalActiveOptionGroup = block.dataset.optionGroup;
+    proposalAddRow({ option_group: block.dataset.optionGroup }, block.querySelector('[data-option-items]'));
+    block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function proposalAddRowForOption(button) {
+    const block = button?.closest?.('.proposal-option-block') || proposalDefaultOptionBlock();
+    if (!block) return proposalAddRow();
+    proposalActiveOptionGroup = block.dataset.optionGroup;
+    const row = proposalAddRow({ option_group: block.dataset.optionGroup }, block.querySelector('[data-option-items]'));
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return row;
 }
 
 function proposalAddRow(prefill, container, codePrefix) {
     prefill = prefill || {};
-    const wrap = container || document.getElementById('proposal-items');
+    let targetBlock = container ? container.closest('.proposal-option-block') : null;
+    if (!targetBlock && prefill.option_group) targetBlock = proposalOptionBlockFor(prefill.option_group);
+    if (!targetBlock) targetBlock = proposalDefaultOptionBlock();
+    const wrap = container || (targetBlock ? targetBlock.querySelector('[data-option-items]') : null);
+    if (!wrap) return null;
+    const group = targetBlock?.dataset.optionGroup || prefill.option_group || (proposalOptionWord + ' 1');
     let html = document.getElementById('proposal-row-template').innerHTML;
     const index = proposalRowIdx++;
     html = html.split('__INDEX__').join(index);
@@ -517,6 +864,20 @@ function proposalAddRow(prefill, container, codePrefix) {
     div.innerHTML = '<div class="proposal-row-wrap">' + html + '</div>';
     const row = div.querySelector('.proposal-row');
     wrap.appendChild(row);
+
+    const optionSelect = row.querySelector('select[name$="[option_group]"]');
+    if (optionSelect) {
+        optionSelect.innerHTML = '';
+        const option = document.createElement('option');
+        option.value = group;
+        option.textContent = proposalOptionDisplayName(group);
+        optionSelect.appendChild(option);
+        optionSelect.value = group;
+    }
+    const optionLabelInput = row.querySelector('input[name$="[option_label]"]');
+    if (optionLabelInput) {
+        optionLabelInput.value = targetBlock?.querySelector('[data-option-label-input]')?.value || '';
+    }
 
     Object.keys(prefill).forEach(function (key) {
         const input = row.querySelector('[name="items[' + index + '][' + key + ']"]');
@@ -530,9 +891,6 @@ function proposalAddRow(prefill, container, codePrefix) {
         codeInput.dataset.codePrefix = prefix;
         if (!codeInput.value) codeInput.value = prefix;
     }
-    if (!prefill.option_group && row.querySelector('select[name$="[option_group]"]')) {
-        row.querySelector('select[name$="[option_group]"]').value = proposalOptionNames[0] || 'Opsi 1';
-    }
     if (prefill.price_history && prefill.price_history.length) {
         const picker = row.querySelector('.proposal-price-pick');
         if (picker) {
@@ -541,6 +899,9 @@ function proposalAddRow(prefill, container, codePrefix) {
             }).join('');
         }
     }
+    proposalBindRow(row);
+    row.querySelectorAll('[data-proposal-description]').forEach(proposalAutoGrowDescription);
+    proposalRenumberRows();
     proposalRecalc();
     return row;
 }
@@ -558,6 +919,9 @@ function proposalBindRow(row) {
         field.addEventListener('change', function () {
             if (field.name && (field.name.endsWith('[margin_percent]') || field.name.endsWith('[buying_price]') || field.name.endsWith('[roundup_step]') || field.name.endsWith('[buying_price_tax_mode]'))) {
                 proposalApplyMargin(row);
+            }
+            if (field.name && field.name.endsWith('[item_category]')) {
+                proposalApplyItemCodePrefix(proposalCurrentPrefix());
             }
             proposalRecalc();
         });
@@ -583,22 +947,46 @@ function proposalBindRow(row) {
         proposalRecalc();
     });
     row.querySelector('[data-remove-row]')?.addEventListener('click', function () {
+        if (document.querySelectorAll('.proposal-row').length <= 1) {
+            const message = 'Minimal harus ada 1 item dalam quotation.';
+            if (typeof window.toast === 'function') {
+                window.toast(message, false);
+            } else if (typeof window.alert === 'function') {
+                window.alert(message);
+            }
+            return;
+        }
         row.remove();
+        proposalRenumberRows();
         proposalRecalc();
     });
 }
 
 function proposalAddInstallationRow(prefill) {
     prefill = Object.assign({ item_category: 'installation', lead_time: '-', section: 'SERVICES' }, prefill || {});
-    const container = document.getElementById('proposal-installation-items');
-    const row = proposalAddRow(prefill, container, proposalInstallationPrefix);
+    const block = proposalDefaultOptionBlock();
+    if (!block) return null;
+    if (!prefill.option_group) prefill.option_group = block.dataset.optionGroup;
+    const row = proposalAddRow(prefill, block.querySelector('[data-option-items]'), proposalInstallationPrefix);
     const label = row?.querySelector('[data-item-code-label]');
     if (label) label.textContent = @json(__('Service Code'));
-    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (row) {
+        proposalSyncOptionLabel(block);
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     return row;
 }
 
+document.querySelectorAll('[data-proposal-description]').forEach(proposalAutoGrowDescription);
+document.addEventListener('input', function (event) {
+    if (event.target && event.target.matches && event.target.matches('textarea[data-proposal-description]')) {
+        proposalAutoGrowDescription(event.target);
+    }
+});
+document.querySelectorAll('.proposal-option-block').forEach(proposalBindOptionBlock);
+proposalRenumberOptions();
 document.querySelectorAll('.proposal-row').forEach(proposalBindRow);
+proposalRenumberRows();
 proposalItemContainers().forEach(function (container) {
     container.addEventListener('input', function (event) {
         if (event.target.name && (event.target.name.endsWith('[margin_percent]') || event.target.name.endsWith('[buying_price]') || event.target.name.endsWith('[roundup_step]') || event.target.name.endsWith('[buying_price_tax_mode]'))) {
@@ -617,10 +1005,9 @@ document.querySelector('[name="letterhead_pt"]')?.addEventListener('change', fun
     proposalApplyItemCodePrefix(proposalCurrentPrefix());
 });
 document.getElementById('proposal-include-installation')?.addEventListener('change', function () {
-    const container = document.getElementById('proposal-installation-items');
-    if (!container) return;
-    container.classList.toggle('hidden', !this.checked);
-    if (this.checked && container.querySelectorAll('.proposal-row').length === 0) {
+    if (!this.checked) return;
+    const block = proposalDefaultOptionBlock();
+    if (block && !block.querySelector('.proposal-row')) {
         proposalAddInstallationRow();
     }
 });
@@ -692,6 +1079,46 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
     });
 })();
 
+// Prefill nomor Phone Create Quotation: WhatsApp PIC → Telepon Kantor Customer, default "-".
+function proposalNormalizePhone(value) {
+    if (value === null || value === undefined) return '';
+    const normalized = String(value).trim();
+    return (normalized === '' || normalized === '-') ? '' : normalized;
+}
+
+function proposalQuotationPhone(customer, contact) {
+    customer = customer || {};
+    const contacts = Array.isArray(customer.contacts) ? customer.contacts : [];
+    const selectedContact = contact || contacts.find(function (c) { return c.is_primary; }) || contacts[0] || null;
+    const candidates = [
+        selectedContact ? selectedContact.pic_whatsapp : customer.pic_whatsapp,
+        selectedContact ? selectedContact.whatsapp : null,
+        customer.company_phone,
+        customer.phone,
+    ];
+    for (const candidate of candidates) {
+        const value = proposalNormalizePhone(candidate);
+        if (value !== '') return value;
+    }
+    return '-';
+}
+
+function proposalApplyQuotationPhone(customer, contact) {
+    const input = document.querySelector('input[name="contact_phone"]');
+    if (!input) return;
+    input.value = proposalQuotationPhone(customer, contact);
+}
+
+function proposalApplyProjectDescription(data) {
+    const textarea = document.getElementById('proposal-project-description')
+        || document.querySelector('textarea[name="project_description"]');
+    if (!textarea) return;
+    const raw = data && data.project_description !== null && data.project_description !== undefined
+        ? String(data.project_description).trim()
+        : '';
+    textarea.value = raw;
+}
+
 // Pencarian customer untuk mode retail.
 (function () {
     const input = document.getElementById('proposal-customer-search');
@@ -699,7 +1126,7 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
     const name = document.getElementById('proposal-customer-name');
     const id = document.getElementById('proposal-customer-id');
     if (!input || !box) return;
-    const customers = @json(($customers ?? collect())->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'address' => $c->billingAddress()]));
+    const customers = @json($customerPrefillData);
     input.addEventListener('input', function () {
         const q = input.value.trim().toLowerCase();
         if (q.length < 1) { box.classList.add('hidden'); box.innerHTML = ''; return; }
@@ -714,16 +1141,49 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
     box.addEventListener('click', function (e) {
         const btn = e.target.closest('[data-customer]');
         if (!btn) return;
+        const customer = customers.find(function (c) { return String(c.id) === String(btn.dataset.customer); }) || null;
         if (id) id.value = btn.dataset.customer;
         if (name) name.value = decodeURIComponent(btn.dataset.name);
         const address = document.querySelector('textarea[name="customer_address"]');
         if (address) address.value = decodeURIComponent(btn.dataset.address || '');
+        proposalApplyQuotationPhone(customer);
+        proposalApplyProjectDescription(customer);
         box.classList.add('hidden');
         box.innerHTML = '';
         input.value = '';
     });
     document.addEventListener('click', function (e) {
         if (!e.target.closest('#proposal-customer-search') && !e.target.closest('#proposal-customer-results')) box.classList.add('hidden');
+    });
+})();
+
+// Jaga prefill Phone saat dropdown Customer/PIC yang tersedia diganti.
+(function () {
+    const customers = @json($customerPrefillData);
+    const findCustomer = function (value) {
+        return customers.find(function (c) { return String(c.id) === String(value); }) || null;
+    };
+    const resolveCurrentCustomer = function (contactSelect) {
+        const customerSelect = document.querySelector('select[name="customer_id"], select[name="customer_id[]"]');
+        const hiddenCustomerId = document.getElementById('proposal-customer-id');
+        const customerId = customerSelect ? customerSelect.value : (hiddenCustomerId ? hiddenCustomerId.value : '');
+        if (customerId) return findCustomer(customerId);
+        if (contactSelect) {
+            const option = contactSelect.selectedOptions && contactSelect.selectedOptions[0];
+            if (option && option.dataset.customer) return findCustomer(option.dataset.customer);
+        }
+        return null;
+    };
+    document.querySelectorAll('select[name="customer_id"], select[name="contact_id"], select[name="pic_id"], select[name="customer_contact_id"]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            const customer = resolveCurrentCustomer(select);
+            let contact = null;
+            if (select.value && customer && Array.isArray(customer.contacts)) {
+                contact = customer.contacts.find(function (c) { return String(c.id) === String(select.value); }) || null;
+            }
+            proposalApplyQuotationPhone(customer, contact);
+            proposalApplyProjectDescription(customer);
+        });
     });
 })();
 

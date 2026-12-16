@@ -234,6 +234,15 @@ class Customer extends Model
         return $this->preferredContact()?->phone ?: $this->phone;
     }
 
+    /**
+     * Nomor Phone untuk prefill Create Quotation dengan prioritas:
+     * WhatsApp PIC → Telepon kantor Customer, default "-".
+     */
+    public function quotationPhone(?CustomerContact $contact = null): string
+    {
+        return \App\Support\QuotationContactPrefill::phone($this, $contact);
+    }
+
     /** Email PIC default (bukan email perusahaan). */
     public function picEmail(): ?string
     {

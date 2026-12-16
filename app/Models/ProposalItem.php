@@ -20,6 +20,7 @@ class ProposalItem extends Model
         'warranty_info',
         'section',
         'option_group',
+        'option_label',
         'item_category',
         'product_image_path',
         'quantity',

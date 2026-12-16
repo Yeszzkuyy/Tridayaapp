@@ -73,7 +73,7 @@
                 </div>
                 <div>
                     <label for="contact_phone" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Phone') }}</label>
-                    <input id="contact_phone" type="text" name="contact_phone" maxlength="50" value="{{ old('contact_phone', $prefill['contact_phone']) }}"
+                    <input id="contact_phone" type="text" name="contact_phone" maxlength="50" value="{{ old('contact_phone', $prefill['contact_phone'] ?? \App\Support\QuotationContactPrefill::phone($task->lead?->customer)) }}"
                            class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
                 </div>
                 <div class="md:col-span-2">
@@ -84,7 +84,7 @@
                 <div class="md:col-span-3">
                     <label for="project_description" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Project Description') }}</label>
                     <textarea id="project_description" name="project_description" rows="2" maxlength="3000"
-                              class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">{{ old('project_description', $prefill['project_description']) }}</textarea>
+                              class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">{{ old('project_description', $prefill['project_description'] ?? \App\Support\QuotationProjectDescriptionPrefill::forLead($task->lead ?? null, $task ?? null)) }}</textarea>
                 </div>
                 <div>
                     <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">{{ __('Payment') }}</label>

@@ -51,7 +51,7 @@
     @endphp
     @foreach($previewOptions as $option)
         @if($previewMulti)
-            <h2>{{ $option['name'] }}</h2>
+            <h2>{{ $option['english_name'] ?? $option['display_name'] ?? $option['name'] }}</h2>
         @endif
         <table>
             <thead>
@@ -70,7 +70,16 @@
             </tbody>
         </table>
         @if($previewMulti)
-            <p class="totals"><span>{{ __('Grand Total') }} {{ $option['name'] }}</span><span>Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</span></p>
+            @php $previewOptionName = $option['english_name'] ?? $option['display_name'] ?? $option['name']; @endphp
+            <p class="totals"><span>{{ __('Subtotal') }} {{ $previewOptionName }}</span><span>Rp {{ number_format($option['subtotal'], 0, ',', '.') }}</span></p>
+            @if($option['discount'] > 0)
+                <p class="totals"><span>{{ __('Discount') }} {{ $previewOptionName }}</span><span>Rp {{ number_format($option['discount'], 0, ',', '.') }}</span></p>
+            @endif
+            <p class="totals"><span>{{ __('VAT') }} {{ $previewOptionName }}</span><span>Rp {{ number_format($option['tax'], 0, ',', '.') }}</span></p>
+            @if($option['shipping'] > 0)
+                <p class="totals"><span>{{ __('Shipping') }} {{ $previewOptionName }}</span><span>Rp {{ number_format($option['shipping'], 0, ',', '.') }}</span></p>
+            @endif
+            <p class="totals"><span><strong>{{ __('Grand Total') }} {{ $previewOptionName }}</strong></span><span><strong>Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</strong></span></p>
         @endif
     @endforeach
     <div class="totals">

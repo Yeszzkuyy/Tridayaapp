@@ -104,6 +104,7 @@ final class QuotationSheetPayload
         $values = [$itemHeader];
 
         foreach ($options as $option) {
+            $optionName = $option['english_name'] ?? $option['display_name'] ?? $option['name'];
             $products = $option['items']
                 ->reject(fn (ProposalItem $item) => $item->isInstallation())
                 ->values();
@@ -124,24 +125,25 @@ final class QuotationSheetPayload
             $rows = array_merge($productRows, $installationRows);
 
             if ($multi) {
-                $values[] = [$option['name']];
+                $values[] = [$optionName];
             }
 
             $values = array_merge($values, $rows);
 
             if ($multi) {
-                $values[] = ['', '', 'Subtotal '.$option['name'], '', '', '', '', '', '', $option['subtotal']];
+                $values[] = ['', '', 'Subtotal '.$optionName, '', '', '', '', '', '', $option['subtotal']];
                 $values[] = ['', '', 'Disc', '', '', '', '', '', '', -1 * $option['discount']];
                 $values[] = ['', '', 'VAT', '', '', '', '', '', '', $option['tax']];
                 if ($option['shipping'] > 0) {
                     $values[] = ['', '', 'Shipping', '', '', '', '', '', '', $option['shipping']];
                 }
-                $values[] = ['', '', 'Grand Total '.$option['name'], '', '', '', '', '', '', $option['grand_total']];
+                $values[] = ['', '', 'Grand Total '.$optionName, '', '', '', '', '', '', $option['grand_total']];
                 $values[] = [];
             }
 
             $blocks[] = array_merge($option, [
                 'name' => $option['name'],
+                'display_name' => $optionName,
                 'products' => $products,
                 'installations' => $installations,
                 'product_rows' => $productRows,

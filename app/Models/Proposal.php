@@ -400,9 +400,15 @@ class Proposal extends Model
             $net = round($subtotal - $discount, 2);
             $tax = round($net * ($rate / 100), 2);
             $optionShipping = round($shipping * $share, 2);
+            $customLabel = trim((string) ($group->first(fn (ProposalItem $item) => filled($item->option_label))?->option_label ?? ''));
+            $displayName = $customLabel !== '' ? $name.' - '.$customLabel : $name;
 
             return [
                 'name' => $name,
+                'label' => $customLabel !== '' ? $customLabel : null,
+                'display_name' => $displayName,
+                'localized_name' => \App\Support\QuotationOptionLabel::display($name, $customLabel),
+                'english_name' => \App\Support\QuotationOptionLabel::englishDisplay($name, $customLabel),
                 'items' => $group->values(),
                 'subtotal' => $subtotal,
                 'discount' => $discount,

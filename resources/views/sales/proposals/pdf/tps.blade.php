@@ -173,7 +173,7 @@
             @if($proposal->optionTotals()->count() > 1)
                 @foreach($proposal->optionTotals() as $optionRow)
                     <tr>
-                        <td class="label">{{ $optionRow['name'] }}</td>
+                        <td class="label">{{ $optionRow['english_name'] ?? $optionRow['display_name'] ?? $optionRow['name'] }}</td>
                         <td class="value">{{ $money($optionRow['grand_total']) }}</td>
                     </tr>
                 @endforeach

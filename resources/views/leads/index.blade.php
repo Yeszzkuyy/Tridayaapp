@@ -62,7 +62,7 @@
                         <th class="px-6 py-4 text-center text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Status') }}</th>
                         <th class="px-6 py-4 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Source') }}</th>
                         <th class="px-6 py-4 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Partner') }}</th>
-                        <th class="px-6 py-4 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Requirement') }}</th>
+                        <th class="px-6 py-4 text-left text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Project Name') }}</th>
                         <th class="px-6 py-4 text-center text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Entry Date') }}</th>
                         <th class="px-6 py-4 text-right text-xs font-medium text-content-secondary uppercase tracking-wider">{{ __('Actions') }}</th>
                     </tr>

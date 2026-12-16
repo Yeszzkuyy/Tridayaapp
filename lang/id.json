@@ -6622,5 +6622,9 @@
     "Project (Sales)": "Project (Sales)",
     "Customer Source": "Sumber Customer",
     "Add or update customer PIC contacts.": "Tambah atau perbarui kontak PIC customer.",
-    "PIC Phone Number": "Nomor Telepon PIC"
+    "PIC Phone Number": "Nomor Telepon PIC",
+    "Opsi": "Opsi",
+    "Option name (optional), e.g. Paket Standar": "Nama opsi (opsional), mis. Paket Standar",
+    "Delete Option": "Hapus Opsi",
+    "Minimal harus ada 1 opsi dalam quotation.": "Minimal harus ada 1 opsi dalam quotation."
 }

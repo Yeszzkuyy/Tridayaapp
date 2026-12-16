@@ -26,7 +26,7 @@
                  @click.self="open = false" @keydown.escape.window="open = false">
                 <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-800">
                     <div class="mb-2 flex items-start justify-between gap-3">
-                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Requirement') }}</h3>
+                        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ __('Project Name') }}</h3>
                         <button type="button" @click="open = false"
                                 class="rounded-xl p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 active:scale-95 dark:hover:bg-slate-700 dark:hover:text-slate-200"
                                 title="{{ __('Close') }}">✕</button>

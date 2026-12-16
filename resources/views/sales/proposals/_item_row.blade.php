@@ -24,25 +24,25 @@
     <input type="hidden" name="items[{{ $i }}][warranty_info]" value="{{ $row['warranty_info'] ?? '' }}">
     <input type="hidden" name="items[{{ $i }}][scope_of_supply]" value="{{ $row['scope_of_supply'] ?? '' }}">
     <input type="hidden" name="items[{{ $i }}][section]" value="{{ $row['section'] ?? 'MATERIAL' }}">
+    <input type="hidden" name="items[{{ $i }}][option_label]" value="{{ $row['option_label'] ?? '' }}">
 
-    <div class="grid grid-cols-12 gap-2">
-        <div class="col-span-12 md:col-span-2">
+    <div class="grid grid-cols-12 items-end gap-2">
+        <div class="col-span-4 md:col-span-1">
+            <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('No.') }}</label>
+            <div class="proposal-row-number flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200">{{ $displayNumber ?? (is_numeric($i) ? ((int) $i + 1) : '') }}</div>
+        </div>
+        <div class="col-span-8 md:col-span-2">
             <label data-item-code-label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ $productLabel ?? __('Product Code') }}</label>
             <input type="text" name="items[{{ $i }}][item_code]" value="{{ $row['item_code'] ?? '' }}"
                     data-item-code data-code-prefix="{{ $itemCodePrefix ?? '' }}"
                     placeholder="{{ ($itemCodePrefix ?? '').'BRC-CX30' }}"
                     class="w-full rounded-xl border-slate-300 text-sm font-mono uppercase focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
         </div>
-        <div class="col-span-12 md:col-span-3">
-            <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Description') }}</label>
-            <input type="text" name="items[{{ $i }}][description]" @if($itemsRequired) required @endif value="{{ $row['description'] ?? '' }}" placeholder="{{ __('Item description') }}"
-                    class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-        </div>
         <div class="col-span-6 md:col-span-2">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Option') }}</label>
             <select name="items[{{ $i }}][option_group]" class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                 @foreach($groups as $groupName)
-                    <option value="{{ $groupName }}" @selected($selectedOption === $groupName)>{{ $groupName }}</option>
+                    <option value="{{ $groupName }}" @selected($selectedOption === $groupName)>{{ \App\Support\QuotationOptionLabel::localizedKey($groupName) }}</option>
                 @endforeach
             </select>
         </div>
@@ -52,6 +52,14 @@
                 <option value="product" @selected($selectedCategory === 'product')>{{ __('Product') }}</option>
                 <option value="installation" @selected($selectedCategory === 'installation')>{{ __('Installation / Services') }}</option>
             </select>
+        </div>
+        <div class="col-span-12 md:col-span-2">
+            @include('sales.proposals._lead_time_field', [
+                'name' => "items[{$i}][lead_time]",
+                'value' => $row['lead_time'] ?? '',
+                'wrapperClass' => 'w-full',
+                'fieldClass' => 'w-full',
+            ])
         </div>
         <div class="col-span-8 md:col-span-2">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Product Image') }}</label>
@@ -66,13 +74,25 @@
         </div>
         <div class="col-span-4 flex items-end justify-end md:col-span-1">
             <button type="button" title="{{ __('Delete') }}" data-remove-row
-                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-rose-600 transition-all hover:bg-rose-600 hover:text-white active:scale-95 dark:border-slate-700 dark:bg-slate-800">
-                <x-icon name="delete" class="h-5 w-5" />
+                    data-confirm="Apakah Anda yakin menghapus item ini?"
+                    data-confirm-cancel="Batal"
+                    data-confirm-label="Ya"
+                    data-confirm-tone="danger"
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-600 hover:text-white active:scale-95 dark:border-slate-700 dark:bg-slate-800">
+                <x-icon name="trash" class="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
             </button>
         </div>
     </div>
 
-    <div class="mt-2 grid grid-cols-12 gap-2">
+    <div class="mt-2">
+        <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Description') }}</label>
+        <textarea name="items[{{ $i }}][description]" @if($itemsRequired) required @endif rows="3"
+                  data-proposal-description placeholder="{{ __('Item description') }}"
+                  class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800"
+                  style="resize: vertical;">{{ $row['description'] ?? '' }}</textarea>
+    </div>
+
+    <div class="mt-3 grid grid-cols-12 gap-2">
         <div class="col-span-4 md:col-span-1">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Qty') }}</label>
             <input type="number" name="items[{{ $i }}][quantity]" required min="0.01" step="0.01" value="{{ $row['quantity'] ?? 1 }}"
@@ -176,10 +196,4 @@
         @endif
     </div>
 
-    @include('sales.proposals._lead_time_field', [
-        'name' => "items[{$i}][lead_time]",
-        'value' => $row['lead_time'] ?? '',
-        'wrapperClass' => 'mt-2',
-        'fieldClass' => 'w-full',
-    ])
 </div>

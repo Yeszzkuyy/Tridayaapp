@@ -154,7 +154,7 @@
                     @foreach($options as $option)
                         @if($multiOption)
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface-elevated px-5 py-2">
-                                <p class="text-sm font-bold text-content-primary">{{ $option['name'] }}</p>
+                                <p class="text-sm font-bold text-content-primary">{{ $option['localized_name'] ?? $option['display_name'] ?? $option['name'] }}</p>
                                 <p class="text-xs text-content-tertiary">{{ __('Subtotal') }}:
                                     <span class="font-semibold tabular-nums text-content-primary">Rp {{ number_format($option['subtotal'], 0, ',', '.') }}</span>
                                 </p>
@@ -236,7 +236,7 @@
                                         </div>
                                     @endif
                                     <div class="flex items-center justify-between gap-4 border-t border-line pt-2">
-                                        <dt class="font-semibold text-content-secondary">{{ __('Grand Total') }} {{ $option['name'] }}</dt>
+                                        <dt class="font-semibold text-content-secondary">{{ __('Grand Total') }} {{ $option['localized_name'] ?? $option['display_name'] ?? $option['name'] }}</dt>
                                         <dd class="font-bold tabular-nums text-content-primary">Rp {{ number_format($option['grand_total'], 0, ',', '.') }}</dd>
                                     </div>
                                 </dl>

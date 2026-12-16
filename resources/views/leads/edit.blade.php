@@ -166,23 +166,23 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2">
                 <div class="md:col-span-2">
                     <label for="kebutuhan" class="flex items-center gap-1.5 text-sm font-medium text-content-secondary mb-1">
-                        {{ __('Requirement') }} <span class="text-red-500">*</span>
-                        <x-info-tip tip="{{ __('Summary of what the user needs: product, quantity, and whether installation is included.') }}" />
+                        {{ __('Project Name') }} <span class="text-red-500">*</span>
+                        <x-info-tip tip="{{ __('Name of the project this lead refers to, e.g. Warehouse CCTV Installation.') }}" />
                     </label>
                     <textarea name="kebutuhan" id="kebutuhan" rows="4" required data-auto-grow
-                              placeholder="{{ __('e.g. Cisco IP Phone 780 Series requirement with installation') }}"
+                              placeholder="{{ __('e.g. Warehouse CCTV Installation') }}"
                               class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">{{ old('kebutuhan', $lead->kebutuhan) }}</textarea>
                     @error('kebutuhan') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
                     <label for="project_name" class="flex items-center gap-1.5 text-sm font-medium text-content-secondary mb-1">
-                        {{ __('Project Name') }} <span class="text-xs font-normal text-content-tertiary">({{ __('Optional') }})</span>
-                        <x-info-tip tip="{{ __('Name of the project this lead refers to, e.g. Warehouse CCTV Installation.') }}" />
+                        {{ __('Requirement') }} <span class="text-xs font-normal text-content-tertiary">({{ __('Optional') }})</span>
+                        <x-info-tip tip="{{ __('Summary of what the user needs: product, quantity, and whether installation is included.') }}" />
                     </label>
                     <input type="text" name="project_name" id="project_name" maxlength="255"
                            value="{{ old('project_name', $lead->project_name) }}"
-                           placeholder="{{ __('e.g. Warehouse CCTV Installation') }}"
+                           placeholder="{{ __('e.g. Cisco IP Phone 780 Series requirement with installation') }}"
                            class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500">
                     @error('project_name') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                 </div>
