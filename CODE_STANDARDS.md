@@ -3,18 +3,21 @@
 Dokumen ini merangkum standar kualitas kode backend 3DY App. Isinya sengaja
 ringkas supaya bisa dipakai harian tanpa membaca seluruh kode.
 
-## 4. Standar Kualitas Kode Backend (ringkas)
+## 1. Standar Kualitas Kode Backend (ringkas)
 
 **Status:** Berlaku.
 **Berlaku untuk:** `app/`, `routes/`, `database/`, `tests/`.
+**Relasi:** `AGENTS.md` §4 (database) dan §5 (commit), `DESIGN_SYSTEM.md`
+(UI/UX), `docs/reference/TENTANG-WEBSITE.md` (gambaran produk).
 
-### 4.1 Empat kewajiban yang selalu berlaku
+### 1.1 Empat kewajiban yang selalu berlaku
 
 1. **Test lulus.** Jalankan `php artisan test` atau test terkait sebelum commit
    dan merge.
-2. **Pint otomatis, tidak memblokir commit.** Hook commit menjalankan
-   `vendor/bin/pint --dirty` untuk merapikan file yang berubah. Kalau masih ada
-   masalah gaya, commit tetap boleh jalan dan dirapikan di commit berikutnya.
+2. **Pint dianjurkan, tidak memblokir commit.** Rapikan file PHP yang berubah
+   dengan `vendor/bin/pint --dirty` sebelum commit. Hook commit saat ini belum
+   menjalankan Pint otomatis; kalau masih ada masalah gaya, commit tetap boleh
+   jalan dan dirapikan di commit berikutnya.
 3. **Struktur dan penamaan mengikuti modul Customer.** Ini contoh acuan yang
    sudah rapi di repo.
 4. **AI dilarang menjalankan perintah destruktif tanpa bertanya dulu.** Contoh:
@@ -26,7 +29,7 @@ akan terhapus dan tunggu persetujuan.
 
 ---
 
-### 4.2 Struktur dan penamaan: ikuti modul Customer
+### 1.2 Struktur dan penamaan: ikuti modul Customer
 
 | Bagian | Tugas | Contoh |
 |---|---|---|
@@ -62,7 +65,7 @@ Penamaan:
 
 ---
 
-### 4.3 Kapan perlu review AI terpisah
+### 1.3 Kapan perlu review AI terpisah
 
 Review oleh sesi AI lain hanya wajib untuk perubahan sensitif:
 
@@ -82,7 +85,7 @@ tidak mengubah kode.
 
 ---
 
-### 4.4 Checklist review untuk perubahan sensitif
+### 1.4 Checklist review untuk perubahan sensitif
 
 **Hak akses**
 
@@ -128,7 +131,7 @@ menulis temuan, tidak mengubah kode.
 
 ---
 
-### 4.5 Test wajib untuk aturan bisnis dan hak akses
+### 1.5 Test wajib untuk aturan bisnis dan hak akses
 
 1. Setiap aturan bisnis wajib punya test.
 2. Setiap pengecekan hak akses wajib punya test positif dan negatif.
@@ -148,7 +151,7 @@ Contoh acuan yang sudah ada:
 
 ---
 
-### 4.6 Ditunda
+### 1.6 Ditunda
 
 Bagian ini dicatat, bukan dihapus. Dijalankan setelah disepakati waktunya.
 
