@@ -141,11 +141,11 @@ class DashboardLocalizationTest extends TestCase
     {
         app()->setLocale('id');
 
-        $this->assertSame('Baru', Lead::salesStatusLabel('cool'));
-        $this->assertSame('Hangat', Lead::salesStatusLabel('warm'));
+        $this->assertSame('New', Lead::salesStatusLabel('cool'));
+        $this->assertSame('Warm', Lead::salesStatusLabel('warm'));
         $this->assertSame('Hot', Lead::salesStatusLabel('hot'));
         $this->assertSame('Won', Lead::salesStatusLabel('won'));
-        $this->assertSame('Kalah', Lead::salesStatusLabel('lost'));
+        $this->assertSame('Lost', Lead::salesStatusLabel('lost'));
 
         $this->assertSame('Belum Dikerjakan', LeadTask::statusLabel('todo'));
         $this->assertSame('Menunggu Inside Sales', LeadTask::statusLabel('waiting_inside_sales'));

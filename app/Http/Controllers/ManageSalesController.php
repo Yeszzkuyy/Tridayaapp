@@ -318,7 +318,7 @@ class ManageSalesController extends Controller
             'lost' => '#ef4444',
         ];
         $donutSales = collect(LeadController::STATUSES)->map(fn ($status) => [
-            'label' => ucfirst($status),
+            'label' => Lead::salesStatusLabel($status),
             'value' => (int) ($statusCounts[$status] ?? 0),
             'key' => $status,
             'color' => $statusPalette[$status] ?? '#64748b',

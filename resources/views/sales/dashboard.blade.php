@@ -491,7 +491,7 @@
                 @forelse($dueFollowUps as $fu)
                     <a href="{{ route('sales.follow-ups.show', $fu) }}" class="block py-2 border-b border-slate-100 dark:border-slate-700 last:border-0 hover:underline min-w-0">
                         <span class="block text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{{ $fu->customer?->name ?? '-' }}</span>
-                        <span class="block text-xs text-content-secondary">{{ $fu->follow_up_date?->format('d M Y') ?? '-' }}</span>
+                        <span class="block text-xs text-content-secondary">{{ $fu->follow_up_date?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '-' }}</span>
                     </a>
                 @empty
                     <p class="text-sm text-content-tertiary">{{ __('None.') }}</p>
