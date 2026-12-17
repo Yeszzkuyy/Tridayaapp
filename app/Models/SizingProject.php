@@ -42,6 +42,39 @@ class SizingProject extends Model
     }
 
     /**
+     * Boleh mengubah/menghapus sizing ini: engineer pemilik, support/PIC
+     * project, Kepala Teknisi, atau Super Admin.
+     */
+    public function canBeManagedBy(?User $user): bool
+    {
+        if (! $user?->can('manage-technician')) {
+            return false;
+        }
+
+        if ($user->hasAnyRole(['lead-technician', 'super-admin'])) {
+            return true;
+        }
+
+        if ((int) $this->technician_user_id === (int) $user->id) {
+            return true;
+        }
+
+        $project = $this->project;
+        if ($project) {
+            if ((int) $project->teknisi_user_id === (int) $user->id) {
+                return true;
+            }
+
+            if ($project->supportUsers()->where('users.id', $user->id)->exists()) {
+                return true;
+            }
+        }
+
+        // Sizing lama tanpa PIC tetap boleh dirapikan engineer.
+        return blank($this->technician_user_id);
+    }
+
+    /**
      * Baris dokumen untuk lampiran hasil sizing.
      */
     public function documents()

@@ -220,12 +220,15 @@ class SizingProjectController extends Controller
     public function show(SizingProject $sizingProject)
     {
         $sizingProject->load(['project.customer', 'documents']);
+        $canManageWork = $sizingProject->canBeManagedBy(auth()->user());
 
-        return view('teknisi.sizing-projects.show', compact('sizingProject'));
+        return view('teknisi.sizing-projects.show', compact('sizingProject', 'canManageWork'));
     }
 
     public function edit(SizingProject $sizingProject)
     {
+        $this->guardWork($sizingProject);
+
         $projects = Project::with('customer:id,name')->orderBy('project_name')->limit(200)->get(['id', 'project_name', 'customer_id']);
         $technicians = $this->technicians();
 
@@ -234,6 +237,8 @@ class SizingProjectController extends Controller
 
     public function update(Request $request, SizingProject $sizingProject)
     {
+        $this->guardWork($sizingProject);
+
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'sizing_type' => 'sometimes|in:electric,video_conference',
@@ -283,6 +288,8 @@ class SizingProjectController extends Controller
 
     public function destroy(SizingProject $sizingProject)
     {
+        $this->guardWork($sizingProject);
+
         // Dokumen turunannya ikut dibersihkan supaya tidak menggantung.
         DocumentRegistry::forget($sizingProject);
 
@@ -297,6 +304,11 @@ class SizingProjectController extends Controller
 
         return redirect()->route('teknisi.sizing-projects.index')
             ->with('success', __('Sizing project deleted successfully.'));
+    }
+
+    private function guardWork(SizingProject $sizingProject): void
+    {
+        abort_unless($sizingProject->canBeManagedBy(auth()->user()), 403);
     }
 
     /**
