@@ -29,7 +29,12 @@ class WorkResultController extends Controller
 
         $surveyQuery = Survey::with(['customer:id,name', 'sales:id,name', 'project:id,project_name'])
             ->latest();
-        $instalasiQuery = Instalasi::with(['project.customer'])->latest();
+        $instalasiQuery = Instalasi::with([
+            'customer:id,name',
+            'project:id,project_name,customer_id',
+            'project.customer:id,name',
+            'technicalRequest:id,title',
+        ])->latest();
 
         // Sales hanya melihat pekerjaan miliknya sendiri; teknisi/admin/
         // management/CEO melihat semua sebagai read-only.
@@ -45,7 +50,10 @@ class WorkResultController extends Controller
                     ->orWhereHas('project', fn ($project) => $project->where('sales_user_id', $user->id));
             });
 
-            $instalasiQuery->whereHas('project', fn ($project) => $project->where('sales_user_id', $user->id));
+            $instalasiQuery->where(function ($query) use ($user) {
+                $query->where('sales_user_id', $user->id)
+                    ->orWhereHas('project', fn ($project) => $project->where('sales_user_id', $user->id));
+            });
         }
 
         if ($request->filled('q')) {

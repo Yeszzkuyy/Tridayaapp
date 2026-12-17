@@ -50,9 +50,9 @@
                     <li class="px-5 py-3">
                         <div class="flex items-start justify-between gap-3">
                             <div class="min-w-0">
-                                <p class="font-medium text-slate-800 dark:text-slate-100 truncate">{{ $instalasi->project?->project_name ?? '-' }}</p>
+                                <p class="font-medium text-slate-800 dark:text-slate-100 truncate">{{ $instalasi->project?->project_name ?? $instalasi->technicalRequest?->title ?? __('Installation #:id', ['id' => $instalasi->id]) }}</p>
                                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                                    {{ $instalasi->project?->customer?->name ?? '-' }}
+                                    {{ $instalasi->customer?->name ?? $instalasi->project?->customer?->name ?? '-' }}
                                     • {{ $instalasi->schedule_date?->format('d M Y') ?? '-' }}
                                     • {{ $instalasi->status }}
                                 </p>

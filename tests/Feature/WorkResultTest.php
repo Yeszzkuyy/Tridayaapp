@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\Instalasi;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Models\User;
@@ -95,5 +96,72 @@ class WorkResultTest extends TestCase
             ->get(route('teknisi.work-results.index'))
             ->assertOk()
             ->assertSee('Survey Untuk Teknisi');
+    }
+
+    public function test_sales_sees_own_non_project_installation_results(): void
+    {
+        $owner = $this->userWithRole('sales');
+        $other = $this->userWithRole('sales');
+        $this->actingAs($owner);
+
+        $customer = Customer::create(['name' => 'PT Instalasi Lepas']);
+        $ownInstallation = Instalasi::create([
+            'customer_id' => $customer->id,
+            'sales_user_id' => $owner->id,
+            'location' => 'Bandung',
+            'status' => 'completed',
+        ]);
+        $otherInstallation = Instalasi::create([
+            'customer_id' => $customer->id,
+            'sales_user_id' => $other->id,
+            'location' => 'Surabaya',
+            'status' => 'completed',
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->get(route('teknisi.work-results.index'))
+            ->assertOk()
+            ->assertSee('PT Instalasi Lepas');
+
+        $ids = $response->viewData('instalasis')->pluck('id')->all();
+
+        $this->assertContains($ownInstallation->id, $ids);
+        $this->assertNotContains($otherInstallation->id, $ids);
+    }
+
+    public function test_sales_still_sees_installation_from_own_project_without_sales_pic(): void
+    {
+        $owner = $this->userWithRole('sales');
+        $other = $this->userWithRole('sales');
+        $this->actingAs($owner);
+
+        $customer = Customer::create(['name' => 'PT Project Owner']);
+        $workType = WorkType::create(['name' => 'Instalasi Proyek']);
+        $project = Project::create([
+            'customer_id' => $customer->id,
+            'work_type_id' => $workType->id,
+            'project_name' => 'Project Milik Sales',
+            'sales_user_id' => $owner->id,
+        ]);
+        $installation = Instalasi::create([
+            'project_id' => $project->id,
+            'customer_id' => $customer->id,
+            'status' => 'completed',
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->get(route('teknisi.work-results.index'))
+            ->assertOk();
+
+        $this->assertContains($installation->id, $response->viewData('instalasis')->pluck('id')->all());
+
+        $otherIds = $this->actingAs($other)
+            ->get(route('teknisi.work-results.index'))
+            ->assertOk()
+            ->viewData('instalasis')
+            ->pluck('id')
+            ->all();
+
+        $this->assertNotContains($installation->id, $otherIds);
     }
 }
