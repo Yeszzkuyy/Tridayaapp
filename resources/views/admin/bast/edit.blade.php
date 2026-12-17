@@ -169,12 +169,12 @@
                         @endif
                         <div class="flex items-center gap-1.5">
                             @if($instalasi->hasReport())
-                                <x-file-preview :url="route('teknisi.instalasis.report.view', $instalasi)"
-                                                :download="route('teknisi.instalasis.report.download', $instalasi)"
+                                <x-file-preview :url="route('admin.instalasi-bast.report', $instalasi)"
+                                                :download="route('admin.instalasi-bast.report.download', $instalasi)"
                                                 :name="$instalasi->report_file_name ?: basename((string) $instalasi->report_file)" />
-                                <x-icon-button as="a" icon="download" href="{{ route('teknisi.instalasis.report.download', $instalasi) }}" title="{{ __('Download report') }}" />
+                                <x-icon-button as="a" icon="download" href="{{ route('admin.instalasi-bast.report.download', $instalasi) }}" title="{{ __('Download report') }}" />
                             @endif
-                            <x-icon-button as="a" icon="view" href="{{ route('teknisi.instalasis.show', $instalasi) }}" title="{{ __('Installation detail') }}" />
+                            <x-icon-button as="a" icon="view" href="{{ route('admin.instalasi-bast.show', $instalasi) }}" title="{{ __('Installation detail') }}" />
                         </div>
                     </div>
                 @empty

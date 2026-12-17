@@ -13,6 +13,7 @@ use App\Rules\ActiveWorkType;
 use App\Rules\SecureFile;
 use App\Services\AuditLogger;
 use App\Services\DocumentRegistry;
+use App\Support\PtAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -150,6 +151,8 @@ class InstalasiController extends Controller
 
     public function show(Instalasi $instalasi)
     {
+        $this->guardRead($instalasi);
+
         $instalasi->load(['project.customer', 'customer', 'technician', 'technicalRequest.supportUsers', 'bastDocument', 'completedBy']);
 
         $canManageWork = $this->canManageWork($instalasi);
@@ -411,6 +414,66 @@ class InstalasiController extends Controller
     }
 
     /**
+     * Baca detail/laporan instalasi: teknisi & admin melihat semua; sales
+     * hanya instalasi miliknya/satu PT (URL langsung tidak boleh bocor).
+     */
+    private function guardRead(Instalasi $instalasi): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 401);
+
+        if (
+            $user->can('view-technician')
+            || $user->can('manage-technician')
+            || $user->can('view-admin')
+            || $user->can('manage-admin')
+            || $user->can('manage-sales-leads')
+            || $user->hasRole('ceo')
+        ) {
+            return;
+        }
+
+        abort_unless($this->salesCanView($user, $instalasi), 403);
+    }
+
+    private function salesCanView(User $user, Instalasi $instalasi): bool
+    {
+        if (! $user->can('view-sales') && ! $user->can('manage-sales')) {
+            return false;
+        }
+
+        if ((int) $instalasi->sales_user_id === (int) $user->id) {
+            return true;
+        }
+
+        if ((int) ($instalasi->project?->sales_user_id) === (int) $user->id) {
+            return true;
+        }
+
+        $request = $instalasi->technicalRequest;
+        if ($request && (
+            (int) $request->requested_by === (int) $user->id
+            || (int) $request->lead?->assigned_to === (int) $user->id
+        )) {
+            return true;
+        }
+
+        $pts = PtAccess::userPts($user);
+        if ($pts === []) {
+            return false;
+        }
+
+        $customer = $instalasi->customer ?? $instalasi->project?->customer;
+        if (! $customer) {
+            return false;
+        }
+
+        $pt = strtoupper(trim((string) $customer->pt_group));
+
+        return $pt === '' || in_array($pt, $pts, true);
+    }
+
+    /**
      * Beri tahu Admin & Finance bahwa pekerjaan instalasi sudah selesai
      * secara teknis dan siap diperiksa untuk pembuatan BAST.
      */
@@ -429,6 +492,8 @@ class InstalasiController extends Controller
      */
     public function viewReport(Instalasi $instalasi)
     {
+        $this->guardRead($instalasi);
+
         abort_if(! $instalasi->hasReport(), 404);
 
         abort_unless(Storage::disk('private')->exists($instalasi->report_file), 404);
@@ -453,6 +518,8 @@ class InstalasiController extends Controller
      */
     public function downloadReport(Instalasi $instalasi)
     {
+        $this->guardRead($instalasi);
+
         abort_if(! $instalasi->hasReport(), 404);
 
         abort_unless(Storage::disk('private')->exists($instalasi->report_file), 404);
