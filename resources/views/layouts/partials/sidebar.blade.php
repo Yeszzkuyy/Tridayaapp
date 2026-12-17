@@ -219,6 +219,8 @@
                                          <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" aria-hidden="true"></span>
                                          <span>{{ __('Dashboard') }}</span>
                                      </a>
+
+                                     <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Pekerjaan Harian') }}</p>
                                      <a wire:navigate.hover href="{{ route('teknisi.work.index') }}"
                                         aria-current="{{ request()->routeIs(['teknisi.work*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? 'page' : 'false' }}"
                                         class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs(['teknisi.work*', 'teknisi.requests*', 'teknisi.price-requests*', 'teknisi.technical-requests*', 'teknisi.field-work*', 'teknisi.surveys*', 'teknisi.instalasis*']) ? $navActive : $navInactive }}">
@@ -233,6 +235,8 @@
                                          <span>{{ __('My Tasks') }}</span>
                                      </a>
                                      @endif
+
+                                     <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Teknis & Proyek') }}</p>
                                      @unless($tekRecap)
                                      <a wire:navigate.hover href="{{ route('teknisi.sizing-projects.index') }}"
                                         aria-current="{{ request()->routeIs('teknisi.sizing-projects*') ? 'page' : 'false' }}"
@@ -241,6 +245,8 @@
                                          <span>{{ __('Sizing') }}</span>
                                      </a>
                                      @endunless
+
+                                     <p class="sidebar-hide px-3 pb-1 pt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">{{ __('Jadwal & Dokumen') }}</p>
                                      <a wire:navigate.hover href="{{ route('teknisi.jadwal') }}"
                                         aria-current="{{ request()->routeIs('teknisi.jadwal*') ? 'page' : 'false' }}"
                                         class="sb-sub-item {{ $subNavLink }} {{ request()->routeIs('teknisi.jadwal*') ? $navActive : $navInactive }}">
