@@ -1,4 +1,25 @@
 <x-app-layout>
+@php
+    $canTechArea = auth()->user()->can('view-technician') || auth()->user()->can('manage-technician');
+    $canAdminArea = ! $canTechArea && (auth()->user()->can('view-admin') || auth()->user()->can('manage-admin'));
+    $backUrl = $canTechArea
+        ? route('teknisi.work.index')
+        : ($canAdminArea
+            ? route('admin.bast.index')
+            : ($instalasi->technicalRequest
+                ? route('sales.technical-requests.show', $instalasi->technicalRequest)
+                : route('sales.requests.index')));
+    $reportViewUrl = $canTechArea
+        ? route('teknisi.instalasis.report.view', $instalasi)
+        : ($canAdminArea
+            ? route('admin.instalasi-bast.report', $instalasi)
+            : route('sales.installations.report.view', $instalasi));
+    $reportDownloadUrl = $canTechArea
+        ? route('teknisi.instalasis.report.download', $instalasi)
+        : ($canAdminArea
+            ? route('admin.instalasi-bast.report.download', $instalasi)
+            : route('sales.installations.report.download', $instalasi));
+@endphp
 <div class="px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between mb-6">
         <div>
@@ -10,7 +31,7 @@
             @if($canManageWork)
             <x-icon-button as="a" icon="edit" href="{{ route('teknisi.instalasis.edit', $instalasi) }}" title="{{ __('Edit') }}" />
             @endif
-            <x-back-button href="{{ auth()->user()->can('view-technician') ? route('teknisi.work.index') : route('admin.bast.index') }}" />
+            <x-back-button href="{{ $backUrl }}" />
         </div>
     </div>
 
@@ -75,11 +96,11 @@
             <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
                 <p class="text-xs text-slate-400 mb-2">{{ __('Installation Report') }}</p>
                 <div class="flex items-center gap-2">
-                    <x-file-preview :url="auth()->user()->can('view-technician') ? route('teknisi.instalasis.report.view', $instalasi) : route('admin.instalasi-bast.report', $instalasi)"
-                                    :download="auth()->user()->can('view-technician') ? route('teknisi.instalasis.report.download', $instalasi) : route('admin.instalasi-bast.report.download', $instalasi)"
+                    <x-file-preview :url="$reportViewUrl"
+                                    :download="$reportDownloadUrl"
                                     :name="$instalasi->report_file_name ?: basename((string) $instalasi->report_file)"
                                     label="{{ __('View') }}" />
-                    <x-icon-button as="a" icon="download" href="{{ auth()->user()->can('view-technician') ? route('teknisi.instalasis.report.download', $instalasi) : route('admin.instalasi-bast.report.download', $instalasi) }}" title="{{ __('Download') }}" label="{{ __('Download') }}" />
+                    <x-icon-button as="a" icon="download" href="{{ $reportDownloadUrl }}" title="{{ __('Download') }}" label="{{ __('Download') }}" />
                     <span class="text-sm text-slate-600 dark:text-slate-300 truncate">{{ $instalasi->report_file_name }}</span>
                 </div>
             </div>

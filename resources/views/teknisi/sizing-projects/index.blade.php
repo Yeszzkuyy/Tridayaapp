@@ -116,13 +116,15 @@
                         <td class="px-5 py-4 first:rounded-l-xl last:rounded-r-xl text-right">
                             <div class="flex items-center justify-end gap-2">
                                 <x-icon-button as="a" icon="view" href="{{ route('teknisi.sizing-projects.show', $sizing) }}" title="{{ __('View') }}" />
-                                <x-icon-button as="a" icon="edit" href="{{ route('teknisi.sizing-projects.edit', $sizing) }}" title="{{ __('Edit') }}" />
-                                <form action="{{ route('teknisi.sizing-projects.destroy', $sizing) }}" method="POST"
-                                      data-confirm="{{ __('Delete this sizing project?') }}" data-confirm-tone="danger">
-                                    @csrf
-                                    @method('DELETE')
-                                    <x-icon-button icon="delete" type="submit" title="{{ __('Delete') }}" />
-                                </form>
+                                @if($sizing->canBeManagedBy(auth()->user()))
+                                    <x-icon-button as="a" icon="edit" href="{{ route('teknisi.sizing-projects.edit', $sizing) }}" title="{{ __('Edit') }}" />
+                                    <form action="{{ route('teknisi.sizing-projects.destroy', $sizing) }}" method="POST"
+                                          data-confirm="{{ __('Delete this sizing project?') }}" data-confirm-tone="danger">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-icon-button icon="delete" type="submit" title="{{ __('Delete') }}" />
+                                    </form>
+                                @endif
                             </div>
                         </td>
                     </tr>

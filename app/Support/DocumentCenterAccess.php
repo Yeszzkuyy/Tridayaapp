@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\ProjectDocument;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Matriks akses Document Center.
@@ -87,6 +88,25 @@ class DocumentCenterAccess
                         ->where('sales_user_id', $user->id);
                 });
         });
+    }
+
+    /**
+     * Cek satu dokumen memakai cakupan yang sama dengan daftar Document
+     * Center (PT/owner sales), supaya URL langsung tidak melewati filter.
+     */
+    public static function canViewProjectDocument(User $user, ProjectDocument $document): bool
+    {
+        if (! self::canViewProjectDocuments($user)) {
+            return false;
+        }
+
+        $query = DB::table('project_documents as pd')
+            ->where('pd.id', $document->getKey())
+            ->whereNull('pd.deleted_at');
+
+        self::applyProjectDocumentScope($query, $user);
+
+        return $query->exists();
     }
 
     /**

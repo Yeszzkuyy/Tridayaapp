@@ -624,7 +624,7 @@
                                                 {{ $installation->isBastReady() ? __('BAST signed') : __('BAST not signed yet') }}
                                             </p>
                                         </div>
-                                        <x-icon-button as="a" icon="view" href="{{ route('teknisi.instalasis.show', $installation) }}" label="{{ __('Installation Detail') }}" title="{{ __('Installation Detail') }}" class="shrink-0" />
+                                        <x-icon-button as="a" icon="view" href="{{ $fromTasks ? route('teknisi.instalasis.show', $installation) : route('sales.installations.show', $installation) }}" label="{{ __('Installation Detail') }}" title="{{ __('Installation Detail') }}" class="shrink-0" />
                                     </li>
                                 @endif
                             </ul>

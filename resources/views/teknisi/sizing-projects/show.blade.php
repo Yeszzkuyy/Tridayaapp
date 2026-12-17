@@ -39,7 +39,9 @@
             @endif
         </div>
         <div class="flex items-center gap-2">
-            <x-icon-button as="a" icon="edit" href="{{ route('teknisi.sizing-projects.edit', $sizingProject) }}" title="{{ __('Edit') }}" />
+            @if($canManageWork ?? $sizingProject->canBeManagedBy(auth()->user()))
+                <x-icon-button as="a" icon="edit" href="{{ route('teknisi.sizing-projects.edit', $sizingProject) }}" title="{{ __('Edit') }}" />
+            @endif
             <x-back-button href="{{ route('teknisi.sizing-projects.index', ['type' => $sizingProject->sizing_type]) }}" />
         </div>
     </div>
