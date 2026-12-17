@@ -10,6 +10,7 @@ use App\Models\ProjectStatus;
 use App\Models\User;
 use App\Models\WorkType;
 use App\Rules\ActiveWorkType;
+use App\Rules\EngineerUser;
 use App\Services\Project\ProjectCreationService;
 use App\Services\Project\ProjectService;
 use App\Services\Project\ProjectWorkflowService;
@@ -212,17 +213,9 @@ class ProjectController extends Controller
                 new ActiveWorkType,
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'teknisi_user_id' => [
-                'nullable',
-                'exists:users,id',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    if ($value !== null && ! User::find($value)?->hasAnyRole(['technician', 'lead-technician', 'prakerin-technician'])) {
-                        $fail(__('The selected PIC is not an engineer.'));
-                    }
-                },
-            ],
+            'teknisi_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'support_user_ids' => 'nullable|array',
-            'support_user_ids.*' => 'exists:users,id',
+            'support_user_ids.*' => ['exists:users,id', new EngineerUser('The selected support engineer is not a technician.')],
             'notes' => 'nullable|string|max:2000',
         ]);
 
@@ -313,10 +306,10 @@ class ProjectController extends Controller
                 new ActiveWorkType($project->technical_field_id),
                 Rule::exists('work_types', 'id')->where(fn ($query) => $query->where('category', WorkType::CATEGORY_FIELD)),
             ],
-            'teknisi_user_id' => 'nullable|exists:users,id',
+            'teknisi_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'pic_engineer' => 'nullable|string|max:255',
             'support_user_ids' => 'nullable|array',
-            'support_user_ids.*' => 'exists:users,id',
+            'support_user_ids.*' => ['exists:users,id', new EngineerUser('The selected support engineer is not a technician.')],
             'support_technicians' => 'nullable|array',
             'support_technicians.*' => 'string|max:255',
             'project_status_id' => [

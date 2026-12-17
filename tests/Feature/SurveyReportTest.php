@@ -301,12 +301,14 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
         $project = $this->makeProject('Baru');
 
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Kebutuhan CCTV',
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'project_id' => $project->id,
             'survey_date' => '2026-10-13',
             'location' => 'Jakarta',
@@ -324,6 +326,8 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
         $customer = Customer::create(['name' => 'PT Tanpa Project']);
 
@@ -331,14 +335,14 @@ class SurveyReportTest extends TestCase
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Awal Lapangan',
             'customer_id' => $customer->id,
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'report' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $survey = Survey::where('title', 'Survey Awal Lapangan')->firstOrFail();
         $this->assertNull($survey->project_id);
         $this->assertSame($customer->id, $survey->customer_id);
-        $this->assertSame($technician->id, $survey->sales_user_id);
+        $this->assertSame($sales->id, $survey->sales_user_id);
     }
 
     public function test_create_survey_requires_title_and_sales(): void
@@ -358,13 +362,15 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
         $project = $this->makeProject('TanpaFile');
 
         // Laporan boleh menyusul — survey bisa dijadwalkan dulu.
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Tanpa File',
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'project_id' => $project->id,
         ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -377,12 +383,14 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
 
         // Laporan yang menutup survey harus jelas rumahnya (customer/project).
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Yatim',
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'report' => UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf'),
         ])->assertSessionHasErrors('customer_id');
 
@@ -393,12 +401,14 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
         $project = $this->makeProject('Dokumen');
 
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Dokumen',
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'project_id' => $project->id,
             'report' => UploadedFile::fake()->create('boq.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
         ])->assertRedirect()->assertSessionHasNoErrors();
@@ -410,12 +420,14 @@ class SurveyReportTest extends TestCase
     {
         Storage::fake('private');
         $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
         $this->actingAs($technician);
         $project = $this->makeProject('Besar');
 
         $this->post(route('teknisi.surveys.store'), [
             'title' => 'Survey Besar',
-            'sales_user_id' => $technician->id,
+            'sales_user_id' => $sales->id,
             'project_id' => $project->id,
             'report' => UploadedFile::fake()->create('besar.pdf', 6000, 'application/pdf'),
         ])->assertSessionHasErrors('report');
@@ -584,5 +596,83 @@ class SurveyReportTest extends TestCase
 
         $project = Project::where('project_name', 'Project Convert')->firstOrFail();
         $this->assertSame((int) $sales->id, (int) $project->sales_user_id);
+    }
+
+    public function test_store_rejects_non_sales_and_non_engineer_accounts(): void
+    {
+        Storage::fake('private');
+        $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $project = $this->makeProject('Validasi Akun');
+
+        $this->actingAs($technician)->post(route('teknisi.surveys.store'), [
+            'title' => 'Survey Akun Salah',
+            'project_id' => $project->id,
+            'sales_user_id' => $technician->id,
+            'technician_user_id' => $sales->id,
+        ])->assertSessionHasErrors(['sales_user_id', 'technician_user_id']);
+
+        $this->assertDatabaseMissing('surveys', ['title' => 'Survey Akun Salah']);
+    }
+
+    public function test_store_rejects_project_from_another_customer_and_backfills_customer(): void
+    {
+        Storage::fake('private');
+        $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $project = $this->makeProject('Pemilik A');
+        $otherCustomer = Customer::create(['name' => 'PT Lain']);
+
+        $this->actingAs($technician)->post(route('teknisi.surveys.store'), [
+            'title' => 'Survey Customer Salah',
+            'customer_id' => $otherCustomer->id,
+            'project_id' => $project->id,
+            'sales_user_id' => $sales->id,
+        ])->assertSessionHasErrors('project_id');
+
+        $this->assertDatabaseMissing('surveys', ['title' => 'Survey Customer Salah']);
+
+        $this->actingAs($technician)->post(route('teknisi.surveys.store'), [
+            'title' => 'Survey Ikut Project',
+            'project_id' => $project->id,
+            'sales_user_id' => $sales->id,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('surveys', [
+            'title' => 'Survey Ikut Project',
+            'customer_id' => $project->customer_id,
+        ]);
+    }
+
+    public function test_update_rejects_loose_accounts_and_mismatched_project_customer(): void
+    {
+        Storage::fake('private');
+        $technician = $this->userWithRole('technician');
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $survey = $this->makeSurvey();
+        $survey->update(['customer_id' => $survey->project->customer_id]);
+        $otherProject = $this->makeProject('Project Lain');
+
+        $this->actingAs($technician)->put(route('teknisi.surveys.update', $survey), [
+            'title' => 'Survey Diubah',
+            'status' => 'scheduled',
+            'customer_id' => $survey->customer_id,
+            'project_id' => $survey->project_id,
+            'sales_user_id' => $technician->id,
+            'technician_user_id' => $sales->id,
+        ])->assertSessionHasErrors(['sales_user_id', 'technician_user_id']);
+
+        $this->actingAs($technician)->put(route('teknisi.surveys.update', $survey), [
+            'title' => 'Survey Diubah',
+            'status' => 'scheduled',
+            'customer_id' => $survey->customer_id,
+            'project_id' => $otherProject->id,
+            'sales_user_id' => $sales->id,
+        ])->assertSessionHasErrors('project_id');
+
+        $this->assertSame('Survey Uji', $survey->fresh()->title);
     }
 }
