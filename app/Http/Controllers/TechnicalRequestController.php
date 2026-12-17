@@ -246,7 +246,7 @@ class TechnicalRequestController extends Controller
     {
         $validated = $request->validate([
             'lead_id' => 'required|exists:leads,id',
-            'request_type' => 'required|in:'.implode(',', TechnicalRequest::TYPES),
+            'request_type' => 'required|in:'.implode(',', TechnicalRequest::FORM_TYPES),
             'work_type_id' => ['nullable', new ActiveWorkType],
             'title' => 'required|string|max:255',
             'purpose' => 'nullable|string|max:2000',
