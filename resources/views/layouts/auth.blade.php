@@ -180,7 +180,7 @@
             inset: -1px;
             padding: 2px;
             border-radius: inherit;
-            background: conic-gradient(from var(--a), transparent 0 58%, rgb(34 211 238 / .95) 78%, #3b82f6 90%, transparent 100%);
+            background: conic-gradient(from 0deg, transparent 0 58%, rgb(34 211 238 / .95) 78%, #3b82f6 90%, transparent 100%);
             -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
             -webkit-mask-composite: xor;
             mask-composite: exclude;
@@ -700,7 +700,7 @@
 
         /* ===== Versi ringan untuk HP: animasi komposit, tanpa blur/blend ===== */
         @media (max-width: 860px) {
-            /* Aurora: gradient lembut tanpa filter/blend, gerak transform tipis */
+            /* Aurora: gradient lembut tanpa filter/blend */
             .aurora {
                 filter: none;
                 mix-blend-mode: normal;
@@ -709,7 +709,7 @@
                     radial-gradient(70% 55% at 78% -8%, rgb(56 189 248 / .30), transparent 70%),
                     radial-gradient(55% 45% at 12% 2%, rgb(45 212 191 / .20), transparent 72%),
                     radial-gradient(45% 40% at 55% 30%, rgb(129 140 248 / .14), transparent 75%);
-                animation: sky 70s ease-in-out infinite alternate;
+                animation: none;
             }
             .aurora-thin { display: none; }
 

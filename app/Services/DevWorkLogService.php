@@ -97,7 +97,7 @@ class DevWorkLogService
             if ($scope) {
                 $category = Str::headline(str_replace(['/', '-'], ' ', $scope));
             } else {
-                $category = 'Fitur Sistem';
+                $category = __('Fitur Sistem');
             }
 
             return [
@@ -107,7 +107,7 @@ class DevWorkLogService
         }
 
         return [
-            'category' => 'Fitur Sistem',
+            'category' => __('Fitur Sistem'),
             'summary' => ucfirst($subject),
         ];
     }
@@ -142,37 +142,44 @@ class DevWorkLogService
                 $pekerjaanLines[] = "• [{$cat}]: {$joined}.";
             }
         } else {
-            $pekerjaanLines[] = "• [Umum]: Pengujian alur kerja, perapihan tampilan sistem, dan sinkronisasi data antar divisi.";
+            $pekerjaanLines[] = '• ['.__('Umum').']: '.__('Pengujian alur kerja, perapihan tampilan sistem, dan sinkronisasi data antar divisi.');
         }
 
         $pekerjaanText = implode("\n", $pekerjaanLines);
 
         // Bukti hasil langsung diset untuk dilampirkan via chat WhatsApp langsung
-        $bukti = ! empty($customFields['bukti']) 
-            ? trim($customFields['bukti']) 
-            : "• (Screenshot / bukti hasil terlampir langsung di chat ini, Pak)";
+        $bukti = ! empty($customFields['bukti'])
+            ? trim($customFields['bukti'])
+            : '• '.__('(Screenshot / bukti hasil terlampir langsung di chat ini, Pak)');
 
-        $kendala = ! empty($customFields['kendala']) 
-            ? trim($customFields['kendala']) 
-            : "• Tidak ada kendala teknis yang menghambat";
+        $kendala = ! empty($customFields['kendala'])
+            ? trim($customFields['kendala'])
+            : '• '.__('Tidak ada kendala teknis yang menghambat');
 
-        $nextSteps = ! empty($customFields['next_steps']) 
-            ? trim($customFields['next_steps']) 
-            : "• Lanjut pengujian alur modul terkait dan monitoring kestabilan sistem\n• Sinkronisasi feedback serta persiapan integrasi fitur berikutnya";
+        $nextSteps = ! empty($customFields['next_steps'])
+            ? trim($customFields['next_steps'])
+            : '• '.__('Lanjut pengujian alur modul terkait dan monitoring kestabilan sistem')
+                ."\n• ".__('Sinkronisasi feedback serta persiapan integrasi fitur berikutnya');
+
+        $header = __('Halo Pak, izin menyampaikan rekap progres pekerjaan :days hari terakhir (Yeski & Raafi) ya:', ['days' => $days]);
+        $workHeading = __('📋 *Pekerjaan Selesai:*');
+        $evidenceHeading = __('📸 *Bukti Hasil:*');
+        $obstacleHeading = __('⚠️ *Kendala & Catatan:*');
+        $nextStepsHeading = __('🎯 *Next Steps:*');
 
         return <<<TEXT
-Halo Pak, izin menyampaikan rekap progres pekerjaan {$days} hari terakhir (Yeski & Raafi) ya:
+{$header}
 
-📋 *Pekerjaan Selesai:*
+{$workHeading}
 {$pekerjaanText}
 
-📸 *Bukti Hasil:*
+{$evidenceHeading}
 {$bukti}
 
-⚠️ *Kendala & Catatan:*
+{$obstacleHeading}
 {$kendala}
 
-🎯 *Next Steps:*
+{$nextStepsHeading}
 {$nextSteps}
 
 TEXT;
