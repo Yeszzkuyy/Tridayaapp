@@ -7,7 +7,6 @@ use App\Models\Invoice;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Models\Proposal;
-use App\Models\RequestHarga;
 use App\Models\User;
 use App\Models\WorkType;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -84,13 +83,6 @@ class AdminHubTest extends TestCase
             'project_name' => 'Project MGK Beta',
         ]);
 
-        // Request harga for NTI
-        RequestHarga::create([
-            'project_id' => $projNti->id,
-            'items' => [['device' => 'Switch 24 Port', 'quantity' => 2]],
-            'status' => 'submitted',
-        ]);
-
         // Filter NTI
         $response = $this->get(route('manage.admin.index', ['pt_group' => 'NTI']))
             ->assertOk();
@@ -141,36 +133,6 @@ class AdminHubTest extends TestCase
         $response->assertSee('PROP-2026-001');
     }
 
-    public function test_prefill_create_po_from_request_harga(): void
-    {
-        $admin = $this->loginAs('admin');
-        $this->actingAs($admin);
-
-        $workType = WorkType::create(['name' => 'Instalasi']);
-
-        $customer = Customer::create(['name' => 'Vendor Test Client']);
-        $project = Project::create([
-            'customer_id' => $customer->id,
-            'work_type_id' => $workType->id,
-            'project_name' => 'Proyek CCTV Bandara',
-        ]);
-
-        $rh = RequestHarga::create([
-            'project_id' => $project->id,
-            'items' => [
-                ['device' => 'Camera PTZ 4K', 'quantity' => 4, 'specification' => 'Hikvision Darkfighter'],
-                ['device' => 'NVR 32 Channel', 'quantity' => 1, 'specification' => '4 HDD Bay'],
-            ],
-            'status' => 'submitted',
-        ]);
-
-        $response = $this->get(route('admin.pos.create', ['request_harga_id' => $rh->id]))
-            ->assertOk();
-
-        $response->assertSee('4x Camera PTZ 4K (Hikvision Darkfighter)');
-        $response->assertSee('1x NVR 32 Channel (4 HDD Bay)');
-    }
-
     public function test_prefill_create_payment_from_invoice(): void
     {
         $admin = $this->loginAs('admin');
@@ -191,5 +153,35 @@ class AdminHubTest extends TestCase
 
         $response->assertSee('5000000');
         $response->assertSee('INV-2026-0099');
+    }
+
+    public function test_legacy_request_harga_module_is_removed_from_app_and_admin_hub(): void
+    {
+        foreach ([
+            'teknisi.request-hargas.index',
+            'teknisi.request-hargas.create',
+            'teknisi.request-hargas.show',
+            'teknisi.request-hargas.store',
+            'teknisi.request-hargas.update',
+            'teknisi.request-hargas.destroy',
+            'teknisi.request-hargas.edit',
+        ] as $routeName) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has($routeName), "Route {$routeName} masih aktif.");
+        }
+
+        $technician = $this->loginAs('technician');
+        $this->actingAs($technician)->get('/teknisi/request-hargas')->assertNotFound();
+        $this->actingAs($technician)->post('/teknisi/request-hargas', [])->assertNotFound();
+
+        $admin = $this->loginAs('admin');
+        $html = $this->actingAs($admin)
+            ->get(route('manage.admin.index'))
+            ->assertOk()
+            ->assertSee(__('Supplier Purchase Orders (PO) Terbaru'))
+            ->assertDontSee('/teknisi/request-hargas')
+            ->assertDontSee(__('Antrean Request Harga Teknisi'))
+            ->getContent();
+
+        $this->assertStringNotContainsString('teknisi.request-hargas', $html);
     }
 }

@@ -62,6 +62,12 @@ class ProjectCreationService
         return DB::transaction(function () use ($lead, $actor, $data, $proposal, $isLeadEngineer) {
             $lockedLead = Lead::whereKey($lead->id)->lockForUpdate()->firstOrFail();
 
+            if ($lockedLead->status === 'lost') {
+                throw ValidationException::withMessages([
+                    'lead_id' => __('Lead ini sudah Lost, jadi tidak bisa dibuatkan project.'),
+                ]);
+            }
+
             $existing = Project::withTrashed()
                 ->where('lead_id', $lockedLead->id)
                 ->lockForUpdate()

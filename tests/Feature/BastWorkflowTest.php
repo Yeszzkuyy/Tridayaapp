@@ -238,4 +238,105 @@ class BastWorkflowTest extends TestCase
         $this->actingAs($finance)->get(route('admin.bast.document', $project))->assertOk();
         $this->actingAs($finance)->get(route('admin.bast.edit', $project))->assertForbidden();
     }
+
+    public function test_archiving_bast_document_clears_readiness_and_restoring_reattaches(): void
+    {
+        Storage::fake('private');
+
+        $superAdmin = $this->userWithRole('super-admin');
+        $project = $this->makeProject();
+
+        $this->actingAs($superAdmin)->put(route('admin.bast.update', $project), [
+            'bast_number' => 'BAST-'.uniqid(),
+            'bast_file' => UploadedFile::fake()->create('bast-signed.pdf', 100, 'application/pdf'),
+            'requires_installation' => 1,
+        ])->assertRedirect();
+
+        $document = $project->fresh()->bastDocument;
+        $this->assertNotNull($document);
+        $this->assertTrue($project->fresh()->isBastReady());
+
+        $this->actingAs($superAdmin)
+            ->post(route('project-documents.archive', $document))
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertNull($project->bast_document_id);
+        $this->assertNull($project->bast_ready_at);
+        $this->assertFalse($project->isBastReady());
+        $this->assertSoftDeleted($document);
+
+        $this->actingAs($superAdmin)
+            ->patch(route('trash.restore-document', $document->id))
+            ->assertRedirect();
+
+        $project->refresh();
+        $this->assertNotSoftDeleted($document);
+        $this->assertSame($document->id, $project->bast_document_id);
+        $this->assertTrue($project->isBastReady());
+        $this->assertNotNull($project->bast_ready_at);
+    }
+
+    public function test_force_deleting_bast_document_clears_installation_link(): void
+    {
+        Storage::fake('private');
+
+        $superAdmin = $this->userWithRole('super-admin');
+        $customer = Customer::create(['name' => 'PT BAST Lepas '.uniqid(), 'pt_group' => 'NTI']);
+        $installation = Instalasi::create([
+            'customer_id' => $customer->id,
+            'location' => 'Bandung',
+            'status' => 'completed',
+            'report_file' => 'instalasis/reports/test.pdf',
+            'report_file_name' => 'test.pdf',
+        ]);
+
+        $this->actingAs($superAdmin)->put(route('teknisi.instalasis.bast', $installation), [
+            'bast_number' => 'BAST-INST-'.uniqid(),
+            'bast_file' => UploadedFile::fake()->create('bast.pdf', 100, 'application/pdf'),
+        ])->assertRedirect();
+
+        $installation->refresh();
+        $document = $installation->bastDocument;
+        $this->assertNotNull($document);
+        $this->assertTrue($installation->isBastReady());
+
+        app(\App\Services\ProjectDocumentCleanup::class)->forceDelete($document);
+
+        $installation->refresh();
+        $this->assertNull($installation->bast_document_id);
+        $this->assertNull($installation->bast_ready_at);
+        $this->assertFalse($installation->isBastReady());
+        $this->assertNull(ProjectDocument::withTrashed()->find($document->id));
+    }
+
+    public function test_soft_deleted_bast_document_is_not_considered_ready(): void
+    {
+        Storage::fake('private');
+
+        $project = $this->makeProject();
+        $category = DocumentCategory::firstOrCreate(['name' => 'BAST']);
+        $document = ProjectDocument::create([
+            'project_id' => $project->id,
+            'customer_id' => $project->customer_id,
+            'doc_type' => 'bast',
+            'document_category_id' => $category->id,
+            'file_name' => 'bast.pdf',
+            'file_path' => 'bast/test.pdf',
+            'uploaded_by' => auth()->id(),
+        ]);
+
+        $project->forceFill([
+            'bast_number' => 'BAST-Stale',
+            'bast_document_id' => $document->id,
+            'bast_ready_at' => now(),
+        ])->save();
+
+        $this->assertTrue($project->fresh()->isBastReady());
+
+        // Kasus data lama: dokumen di-soft-delete tanpa melepas tautan.
+        $document->delete();
+
+        $this->assertFalse($project->fresh()->isBastReady());
+    }
 }

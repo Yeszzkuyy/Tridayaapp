@@ -1,6 +1,8 @@
 @props([
     'projects' => [],
     'technicians' => [],
+    'schedules' => [],
+    'autoOpenId' => null,
     'connected' => false,
     'canManage' => false,
     'oldData' => null,
@@ -13,6 +15,9 @@ document.addEventListener('alpine:init', () => {
         mode: 'create',
         scheduleId: null,
         syncStatus: null,
+        schedules: @js($schedules),
+        autoOpenId: @js($autoOpenId),
+        supportIds: [],
         connected: @js($connected),
         canManage: @js($canManage),
         urls: @js([
@@ -50,7 +55,17 @@ document.addEventListener('alpine:init', () => {
             window.teknisiSchedule = {
                 openCreate: (date) => self.openCreate(date),
                 openDetail: (ev) => self.openDetail(ev),
+                openById: (id) => self.openById(id),
             };
+
+            if (this.autoOpenId) {
+                this.$nextTick(() => this.openById(this.autoOpenId));
+            }
+        },
+
+        openById(id) {
+            const ev = (this.schedules || []).find((s) => Number(s.id) === Number(id));
+            if (ev) this.openDetail(ev);
         },
 
         jakartaDate(d) {
@@ -77,6 +92,7 @@ document.addEventListener('alpine:init', () => {
                 location: '', description: '', status: 'scheduled', reminder_minutes: '30',
             };
             this.technicianEmail = '';
+            this.supportIds = [];
             this.show();
         },
 
@@ -85,6 +101,7 @@ document.addEventListener('alpine:init', () => {
             const end = new Date(ev.end || ev.start);
             this.scheduleId = ev.extendedProps.id;
             this.syncStatus = ev.extendedProps.sync_status || 'not_connected';
+            this.supportIds = ev.extendedProps.support_technician_ids || [];
             this.form = {
                 title: ev.title,
                 project_id: ev.extendedProps.project_id || '',
@@ -253,11 +270,14 @@ document.addEventListener('alpine:init', () => {
             </div>
         </div>
 
-        <form x-show="mode !== 'view'" :action="formAction()" :method="formMethod()" class="px-6 py-5 space-y-4">
+        <form x-show="mode !== 'view'" :action="formAction()" method="POST" class="px-6 py-5 space-y-4">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             <input type="hidden" name="_method" :value="formMethod()">
             <input type="hidden" name="_schedule_mode" :value="mode">
             <input type="hidden" name="_schedule_id" :value="scheduleId">
+            <template x-for="sid in supportIds" :key="sid">
+                <input type="hidden" name="support_technician_ids[]" :value="sid">
+            </template>
 
             <div>
                 <x-input-label for="schedule-title" value="{{ __('Project / Job Name') }}" />

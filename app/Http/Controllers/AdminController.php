@@ -250,35 +250,15 @@ class AdminController extends Controller
         $statuses = ['draft' => __('Draft'), 'diproses' => __('In Process'), 'selesai' => __('Completed'), 'dibatalkan' => __('Cancelled')];
         $customerId = $request->integer('customer_id') ?: null;
         $projectId = $request->integer('project_id') ?: null;
-        $requestHargaId = $request->integer('request_harga_id') ?: null;
-        $itemsText = null;
 
-        if ($requestHargaId) {
-            $rh = \App\Models\RequestHarga::with('project')->find($requestHargaId);
-            if ($rh) {
-                $projectId = $projectId ?: $rh->project_id;
-                if ($rh->project) {
-                    $customerId = $customerId ?: $rh->project->customer_id;
-                }
-                if (is_array($rh->items)) {
-                    $lines = [];
-                    foreach ($rh->items as $item) {
-                        $dev = $item['device'] ?? '';
-                        $qty = $item['quantity'] ?? 1;
-                        $spec = !empty($item['specification']) ? ' (' . $item['specification'] . ')' : '';
-                        $lines[] = "{$qty}x {$dev}{$spec}";
-                    }
-                    $itemsText = implode("\n", $lines);
-                }
-            }
-        } elseif ($projectId && ! $customerId) {
+        if ($projectId && ! $customerId) {
             $proj = Project::find($projectId);
             if ($proj) {
                 $customerId = $proj->customer_id;
             }
         }
 
-        return view('admin.pos.create', compact('customers', 'projects', 'statuses', 'customerId', 'projectId', 'itemsText'));
+        return view('admin.pos.create', compact('customers', 'projects', 'statuses', 'customerId', 'projectId'));
     }
 
     public function posStore(Request $request)

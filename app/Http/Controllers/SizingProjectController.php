@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\SizingProject;
 use App\Models\User;
+use App\Rules\EngineerUser;
 use App\Rules\SecureFile;
 use App\Services\DocumentRegistry;
 use App\Services\ViconRoomPlanner;
@@ -182,7 +183,7 @@ class SizingProjectController extends Controller
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'sizing_type' => 'sometimes|in:electric,video_conference',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',
             'recommendation' => 'nullable|string',
@@ -242,7 +243,7 @@ class SizingProjectController extends Controller
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'sizing_type' => 'sometimes|in:electric,video_conference',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'sales_pic' => 'nullable|string|max:255',
             'customer_needs' => 'nullable|string',
             'recommendation' => 'nullable|string',
@@ -261,12 +262,17 @@ class SizingProjectController extends Controller
         $remove = (array) ($validated['remove_attachments'] ?? []);
         unset($validated['attachments'], $validated['remove_attachments']);
 
-        $becomingComplete = $validated['status'] === 'completed'
-            && $sizingProject->status !== 'completed';
+        $remainingAttachments = collect($sizingProject->attachments ?? [])
+            ->map(fn ($attachment) => is_array($attachment)
+                ? ($attachment['file_path'] ?? $attachment['path'] ?? null)
+                : $attachment)
+            ->filter()
+            ->reject(fn ($path) => in_array($path, $remove, true))
+            ->count();
 
-        if ($becomingComplete
-            && ! $files
-            && empty($sizingProject->attachments)) {
+        $hasAttachmentAfterSave = count($files) > 0 || $remainingAttachments > 0;
+
+        if ($validated['status'] === 'completed' && ! $hasAttachmentAfterSave) {
             return back()->withInput()->withErrors([
                 'attachments' => __('Upload the sizing result before completing.'),
             ]);

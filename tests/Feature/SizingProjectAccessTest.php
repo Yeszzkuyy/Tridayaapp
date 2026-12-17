@@ -138,4 +138,35 @@ class SizingProjectAccessTest extends TestCase
 
         $this->assertSoftDeleted($sizing);
     }
+
+    public function test_store_and_update_reject_non_engineer_technician(): void
+    {
+        $owner = $this->user('technician');
+        $sales = $this->user('sales');
+        $project = $this->makeProject();
+
+        $this->actingAs($owner)->post(route('teknisi.sizing-projects.store'), [
+            'project_id' => $project->id,
+            'technician_user_id' => $sales->id,
+            'status' => 'draft',
+        ])->assertSessionHasErrors('technician_user_id');
+
+        $this->assertDatabaseCount('sizing_projects', 0);
+
+        $sizing = SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => $owner->id,
+            'status' => 'draft',
+            'sizing_type' => 'electric',
+        ]);
+
+        $this->actingAs($owner)->put(route('teknisi.sizing-projects.update', $sizing), [
+            'project_id' => $project->id,
+            'technician_user_id' => $sales->id,
+            'status' => 'in_progress',
+        ])->assertSessionHasErrors('technician_user_id');
+
+        $this->assertSame($owner->id, $sizing->fresh()->technician_user_id);
+        $this->assertSame('draft', $sizing->fresh()->status);
+    }
 }

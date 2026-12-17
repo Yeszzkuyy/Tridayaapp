@@ -68,7 +68,6 @@ class PageContext
             ['teknisi.jadwal',                  ['Teknisi', 'Jadwal']],
             ['teknisi.surveys',                 ['Teknisi', 'Survey']],
             ['teknisi.sizing-projects',         ['Teknisi', 'Sizing']],
-            ['teknisi.request-hargas',          ['Teknisi', 'Request Harga']],
             ['teknisi.instalasis',              ['Teknisi', 'Instalasi']],
             ['teknisi.documents',               ['Teknisi', 'Document']],
             ['projects',                        ['Teknisi', 'Project']],

@@ -26,6 +26,37 @@
                 />
             </div>
 
+            {{-- Jadwal aplikasi: sumber data dashboard, pengingat, dan notifikasi teknisi --}}
+            <div id="teknisi-local-schedules" data-date="{{ $initialDate }}" data-open-id="{{ $openScheduleId }}"
+                 class="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">{{ __('Jadwal Aplikasi') }}</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $initialDate }}</p>
+                    </div>
+                    @if ($canManage)
+                        <x-icon-button variant="solid" reveal icon="add" label="{{ __('Add') }}" title="{{ __('Add Schedule') }}"
+                                       onclick="window.teknisiSchedule?.openCreate('{{ $initialDate }}')" />
+                    @endif
+                </div>
+
+                @forelse ($schedules as $schedule)
+                    <button type="button" data-open-schedule-id="{{ $schedule['id'] }}"
+                            onclick="window.teknisiSchedule?.openById({{ $schedule['id'] }})"
+                            class="mb-2 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left transition hover:border-accent-500 hover:bg-accent-500/5 dark:border-slate-600">
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $schedule['title'] }}</span>
+                            <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                                {{ $schedule['time'] }}@if ($schedule['customer_name']) · {{ $schedule['customer_name'] }}@endif @if ($schedule['technician_name']) · {{ $schedule['technician_name'] }}@endif
+                            </span>
+                        </span>
+                        <span class="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">{{ $schedule['status_label'] }}</span>
+                    </button>
+                @empty
+                    <p class="text-sm text-slate-500 dark:text-slate-400">{{ __('No application schedules on this date.') }}</p>
+                @endforelse
+            </div>
+
             {{-- Calendar embed --}}
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-4">
                 @if (filled($embedUrl))
@@ -59,4 +90,6 @@
             </p>
         </div>
     </div>
+
+    <x-teknisi.schedule-modal :projects="$projects" :technicians="$technicians" :schedules="$schedules" :auto-open-id="$openScheduleId" :can-manage="$canManage" />
 </x-app-layout>

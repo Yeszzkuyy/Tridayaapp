@@ -258,6 +258,39 @@ class ProjectWorkflowTest extends TestCase
         $this->assertStringContainsString($mine->project_name, $html);
     }
 
+    public function test_read_only_technician_viewers_see_all_projects(): void
+    {
+        $sales = $this->userWithRoles(['sales']);
+        $tech = $this->userWithRoles(['technician']);
+        $this->makeProject($sales, $tech, ['project_name' => 'Project Terlihat Readonly']);
+
+        foreach (['prakerin-technician', 'ceo', 'lead-marketing'] as $role) {
+            $viewer = $this->userWithRoles([$role]);
+
+            $this->actingAs($viewer)
+                ->get(route('projects.index'))
+                ->assertOk()
+                ->assertSee('Project Terlihat Readonly')
+                ->assertDontSee(route('projects.edit', Project::firstOrFail()), false);
+        }
+    }
+
+    public function test_sales_still_only_sees_own_projects_on_index(): void
+    {
+        $salesA = $this->userWithRoles(['sales']);
+        $salesB = $this->userWithRoles(['sales']);
+        $tech = $this->userWithRoles(['technician']);
+
+        $this->makeProject($salesA, $tech, ['project_name' => 'Project Sendiri']);
+        $this->makeProject($salesB, $tech, ['project_name' => 'Project Lain']);
+
+        $this->actingAs($salesA)
+            ->get(route('projects.index'))
+            ->assertOk()
+            ->assertSee('Project Sendiri')
+            ->assertDontSee('Project Lain');
+    }
+
     public function test_technician_assigned_tab_filters_by_pic(): void
     {
         $sales = $this->userWithRoles(['sales']);

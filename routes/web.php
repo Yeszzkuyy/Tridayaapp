@@ -49,7 +49,6 @@ use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\PurchasingHandoffController;
 use App\Http\Controllers\PurchasingReportController;
 use App\Http\Controllers\PushSubscriptionController;
-use App\Http\Controllers\RequestHargaController;
 use App\Http\Controllers\SalesDarController;
 use App\Http\Controllers\SalesFinanceController;
 use App\Http\Controllers\SalesMeetingController;
@@ -502,12 +501,12 @@ Route::middleware('auth')->group(function () {
     });
 
     // ============================================
-    // TEKNISI — Technical Workflow (Survey, Sizing, Request Harga, Instalasi, Document)
+    // TEKNISI — Technical Workflow (Survey, Sizing, Instalasi, Document)
     // ============================================
     Route::middleware('permission:view-technician|manage-technician')->prefix('teknisi')->name('teknisi.')->group(function () {
         // Papan kerja engineer: satu daftar untuk semua pekerjaan lapangan.
         Route::get('/work', [EngineerWorkController::class, 'index'])->name('work.index');
-        // Inbox permintaan masuk dari sales (Request Harga + Request Tim Engineer).
+        // Inbox permintaan masuk dari sales (Price Request + Request Tim Engineer).
         Route::get('/requests', [TeknisiRequestController::class, 'index'])->name('requests.index');
         // Tugas Saya: hanya request yang ditugaskan ke teknisi yang login.
         Route::get('/tugas-saya', [TechnicianTaskController::class, 'index'])->name('tasks.index');
@@ -529,9 +528,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/sizing-projects/vicon', [SizingProjectController::class, 'vicon'])->name('sizing-projects.vicon');
         Route::post('/sizing-projects/vicon/preview', [SizingProjectController::class, 'viconPreview'])->name('sizing-projects.vicon.preview');
         Route::get('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'show'])->name('sizing-projects.show');
-        Route::get('/request-hargas', [RequestHargaController::class, 'index'])->name('request-hargas.index');
-        Route::get('/request-hargas/create', [RequestHargaController::class, 'create'])->name('request-hargas.create');
-        Route::get('/request-hargas/{requestHarga}', [RequestHargaController::class, 'show'])->name('request-hargas.show');
         Route::get('/instalasis', [InstalasiController::class, 'index'])->name('instalasis.index');
         Route::get('/instalasis/create', [InstalasiController::class, 'create'])->name('instalasis.create');
         Route::get('/instalasis/{instalasi}', [InstalasiController::class, 'show'])->name('instalasis.show');
@@ -568,10 +564,6 @@ Route::middleware('auth')->group(function () {
         Route::put('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'update'])->name('sizing-projects.update');
         Route::delete('/sizing-projects/{sizingProject}', [SizingProjectController::class, 'destroy'])->name('sizing-projects.destroy');
         Route::get('/sizing-projects/{sizingProject}/edit', [SizingProjectController::class, 'edit'])->name('sizing-projects.edit');
-        Route::post('/request-hargas', [RequestHargaController::class, 'store'])->name('request-hargas.store');
-        Route::put('/request-hargas/{requestHarga}', [RequestHargaController::class, 'update'])->name('request-hargas.update');
-        Route::delete('/request-hargas/{requestHarga}', [RequestHargaController::class, 'destroy'])->name('request-hargas.destroy');
-        Route::get('/request-hargas/{requestHarga}/edit', [RequestHargaController::class, 'edit'])->name('request-hargas.edit');
         Route::post('/instalasis', [InstalasiController::class, 'store'])->name('instalasis.store');
         Route::put('/instalasis/{instalasi}', [InstalasiController::class, 'update'])->name('instalasis.update');
         Route::delete('/instalasis/{instalasi}', [InstalasiController::class, 'destroy'])->name('instalasis.destroy');

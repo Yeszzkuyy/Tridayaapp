@@ -64,7 +64,85 @@ class TechnicianScheduleController extends Controller
         $backToTasks = in_array($request->query('from'), ['tasks', 'work'], true);
         $embedUrl = config('services.google-calendar.embed_url');
 
-        return view('teknisi.jadwal', compact('backToTasks', 'embedUrl'));
+        $initialDate = $request->query('date');
+        if (! is_string($initialDate) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $initialDate)) {
+            $initialDate = null;
+        } else {
+            try {
+                $initialDate = Carbon::createFromFormat('Y-m-d', $initialDate, 'Asia/Jakarta')->toDateString();
+            } catch (\Throwable) {
+                $initialDate = null;
+            }
+        }
+        $initialDate ??= Carbon::today('Asia/Jakarta')->toDateString();
+        $openScheduleId = $request->integer('open') ?: null;
+
+        $schedules = TechnicianSchedule::with(['customer', 'project.customer', 'technician', 'technicians'])
+            ->where(function ($q) use ($initialDate, $openScheduleId) {
+                $q->whereDate('start_at', $initialDate);
+                if ($openScheduleId) {
+                    $q->orWhere('id', $openScheduleId);
+                }
+            })
+            ->orderBy('start_at')
+            ->get()
+            ->map(function (TechnicianSchedule $s) {
+                $supportIds = $s->technicianList()
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->reject(fn (int $id) => $id === (int) $s->technician_user_id)
+                    ->values()
+                    ->all();
+                $technicianName = $s->technicianList()->pluck('name')->implode(', ');
+                $customerName = $s->displayCustomer()?->name;
+
+                return [
+                    'id' => $s->id,
+                    'title' => $s->title,
+                    'start' => $s->start_at->toIso8601String(),
+                    'end' => ($s->end_at ?? $s->start_at)->toIso8601String(),
+                    'date' => $s->start_at->toDateString(),
+                    'time' => $s->start_at->format('H:i').' - '.($s->end_at ?? $s->start_at)->format('H:i'),
+                    'status_label' => __(TechnicianSchedule::STATUSES[$s->status] ?? ucfirst(str_replace('_', ' ', (string) $s->status))),
+                    'customer_name' => $customerName,
+                    'project_name' => $s->project?->project_name,
+                    'technician_name' => $technicianName,
+                    'extendedProps' => [
+                        'id' => $s->id,
+                        'project_id' => $s->project_id,
+                        'technician_user_id' => $s->technician_user_id,
+                        'location' => $s->location,
+                        'description' => $s->description,
+                        'status' => $s->status,
+                        'reminder_minutes' => $s->reminder_minutes,
+                        'reminder_value' => $s->reminder_value,
+                        'sync_status' => $s->getAttribute('google_sync_status') ?? 'not_connected',
+                        'customer' => $customerName,
+                        'technician' => $technicianName,
+                        'support_technician_ids' => $supportIds,
+                    ],
+                ];
+            })
+            ->values();
+
+        $canManage = (bool) auth()->user()?->can('manage-technician');
+        $projects = $canManage
+            ? Project::with('customer:id,name')->whereNotNull('project_name')->orderBy('project_name')->get(['id', 'project_name', 'customer_id'])
+            : collect();
+        $technicians = $canManage
+            ? User::whereHas('roles', fn ($q) => $q->whereIn('name', User::TECHNICIAN_ROLES))->orderBy('name')->get(['id', 'name', 'email'])
+            : collect();
+
+        return view('teknisi.jadwal', compact(
+            'backToTasks',
+            'embedUrl',
+            'initialDate',
+            'openScheduleId',
+            'schedules',
+            'canManage',
+            'projects',
+            'technicians',
+        ));
     }
 
     /**

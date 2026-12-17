@@ -613,4 +613,22 @@ class TechnicalRequestFormTest extends TestCase
             ->get(route('sales.technical-requests.progress-file', [$request, $file]))
             ->assertForbidden();
     }
+
+    public function test_store_rejects_legacy_estimate_request_type(): void
+    {
+        $sales = $this->userWithRole('sales');
+        $lead = $this->makeLead($sales);
+
+        $this->actingAs($sales)->post(route('sales.technical-requests.store'), [
+            'lead_id' => $lead->id,
+            'request_type' => 'estimate',
+            'title' => 'Minta Estimasi Harga',
+            'location' => 'Jl. Estimasi',
+        ])->assertSessionHasErrors('request_type');
+
+        $this->assertDatabaseMissing('technical_requests', [
+            'lead_id' => $lead->id,
+            'title' => 'Minta Estimasi Harga',
+        ]);
+    }
 }

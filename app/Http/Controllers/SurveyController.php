@@ -11,12 +11,15 @@ use App\Notifications\SurveyCreatedNotification;
 use App\Notifications\SurveyReportUploadedNotification;
 use App\Rules\ActiveCustomer;
 use App\Rules\ActiveWorkType;
+use App\Rules\EngineerUser;
+use App\Rules\SalesUser;
 use App\Rules\SecureFile;
 use App\Services\DocumentRegistry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SurveyController extends Controller
 {
@@ -97,8 +100,8 @@ class SurveyController extends Controller
             'customer_id' => ['nullable', new ActiveCustomer],
             'project_id' => 'nullable|exists:projects,id',
             'work_type_id' => ['nullable', new ActiveWorkType],
-            'sales_user_id' => 'required|exists:users,id',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'sales_user_id' => ['required', 'exists:users,id', new SalesUser],
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'survey_date' => 'nullable|date',
             'location' => 'nullable|string|max:255',
             'pic' => 'nullable|string|max:255',
@@ -106,6 +109,8 @@ class SurveyController extends Controller
             // Laporan boleh menyusul — survey bisa dijadwalkan dulu.
             'report' => ['nullable', 'file', 'max:5120', SecureFile::documents()],
         ]);
+
+        $this->alignProjectCustomer($validated);
 
         $file = $request->file('report');
 
@@ -238,8 +243,8 @@ class SurveyController extends Controller
             'customer_id' => ['nullable', new ActiveCustomer($survey->customer_id)],
             'project_id' => 'nullable|exists:projects,id',
             'work_type_id' => ['nullable', new ActiveWorkType($survey->work_type_id)],
-            'sales_user_id' => 'required|exists:users,id',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'sales_user_id' => ['required', 'exists:users,id', new SalesUser],
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'sales_request' => 'nullable|string',
             'survey_date' => 'nullable|date',
             'location' => 'nullable|string|max:255',
@@ -249,6 +254,8 @@ class SurveyController extends Controller
             'status' => 'required|in:draft,scheduled,on_survey,completed',
             'notes' => 'nullable|string',
         ]);
+
+        $this->alignProjectCustomer($validated, $survey);
 
         $becomingComplete = ($validated['status'] ?? null) === Survey::STATUS_COMPLETED
             && $survey->status !== Survey::STATUS_COMPLETED;
@@ -505,13 +512,44 @@ class SurveyController extends Controller
     }
 
     /**
+     * Project dan customer survey harus sekeluarga. Bila customer kosong
+     * tetapi project dipilih, customer mengikuti project.
+     */
+    private function alignProjectCustomer(array &$validated, ?Survey $survey = null): void
+    {
+        $projectId = array_key_exists('project_id', $validated)
+            ? $validated['project_id']
+            : $survey?->project_id;
+
+        if (blank($projectId)) {
+            return;
+        }
+
+        $project = Project::find($projectId);
+        if (! $project) {
+            return;
+        }
+
+        $customerId = array_key_exists('customer_id', $validated)
+            ? $validated['customer_id']
+            : $survey?->customer_id;
+
+        if (filled($customerId) && (int) $customerId !== (int) $project->customer_id) {
+            throw ValidationException::withMessages([
+                'project_id' => __('The selected project does not belong to this customer.'),
+            ]);
+        }
+
+        if (blank($customerId)) {
+            $validated['customer_id'] = $project->customer_id;
+        }
+    }
+
+    /**
      * Apakah user berrole sales atau sales-{pt}.
      */
     private function isSalesRole(?User $user): bool
     {
-        return $user !== null && $user->roles()
-            ->where('name', 'sales')
-            ->orWhere('name', 'like', 'sales-%')
-            ->exists();
+        return $user?->isSales() ?? false;
     }
 }

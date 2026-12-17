@@ -110,7 +110,7 @@ class BastController extends Controller
             ],
             'bast_date' => 'nullable|date',
             'bast_file' => [
-                Rule::requiredIf(fn () => ! $project->bast_document_id),
+                Rule::requiredIf(fn () => ! $project->isBastReady()),
                 'file',
                 'mimes:pdf,doc,docx',
                 'max:10240',

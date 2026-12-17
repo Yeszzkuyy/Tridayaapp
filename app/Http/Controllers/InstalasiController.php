@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WorkType;
 use App\Notifications\InstallationCompletedNotification;
 use App\Rules\ActiveWorkType;
+use App\Rules\EngineerUser;
 use App\Rules\SecureFile;
 use App\Services\AuditLogger;
 use App\Services\DocumentRegistry;
@@ -78,7 +79,7 @@ class InstalasiController extends Controller
             'work_type_id' => ['nullable', new ActiveWorkType],
             'location' => 'nullable|string|max:255',
             'technician_pic' => 'nullable|string|max:255',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'schedule_date' => 'nullable|date',
             'job_status' => 'nullable|string|max:255',
             'report_file' => array_merge(self::REPORT_RULES, [$this->reportSecureRule()]),
@@ -182,7 +183,7 @@ class InstalasiController extends Controller
             'work_type_id' => ['nullable', new ActiveWorkType($instalasi->work_type_id)],
             'location' => 'nullable|string|max:255',
             'technician_pic' => 'nullable|string|max:255',
-            'technician_user_id' => 'nullable|exists:users,id',
+            'technician_user_id' => ['nullable', 'exists:users,id', new EngineerUser],
             'schedule_date' => 'nullable|date',
             'job_status' => 'nullable|string|max:255',
             'report_file' => array_merge(self::REPORT_RULES, [$this->reportSecureRule()]),
@@ -272,7 +273,7 @@ class InstalasiController extends Controller
             'bast_number' => 'nullable|string|max:100',
             'bast_date' => 'nullable|date',
             'bast_file' => [
-                Rule::requiredIf(fn () => ! $instalasi->bast_document_id),
+                Rule::requiredIf(fn () => ! $instalasi->isBastReady()),
                 'file',
                 'mimes:pdf,doc,docx',
                 'max:10240',

@@ -379,4 +379,43 @@ class ProjectCreateAccessTest extends TestCase
         ])->assertForbidden();
         $this->delete(route('projects.destroy', $project))->assertForbidden();
     }
+
+    public function test_lead_lost_tidak_bisa_dibuatkan_project_lewat_post_langsung(): void
+    {
+        $leadEngineer = $this->userWithRoles('Lead Engineer', ['lead-technician']);
+        $sales = $this->userWithRoles('Sales', ['sales', 'sales-nti']);
+        $customer = $this->makeCustomer('NTI');
+        $lead = $this->makeLead($customer, $sales);
+        $lead->update(['status' => 'lost']);
+        $this->verifiedProposal($lead);
+
+        foreach ([$leadEngineer, $sales] as $actor) {
+            $this->actingAs($actor)
+                ->post(route('projects.store'), $this->payload($lead))
+                ->assertRedirect()
+                ->assertSessionHasErrors('lead_id');
+        }
+
+        $this->assertSame(0, Project::withTrashed()->where('lead_id', $lead->id)->count());
+    }
+
+    public function test_lead_lost_created_via_service_ditolak(): void
+    {
+        $leadEngineer = $this->userWithRoles('Lead Engineer', ['lead-technician']);
+        $customer = $this->makeCustomer('NTI');
+        $lead = $this->makeLead($customer);
+        $lead->update(['status' => 'lost']);
+        $workType = WorkType::create(['name' => 'Instalasi ' . uniqid()]);
+
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+
+        try {
+            app(\App\Services\Project\ProjectCreationService::class)->createFromLead($lead, $leadEngineer, [
+                'project_name' => 'Project Dari Lost',
+                'work_type_id' => $workType->id,
+            ]);
+        } finally {
+            $this->assertSame(0, Project::withTrashed()->where('lead_id', $lead->id)->count());
+        }
+    }
 }

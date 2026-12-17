@@ -121,6 +121,15 @@ class User extends Authenticatable
         return $this->hasAnyRole(self::TECHNICIAN_ROLES);
     }
 
+    /** True bila user memegang role sales atau sales-{PT}. */
+    public function isSales(): bool
+    {
+        return $this->roles()
+            ->where('name', 'sales')
+            ->orWhere('name', 'like', 'sales-%')
+            ->exists();
+    }
+
     /**
      * Penerima notifikasi jadwal teknisi: teknisi pelaksana dan super-admin
      * (pemilik sistem). Marketing/Admin biasa tidak termasuk.

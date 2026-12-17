@@ -385,6 +385,10 @@ class ProjectDocumentController extends Controller
         $document->forceFill(['deleted_by' => auth()->id()])->save();
         $document->delete();
 
+        // Dokumen BAST yang diarsipkan melepas tautan project/instalasi
+        // supaya status "BAST siap" tidak menunjuk dokumen di Trash.
+        $cleanup->detachBastLinks($document);
+
         DocumentActivityLogger::log($document, 'archived');
 
         return redirect()

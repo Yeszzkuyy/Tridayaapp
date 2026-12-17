@@ -76,4 +76,55 @@ class ProjectTechnicianSelectTest extends TestCase
             ->assertOk()
             ->assertSee('Project Uji Pilih Teknisi');
     }
+
+    public function test_store_and_update_reject_non_engineer_pic_or_support(): void
+    {
+        $manager = $this->manager();
+        $sales = User::factory()->create();
+        $sales->assignRole('sales');
+        $workType = \App\Models\WorkType::create(['name' => 'Instalasi Validasi']);
+
+        $this->actingAs($manager)->post(route('projects.store'), [
+            'lead_id' => $this->makeLead()->id,
+            'project_name' => 'Project Support Salah',
+            'work_type_id' => $workType->id,
+            'support_user_ids' => [$sales->id],
+        ])->assertSessionHasErrors('support_user_ids.0');
+
+        $project = $this->makeProjectFor($sales);
+
+        $this->actingAs($manager)->put(route('projects.update', $project), [
+            'project_name' => $project->project_name,
+            'work_type_id' => $project->work_type_id,
+            'teknisi_user_id' => $sales->id,
+            'support_user_ids' => [$sales->id],
+        ])->assertSessionHasErrors(['teknisi_user_id', 'support_user_ids.0']);
+
+        $this->assertNull($project->fresh()->teknisi_user_id);
+    }
+
+    private function makeLead(): Lead
+    {
+        $customer = \App\Models\Customer::create(['name' => 'PT Lead Validasi']);
+
+        return Lead::create([
+            'customer_id' => $customer->id,
+            'pt_group' => 'NTI',
+            'status' => 'warm',
+            'assigned_to' => auth()->id(),
+        ]);
+    }
+
+    private function makeProjectFor(User $owner): \App\Models\Project
+    {
+        $customer = \App\Models\Customer::create(['name' => 'PT Project Validasi']);
+        $workType = \App\Models\WorkType::create(['name' => 'Instalasi Project Validasi']);
+
+        return \App\Models\Project::withoutEvents(fn () => \App\Models\Project::create([
+            'customer_id' => $customer->id,
+            'work_type_id' => $workType->id,
+            'project_name' => 'Project Validasi',
+            'sales_user_id' => $owner->id,
+        ]));
+    }
 }
