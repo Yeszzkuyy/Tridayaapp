@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\User;
 use App\Support\DocumentAccess;
+use App\Support\DocumentCenterAccess;
 use App\Support\PtAccess;
 
 class ProjectDocumentPolicy
@@ -54,18 +55,9 @@ class ProjectDocumentPolicy
             return $user->hasAnyPermission(['view-admin', 'manage-admin']);
         }
 
-        // Semua user yang punya view-customer boleh melihat dokumen customer
-        // (termasuk dokumen umum tanpa project).
-        if ($user->hasPermissionTo('view-customer')) {
-            return true;
-        }
-
-        // Untuk dokumen proyek, cek izin divisi teknisi/sales.
-        if ($user->hasAnyPermission(['view-technician', 'manage-technician', 'view-sales', 'manage-sales'])) {
-            return true;
-        }
-
-        return false;
+        // Dokumen non-transaksi mengikuti cakupan daftar Document Center
+        // (termasuk batas PT/owner sales), bukan izin blanket view-customer.
+        return DocumentCenterAccess::canViewProjectDocument($user, $document);
     }
 
     /**

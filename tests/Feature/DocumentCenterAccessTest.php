@@ -297,4 +297,29 @@ class DocumentCenterAccessTest extends TestCase
             ->get(route('project-documents.download', $projectDocument))
             ->assertForbidden();
     }
+
+    public function test_sales_cannot_preview_or_download_other_pt_document_via_direct_url(): void
+    {
+        $sales = $this->user('sales', 'sales-mgk');
+        $ownCustomer = $this->customer('PT MGK Sendiri', 'MGK');
+        $otherCustomer = $this->customer('PT NTI Lain', 'NTI');
+        $otherProject = $this->project($otherCustomer);
+
+        $ownDocument = $this->fileDocument($ownCustomer, 'milik-mgk.pdf');
+        $otherDocument = $this->fileDocument($otherCustomer, 'rahasia-nti.pdf', [
+            'project_id' => $otherProject->id,
+        ]);
+
+        $this->actingAs($sales)
+            ->get(route('project-documents.download', $otherDocument))
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('project-documents.preview', $otherDocument))
+            ->assertForbidden();
+
+        $this->actingAs($sales)
+            ->get(route('project-documents.download', $ownDocument))
+            ->assertOk();
+    }
 }
