@@ -91,7 +91,15 @@ class Instalasi extends Model
      */
     public function isBastReady(): bool
     {
-        return filled($this->bast_document_id);
+        if (blank($this->bast_document_id)) {
+            return false;
+        }
+
+        $document = $this->bastDocument()->first();
+
+        return $document !== null
+            && $document->doc_type === 'bast'
+            && filled($document->file_path);
     }
 
     public function refreshBastReady(): bool

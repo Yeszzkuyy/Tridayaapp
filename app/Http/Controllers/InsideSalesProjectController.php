@@ -119,7 +119,7 @@ class InsideSalesProjectController extends Controller
                 || $documents->contains(fn (ProjectDocument $document) => $document->doc_type === 'po'),
             'spk' => $contains(['spk']),
             'bast' => filled($project->bast_number)
-                || filled($project->bast_document_id)
+                || $project->isBastReady()
                 || $contains(['bast']),
             'kontrak' => $contains(['kontrak', 'contract', 'perjanjian']),
         ];

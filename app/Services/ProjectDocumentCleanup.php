@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Instalasi;
 use App\Models\Payment;
+use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\SizingProject;
 use App\Models\Survey;
+use App\Services\Project\ProjectWorkflowService;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -32,6 +34,10 @@ class ProjectDocumentCleanup
         if ($document->isModuleDocument()) {
             $this->releaseModuleFile($document);
         }
+
+        // BAST yang dihapus permanen tidak boleh meninggalkan tautan mati
+        // di project/instalasi (status BAST kembali belum siap).
+        $this->detachBastLinks($document);
 
         if ($document->file_path && Storage::disk('private')->exists($document->file_path)) {
             Storage::disk('private')->delete($document->file_path);
@@ -122,9 +128,73 @@ class ProjectDocumentCleanup
         $document->restore();
         $document->forceFill(['deleted_by' => null])->save();
 
+        if ($document->doc_type === 'bast') {
+            $this->reattachBastLinks($document);
+        }
+
         DocumentActivityLogger::log($document, 'restored');
 
         return true;
+    }
+
+    /**
+     * Lepas tautan BAST dari project/instalasi yang memakainya (dipanggil
+     * saat dokumen BAST diarsipkan atau dihapus permanen). Status siap
+     * BAST dihitung ulang supaya Finance tidak melihat dokumen yang hilang.
+     */
+    public function detachBastLinks(ProjectDocument $document): void
+    {
+        if ($document->doc_type !== 'bast') {
+            return;
+        }
+
+        Project::where('bast_document_id', $document->id)->get()->each(function (Project $project) {
+            $project->forceFill(['bast_document_id' => null])->save();
+            $project->refreshBastReady();
+
+            $fresh = $project->fresh();
+            if ($fresh) {
+                app(ProjectWorkflowService::class)->sync($fresh, false);
+            }
+        });
+
+        Instalasi::where('bast_document_id', $document->id)->get()->each(function (Instalasi $instalasi) {
+            $instalasi->forceFill(['bast_document_id' => null])->save();
+            $instalasi->refreshBastReady();
+        });
+    }
+
+    /**
+     * Pasang kembali tautan BAST saat dokumen BAST dipulihkan dari Trash.
+     * Tidak menimpa bila project/instalasi sudah punya BAST lain yang aktif.
+     */
+    private function reattachBastLinks(ProjectDocument $document): void
+    {
+        $linkedInstallation = $document->documentable_type === Instalasi::class
+            ? Instalasi::find($document->documentable_id)
+            : null;
+
+        if ($linkedInstallation) {
+            if (blank($linkedInstallation->bast_document_id)) {
+                $linkedInstallation->forceFill(['bast_document_id' => $document->id])->save();
+                $linkedInstallation->refreshBastReady();
+            }
+
+            return;
+        }
+
+        if (blank($document->project_id)) {
+            return;
+        }
+
+        $project = Project::find($document->project_id);
+        if (! $project || filled($project->bast_document_id)) {
+            return;
+        }
+
+        $project->forceFill(['bast_document_id' => $document->id])->save();
+        $project->refreshBastReady();
+        app(ProjectWorkflowService::class)->sync($project->fresh(), false);
     }
 
     /**

@@ -272,7 +272,7 @@ class InstalasiController extends Controller
             'bast_number' => 'nullable|string|max:100',
             'bast_date' => 'nullable|date',
             'bast_file' => [
-                Rule::requiredIf(fn () => ! $instalasi->bast_document_id),
+                Rule::requiredIf(fn () => ! $instalasi->isBastReady()),
                 'file',
                 'mimes:pdf,doc,docx',
                 'max:10240',
