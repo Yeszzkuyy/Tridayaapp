@@ -11,7 +11,6 @@ use App\Models\Project;
 use App\Models\ProjectDocument;
 use App\Models\Proposal;
 use App\Models\PurchaseOrder;
-use App\Models\RequestHarga;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPurchaseOrder;
 use App\Models\SupplierPurchaseOrderItem;
@@ -644,15 +643,6 @@ class AdminService
 
         $recentInvoices = (clone $invoicesQuery)->latest('issue_date')->limit(10)->get();
 
-        // 3. Request Harga (Teknisi)
-        $requestHargaQuery = RequestHarga::with(['project.customer']);
-        if ($ptGroup) {
-            $requestHargaQuery->whereHas('project.customer', fn ($q) => $q->where('pt_group', $ptGroup));
-        }
-        $queueRequestHargaQuery = (clone $requestHargaQuery)->whereNotIn('status', ['completed', 'rejected']);
-        $requestHargaQueueCount = (clone $queueRequestHargaQuery)->count();
-        $recentRequestHargas = (clone $requestHargaQuery)->latest()->limit(10)->get();
-
         // 4. Purchase Orders (PO)
         $poQuery = PurchaseOrder::with(['customer', 'project']);
         if ($ptGroup) {
@@ -824,9 +814,9 @@ class AdminService
                 (clone $unpaidQuery)->reorder(),
                 'issue_date'
             ),
-            'request_harga' => SparklineBuilder::monthlyCounts(
-                (clone $queueRequestHargaQuery)->reorder(),
-                'created_at'
+            'quotation_deals' => SparklineBuilder::monthlyCounts(
+                (clone $quotationDealQuery)->reorder(),
+                'po_date'
             ),
             'supplier_pos' => SparklineBuilder::monthlyCounts(
                 (clone $outstandingSupplierPoQuery)->reorder(),
@@ -843,7 +833,6 @@ class AdminService
                 'unpaid_invoices_amount' => $unpaidAmount,
                 'overdue_invoices_count' => $overdueCount,
                 'overdue_invoices_amount' => $overdueAmount,
-                'request_harga_count' => $requestHargaQueueCount,
                 'active_pos_count' => $activePoCount,
                 'quotation_deals_ready_count' => $quotationDealCount,
                 'supplier_pos_outstanding_count' => $outstandingSupplierPoCount,
@@ -858,7 +847,6 @@ class AdminService
                 'ready_to_close_count' => $readyToCloseCount,
             ],
             'purchasing' => [
-                'request_hargas' => $recentRequestHargas,
                 'supplier_pos' => $allRecentSupplierPos,
                 'purchase_orders' => $recentPos,
             ],

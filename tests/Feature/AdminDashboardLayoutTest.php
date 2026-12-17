@@ -144,5 +144,6 @@ class AdminDashboardLayoutTest extends TestCase
 
         $this->assertStringContainsString('Rp 5.000.000', $html);
         $this->assertStringContainsString(__('proyek bulan ini'), $html);
+        $this->assertStringNotContainsString(__('Antrean Request Harga'), $html);
     }
 }

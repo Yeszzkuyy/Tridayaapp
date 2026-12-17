@@ -42,7 +42,7 @@
                 <div>
                     <label class="block text-sm font-medium text-content-secondary mb-1">{{ __('Item') }} <span class="text-red-500">*</span></label>
                     <textarea name="items" rows="4" required placeholder="{{ __('Description of the goods/services ordered...') }}"
-                              class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-content-primary">{{ old('items', $itemsText ?? null) }}</textarea>
+                              class="w-full rounded-xl border-slate-300 focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900 dark:text-content-primary">{{ old('items') }}</textarea>
                     @error('items') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -118,7 +118,7 @@
         {{-- 4 Tab Utama (Alpine.js + efek geser Time Range Selector) --}}
         @php
             $tabItems = [
-                ['value' => 'purchasing', 'label' => __('Purchasing'), 'badge' => ($kpi['request_harga_count'] ?? 0) > 0 ? $kpi['request_harga_count'] : null],
+                ['value' => 'purchasing', 'label' => __('Purchasing'), 'badge' => ($kpi['supplier_pos_outstanding_count'] ?? 0) > 0 ? $kpi['supplier_pos_outstanding_count'] : null],
                 ['value' => 'finance', 'label' => __('Finance'), 'badge' => ($kpi['ready_to_invoice_count'] ?? 0) > 0 ? $kpi['ready_to_invoice_count'] : null],
                 ['value' => 'documents', 'label' => __('Documents'), 'badge' => count($documents['projects'])],
                 ['value' => 'procurement', 'label' => __('Procurement & AP'), 'badge' => ($kpi['unbilled_receipts_count'] ?? 0) > 0 ? $kpi['unbilled_receipts_count'] : null],
