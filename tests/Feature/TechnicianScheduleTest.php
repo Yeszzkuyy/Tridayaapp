@@ -161,6 +161,47 @@ class TechnicianScheduleTest extends TestCase
             ->assertDontSee('filter-teknisi');
     }
 
+    public function test_jadwal_page_honors_date_open_and_lists_local_schedule(): void
+    {
+        $user = $this->teknisiUser();
+        $technician = $this->defaultTechnician();
+
+        $this->actingAs($user)
+            ->post(route('teknisi.schedules.store'), $this->validPayload([
+                'title' => 'Jadwal Tanggal Dipilih',
+                'technician_user_id' => $technician->id,
+            ]))
+            ->assertSessionHasNoErrors();
+        $selected = TechnicianSchedule::firstOrFail();
+
+        $this->actingAs($user)
+            ->post(route('teknisi.schedules.store'), $this->validPayload([
+                'title' => 'Jadwal Tanggal Lain',
+                'technician_user_id' => $technician->id,
+                'date' => '2026-08-13',
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $response = $this->actingAs($user)
+            ->get(route('teknisi.jadwal', [
+                'date' => '2026-08-12',
+                'open' => $selected->id,
+                'from' => 'tasks',
+            ]))
+            ->assertOk()
+            ->assertSee(__('Jadwal Aplikasi'))
+            ->assertSee('Jadwal Tanggal Dipilih')
+            ->assertDontSee('Jadwal Tanggal Lain')
+            ->assertSee('data-open-id="'.$selected->id.'"', false)
+            ->assertSee('data-open-schedule-id="'.$selected->id.'"', false)
+            ->assertSee('autoOpenId: '.$selected->id, false)
+            ->assertSee("Alpine.data('scheduleForm'", false);
+
+        $response->assertViewHas('initialDate', '2026-08-12');
+        $response->assertViewHas('openScheduleId', $selected->id);
+        $response->assertViewHas('backToTasks', true);
+    }
+
     public function test_calendar_events_endpoint_returns_all_technicians_with_customer_info(): void
     {
         $user = $this->teknisiUser();

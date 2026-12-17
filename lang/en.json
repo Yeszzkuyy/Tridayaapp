@@ -6644,5 +6644,7 @@
     "Teknis & Proyek": "Technical & Projects",
     "Jadwal & Dokumen": "Schedule & Documents",
     "No.": "No.",
-    "The selected user is not a sales user.": "The selected user is not a sales user."
+    "The selected user is not a sales user.": "The selected user is not a sales user.",
+    "Jadwal Aplikasi": "Application Schedules",
+    "No application schedules on this date.": "No application schedules on this date."
 }
