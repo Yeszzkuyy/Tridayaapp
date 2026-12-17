@@ -261,12 +261,17 @@ class SizingProjectController extends Controller
         $remove = (array) ($validated['remove_attachments'] ?? []);
         unset($validated['attachments'], $validated['remove_attachments']);
 
-        $becomingComplete = $validated['status'] === 'completed'
-            && $sizingProject->status !== 'completed';
+        $remainingAttachments = collect($sizingProject->attachments ?? [])
+            ->map(fn ($attachment) => is_array($attachment)
+                ? ($attachment['file_path'] ?? $attachment['path'] ?? null)
+                : $attachment)
+            ->filter()
+            ->reject(fn ($path) => in_array($path, $remove, true))
+            ->count();
 
-        if ($becomingComplete
-            && ! $files
-            && empty($sizingProject->attachments)) {
+        $hasAttachmentAfterSave = count($files) > 0 || $remainingAttachments > 0;
+
+        if ($validated['status'] === 'completed' && ! $hasAttachmentAfterSave) {
             return back()->withInput()->withErrors([
                 'attachments' => __('Upload the sizing result before completing.'),
             ]);

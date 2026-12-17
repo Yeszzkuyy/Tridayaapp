@@ -105,6 +105,61 @@ class ProjectWorkflowSyncTest extends TestCase
         $this->assertDatabaseCount('sizing_projects', 0);
     }
 
+    public function test_removing_all_sizing_attachments_while_completing_is_rejected(): void
+    {
+        $project = $this->makeProject();
+        $sizing = \App\Models\SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => auth()->id(),
+            'status' => 'draft',
+            'sizing_type' => 'electric',
+            'attachments' => [[
+                'file_path' => 'sizings/1/files/lama.pdf',
+                'file_name' => 'lama.pdf',
+            ]],
+        ]);
+
+        $this->put(route('teknisi.sizing-projects.update', $sizing), [
+            'project_id' => $project->id,
+            'status' => 'completed',
+            'remove_attachments' => ['sizings/1/files/lama.pdf'],
+        ])->assertSessionHasErrors('attachments');
+
+        $sizing->refresh();
+        $this->assertSame('draft', $sizing->status);
+        $this->assertNotEmpty($sizing->attachments);
+    }
+
+    public function test_removing_old_sizing_attachment_with_new_upload_can_complete(): void
+    {
+        Storage::fake('private');
+        $project = $this->makeProject();
+        $sizing = \App\Models\SizingProject::create([
+            'project_id' => $project->id,
+            'technician_user_id' => auth()->id(),
+            'status' => 'draft',
+            'sizing_type' => 'electric',
+            'attachments' => [[
+                'file_path' => 'sizings/1/files/lama.pdf',
+                'file_name' => 'lama.pdf',
+            ]],
+        ]);
+
+        $this->put(route('teknisi.sizing-projects.update', $sizing), [
+            'project_id' => $project->id,
+            'status' => 'completed',
+            'remove_attachments' => ['sizings/1/files/lama.pdf'],
+            'attachments' => [
+                UploadedFile::fake()->create('baru.pdf', 100, 'application/pdf'),
+            ],
+        ])->assertRedirect(route('teknisi.sizing-projects.show', $sizing));
+
+        $sizing->refresh();
+        $this->assertSame('completed', $sizing->status);
+        $this->assertCount(1, $sizing->attachments);
+        $this->assertSame('baru.pdf', $sizing->attachments[0]['file_name']);
+    }
+
     public function test_installation_step_requires_all_active_installations_complete(): void
     {
         $project = $this->makeProject();
