@@ -20,7 +20,7 @@
     {{-- Tab & filter (FR-PROJ-03) --}}
     @php
         $projectTabs = [];
-        if ($isTech || $isManager) {
+        if ($isTech || $canReadTechnician || $isManager) {
             $projectTabs['all'] = __('All Projects');
         }
         if ($isTech) {

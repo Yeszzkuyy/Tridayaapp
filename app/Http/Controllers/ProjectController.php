@@ -32,10 +32,11 @@ class ProjectController extends Controller
 
         $user = auth()->user();
         $isTech = $user->can('manage-technician');
+        $canReadTechnician = $user->can('view-technician');
         $isManager = $user->can('manage-sales-leads');
         $isAdmin = $user->can('manage-admin') || $user->can('view-admin');
         $isLeadTech = $user->hasRole('lead-technician');
-        $canSeeAll = $isTech || $isManager || $isAdmin;
+        $canSeeAll = $isTech || $canReadTechnician || $isManager || $isAdmin;
 
         // Tab: all (teknisi/manager), assigned (PIC teknisi), sales (sales PIC),
         // unassigned (lead engineer/manager).
@@ -88,7 +89,8 @@ class ProjectController extends Controller
 
         return view('projects.index', compact(
             'projects', 'totalProjects', 'activeProjects', 'statusBadgeColors',
-            'statuses', 'statusFilter', 'tab', 'isTech', 'isManager', 'isLeadTech'
+            'statuses', 'statusFilter', 'tab', 'isTech', 'isManager', 'isLeadTech',
+            'canReadTechnician'
         ));
     }
 
