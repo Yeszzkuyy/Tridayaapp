@@ -80,7 +80,7 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertSame('Quotation Date : '.$date, QuotationSheetLayout::headerCells($nti, 'NTI')['E10']);
         $this->assertSame(': '.$date, QuotationSheetLayout::headerCells($mgk, 'MGK')['K3']);
         $this->assertSame(': '.$date, QuotationSheetLayout::headerCells($tps, 'TPS')['K3']);
-        $this->assertSame('Date : '.$date, QuotationSheetLayout::headerCells($wani, 'WANI')['J12']);
+        $this->assertSame('Date : '.$date, QuotationSheetLayout::headerCells($wani, 'WANI')['I12']);
         $this->assertStringNotContainsString($expected, implode(' | ', QuotationSheetLayout::headerCells($nti, 'NTI')));
     }
 
@@ -92,8 +92,9 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertSame(['D8', 'I9'], QuotationSheetLayout::boldCells('WANI'));
 
         $wani = $this->proposal('WANI', '001-FL-WANI-2026', 'PT Customer', 'Kamera');
-        $cells = QuotationSheetLayout::headerCells($wani, 'WANI');
-        $this->assertArrayHasKey('I9', $cells);
+        $wani->update(['project_description' => 'Raised Floor Data Center']);
+        $cells = QuotationSheetLayout::headerCells($wani->fresh(), 'WANI');
+        $this->assertSame('Raised Floor Data Center', $cells['I9']);
         $this->assertArrayNotHasKey('I8', $cells);
     }
 
@@ -141,9 +142,11 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertSame(': IDR', QuotationSheetLayout::headerCells($mgk, 'MGK')['K7']);
 
         $waniCells = QuotationSheetLayout::headerCells($wani, 'WANI');
-        $this->assertSame('No. : 001-FL-WANI-2026', $waniCells['B2']);
+        $this->assertSame('No. : 001-FL-WANI-2026', $waniCells['B5']);
         $this->assertSame('Payment : TT in Advance', $waniCells['J11']);
-        $this->assertStringStartsWith('Date : ', $waniCells['J12']);
+        $this->assertSame('Date : '.now()->format('d F Y'), $waniCells['I12']);
+        $this->assertArrayNotHasKey('B2', $waniCells);
+        $this->assertArrayNotHasKey('J12', $waniCells);
     }
 
     public function test_item_rows_use_new_columns_starting_row_thirteen(): void

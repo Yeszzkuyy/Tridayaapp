@@ -183,7 +183,7 @@ return [
             'product_column_label' => 'Scope of Supply',
             'item_code_prefix' => 'WAN-',
             'cells' => [
-                'number' => 'B2',          // B2:D5
+                'number' => 'B5',          // B5:D5
                 'customer' => 'D8',
                 'address' => 'D9',
                 'contact' => 'D10',
@@ -191,7 +191,7 @@ return [
                 'phone' => 'D12',
                 'project' => 'I9',         // I9:K10
                 'payment' => 'J11',
-                'date' => 'J12',
+                'date' => 'I12',
             ],
             'bold_cells' => ['D8', 'I9'],
             'items' => [
