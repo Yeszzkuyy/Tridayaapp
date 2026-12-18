@@ -9,17 +9,24 @@ class ProjectTask extends Model
 {
     use SoftDeletes; // ← Tambahkan
 
+    public const STATUSES = [
+        'Open' => 'Open',
+        'Progress' => 'In Progress',
+        'Done' => 'Done',
+    ];
+
     protected $fillable = [
         'project_id',
-        'task_name',
+        'title',
         'assigned_to',
+        'start_date',
         'due_date',
         'status',
-        'priority',
         'description',
     ];
 
     protected $casts = [
+        'start_date' => 'date',
         'due_date' => 'date',
     ];
 
@@ -35,11 +42,6 @@ class ProjectTask extends Model
 
     public static function statusLabel(?string $status): string
     {
-        return match ($status) {
-            'Open' => __('Open'),
-            'Progress' => __('In Progress'),
-            'Done' => __('Done'),
-            default => $status ? __($status) : __('Open'),
-        };
+        return __(self::STATUSES[$status] ?? ($status ?: 'Open'));
     }
 }

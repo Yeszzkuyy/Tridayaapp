@@ -32,18 +32,9 @@
 
                     <div>
                         <label for="assigned_to" class="block text-sm font-medium text-gray-700">{{ __('Assigned To') }}</label>
-                        <select name="assigned_to" id="assigned_to"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-accent-500 focus:ring-accent-500">
-                            <option value="">{{ __('-- Undetermined --') }}</option>
-                            @foreach($engineers as $engineer)
-                                <option value="{{ $engineer->id }}" @selected(old('assigned_to') == $engineer->id)>
-                                    {{ $engineer->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('assigned_to')
-                            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                        @enderror
+                        <x-glide-select name="assigned_to" id="assigned_to" size="field" :label="__('Assigned To')"
+                            :placeholder="__('-- Undetermined --')" :options="$engineers->pluck('name', 'id')"
+                            :value="old('assigned_to')" :error="$errors->first('assigned_to')" searchable />
                         @if($engineers->isEmpty())
                             <p class="text-xs text-amber-600 mt-1">{{ __('There are no users with the engineer/technician role.') }}</p>
                         @endif
@@ -51,17 +42,9 @@
 
                     <div>
                         <label for="status" class="block text-sm font-medium text-gray-700">{{ __('Status') }}</label>
-                        <select name="status" id="status"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-accent-500 focus:ring-accent-500">
-                            <option value="">{{ __('-- Select Status --') }}</option>
-                            <option value="Pending" @selected(old('status') === 'Pending')>{{ __('Pending') }}</option>
-                            <option value="In Progress" @selected(old('status') === 'In Progress')>{{ __('In Progress') }}</option>
-                            <option value="Done" @selected(old('status') === 'Done')>{{ __('Done') }}</option>
-                            <option value="Cancelled" @selected(old('status') === 'Cancelled')>{{ __('Cancelled') }}</option>
-                        </select>
-                        @error('status')
-                            <p class="text-sm text-red-600 mt-1">{{ $message }}</p>
-                        @enderror
+                        <x-glide-select name="status" id="status" size="field" :label="__('Status')"
+                            :placeholder="__('-- Select Status --')" :options="array_map('__', \App\Models\ProjectTask::STATUSES)"
+                            :value="old('status')" :error="$errors->first('status')" required />
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

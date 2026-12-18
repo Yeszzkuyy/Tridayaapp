@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\ProjectActivity;
 use App\Models\ProjectSupport;
 use App\Models\User;
+use App\Rules\EngineerUser;
 use Illuminate\Http\Request;
-use App\Models\ProjectActivity;
+use Illuminate\Support\Facades\DB;
 
 class ProjectSupportController extends Controller
 {
@@ -25,7 +27,7 @@ class ProjectSupportController extends Controller
     {
         $this->authorize('update', $project);
 
-        $engineers = User::where('role', 'technician')->get();
+        $engineers = User::role(User::TECHNICIAN_ROLES)->orderBy('name')->get(['id', 'name']);
 
         return view(
             'project_supports.create',
@@ -47,24 +49,22 @@ class ProjectSupportController extends Controller
         $this->authorize('update', $project);
 
         $validated = $request->validate([
-            'user_id' => 'required',
+            'user_id' => ['bail', 'required', 'integer', new EngineerUser('The selected support engineer is not a technician.')],
         ]);
 
-        $project->supports()->create([
-            'user_id' => $validated['user_id'],
-        ]);
+        $engineer = User::findOrFail($validated['user_id']);
 
-        $engineer = User::findOrFail(
-            $validated['user_id']
-        );
+        DB::transaction(function () use ($project, $engineer) {
+            $project->supports()->create(['user_id' => $engineer->id]);
 
-        ProjectActivity::create([
-            'project_id'    => $project->id,
-            'user_id'       => auth()->id(),
-            'activity_date' => now(),
-            'title'         => 'Tambah Support Engineer',
-            'description'   => $engineer->name . ' ditambahkan sebagai support engineer',
-        ]);
+            ProjectActivity::create([
+                'project_id' => $project->id,
+                'user_id' => auth()->id(),
+                'activity_date' => now(),
+                'title' => 'Tambah Support Engineer',
+                'description' => $engineer->name.' ditambahkan sebagai support engineer',
+            ]);
+        });
 
         return redirect()
             ->route('projects.show', $project)
