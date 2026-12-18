@@ -7,6 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProposalItem extends Model
 {
+    public const UNIT_OPTIONS = ['SET', 'PCS', 'LOT', 'UNIT', 'ROLL'];
+
+    protected $attributes = [
+        'unit' => 'PCS',
+    ];
+
     protected $fillable = [
         'proposal_id',
         'product_id',
@@ -50,6 +56,38 @@ class ProposalItem extends Model
         'discount_value' => 'float',
         'subtotal' => 'float',
     ];
+
+    /** Kode/nama item selalu HURUF KAPITAL saat disimpan. */
+    public function setItemCodeAttribute($value): void
+    {
+        if ($value === null) {
+            $this->attributes['item_code'] = null;
+
+            return;
+        }
+
+        $value = trim((string) $value);
+        $this->attributes['item_code'] = $value === '' ? null : strtoupper($value);
+    }
+
+    public function setScopeOfSupplyAttribute($value): void
+    {
+        if ($value === null) {
+            $this->attributes['scope_of_supply'] = null;
+
+            return;
+        }
+
+        $value = trim((string) $value);
+        $this->attributes['scope_of_supply'] = $value === '' ? null : strtoupper($value);
+    }
+
+    /** Unit quotation selalu HURUF KAPITAL saat disimpan. */
+    public function setUnitAttribute($value): void
+    {
+        $value = strtoupper(trim((string) $value));
+        $this->attributes['unit'] = $value !== '' ? $value : 'PCS';
+    }
 
     public function proposal()
     {

@@ -24,11 +24,11 @@
         $bank = $company['bank'] ?? [];
     @endphp
     <style>
-        @font-face { font-family: "LibSans"; font-style: normal; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Regular.ttf') }}") format("truetype"); }
-        @font-face { font-family: "LibSans"; font-style: normal; font-weight: bold; src: url("file://{{ resource_path('fonts/LiberationSans-Bold.ttf') }}") format("truetype"); }
-        @font-face { font-family: "LibSans"; font-style: italic; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Italic.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Regular.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: bold; src: url("file://{{ resource_path('fonts/LiberationSans-Bold.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: italic; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Italic.ttf') }}") format("truetype"); }
         @page { size: A4; margin: 0; }
-        body { margin: 0; font-family: "LibSans", "DejaVu Sans", sans-serif; color: #000; font-size: 5.6pt; line-height: 1.35; }
+        body { margin: 0; font-family: "Liberation Sans", Arial, "DejaVu Sans", sans-serif; color: #000; font-size: 5.6pt; line-height: 1.35; }
         .sheet { padding: 54pt 50pt 38pt; background: #fff; }
         img { border: 0; }
         table { border-collapse: collapse; width: 100%; }
@@ -61,6 +61,7 @@
         .items .center { text-align: center; }
         .items .product { font-weight: bold; }
         .items .desc-title { font-weight: bold; }
+        .items .desc-spec { font-weight: normal; }
         .totals { width: 143pt; margin-left: auto; margin-top: 3pt; font-size: 5.5pt; }
         .totals td { padding: 1.2pt 3pt; vertical-align: middle; line-height: 1.2; }
         .totals .label { text-align: right; }
@@ -71,7 +72,6 @@
         .terms-head { background: #f4cccc; width: 238pt; font-size: 5.6pt; font-weight: bold; text-transform: uppercase; padding: 2.6pt 5pt; }
         .terms ol { margin: 4pt 0 0 12pt; padding: 0; font-size: 5.4pt; }
         .terms li { margin: 0 0 1.3pt; }
-        .notes { margin-top: 6pt; font-size: 5.4pt; }
         .bottom { margin-top: 8pt; }
         .bottom td { vertical-align: bottom; }
         .bank { margin-left: 9pt; font-size: 5.4pt; line-height: 1.35; }
@@ -209,10 +209,6 @@
                 @endif
             </ol>
         </div>
-
-        @if(filled($proposal->notes))
-            <div class="notes"><strong>Notes:</strong> {!! nl2br(e($proposal->notes)) !!}</div>
-        @endif
 
         <table class="bottom">
             <tr>

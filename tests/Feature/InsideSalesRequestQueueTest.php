@@ -194,6 +194,45 @@ class InsideSalesRequestQueueTest extends TestCase
             ->assertSee('Arya');
     }
 
+    public function test_dashboard_sales_column_separates_marketing_pic_and_sales_sender(): void
+    {
+        $marketing = $this->userWithRole('marketing', ['name' => 'Anggie']);
+        $sales = $this->userWithRole('sales', ['name' => 'Irfan']);
+        $inside = $this->userWithRole('inside-sales', ['name' => 'Dini']);
+
+        $retail = $this->task(
+            $this->lead($inside, 'retail'),
+            $marketing,
+            $inside,
+            'Retail quotation follow-up - PT Contoh',
+        );
+        $project = $this->task(
+            $this->lead($sales, 'project'),
+            $sales,
+            $inside,
+            'Request quotation dari Sales',
+        );
+
+        $this->assertSame($inside->id, $retail->fresh()->salesColumnUser()->id);
+        $this->assertSame(__('Marketing: :name', ['name' => 'Anggie']), $retail->fresh()->salesColumnSubtitle());
+        $this->assertSame($sales->id, $project->fresh()->salesColumnUser()->id);
+        $this->assertSame(__('Request Sales'), $project->fresh()->salesColumnSubtitle());
+        $this->assertNotSame($marketing->id, $retail->fresh()->salesColumnUser()->id);
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.dashboard'))
+            ->assertOk()
+            ->assertSee('Dini')
+            ->assertSee(__('Marketing: :name', ['name' => 'Anggie']))
+            ->assertSee('Irfan')
+            ->assertSee(__('Request Sales'))
+            ->assertViewHas('tasks', fn ($tasks) => $tasks->every(
+                fn ($task) => $task->relationLoaded('assignedTo')
+                    && $task->relationLoaded('creator')
+                    && $task->relationLoaded('lead')
+            ));
+    }
+
     public function test_inside_sales_can_open_and_store_quotation_for_marketing_and_sales_tasks(): void
     {
         $marketing = $this->userWithRole('marketing', ['name' => 'Anggie']);

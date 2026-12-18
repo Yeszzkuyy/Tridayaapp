@@ -160,7 +160,10 @@
                                         </p>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->lead?->customer?->name ?? '-' }}</td>
-                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->creator?->name ?? '-' }}</td>
+                                    <td class="px-5 py-3 text-slate-600 dark:text-slate-300">
+                                        <p>{{ $task->salesColumnUser()?->name ?? '-' }}</p>
+                                        <p class="mt-0.5 text-xs text-slate-400">{{ $task->salesColumnSubtitle() }}</p>
+                                    </td>
                                     <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $task->due_date?->locale(app()->getLocale())->translatedFormat('d M Y') ?? '-' }}</td>
                                     <td class="px-5 py-3">
                                         <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusClass }}">

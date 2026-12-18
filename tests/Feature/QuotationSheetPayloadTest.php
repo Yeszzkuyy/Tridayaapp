@@ -70,8 +70,38 @@ class QuotationSheetPayloadTest extends TestCase
 
     public function test_tab_name_uses_sequence_product_and_customer(): void
     {
-        $this->assertSame('109-Kamera-PT Sheet', QuotationSheetPayload::tabName($this->proposal()));
+        $this->assertSame('109 - Kamera - PT Sheet', QuotationSheetPayload::tabName($this->proposal()));
         $this->assertSame('109/NTI-IM/2026', QuotationSheetPayload::rootNumber('109R1/NTI-IM/2026'));
+    }
+
+    public function test_custom_file_name_overrides_tab_and_pdf_file_name(): void
+    {
+        $proposal = $this->proposal();
+        $proposal->update(['custom_file_name' => '001 - APC - PT Elang Sukses']);
+
+        $this->assertSame('001 - APC - PT Elang Sukses', QuotationSheetPayload::tabName($proposal->fresh()));
+        $this->assertSame('001 - APC - PT Elang Sukses.pdf', QuotationSheetPayload::pdfFileName($proposal->fresh()));
+    }
+
+    public function test_default_file_name_uses_first_line_and_sanitizes_forbidden_characters(): void
+    {
+        $proposal = $this->proposal();
+        $proposal->items()->delete();
+        ProposalItem::create([
+            'proposal_id' => $proposal->id,
+            'description' => "APC / Rack [Baru]\n- Spesifikasi baris kedua: 42U",
+            'option_group' => 'Opsi 1',
+            'quantity' => 1,
+            'unit' => 'unit',
+            'unit_price' => 1000000,
+        ]);
+        $proposal->update(['customer' => 'PT Elang ? Sukses: Jaya', 'sequence_number' => 1, 'company_code' => 'NTI']);
+        $proposal = $proposal->fresh();
+
+        $name = QuotationSheetPayload::tabName($proposal);
+
+        $this->assertSame('001 - APC Rack Baru - PT Elang Sukses Jaya', $name);
+        $this->assertDoesNotMatchRegularExpression('#[\\\\/:*?"\[\]]#', $name);
     }
 
     public function test_item_header_places_disc_between_price_and_total(): void

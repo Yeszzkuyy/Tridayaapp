@@ -81,6 +81,7 @@ class QuotationRevisionService
                 'global_discount_type' => $locked->global_discount_type,
                 'global_discount_value' => $locked->global_discount_value,
                 'is_retail' => $locked->is_retail,
+                'custom_file_name' => $locked->custom_file_name,
                 'client_po_number' => $locked->client_po_number,
                 'stock_status' => $locked->stock_status,
                 'delivery_receipt_number' => $locked->delivery_receipt_number,

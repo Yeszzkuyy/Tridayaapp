@@ -74,7 +74,7 @@ final class QuotationHeader
             return null;
         }
 
-        return self::itemCodePrefix($company).$code;
+        return strtoupper(self::itemCodePrefix($company).$code);
     }
 
     /**

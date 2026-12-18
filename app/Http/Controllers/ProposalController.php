@@ -37,11 +37,13 @@ use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
 use App\Support\QuotationCalculator;
 use App\Support\QuotationHeader;
+use App\Support\QuotationSheetPayload;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -400,6 +402,33 @@ class ProposalController extends Controller
         ];
     }
 
+    private function normalizeCustomFileName(mixed $value): ?string
+    {
+        $name = QuotationSheetPayload::sanitizeFileName(is_string($value) ? $value : '');
+
+        return $name !== '' ? mb_substr($name, 0, 150) : null;
+    }
+
+    /**
+     * Simpan nama file/tab final dari form; bila kosong, susun default
+     * `{urut 3 digit} - {produk utama} - {customer}` dari data quotation.
+     */
+    private function applyCustomFileName(Proposal $proposal, mixed $submitted, bool $regenerateWhenBlank = true): void
+    {
+        $name = $this->normalizeCustomFileName($submitted);
+
+        if ($name === null && $regenerateWhenBlank) {
+            $proposal->load(['items.product', 'lead.customer']);
+            $name = $this->normalizeCustomFileName(
+                QuotationSheetPayload::defaultFileNameForProposal($proposal, 100),
+            );
+        }
+
+        if ($name !== null && $proposal->custom_file_name !== $name) {
+            $proposal->forceFill(['custom_file_name' => $name])->save();
+        }
+    }
+
     /**
      * Terapkan header quotation yang dikunci/dihitung otomatis setelah item
      * tersimpan: Payment TT in Advance dan Delivery Time dari lead time item.
@@ -590,7 +619,7 @@ class ProposalController extends Controller
                 ),
                 'description' => $item['description'],
                 'scope_of_supply' => filled($item['scope_of_supply'] ?? null)
-                    ? $item['scope_of_supply']
+                    ? strtoupper(trim((string) $item['scope_of_supply']))
                     : $previous?->scope_of_supply,
                 'lead_time' => filled($item['lead_time'] ?? null)
                     ? $item['lead_time']
@@ -603,7 +632,7 @@ class ProposalController extends Controller
                 'item_category' => $category,
                 'product_image_path' => $imagePath,
                 'quantity' => $qty,
-                'unit' => $item['unit'] ?? 'pcs',
+                'unit' => $item['unit'] ?? 'PCS',
                 'unit_price' => $price,
                 'unit_cost' => $netCost,
                 'buying_price' => $buyingPrice,
@@ -1191,6 +1220,8 @@ class ProposalController extends Controller
             'default_margin_percent' => 'nullable|numeric|min:0|max:999',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'custom_file_name' => 'nullable|string|max:150',
+            'google_sheet_tab_name' => 'nullable|string|max:150',
             'price_request_id' => 'nullable|exists:price_requests,id',
             'quotation_file' => ['nullable', 'file', 'max:10240', SecureFile::documents()],
         ], $this->paymentRules(), $this->itemRules(), $this->quotationFlexRules()));
@@ -1310,6 +1341,10 @@ class ProposalController extends Controller
                 }
 
                 $this->applyQuotationHeader($proposal);
+                $this->applyCustomFileName(
+                    $proposal,
+                    $validated['custom_file_name'] ?? $validated['google_sheet_tab_name'] ?? null,
+                );
 
                 if (array_key_exists('tax_rate', $validated)
                     && $validated['tax_rate'] !== null && $validated['tax_rate'] !== '') {
@@ -1326,6 +1361,15 @@ class ProposalController extends Controller
                 return $proposal;
             });
         } catch (QueryException $e) {
+            Log::error('Failed to save quotation / generate proposal number: '.$e->getMessage(), [
+                'lead_id' => $lead->id,
+                'lead_task_id' => $leadTask?->id,
+                'sales_owner_id' => $salesOwner?->id,
+                'company_code' => $validated['letterhead_pt'] ?? $lead->pt_group ?? $lead->customer?->pt_group,
+                'quotation_year' => (int) now()->year,
+                'exception' => $e,
+            ]);
+
             return back()->withInput()->withErrors(['proposal_number' => __('Failed to generate the proposal number, please try again.')]);
         }
 
@@ -1398,6 +1442,14 @@ class ProposalController extends Controller
     {
         $this->authorizeView($proposal);
 
+        $exported = $this->pdfService->exportGooglePdf($proposal);
+        if ($exported !== null) {
+            return response($exported, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.QuotationSheetPayload::pdfFileName($proposal).'"',
+            ]);
+        }
+
         $data = $this->pdfService->viewData($proposal, false);
         $data['previewMode'] = true;
 
@@ -1423,7 +1475,7 @@ class ProposalController extends Controller
 
         return Storage::disk('private')->download(
             $path,
-            preg_replace('/[^A-Za-z0-9._-]/', '_', $proposal->proposal_number).'.pdf'
+            QuotationSheetPayload::pdfFileName($proposal)
         );
     }
 
@@ -1465,6 +1517,8 @@ class ProposalController extends Controller
             'default_margin_percent' => 'nullable|numeric|min:0|max:999',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'custom_file_name' => 'nullable|string|max:150',
+            'google_sheet_tab_name' => 'nullable|string|max:150',
             'customer' => 'nullable|string|max:255',
             'customer_address' => 'nullable|string|max:2000',
             'contact_name' => 'nullable|string|max:255',
@@ -1524,6 +1578,14 @@ class ProposalController extends Controller
             }
 
             $this->applyQuotationHeader($proposal);
+
+            if (array_key_exists('custom_file_name', $validated)
+                || array_key_exists('google_sheet_tab_name', $validated)) {
+                $this->applyCustomFileName(
+                    $proposal,
+                    $validated['custom_file_name'] ?? $validated['google_sheet_tab_name'] ?? null,
+                );
+            }
 
             $proposal->recalculate();
         });
@@ -2221,6 +2283,8 @@ class ProposalController extends Controller
             'default_margin_percent' => 'nullable|numeric|min:0|max:999',
             'notes' => 'nullable|string',
             'internal_notes' => 'nullable|string',
+            'custom_file_name' => 'nullable|string|max:150',
+            'google_sheet_tab_name' => 'nullable|string|max:150',
         ], $this->paymentRules(), $this->itemRules(), $this->quotationFlexRules()));
 
         $items = $validated['items'] ?? [];
@@ -2273,6 +2337,10 @@ class ProposalController extends Controller
 
             $this->persistItems($proposal, $items, $canManageCost, $request);
             $proposal->recalculate();
+            $this->applyCustomFileName(
+                $proposal,
+                $validated['custom_file_name'] ?? $validated['google_sheet_tab_name'] ?? null,
+            );
 
             return $proposal;
         });
@@ -2311,7 +2379,7 @@ class ProposalController extends Controller
         $proposal->load('items');
         $owner = $proposal->ownerUser();
         $pt = strtoupper((string) ($proposal->company_code ?: $proposal->letterhead_pt ?: 'WANI'));
-        $number = $this->numbers->next($pt, $owner);
+        $number = $this->numbers->next($pt, $owner, null, $proposal->sales_owner_id ?: $owner?->id);
 
         $clone = DB::transaction(function () use ($proposal, $number, $owner) {
             $clone = Proposal::create([

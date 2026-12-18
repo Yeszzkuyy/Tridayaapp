@@ -122,6 +122,12 @@ class LeadTask extends Model
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
+    /** Alias relasi assigned_to agar pemanggil baru bisa memakai nama assignedTo. */
+    public function assignedTo()
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -246,6 +252,41 @@ class LeadTask extends Model
         return $this->isRetailRequest()
             ? ($this->assignee ?? $this->lead?->assignee)
             : ($this->lead?->assignee ?? $this->assignee);
+    }
+
+    /**
+     * Nama utama kolom Sales di Request Queue:
+     * - Retail dari Marketing: PIC Inside Sales (assigned_to), bukan pembuat Marketing.
+     * - Request Sales lapangan: Sales pengirim (created_by).
+     */
+    public function salesColumnUser(): ?User
+    {
+        if (! $this->isRetailRequest()) {
+            return $this->creator ?? $this->lead?->assignee ?? $this->assignedTo;
+        }
+
+        if ($this->assignedTo) {
+            return $this->assignedTo;
+        }
+
+        $leadOwner = $this->lead?->assignee;
+
+        // Jangan pernah menampilkan pembuat task (Marketing) sebagai nama Sales.
+        if ($leadOwner && (int) $leadOwner->id === (int) $this->created_by) {
+            return null;
+        }
+
+        return $leadOwner;
+    }
+
+    /** Subteks kecil di bawah nama Sales pada Request Queue. */
+    public function salesColumnSubtitle(): string
+    {
+        if ($this->isRetailRequest()) {
+            return __('Marketing: :name', ['name' => $this->creator?->name ?? '-']);
+        }
+
+        return __('Request Sales');
     }
 
     /** Task dari follow-up Marketing (RETAIL). */

@@ -5,10 +5,14 @@ namespace App\Services;
 use App\Models\Proposal;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class QuotationPdfService
 {
+    public function __construct(private GoogleSheetsService $sheets) {}
+
     /** Template resmi per kode PT. */
     public const TEMPLATES = [
         'NTI' => 'nti',
@@ -66,10 +70,56 @@ class QuotationPdfService
     }
 
     /**
-     * Render quotation ke PDF A4 memakai template resmi PT, simpan di disk
-     * privat, lalu tautkan ke proposal.
+     * Ambil PDF langsung dari tab Google Sheets yang sudah di-sync lewat
+     * Drive API (`files.export`), supaya TTD, font, rekening, dan layout
+     * 100% sama dengan tab spreadsheet. Null berarti perlu fallback Blade.
+     */
+    public function exportGooglePdf(Proposal $proposal): ?string
+    {
+        if (blank($proposal->google_sheet_tab_name)) {
+            return null;
+        }
+
+        try {
+            return $this->sheets->exportQuotationPdf($proposal);
+        } catch (Throwable $e) {
+            Log::warning('Quotation Google Sheets PDF export failed; falling back to Blade PDF.', [
+                'proposal_id' => $proposal->id,
+                'tab' => $proposal->google_sheet_tab_name,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Simpan PDF quotation ke disk privat: utamakan hasil export Google
+     * Sheets, baru fallback render Blade/Dompdf per PT bila export gagal.
      */
     public function generate(Proposal $proposal): string
+    {
+        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $proposal->proposal_number).'.pdf';
+        $path = 'quotations/'.$filename;
+
+        $exported = $this->exportGooglePdf($proposal);
+
+        if ($exported !== null) {
+            Storage::disk('private')->put($path, $exported);
+        } else {
+            Storage::disk('private')->put($path, $this->renderBladePdf($proposal));
+        }
+
+        $proposal->forceFill([
+            'pdf_path' => $path,
+            'pdf_generated_at' => now(),
+        ])->save();
+
+        return $path;
+    }
+
+    /** Fallback PDF lokal dengan template Blade resmi per PT. */
+    private function renderBladePdf(Proposal $proposal): string
     {
         $this->ensureFontDirectories();
 
@@ -84,17 +134,7 @@ class QuotationPdfService
                 'tempDir' => storage_path('app/dompdf'),
             ]);
 
-        $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $proposal->proposal_number).'.pdf';
-        $path = 'quotations/'.$filename;
-
-        Storage::disk('private')->put($path, $pdf->output());
-
-        $proposal->forceFill([
-            'pdf_path' => $path,
-            'pdf_generated_at' => now(),
-        ])->save();
-
-        return $path;
+        return $pdf->output();
     }
 
     /**

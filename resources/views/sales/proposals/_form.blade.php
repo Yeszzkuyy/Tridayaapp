@@ -68,6 +68,48 @@
     $optionDefault = \App\Support\QuotationOptionLabel::localizedKey('Opsi 1');
     $productLabel = \App\Support\QuotationHeader::productColumnLabel($letterheadValue);
     $itemCodePrefix = \App\Support\QuotationHeader::itemCodePrefix($letterheadValue);
+    $fileNameYear = (int) ($proposal?->quotation_year ?: $proposal?->proposal_date?->year ?: now()->year);
+    $fileNameFixedSequence = $proposal && (int) $proposal->sequence_number > 0
+        ? (int) $proposal->sequence_number
+        : null;
+    $fileNameOwnerIds = collect($salesOwners ?? [])
+        ->pluck('id')
+        ->push($salesOwnerValue)
+        ->filter(fn ($id) => $id !== null && $id !== '')
+        ->unique()
+        ->values()
+        ->all();
+    $fileNameSequenceMap = app(\App\Services\QuotationNumberService::class)
+        ->nextSequenceMap($fileNameOwnerIds, $companyOptions, $fileNameYear);
+    if ($proposal) {
+        $defaultCustomFileName = \App\Support\QuotationSheetPayload::defaultFileNameForProposal($proposal);
+    } else {
+        $initialRows = old('items', $prefillItems ?? []);
+        $initialRows = is_array($initialRows) ? $initialRows : [];
+        $initialRow = collect($initialRows)
+            ->first(fn ($row) => is_array($row) && ($row['item_category'] ?? 'product') !== 'installation')
+            ?: collect($initialRows)->first();
+        $initialProduct = \App\Support\QuotationSheetPayload::firstLine(
+            (string) ($initialRow['description'] ?? $initialRow['product_name'] ?? ''),
+        );
+        $initialCustomer = \App\Support\QuotationSheetPayload::firstLine(
+            (string) old('customer', $prefillCustomer?->name ?? ''),
+        );
+        $initialSequence = $fileNameSequenceMap[(string) $salesOwnerValue][$letterheadValue]
+            ?? app(\App\Services\QuotationNumberService::class)->nextSequence(
+                $letterheadValue,
+                $fileNameYear,
+                (int) $salesOwnerValue,
+            );
+        $defaultCustomFileName = \App\Support\QuotationSheetPayload::defaultFileName(
+            $initialSequence,
+            $initialProduct,
+            $initialCustomer,
+        );
+    }
+    $customFileNameValue = old('custom_file_name', $proposal?->custom_file_name ?: $defaultCustomFileName);
+    $customFileNameIsAuto = trim((string) $customFileNameValue) === ''
+        || trim((string) $customFileNameValue) === trim((string) $defaultCustomFileName);
 @endphp
 <div class="space-y-5">
     @if($lead ?? null)
@@ -188,6 +230,16 @@
         @error('project_description') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
     </div>
 
+    <div>
+        <label for="proposal-custom-file-name" class="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Nama File / Tab Spreadsheet') }}</label>
+        <input type="text" id="proposal-custom-file-name" name="custom_file_name" maxlength="150"
+               value="{{ $customFileNameValue }}"
+               data-auto="{{ $customFileNameIsAuto ? '1' : '0' }}"
+               class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+        <p class="mt-1 text-xs text-[var(--text-tertiary)]">{{ __('Terisi otomatis dari nomor urut, produk utama, dan nama customer. Bisa diedit manual sebelum disimpan.') }}</p>
+        @error('custom_file_name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+    </div>
+
     {{-- Payment dikunci TT in Advance; hanya ongkir & diskon global yang bisa diatur. --}}
     <div class="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-600">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +324,7 @@
                 $optionGroups = [[
                     'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
                     'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'option_label' => '', 'item_category' => 'product',
-                    'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
+                    'product_image_path' => null, 'quantity' => 1, 'unit' => 'PCS', 'unit_price' => 0, 'unit_cost' => null,
                     'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
                     'roundup_step' => -5, 'stock_status' => null, 'stock_eta' => null, 'warranty_info' => null,
                     'discount_type' => 'amount', 'discount_value' => 0,
@@ -459,7 +511,7 @@
         'row' => [
             'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
             'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'item_category' => 'product',
-            'product_image_path' => null, 'quantity' => 1, 'unit' => 'pcs', 'unit_price' => 0, 'unit_cost' => null,
+            'product_image_path' => null, 'quantity' => 1, 'unit' => 'PCS', 'unit_price' => 0, 'unit_cost' => null,
             'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
             'roundup_step' => -5, 'stock_status' => null, 'stock_eta' => null, 'warranty_info' => null,
             'discount_type' => 'amount', 'discount_value' => 0,
@@ -515,7 +567,83 @@ const proposalProductLabels = @json(\App\Support\QuotationHeader::PRODUCT_COLUMN
 const proposalInstallationPrefix = 'VAS-INST-';
 const proposalOptionWord = @json(__('Opsi'));
 const proposalOptionMinWarning = @json(__('Minimal harus ada 1 opsi dalam quotation.'));
+const proposalFixedSequence = @json($fileNameFixedSequence);
+const proposalSequenceMap = @json($fileNameSequenceMap);
+const proposalFileNameFallback = @json((int) ($fileNameSequenceMap[(string) $salesOwnerValue][$letterheadValue] ?? 1));
+const proposalQuotationWord = @json(__('Quotation'));
+const proposalUnitOptions = @json(\App\Models\ProposalItem::UNIT_OPTIONS);
 let proposalActiveOptionGroup = null;
+let proposalCustomFileNameInput = document.getElementById('proposal-custom-file-name');
+let proposalFileNameAuto = proposalCustomFileNameInput
+    ? proposalCustomFileNameInput.dataset.auto !== '0'
+    : true;
+
+function proposalPadSequence(value) {
+    const n = parseInt(value, 10);
+    return String(Number.isFinite(n) && n > 0 ? n : 1).padStart(3, '0');
+}
+
+function proposalSanitizeFileNamePart(value, limit) {
+    const lines = String(value || '').replace(/\r\n?/g, '\n').split('\n');
+    let text = '';
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (line !== '') { text = line; break; }
+    }
+    text = text.replace(/[\\/:*?"\[\]]/g, ' ');
+    text = text.replace(/[\u0000-\u001F\u007F]+/g, ' ');
+    text = text.replace(/\s+/g, ' ').trim();
+    text = text.replace(/^[\s-]+|[\s-]+$/g, '');
+    if (limit && text.length > limit) {
+        text = Array.from(text).slice(0, limit).join('');
+    }
+    return text;
+}
+
+function proposalCurrentFileNameSequence() {
+    if (proposalFixedSequence) return proposalPadSequence(proposalFixedSequence);
+    const owner = String(document.querySelector('[name="sales_owner_id"]')?.value || '');
+    const pt = String(document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
+    const seq = proposalSequenceMap?.[owner]?.[pt] ?? proposalFileNameFallback;
+    return proposalPadSequence(seq);
+}
+
+function proposalDefaultFileName() {
+    const firstRow = document.querySelector('.proposal-row');
+    const description = firstRow?.querySelector('textarea[name$="[description]"], input[name$="[description]"]')?.value || '';
+    const product = proposalSanitizeFileNamePart(description, 40) || proposalQuotationWord;
+    const customer = proposalSanitizeFileNamePart(document.querySelector('input[name="customer"]')?.value || '', 50);
+    return [proposalCurrentFileNameSequence(), product, customer].filter(Boolean).join(' - ').slice(0, 100);
+}
+
+function proposalRefreshDefaultFileName() {
+    if (!proposalCustomFileNameInput || !proposalFileNameAuto) return;
+    const next = proposalDefaultFileName();
+    if (proposalCustomFileNameInput.value !== next) {
+        proposalCustomFileNameInput.value = next;
+    }
+}
+
+if (proposalCustomFileNameInput) {
+    proposalCustomFileNameInput.addEventListener('input', function () {
+        proposalFileNameAuto = false;
+        proposalCustomFileNameInput.dataset.auto = '0';
+    });
+}
+
+document.addEventListener('input', function (event) {
+    if (!event.target?.matches) return;
+    if (event.target.matches('input[name="customer"], textarea[name$="[description]"], input[name$="[description]"]')) {
+        proposalRefreshDefaultFileName();
+    }
+});
+
+document.addEventListener('change', function (event) {
+    if (!event.target?.matches) return;
+    if (event.target.matches('input[name="sales_owner_id"], select[name="sales_owner_id"], input[name="letterhead_pt"], select[name="letterhead_pt"]')) {
+        proposalRefreshDefaultFileName();
+    }
+});
 
 function proposalOptionDisplayName(group) {
     const match = String(group || '').trim().match(/^(?:Opsi|Option)\s+(\d+)$/i);
@@ -813,6 +941,8 @@ function proposalRecalc() {
         const shippingRow = block.querySelector('[data-option-shipping-row]');
         if (shippingRow) shippingRow.classList.toggle('hidden', blockShipping <= 0);
     });
+
+    proposalRefreshDefaultFileName();
 }
 
 function proposalAddOption() {
@@ -848,6 +978,34 @@ function proposalAddRowForOption(button) {
     const row = proposalAddRow({ option_group: block.dataset.optionGroup }, block.querySelector('[data-option-items]'));
     if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return row;
+}
+
+function proposalMountGlideSelects(root) {
+    if (!root || typeof window.__glideRemount !== 'function') return;
+    root.querySelectorAll('.glide-select-root [data-glide-mount]:not([data-mounted])').forEach(function (node) {
+        const hidden = node.closest('.glide-select-root')?.querySelector('input[type="hidden"]');
+        const value = hidden ? hidden.value : (node.dataset.value || '');
+        let options = [];
+        try { options = JSON.parse(node.dataset.options || '[]'); } catch (e) {}
+        window.__glideRemount(node, options, value);
+    });
+}
+
+function proposalApplyUnitValue(row, value) {
+    const input = row?.querySelector('input[name$="[unit]"]');
+    if (!input) return;
+    let unit = String(value || 'PCS').trim().toUpperCase();
+    if (unit === '') unit = 'PCS';
+    input.value = unit;
+    const mount = input.closest('.glide-select-root')?.querySelector('[data-glide-mount]');
+    if (!mount) return;
+    mount.dataset.value = unit;
+    let options = [];
+    try { options = JSON.parse(mount.dataset.options || '[]'); } catch (e) {}
+    if (!options.some(function (option) { return String(option.value).toUpperCase() === unit; })) {
+        options.push({ value: unit, label: unit });
+        mount.dataset.options = JSON.stringify(options);
+    }
 }
 
 function proposalAddRow(prefill, container, codePrefix) {
@@ -886,6 +1044,8 @@ function proposalAddRow(prefill, container, codePrefix) {
             input.value = prefill[key];
         }
     });
+    const unitInput = row.querySelector('input[name$="[unit]"]');
+    proposalApplyUnitValue(row, unitInput ? unitInput.value : 'PCS');
     const codeInput = row.querySelector('[data-item-code]');
     if (codeInput) {
         const prefix = codePrefix || proposalCurrentPrefix();
@@ -901,6 +1061,7 @@ function proposalAddRow(prefill, container, codePrefix) {
         }
     }
     proposalBindRow(row);
+    proposalMountGlideSelects(row);
     row.querySelectorAll('[data-proposal-description]').forEach(proposalAutoGrowDescription);
     proposalRenumberRows();
     proposalRecalc();
@@ -1149,6 +1310,7 @@ function proposalApplyProjectDescription(data) {
         if (address) address.value = decodeURIComponent(btn.dataset.address || '');
         proposalApplyQuotationPhone(customer);
         proposalApplyProjectDescription(customer);
+        proposalRefreshDefaultFileName();
         box.classList.add('hidden');
         box.innerHTML = '';
         input.value = '';

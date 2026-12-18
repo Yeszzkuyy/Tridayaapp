@@ -14,6 +14,7 @@ use App\Services\QuotationSheetSyncService;
 use App\Services\QuotationVersionService;
 use App\Support\QuotationCalculator;
 use App\Support\QuotationHeader;
+use App\Support\QuotationSheetPayload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -129,6 +130,8 @@ class InsideSalesQuotationController extends Controller
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:50',
             'project_description' => 'nullable|string|max:3000',
+            'custom_file_name' => 'nullable|string|max:150',
+            'google_sheet_tab_name' => 'nullable|string|max:150',
             'payment_terms_text' => 'nullable|string|max:255',
             'delivery_terms' => 'nullable|string|max:255',
             'warranty_terms' => 'nullable|string|max:255',
@@ -173,7 +176,7 @@ class InsideSalesQuotationController extends Controller
         $deliveryTerms = $validated['delivery_terms'] ?? $this->stockSummary($items);
         $deliveryTerms = $validated['delivery_terms'] ?? $this->stockSummary($items);
         $warrantyTerms = $validated['warranty_terms'] ?? $this->warrantySummary($items);
-        $salesOwner = $leadTask->lead?->assignee ?? $leadTask->creator;
+        $salesOwner = $leadTask->lead?->assignee ?? $leadTask->creator ?? auth()->user();
         $number = $this->numbers->next($validated['letterhead_pt'], $salesOwner ?? auth()->user());
         $taxRate = AppSetting::vatRate();
         $defaultMargin = AppSetting::defaultMarginPercent();
@@ -283,7 +286,7 @@ class InsideSalesQuotationController extends Controller
                         $validated['letterhead_pt'],
                     ),
                     'description' => $item->description,
-                    'scope_of_supply' => $item->scope_of_supply,
+                    'scope_of_supply' => filled($item->scope_of_supply) ? strtoupper(trim((string) $item->scope_of_supply)) : null,
                     'lead_time' => $posted['lead_time'] ?? $item->lead_time,
                     'stock_status' => $item->stock_status,
                     'stock_eta' => $item->stock_eta,
@@ -295,7 +298,7 @@ class InsideSalesQuotationController extends Controller
                         ? $categoryValue : 'product',
                     'product_image_path' => $imagePath,
                     'quantity' => $item->quantity,
-                    'unit' => $item->unit,
+                    'unit' => $item->unit ?: 'PCS',
                     'unit_price' => $unitPrice,
                     'unit_cost' => $netCost,
                     'buying_price' => $buyingPrice,
@@ -327,6 +330,17 @@ class InsideSalesQuotationController extends Controller
                 'include_installation' => (bool) $proposal->include_installation
                     || $proposal->items->contains(fn ($item) => $item->isInstallation()),
             ])->save();
+
+            $customName = QuotationSheetPayload::sanitizeFileName(
+                (string) ($validated['custom_file_name'] ?? $validated['google_sheet_tab_name'] ?? ''),
+            );
+            if ($customName === '') {
+                $proposal->load(['items.product', 'lead.customer']);
+                $customName = QuotationSheetPayload::defaultFileNameForProposal($proposal, 100);
+            }
+            if ($customName !== '' && $proposal->custom_file_name !== $customName) {
+                $proposal->forceFill(['custom_file_name' => mb_substr($customName, 0, 150)])->save();
+            }
 
             $pdfService->generate($proposal);
 
@@ -410,12 +424,24 @@ class InsideSalesQuotationController extends Controller
         $this->authorizeTask($leadTask);
 
         $proposal = $leadTask->proposal;
-        abort_unless($proposal && $proposal->pdf_path, 404, __('Quotation PDF not found.'));
-        abort_unless(Storage::disk('private')->exists($proposal->pdf_path), 404, __('Quotation PDF not found.'));
+        abort_unless($proposal, 404, __('Quotation PDF not found.'));
+
+        try {
+            $path = app(QuotationPdfService::class)->generate($proposal);
+        } catch (\Throwable $e) {
+            report($e);
+            $path = $proposal->pdf_path;
+        }
+
+        abort_unless(
+            $path && Storage::disk('private')->exists($path),
+            404,
+            __('Quotation PDF not found.')
+        );
 
         return Storage::disk('private')->download(
-            $proposal->pdf_path,
-            preg_replace('/[^A-Za-z0-9._-]/', '_', $proposal->proposal_number).'.pdf'
+            $path,
+            QuotationSheetPayload::pdfFileName($proposal)
         );
     }
 
