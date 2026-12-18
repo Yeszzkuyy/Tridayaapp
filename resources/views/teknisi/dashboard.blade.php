@@ -55,7 +55,7 @@
             ],
             [
                 'label' => __('Ongoing Projects'),
-                'value' => $runningProjects->count(),
+                'value' => $runningProjectCount,
                 'icon' => 'tools',
             ],
         ];

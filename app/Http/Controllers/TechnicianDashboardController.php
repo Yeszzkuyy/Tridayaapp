@@ -39,15 +39,17 @@ class TechnicianDashboardController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'avatar']);
 
-        $runningProjects = Project::with(['customer', 'status', 'supportUsers'])
-            ->whereHas('status', fn ($q) => $q->whereIn('name', self::ACTIVE_STATUSES))
-            ->get();
+        $runningProjects = Project::whereHas('status', fn ($q) => $q->whereIn('name', self::ACTIVE_STATUSES));
+        $runningProjectCount = (clone $runningProjects)->count();
+        $projectAssignments = $runningProjects->with('supportUsers:id')
+            ->select('id', 'project_name', 'teknisi_user_id', 'pic_engineer', 'support_technicians')
+            ->lazyById(100);
 
         $doneProjects = Project::whereHas('status', fn ($q) => $q->where('name', 'Done'))->count();
 
         [$fieldJobs, $fieldJobCounts] = $this->activeFieldJobs($now);
 
-        [$activeTechnicians, $idleTechnicians, $projectsByTechnician] = $this->splitTechniciansByActivity($technicians, $runningProjects, $fieldJobCounts);
+        [$activeTechnicians, $idleTechnicians, $projectsByTechnician] = $this->splitTechniciansByActivity($technicians, $projectAssignments, $fieldJobCounts);
 
         $myFieldJobs = $fieldJobs
             ->filter(fn (array $job) => in_array((int) auth()->id(), $job['technician_ids'], true))
@@ -124,13 +126,13 @@ class TechnicianDashboardController extends Controller
                     6,
                     $now
                 ),
-                $runningProjects->count()
+                $runningProjectCount
             ),
         ];
 
         return view('teknisi.dashboard', compact(
             'technicians',
-            'runningProjects',
+            'runningProjectCount',
             'doneProjects',
             'activeTechnicians',
             'idleTechnicians',
@@ -161,12 +163,13 @@ class TechnicianDashboardController extends Controller
         // Request Tim Engineer. Jadwal otomatis yang lahir dari request
         // sengaja tidak diambil lagi (lihat query jadwal) supaya satu
         // penugasan tidak dihitung dua kali.
-        TechnicalRequest::with(['lead.customer', 'project', 'supportUsers'])
+        TechnicalRequest::with(['lead:id,customer_id', 'lead.customer:id,name', 'project:id,project_name', 'supportUsers:id'])
             ->whereNotIn('request_type', ['survey', 'installation'])
             ->whereIn('status', ['assigned', 'in_progress'])
             ->whereNotNull('assigned_technician_id')
-            ->latest('target_date')
-            ->get()
+            ->select('id', 'lead_id', 'project_id', 'request_type', 'status', 'title', 'target_date', 'assigned_technician_id')
+            ->orderByDesc('target_date')->orderBy('id')
+            ->lazy(100)
             ->each(function (TechnicalRequest $request) use (&$jobs) {
                 $jobs->push($this->fieldJob(
                     type: 'request',
@@ -183,11 +186,12 @@ class TechnicianDashboardController extends Controller
 
         // Survey/instalasi adalah pelaksanaan request bertipe sama. Parent
         // request-nya tidak masuk daftar di atas, jadi tetap satu aktivitas.
-        Survey::with(['customer', 'project', 'technicalRequest.supportUsers'])
+        Survey::with(['customer:id,name', 'project:id,project_name,customer_id', 'project.customer:id,name', 'technicalRequest:id', 'technicalRequest.supportUsers:id'])
             ->whereIn('status', ['scheduled', 'on_survey'])
             ->whereNotNull('technician_user_id')
-            ->latest('survey_date')
-            ->get()
+            ->select('id', 'customer_id', 'project_id', 'technical_request_id', 'title', 'status', 'technician_user_id', 'survey_date', 'created_at')
+            ->orderByDesc('survey_date')->orderBy('id')
+            ->lazy(100)
             ->each(function (Survey $survey) use (&$jobs) {
                 $date = $survey->survey_date ?? $survey->created_at;
                 $supportIds = $survey->technicalRequest?->supportUsers->pluck('id')->all() ?? [];
@@ -211,11 +215,12 @@ class TechnicianDashboardController extends Controller
                 ));
             });
 
-        Instalasi::with(['customer', 'project', 'technicalRequest.supportUsers'])
+        Instalasi::with(['customer:id,name', 'project:id,project_name,customer_id', 'project.customer:id,name', 'technicalRequest:id,title', 'technicalRequest.supportUsers:id'])
             ->whereIn('status', ['scheduled', 'on_progress', 'waiting'])
             ->whereNotNull('technician_user_id')
-            ->latest('schedule_date')
-            ->get()
+            ->select('id', 'customer_id', 'project_id', 'technical_request_id', 'status', 'technician_user_id', 'schedule_date', 'created_at')
+            ->orderByDesc('schedule_date')->orderBy('id')
+            ->lazy(100)
             ->each(function (Instalasi $instalasi) use (&$jobs) {
                 $date = $instalasi->schedule_date ?? $instalasi->created_at;
                 $supportIds = $instalasi->technicalRequest?->supportUsers->pluck('id')->all() ?? [];
@@ -245,12 +250,13 @@ class TechnicianDashboardController extends Controller
         // Jadwal teknisi manual (dibuat dari menu Jadwal Teknisi, bukan
         // turunan Request Tim Engineer). Jadwal yang sudah lewat atau
         // selesai/dibatalkan tidak dianggap aktivitas berjalan.
-        TechnicianSchedule::with(['customer', 'project.customer', 'technicians', 'technician'])
+        TechnicianSchedule::with(['customer:id,name', 'project:id,project_name,customer_id', 'project.customer:id,name', 'technicians:id', 'technician:id'])
             ->whereNull('technical_request_id')
             ->whereIn('status', ['scheduled', 'on_progress'])
             ->where('end_at', '>=', $now)
-            ->orderBy('start_at')
-            ->get()
+            ->select('id', 'customer_id', 'project_id', 'technician_user_id', 'title', 'status', 'start_at')
+            ->orderBy('start_at')->orderBy('id')
+            ->lazy(100)
             ->each(function (TechnicianSchedule $schedule) use (&$jobs) {
                 $technicianIds = $schedule->technicianList()
                     ->pluck('id')
@@ -355,33 +361,36 @@ class TechnicianDashboardController extends Controller
             }
         };
 
-        Project::with('supportUsers')
+        Project::with('supportUsers:id')
             ->whereHas('status', fn ($q) => $q->whereIn('name', self::ACTIVE_STATUSES))
             ->where('updated_at', '>=', $start)
-            ->get()
+            ->select('id', 'teknisi_user_id', 'pic_engineer', 'support_technicians', 'updated_at')
+            ->lazyById(100)
             ->each(fn (Project $project) => $add(
                 $project->updated_at,
                 $this->projectTechnicianIds($project, $technicians)
             ));
 
-        TechnicalRequest::with('supportUsers')
+        TechnicalRequest::with('supportUsers:id')
             ->whereNotIn('request_type', ['survey', 'installation'])
             ->whereIn('status', ['assigned', 'in_progress'])
             ->whereNotNull('assigned_technician_id')
             ->whereNotNull('target_date')
             ->where('target_date', '>=', $start->toDateString())
-            ->get(['id', 'assigned_technician_id', 'target_date'])
+            ->select('id', 'assigned_technician_id', 'target_date')
+            ->lazyById(100)
             ->each(fn (TechnicalRequest $request) => $add(
                 $request->target_date,
                 $request->assignedEngineerIds()
             ));
 
-        Survey::with('technicalRequest.supportUsers')
+        Survey::with(['technicalRequest:id', 'technicalRequest.supportUsers:id'])
             ->whereIn('status', ['scheduled', 'on_survey'])
             ->whereNotNull('technician_user_id')
             ->whereNotNull('survey_date')
             ->where('survey_date', '>=', $start->toDateString())
-            ->get(['id', 'technician_user_id', 'survey_date', 'technical_request_id'])
+            ->select('id', 'technician_user_id', 'survey_date', 'technical_request_id')
+            ->lazyById(100)
             ->each(fn (Survey $survey) => $add(
                 $survey->survey_date,
                 array_values(array_unique(array_merge(
@@ -390,12 +399,13 @@ class TechnicianDashboardController extends Controller
                 )))
             ));
 
-        Instalasi::with('technicalRequest.supportUsers')
+        Instalasi::with(['technicalRequest:id', 'technicalRequest.supportUsers:id'])
             ->whereIn('status', ['scheduled', 'on_progress', 'waiting'])
             ->whereNotNull('technician_user_id')
             ->whereNotNull('schedule_date')
             ->where('schedule_date', '>=', $start->toDateString())
-            ->get(['id', 'technician_user_id', 'schedule_date', 'technical_request_id'])
+            ->select('id', 'technician_user_id', 'schedule_date', 'technical_request_id')
+            ->lazyById(100)
             ->each(fn (Instalasi $instalasi) => $add(
                 $instalasi->schedule_date,
                 array_values(array_unique(array_merge(
@@ -404,11 +414,12 @@ class TechnicianDashboardController extends Controller
                 )))
             ));
 
-        TechnicianSchedule::with(['technicians', 'technician'])
+        TechnicianSchedule::with(['technicians:id', 'technician:id'])
             ->whereNull('technical_request_id')
             ->whereIn('status', ['scheduled', 'on_progress'])
             ->where('start_at', '>=', $start)
-            ->get()
+            ->select('id', 'technician_user_id', 'start_at')
+            ->lazyById(100)
             ->each(fn (TechnicianSchedule $schedule) => $add(
                 $schedule->start_at,
                 $schedule->technicianList()->pluck('id')->all()

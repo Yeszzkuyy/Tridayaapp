@@ -29,9 +29,7 @@ class TechnicianTaskController extends Controller
 
         // Tugas Saya hanya menampilkan pekerjaan yang memang terhubung ke
         // user ini. Data seluruh engineer tetap ada di menu Work.
-        $rows = app(EngineerWorkBoard::class)->rows($user)
-            ->where('is_mine', true)
-            ->values();
+        $rows = app(EngineerWorkBoard::class)->rowsForUser($user);
 
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
         $upcoming = $rows->where('stage', 'active')->filter(
