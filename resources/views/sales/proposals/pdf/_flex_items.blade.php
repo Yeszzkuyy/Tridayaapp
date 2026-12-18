@@ -34,7 +34,7 @@
                     $leadTime = $item->lead_time ?: ($item->stock_status
                         ? ($item->stock_status === 'indent' ? 'Indent'.($item->stock_eta ? ' '.$item->stock_eta : '') : ($item->stock_status === 'limited' ? 'Ready Limited' : 'Ready Stock'))
                         : '-');
-                    $productName = $item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-')));
+                    $productName = strtoupper((string) ($item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: ($item->product?->part_number ?: '-')))));
                     $imagePath = $item->hasProductImage() ? $privateDisk->path($item->product_image_path) : null;
                     $imageExists = $imagePath && file_exists($imagePath);
                     $discountLabel = $item->discount_type === 'percent'
@@ -51,9 +51,13 @@
                         @if($title !== '')
                             <div class="desc-title">{{ $title }}</div>
                         @endif
-                        @foreach($lines as $line)
-                            {{ $line }}<br>
-                        @endforeach
+                        @if($lines !== [])
+                            <div class="desc-spec">
+                                @foreach($lines as $line)
+                                    {{ $line }}<br>
+                                @endforeach
+                            </div>
+                        @endif
                         @if($item->isInstallation())
                             <div style="font-weight: bold; margin-top: 2pt;">INSTALLATION / SERVICES</div>
                         @endif

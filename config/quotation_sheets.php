@@ -37,6 +37,7 @@ return [
                 'payment' => 'L6',
                 'currency' => 'J7',
             ],
+            'bold_cells' => ['D3', 'D8'],
             'items' => [
                 'start_row' => 13,
                 'columns' => [
@@ -55,6 +56,21 @@ return [
             'service_duration_column' => 'F',
             'disc_column' => 'K',
             'shipping' => ['row' => 22, 'column' => 'N'],
+            'project_calc' => [
+                'columns' => [
+                    'supplier' => 'O',
+                    'item_code' => 'P',
+                    'qty' => 'Q',
+                    'msrp' => 'R',
+                    'msrp_subtotal' => 'S',
+                    'margin_percent' => 'T',
+                    'buying_price' => 'U',
+                    'buying_subtotal' => 'V',
+                    'profit_percent' => 'W',
+                    'profit_value' => 'X',
+                ],
+                'profit_basis' => 'left_total',
+            ],
             // Dipakai saat quotation punya lebih dari satu opsi.
             'option_block' => ['header_row' => 12, 'grand_total_row' => 22],
         ],
@@ -76,6 +92,7 @@ return [
                 'payment' => 'K5',
                 'currency' => 'K7',
             ],
+            'bold_cells' => ['D3', 'D10'],
             'items' => [
                 'start_row' => 13,
                 'columns' => [
@@ -92,6 +109,21 @@ return [
             ],
             'disc_column' => 'J',
             'shipping' => ['row' => 26, 'column' => 'O'],
+            'project_calc' => [
+                'columns' => [
+                    'supplier' => 'O',
+                    'item_code' => 'P',
+                    'qty' => 'Q',
+                    'msrp' => 'R',
+                    'msrp_subtotal' => 'S',
+                    'margin_percent' => 'T',
+                    'buying_price' => 'U',
+                    'buying_subtotal' => 'V',
+                    'profit_percent' => 'W',
+                    'profit_value' => 'X',
+                ],
+                'profit_basis' => 'msrp_subtotal',
+            ],
             'option_block' => ['header_row' => 12, 'grand_total_row' => 26],
         ],
 
@@ -111,6 +143,7 @@ return [
                 'delivery' => 'K5',
                 'payment' => 'K6',
             ],
+            'bold_cells' => ['D3', 'D8'],
             'items' => [
                 'start_row' => 11,
                 'columns' => [
@@ -127,6 +160,21 @@ return [
             ],
             'disc_column' => 'J',
             'shipping' => ['row' => 25, 'column' => 'O'],
+            'project_calc' => [
+                'columns' => [
+                    'supplier' => 'N',
+                    'item_code' => 'O',
+                    'qty' => 'P',
+                    'msrp' => 'Q',
+                    'msrp_subtotal' => 'R',
+                    'margin_percent' => 'S',
+                    'buying_price' => 'T',
+                    'buying_subtotal' => 'U',
+                    'profit_percent' => 'V',
+                    'profit_value' => 'W',
+                ],
+                'profit_basis' => 'left_total',
+            ],
             'option_block' => ['header_row' => 10, 'grand_total_row' => 25],
         ],
 
@@ -141,10 +189,11 @@ return [
                 'contact' => 'D10',
                 'email' => 'D11',
                 'phone' => 'D12',
-                'project' => 'I8',         // I8:K10
+                'project' => 'I9',         // I9:K10
                 'payment' => 'J11',
                 'date' => 'J12',
             ],
+            'bold_cells' => ['D8', 'I9'],
             'items' => [
                 'start_row' => 15,
                 'columns' => [
@@ -161,6 +210,21 @@ return [
             ],
             'disc_column' => 'J',
             'shipping' => ['row' => 25, 'column' => 'O'],
+            'project_calc' => [
+                'columns' => [
+                    'supplier' => 'N',
+                    'item_code' => 'O',
+                    'qty' => 'P',
+                    'msrp' => 'Q',
+                    'msrp_subtotal' => 'R',
+                    'margin_percent' => 'S',
+                    'buying_price' => 'T',
+                    'buying_subtotal' => 'U',
+                    'profit_percent' => 'V',
+                    'profit_value' => 'W',
+                ],
+                'profit_basis' => 'left_total',
+            ],
             'option_block' => ['header_row' => 14, 'grand_total_row' => 25],
         ],
 

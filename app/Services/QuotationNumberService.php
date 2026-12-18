@@ -21,9 +21,9 @@ use RuntimeException;
 class QuotationNumberService
 {
     /** Nomor untuk quotation baru (revisi = 0). */
-    public function generate(string $pt, ?User $creator = null, ?int $year = null): string
+    public function generate(string $pt, ?User $creator = null, ?int $year = null, int|User|null $salesOwner = null): string
     {
-        return $this->next($pt, $creator, $year)['proposal_number'];
+        return $this->next($pt, $creator, $year, $salesOwner)['proposal_number'];
     }
 
     /**
@@ -31,14 +31,17 @@ class QuotationNumberService
      *
      * @return array{proposal_number:string,sequence_number:int,revision_number:int,company_code:string,quotation_year:int,user_initials:string}
      */
-    public function next(string $pt, ?User $creator = null, ?int $year = null): array
+    public function next(string $pt, ?User $creator = null, ?int $year = null, int|User|null $salesOwner = null): array
     {
         $company = $this->companyCode($pt);
         $year = $year ?? (int) now()->year;
         $initials = $this->initialsFor($creator, $company);
+        $ownerId = $this->resolveOwnerId($salesOwner)
+            ?? $creator?->id
+            ?? (auth()->check() ? (int) auth()->id() : null);
 
         for ($attempt = 0; $attempt < 25; $attempt++) {
-            $sequence = $this->nextSequence($company, $year) + $attempt;
+            $sequence = $this->nextSequence($company, $year, $ownerId) + $attempt;
             $number = $this->makeNumber($sequence, $company, $initials, $year);
 
             if (! Proposal::withTrashed()->where('proposal_number', $number)->exists()) {
@@ -100,9 +103,14 @@ class QuotationNumberService
             ?: $proposal->created_at?->year
             ?: now()->year);
 
+        $ownerId = $proposal->sales_owner_id
+            ?: $proposal->lead?->assigned_to
+            ?: $proposal->created_by
+            ?: (auth()->check() ? (int) auth()->id() : null);
+
         $sequence = (int) ($proposal->sequence_number
             ?: $this->sequenceFromNumber((string) $proposal->proposal_number)
-            ?: $this->nextSequence($company, $year));
+            ?: $this->nextSequence($company, $year, $ownerId));
 
         return [
             'sequence_number' => $sequence,
@@ -135,26 +143,85 @@ class QuotationNumberService
         };
     }
 
-    public function nextSequence(string $company, int $year): int
+    public function nextSequence(string $company, int $year, int|User|null $salesOwner = null): int
     {
-        $max = (int) Proposal::withTrashed()
-            ->where('company_code', $this->companyCode($company))
+        $company = $this->companyCode($company);
+        $ownerId = $this->resolveOwnerId($salesOwner)
+            ?? (auth()->check() ? (int) auth()->id() : null);
+
+        $query = Proposal::withTrashed()
+            ->where('company_code', $company)
             ->where('quotation_year', $year)
-            ->max('sequence_number');
+            ->where('sales_owner_id', $ownerId);
+
+        $max = (int) (clone $query)->max('sequence_number');
 
         if ($max > 0) {
             return $max + 1;
         }
 
         // Cadangan bila migrasi backfill belum sempat berjalan.
-        $fallback = Proposal::withTrashed()
-            ->whereYear('created_at', $year)
+        $fallback = (clone $query)
             ->pluck('proposal_number')
             ->map(fn ($number) => $this->sequenceFromNumber((string) $number))
             ->filter()
             ->max();
 
         return ((int) $fallback) + 1;
+    }
+
+    /**
+     * Nomor urut berikutnya per Sales x PT x tahun sekaligus untuk form.
+     *
+     * @return array<string, array<string, int>>
+     */
+    public function nextSequenceMap(iterable $salesOwnerIds, array $companies, ?int $year = null): array
+    {
+        $year = $year ?? (int) now()->year;
+        $companyCodes = array_values(array_unique(array_map(
+            fn ($company) => $this->companyCode((string) $company),
+            $companies,
+        )));
+        $ownerIds = collect($salesOwnerIds)
+            ->filter(fn ($id) => $id !== null && $id !== '')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $map = [];
+        foreach ($ownerIds as $ownerId) {
+            foreach ($companyCodes as $company) {
+                $map[(string) $ownerId][$company] = 1;
+            }
+        }
+
+        if ($ownerIds === [] || $companyCodes === []) {
+            return $map;
+        }
+
+        $rows = Proposal::withTrashed()
+            ->whereIn('sales_owner_id', $ownerIds)
+            ->whereIn('company_code', $companyCodes)
+            ->where('quotation_year', $year)
+            ->get(['sales_owner_id', 'company_code', 'sequence_number', 'proposal_number']);
+
+        $maxByOwner = [];
+        foreach ($rows as $row) {
+            $ownerKey = (string) $row->sales_owner_id;
+            $company = strtoupper((string) $row->company_code);
+            $sequence = (int) $row->sequence_number
+                ?: (int) ($this->sequenceFromNumber((string) $row->proposal_number) ?? 0);
+            $maxByOwner[$ownerKey][$company] = max($maxByOwner[$ownerKey][$company] ?? 0, $sequence);
+        }
+
+        foreach ($map as $ownerKey => $companyMap) {
+            foreach (array_keys($companyMap) as $company) {
+                $map[$ownerKey][$company] = ($maxByOwner[$ownerKey][$company] ?? 0) + 1;
+            }
+        }
+
+        return $map;
     }
 
     public function companyCode(string $pt): string
@@ -167,6 +234,15 @@ class QuotationNumberService
         }
 
         return in_array('WANI', $companies, true) ? 'WANI' : ($companies[0] ?? 'WANI');
+    }
+
+    private function resolveOwnerId(int|User|null $salesOwner): ?int
+    {
+        if ($salesOwner instanceof User) {
+            return (int) $salesOwner->id;
+        }
+
+        return $salesOwner !== null ? (int) $salesOwner : null;
     }
 
     /**

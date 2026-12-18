@@ -18,7 +18,7 @@ class InsideSalesController extends Controller
 
         $tasks = (clone $taskBase)
             ->where('status', '!=', 'cancelled')
-            ->with(['lead.customer', 'creator', 'proposal'])
+            ->with(['lead.customer', 'lead.assignee', 'assignedTo', 'creator', 'proposal'])
             ->withCount('items')
             ->latest()
             ->limit(10)

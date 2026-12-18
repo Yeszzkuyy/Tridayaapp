@@ -17,46 +17,121 @@ use Illuminate\Support\Facades\URL;
 final class QuotationSheetPayload
 {
     /**
-     * Nama tab aman: `{urut}-{produk utama}-{nama PT customer}`.
+     * Nama tab Google Sheets: pakai nama final yang diisi/diedit user,
+     * atau susunan default `{urut 3 digit} - {produk utama} - {customer}`.
      */
     public static function tabName(Proposal $proposal): string
     {
-        $proposal->loadMissing(['items.product', 'lead.customer']);
+        return self::fileName($proposal, 100);
+    }
 
-        $sequence = (int) ($proposal->sequence_number
-            ?: self::sequenceFromNumber((string) $proposal->proposal_number)
-            ?: $proposal->id);
+    public static function fileName(Proposal $proposal, int $limit = 150): string
+    {
+        $custom = self::sanitizeFileName(
+            (string) ($proposal->custom_file_name ?: $proposal->google_sheet_tab_name ?: ''),
+        );
+
+        if ($custom !== '') {
+            return mb_substr($custom, 0, $limit);
+        }
+
+        return mb_substr(self::defaultFileNameForProposal($proposal), 0, $limit);
+    }
+
+    public static function pdfFileName(Proposal $proposal): string
+    {
+        $name = self::fileName($proposal, 150);
+        $name = preg_replace('/\.pdf$/i', '', $name) ?: 'Quotation';
+
+        return $name.'.pdf';
+    }
+
+    public static function defaultFileName(
+        int $sequence,
+        ?string $product,
+        ?string $customer,
+        int $limit = 100,
+    ): string {
+        $sequenceText = str_pad((string) max(1, $sequence), 3, '0', STR_PAD_LEFT);
+
+        $parts = array_values(array_filter([
+            $sequenceText,
+            self::sanitizePart((string) $product, 40) ?: __('Quotation'),
+            self::sanitizePart((string) $customer, 50),
+        ], fn ($part) => $part !== ''));
+
+        return mb_substr(implode(' - ', $parts), 0, $limit);
+    }
+
+    public static function defaultFileNameForProposal(Proposal $proposal, int $limit = 100): string
+    {
+        $proposal->loadMissing(['items.product', 'lead.customer']);
 
         $item = $proposal->items
             ->first(fn ($row) => ($row->item_category ?? 'product') !== 'installation')
             ?: $proposal->items->first();
 
-        $product = trim((string) ($item?->product?->name ?: $item?->description ?: ''));
-
-        $customer = trim((string) ($proposal->customer
+        $product = self::firstLine((string) ($item?->product?->name ?: $item?->description ?: ''));
+        $customer = self::firstLine((string) ($proposal->customer
             ?: $proposal->lead?->customer?->name
             ?: ''));
 
-        $parts = array_values(array_filter([
-            str_pad((string) $sequence, 3, '0', STR_PAD_LEFT),
-            self::sanitizeTabPart($product, 40) ?: __('Quotation'),
-            self::sanitizeTabPart($customer, 50),
-        ], fn ($part) => $part !== ''));
-
-        $name = implode('-', $parts);
-        $name = trim(preg_replace('/-+/', '-', $name) ?? '', " -\t\n\r\0\x0B");
-
-        return mb_substr($name !== '' ? $name : 'QUOTATION-'.$proposal->id, 0, 100);
+        return self::defaultFileName(
+            self::sequenceNumber($proposal),
+            $product,
+            $customer,
+            $limit,
+        );
     }
 
-    private static function sanitizeTabPart(string $value, int $limit): string
+    public static function firstLine(?string $value): string
     {
-        // Karakter terlarang Google Sheets: \ / ? * [ ] : dan tanda kutip.
-        $value = preg_replace('#[\\\\/:*?"\[\]]#', '-', $value) ?? '';
-        $value = preg_replace('/\s+/u', ' ', $value) ?? '';
-        $value = trim($value, " -\t\n\r\0\x0B");
+        $value = str_replace(["\r\n", "\r"], "\n", (string) $value);
 
-        return mb_substr($value, 0, $limit);
+        foreach (explode("\n", $value) as $line) {
+            $line = trim($line);
+            if ($line !== '') {
+                return $line;
+            }
+        }
+
+        return '';
+    }
+
+    public static function sanitizeFileName(?string $value): string
+    {
+        $value = str_replace(["\r\n", "\r", "\t"], ' ', (string) $value);
+        // Karakter terlarang Google Sheets: \ / ? * [ ] : dan tanda kutip.
+        $value = preg_replace('#[\\\\/:*?"\[\]]#u', ' ', $value) ?? '';
+        $value = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value) ?? '';
+        $value = preg_replace('/\s+/u', ' ', $value) ?? '';
+
+        return trim($value, " -\t\n\r\0\x0B");
+    }
+
+    private static function sanitizePart(string $value, int $limit): string
+    {
+        return mb_substr(self::sanitizeFileName(self::firstLine($value)), 0, $limit);
+    }
+
+    public static function sequenceNumber(Proposal $proposal): int
+    {
+        if ((int) $proposal->sequence_number > 0) {
+            return (int) $proposal->sequence_number;
+        }
+
+        $parsed = self::sequenceFromNumber((string) $proposal->proposal_number);
+        if ($parsed) {
+            return $parsed;
+        }
+
+        try {
+            $meta = app(\App\Services\QuotationNumberService::class)->metadata($proposal);
+
+            return max(1, (int) ($meta['sequence_number'] ?? 1));
+        } catch (\Throwable) {
+            return 1;
+        }
     }
 
     private static function sequenceFromNumber(string $number): ?int
@@ -83,7 +158,7 @@ final class QuotationSheetPayload
      */
     public static function build(Proposal $proposal): array
     {
-        $proposal->loadMissing(['items.product', 'lead.customer', 'salesOwner', 'creator']);
+        $proposal->loadMissing(['items.product', 'items.priceLog.supplier', 'lead.customer', 'salesOwner', 'creator']);
         $options = $proposal->optionTotals();
         $multi = $proposal->isMultiOption();
 
@@ -143,7 +218,7 @@ final class QuotationSheetPayload
 
             $blocks[] = array_merge($option, [
                 'name' => $option['name'],
-                'display_name' => $optionName,
+                'display_name' => $multi ? $optionName : null,
                 'products' => $products,
                 'installations' => $installations,
                 'product_rows' => $productRows,
@@ -186,12 +261,12 @@ final class QuotationSheetPayload
 
         return [
             $rowNo,
-            $item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: '')),
+            strtoupper((string) ($item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: '')))),
             $item->description,
             '',
             $leadTime ?: ($item->isInstallation() ? '-' : ''),
             (float) $item->quantity,
-            $item->unit,
+            strtoupper((string) ($item->unit ?: '')),
             (float) $item->unit_price,
             $discount,
             $item->lineTotal(),

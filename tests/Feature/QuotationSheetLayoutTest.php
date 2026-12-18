@@ -61,9 +61,48 @@ class QuotationSheetLayoutTest extends TestCase
 
         $name = QuotationSheetPayload::tabName($proposal);
 
-        $this->assertSame('001-Rittal-PT Indimas - Karya- Lestari', $name);
+        $this->assertSame('001 - Rittal - PT Indimas Karya Lestari', $name);
         $this->assertDoesNotMatchRegularExpression('#[\\\\/:*?"\[\]]#', $name);
         $this->assertLessThanOrEqual(100, mb_strlen($name));
+    }
+
+    public function test_date_cells_use_long_d_f_y_format_for_every_pt(): void
+    {
+        $date = now()->format('d F Y');
+        $expected = now()->format('d/m/Y');
+        $this->assertNotSame($expected, $date);
+
+        $nti = $this->proposal('NTI', '001/NTI-TP/2026', 'PT Customer', 'Kamera');
+        $mgk = $this->proposal('MGK', '001-MGK-AS/2026', 'PT Customer', 'Kamera');
+        $tps = $this->proposal('TPS', '001-TPS-DB2026', 'PT Customer', 'Kamera');
+        $wani = $this->proposal('WANI', '001-FL-WANI-2026', 'PT Customer', 'Kamera');
+
+        $this->assertSame('Quotation Date : '.$date, QuotationSheetLayout::headerCells($nti, 'NTI')['E10']);
+        $this->assertSame(': '.$date, QuotationSheetLayout::headerCells($mgk, 'MGK')['K3']);
+        $this->assertSame(': '.$date, QuotationSheetLayout::headerCells($tps, 'TPS')['K3']);
+        $this->assertSame('Date : '.$date, QuotationSheetLayout::headerCells($wani, 'WANI')['J12']);
+        $this->assertStringNotContainsString($expected, implode(' | ', QuotationSheetLayout::headerCells($nti, 'NTI')));
+    }
+
+    public function test_bold_cells_and_wani_project_cell_follow_layout(): void
+    {
+        $this->assertSame(['D3', 'D8'], QuotationSheetLayout::boldCells('NTI'));
+        $this->assertSame(['D3', 'D10'], QuotationSheetLayout::boldCells('MGK'));
+        $this->assertSame(['D3', 'D8'], QuotationSheetLayout::boldCells('TPS'));
+        $this->assertSame(['D8', 'I9'], QuotationSheetLayout::boldCells('WANI'));
+
+        $wani = $this->proposal('WANI', '001-FL-WANI-2026', 'PT Customer', 'Kamera');
+        $cells = QuotationSheetLayout::headerCells($wani, 'WANI');
+        $this->assertArrayHasKey('I9', $cells);
+        $this->assertArrayNotHasKey('I8', $cells);
+    }
+
+    public function test_export_range_only_covers_left_quotation_table_per_pt(): void
+    {
+        $this->assertSame('A1:L200', QuotationSheetLayout::exportRange('NTI'));
+        $this->assertSame('A1:K200', QuotationSheetLayout::exportRange('MGK'));
+        $this->assertSame('A1:K200', QuotationSheetLayout::exportRange('TPS'));
+        $this->assertSame('A1:K200', QuotationSheetLayout::exportRange('WANI'));
     }
 
     public function test_nti_header_uses_new_coordinates_and_locked_payment(): void
@@ -123,6 +162,85 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertSame('1000000', (string) $cells[0]['J13']);
         $this->assertArrayHasKey('K13', $cells[0]);
         $this->assertArrayHasKey('L13', $cells[0]);
+    }
+
+    public function test_project_calc_right_columns_fill_msrp_buying_qty_and_formulas_per_pt(): void
+    {
+        $nti = $this->proposal('NTI', '001/NTI-TP/2026', 'PT Customer', 'Kamera');
+        $item = $nti->items()->firstOrFail();
+        $item->update(['quantity' => 2, 'unit_price' => 1000000, 'buying_price' => 700000]);
+        $item = $item->fresh();
+
+        $cells = QuotationSheetLayout::projectCalcRowCells($item, 14, 'NTI');
+        $this->assertSame('NTI-BRC-CX30', $cells['P14']);
+        $this->assertSame(2.0, $cells['Q14']);
+        $this->assertSame(1000000.0, $cells['R14']);
+        $this->assertSame('=Q14*R14', $cells['S14']);
+        $this->assertSame('=(R14-U14)/R14', $cells['T14']);
+        $this->assertSame(700000.0, $cells['U14']);
+        $this->assertSame('=U14*Q14', $cells['V14']);
+        $this->assertSame('=(L14-V14)/L14', $cells['W14']);
+        $this->assertSame('=L14-V14', $cells['X14']);
+
+        $tpsCells = QuotationSheetLayout::projectCalcRowCells($item, 11, 'TPS');
+        $this->assertSame('NTI-BRC-CX30', $tpsCells['O11']);
+        $this->assertSame(2.0, $tpsCells['P11']);
+        $this->assertSame(1000000.0, $tpsCells['Q11']);
+        $this->assertSame('=P11*Q11', $tpsCells['R11']);
+        $this->assertSame('=(Q11-T11)/Q11', $tpsCells['S11']);
+        $this->assertSame(700000.0, $tpsCells['T11']);
+        $this->assertSame('=T11*P11', $tpsCells['U11']);
+        $this->assertSame('=(K11-U11)/K11', $tpsCells['V11']);
+        $this->assertSame('=K11-U11', $tpsCells['W11']);
+    }
+
+    public function test_template_row_detection_skips_merged_section_title_row(): void
+    {
+        $header = ['', 'No', "Product's Name", '', 'Description', '', 'Estimated Lead Time', 'Qty', 'Unit', 'Pricelist', 'Disc', 'Total Price'];
+        $section = ['', 'Full IP Phone'];
+        $item = ['', '1', 'NTI-X', '', 'Produk'];
+
+        $rows = array_fill(0, 11, []);
+        $rows[] = $header;
+        $rows[] = $section;
+        $rows[] = $item;
+
+        $detected = QuotationSheetLayout::detectTemplateRows($rows, 'NTI');
+        $this->assertSame(12, $detected['header_row']);
+        $this->assertSame(14, $detected['start_row']);
+
+        $rowsDirect = array_fill(0, 11, []);
+        $rowsDirect[] = $header;
+        $rowsDirect[] = $item;
+        $direct = QuotationSheetLayout::detectTemplateRows($rowsDirect, 'NTI');
+        $this->assertSame(13, $direct['start_row']);
+    }
+
+    public function test_project_column_detection_reads_right_header_labels(): void
+    {
+        $ntiHeader = ['', 'No', "Product's Name", '', 'Description', '', 'Estimated Lead Time', 'Qty', 'Unit', 'Pricelist', 'Disc', 'Total Price',
+            '', '', 'SUPPLIER', 'PN/ITEM', 'QTY', 'MSRP', 'SUBTOTAL', 'DISC %', 'BUYING PRICE', 'SUBTOTAL', 'IN %', 'IN VALUE'];
+        $this->assertSame([
+            'supplier' => 'O',
+            'item_code' => 'P',
+            'qty' => 'Q',
+            'msrp' => 'R',
+            'msrp_subtotal' => 'S',
+            'margin_percent' => 'T',
+            'buying_price' => 'U',
+            'buying_subtotal' => 'V',
+            'profit_percent' => 'W',
+            'profit_value' => 'X',
+        ], QuotationSheetLayout::detectProjectColumns($ntiHeader, 'NTI'));
+
+        $mgkHeader = ['', 'No', 'Product Details', '', 'Description', 'Estimated Lead Time', 'Qty', 'Unit', 'Price', 'Disc', 'Total Price',
+            '', '', 'SUPPLIER', 'PN/ITEM', 'QTY', 'MSRP', 'SUBTOTAL', 'DISC %', 'BUYING PRICE', 'SUBTOTAL', 'IN %', 'IN VALUE'];
+        $detected = QuotationSheetLayout::detectProjectColumns($mgkHeader, 'MGK');
+        $this->assertSame('N', $detected['supplier']);
+        $this->assertSame('P', $detected['qty']);
+        $this->assertSame('Q', $detected['msrp']);
+        $this->assertSame('T', $detected['buying_price']);
+        $this->assertSame('W', $detected['profit_value']);
     }
 
     public function test_delivery_time_takes_longest_indent_duration_without_prefix(): void

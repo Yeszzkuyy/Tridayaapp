@@ -39,6 +39,7 @@ node_modules/
 /test-results/
 /playwright-report/
 /blob-report/
+/tests/e2e/auth.json
 /playwright/.cache/
 /playwright/.auth/
 scratch_test.php

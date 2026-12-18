@@ -6,23 +6,38 @@ use App\Exceptions\GoogleSheetsNotConnectedException;
 use App\Exceptions\GoogleSheetsReconnectRequiredException;
 use App\Models\GoogleSheetsSetting;
 use App\Models\Proposal;
+use App\Models\ProposalItem;
 use App\Models\SalesQuotationMapping;
 use App\Support\QuotationSheetLayout;
 use App\Support\QuotationSheetPayload;
 use Carbon\CarbonInterface;
+use Google\Service\Drive;
 use Google\Service\Exception;
 use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
 use Google\Service\Sheets\BatchUpdateValuesRequest;
+use Google\Service\Sheets\CellData;
+use Google\Service\Sheets\CellFormat;
 use Google\Service\Sheets\ClearValuesRequest;
 use Google\Service\Sheets\CopyPasteRequest;
 use Google\Service\Sheets\DimensionProperties;
 use Google\Service\Sheets\DimensionRange;
 use Google\Service\Sheets\DuplicateSheetRequest;
+use Google\Service\Sheets\ExtendedValue;
 use Google\Service\Sheets\GridRange;
+use Google\Service\Sheets\InsertDimensionRequest;
+use Google\Service\Sheets\NumberFormat;
+use Google\Service\Sheets\RepeatCellRequest;
+use Google\Service\Sheets\RowData;
+use Google\Service\Sheets\SheetProperties;
+use Google\Service\Sheets\TextFormat;
+use Google\Service\Sheets\TextFormatRun;
+use Google\Service\Sheets\UpdateCellsRequest;
 use Google\Service\Sheets\Request as SheetsRequest;
 use Google\Service\Sheets\UpdateDimensionPropertiesRequest;
+use Google\Service\Sheets\UpdateSheetPropertiesRequest;
 use Google\Service\Sheets\ValueRange;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -140,6 +155,213 @@ class GoogleSheetsService
         ]);
     }
 
+    /**
+     * Export tab quotation yang sudah di-sync ke PDF lewat Google Drive
+     * `files.export` (`application/pdf`). Area yang diekspor dibatasi ke
+     * tabel penawaran kiri (kolom sampai total/ttd/rekening) melalui range
+     * layout PT; kolom perhitungan proyek di kanan tidak ikut tercetak.
+     */
+    public function exportQuotationPdf(Proposal $proposal): string
+    {
+        $mapping = SalesQuotationMapping::forProposal($proposal);
+        $spreadsheetId = trim((string) ($mapping?->spreadsheet_id));
+
+        if ($spreadsheetId === '') {
+            throw new RuntimeException(__('Spreadsheet ID is empty. Paste the spreadsheet URL first.'));
+        }
+
+        $tab = trim((string) $proposal->google_sheet_tab_name);
+        if ($tab === '') {
+            throw new RuntimeException(__('Quotation tab is not synced to Google Sheets yet.'));
+        }
+
+        $company = strtoupper((string) ($proposal->company_code
+            ?: $proposal->letterhead_pt
+            ?: $proposal->lead?->customer?->pt_group
+            ?: 'WANI'));
+
+        return $this->exportQuotationTabPdf(
+            $spreadsheetId,
+            $tab,
+            QuotationSheetLayout::exportRange($company),
+        );
+    }
+
+    /**
+     * Export satu tab spreadsheet ke PDF dengan Drive API. Selama proses
+     * export, tab lain disembunyikan dan kolom di kanan range disembunyikan
+     * agar PDF hanya memuat area penawaran kiri; kondisi awal dikembalikan
+     * setelah export selesai.
+     */
+    public function exportQuotationTabPdf(
+        string $spreadsheetId,
+        string $tab,
+        string $range = 'A1:L200',
+    ): string {
+        preg_match('/^[A-Z]+\d+:([A-Z]+)\d+$/i', trim($range), $rangeMatch);
+        $endColumn = strtoupper((string) ($rangeMatch[1] ?? 'L'));
+
+        return $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $tab, $endColumn) {
+            $tabs = $this->spreadsheetTabs($sheets, $spreadsheetId);
+            $target = collect($tabs)->first(
+                fn (array $row) => mb_strtolower($row['title']) === mb_strtolower($tab)
+            );
+
+            if (! $target) {
+                throw new RuntimeException(__('Tab ":tab" was not found in the spreadsheet.', ['tab' => $tab]));
+            }
+
+            $targetId = (int) $target['id'];
+            $targetIndex = (int) ($target['index'] ?? 0);
+            $columnCount = max(1, (int) ($target['column_count'] ?? 26));
+            $lastLeftColumnIndex = $this->columnIndex($endColumn);
+            $hideColumnsFrom = $lastLeftColumnIndex + 1;
+            $hideColumns = $hideColumnsFrom < $columnCount;
+
+            $requests = [];
+            $restoreHiddenSheets = [];
+            $targetWasHidden = (bool) ($target['hidden'] ?? false);
+            $moveTargetToFront = $targetIndex !== 0;
+            $showTarget = $targetWasHidden;
+
+            foreach ($tabs as $row) {
+                $id = (int) $row['id'];
+                if ($id === $targetId) {
+                    continue;
+                }
+
+                if (! (bool) ($row['hidden'] ?? false)) {
+                    $restoreHiddenSheets[] = $id;
+                    $requests[] = new SheetsRequest([
+                        'updateSheetProperties' => new UpdateSheetPropertiesRequest([
+                            'properties' => new SheetProperties([
+                                'sheetId' => $id,
+                                'hidden' => true,
+                            ]),
+                            'fields' => 'hidden',
+                        ]),
+                    ]);
+                }
+            }
+
+            if ($moveTargetToFront || $showTarget) {
+                $targetProps = ['sheetId' => $targetId];
+                $targetFields = [];
+
+                if ($showTarget) {
+                    $targetProps['hidden'] = false;
+                    $targetFields[] = 'hidden';
+                }
+                if ($moveTargetToFront) {
+                    $targetProps['index'] = 0;
+                    $targetFields[] = 'index';
+                }
+
+                $requests[] = new SheetsRequest([
+                    'updateSheetProperties' => new UpdateSheetPropertiesRequest([
+                        'properties' => new SheetProperties($targetProps),
+                        'fields' => implode(',', $targetFields),
+                    ]),
+                ]);
+            }
+
+            if ($hideColumns) {
+                $requests[] = $this->dimensionRequest(
+                    $targetId,
+                    'COLUMNS',
+                    $hideColumnsFrom,
+                    $columnCount,
+                    true,
+                );
+            }
+
+            $batchApplied = false;
+
+            try {
+                if ($requests !== []) {
+                    $sheets->spreadsheets->batchUpdate(
+                        $spreadsheetId,
+                        new BatchUpdateSpreadsheetRequest(['requests' => $requests])
+                    );
+                    $batchApplied = true;
+                }
+
+                $drive = new Drive($sheets->getClient());
+                $response = $drive->files->export($spreadsheetId, 'application/pdf', [
+                    'alt' => 'media',
+                ]);
+                $content = (string) $response->getBody();
+
+                if ($content === '' || ! str_starts_with($content, '%PDF')) {
+                    throw new RuntimeException(__('Google Drive did not return a valid PDF file.'));
+                }
+
+                return $content;
+            } finally {
+                if ($batchApplied) {
+                    $restoreRequests = [];
+                    foreach ($restoreHiddenSheets as $id) {
+                        $restoreRequests[] = new SheetsRequest([
+                            'updateSheetProperties' => new UpdateSheetPropertiesRequest([
+                                'properties' => new SheetProperties([
+                                    'sheetId' => (int) $id,
+                                    'hidden' => false,
+                                ]),
+                                'fields' => 'hidden',
+                            ]),
+                        ]);
+                    }
+
+                    if ($moveTargetToFront || $showTarget) {
+                        $restoreTargetProps = ['sheetId' => $targetId];
+                        $restoreTargetFields = [];
+
+                        if ($showTarget) {
+                            $restoreTargetProps['hidden'] = true;
+                            $restoreTargetFields[] = 'hidden';
+                        }
+                        if ($moveTargetToFront) {
+                            $restoreTargetProps['index'] = $targetIndex;
+                            $restoreTargetFields[] = 'index';
+                        }
+
+                        $restoreRequests[] = new SheetsRequest([
+                            'updateSheetProperties' => new UpdateSheetPropertiesRequest([
+                                'properties' => new SheetProperties($restoreTargetProps),
+                                'fields' => implode(',', $restoreTargetFields),
+                            ]),
+                        ]);
+                    }
+
+                    if ($hideColumns) {
+                        $restoreRequests[] = $this->dimensionRequest(
+                            $targetId,
+                            'COLUMNS',
+                            $hideColumnsFrom,
+                            $columnCount,
+                            false,
+                        );
+                    }
+
+                    if ($restoreRequests !== []) {
+                        try {
+                            $sheets->spreadsheets->batchUpdate(
+                                $spreadsheetId,
+                                new BatchUpdateSpreadsheetRequest(['requests' => $restoreRequests])
+                            );
+                        } catch (Throwable $e) {
+                            Log::warning('Failed to restore Google Sheets state after PDF export.', [
+                                'spreadsheet_id' => $spreadsheetId,
+                                'tab' => $tab,
+                                'error' => $e->getMessage(),
+                            ]);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
     public function ensureListQuotationMonthTab(string $spreadsheetId, ?CarbonInterface $date = null): string
     {
         return $this->withSheets(fn (Sheets $sheets) => $this->recap->ensureCurrentMonthTab($sheets, $spreadsheetId, $date));
@@ -226,9 +448,6 @@ class GoogleSheetsService
             return;
         }
 
-        $startRow = QuotationSheetLayout::itemsStartRow($company);
-        $headerRow = (int) (QuotationSheetLayout::optionBlock($company)['header_row'] ?? max(1, $startRow - 1));
-        $grandTotalRow = (int) (QuotationSheetLayout::optionBlock($company)['grand_total_row'] ?? ($startRow + 10));
         $includeInstallation = $proposal->hasInstallation();
 
         $this->withSheets(function (Sheets $sheets) use (
@@ -238,15 +457,26 @@ class GoogleSheetsService
             $proposal,
             $company,
             $blocks,
-            $startRow,
-            $headerRow,
-            $grandTotalRow,
             $includeInstallation,
         ) {
+            $detectedRows = $this->detectTemplateRows($sheets, $spreadsheetId, $tab, $company);
+            $startRow = $detectedRows['start_row'] ?? QuotationSheetLayout::itemsStartRow($company);
+            $headerRow = $detectedRows['header_row']
+                ?? (int) (QuotationSheetLayout::optionBlock($company)['header_row'] ?? max(1, $startRow - 1));
+            $projectColumns = $detectedRows['project_columns'] ?? QuotationSheetLayout::projectColumns($company);
+            $projectProfitBasis = (string) (QuotationSheetLayout::projectCalc($company)['profit_basis'] ?? 'left_total');
+            $grandTotalRow = (int) (QuotationSheetLayout::optionBlock($company)['grand_total_row'] ?? ($startRow + 10));
             $data = [];
             $columnRequests = [];
             $hiddenRows = [];
             $visibleRows = [];
+            $descriptionCells = [];
+
+            // Baris judul section bawaan template (jika ada) di antara header
+            // dan item pertama disembunyikan agar tidak membawa sampel lama.
+            for ($row = $headerRow + 1; $row < $startRow; $row++) {
+                $hiddenRows[] = [$row, $row];
+            }
 
             foreach (QuotationSheetLayout::headerCells($proposal, $company) as $cell => $value) {
                 $data[] = $this->singleValue($tab, $cell, $value);
@@ -256,6 +486,8 @@ class GoogleSheetsService
             $first = $blocks[0];
             $products = array_values($first['product_rows'] ?? []);
             $installations = array_values($first['installation_rows'] ?? []);
+            $productItems = array_values(collect($first['products'] ?? [])->all());
+            $installationItems = array_values(collect($first['installations'] ?? [])->all());
             $productCount = count($products);
             $installationCount = count($installations);
 
@@ -287,6 +519,10 @@ class GoogleSheetsService
                 $company,
                 $startRow,
                 $productCount > 0,
+                $descriptionCells,
+                $productItems,
+                $projectColumns,
+                $projectProfitBasis,
             );
 
             if ($includeInstallation && $installationCount > 0) {
@@ -297,6 +533,10 @@ class GoogleSheetsService
                     $company,
                     $installationStart,
                     true,
+                    $descriptionCells,
+                    $installationItems,
+                    $projectColumns,
+                    $projectProfitBasis,
                 );
             }
 
@@ -341,6 +581,10 @@ class GoogleSheetsService
                     $company,
                     $destinationItems,
                     true,
+                    $descriptionCells,
+                    array_values(collect($block['products'] ?? [])->all()),
+                    $projectColumns,
+                    $projectProfitBasis,
                 );
                 $this->writeItemCells(
                     $data,
@@ -349,6 +593,10 @@ class GoogleSheetsService
                     $company,
                     $destinationItems + 1 + max(1, count($block['product_rows'] ?? [])),
                     true,
+                    $descriptionCells,
+                    array_values(collect($block['installations'] ?? [])->all()),
+                    $projectColumns,
+                    $projectProfitBasis,
                 );
 
                 $currentGrandTotal = $insertAt + $blockHeight;
@@ -400,6 +648,26 @@ class GoogleSheetsService
                 foreach ($visibleRows as [$from, $to]) {
                     $columnRequests[] = $this->dimensionRequest($sheetId, 'ROWS', $from - 1, $to, false);
                 }
+
+                // Company/Organization & Project/Subject selalu Bold; fields
+                // hanya bold agar fontFamily/fontSize template tidak direset.
+                foreach (QuotationSheetLayout::boldCells($company) as $cell) {
+                    $columnRequests[] = $this->boldCellRequest($sheetId, $cell);
+                }
+
+                $dateCell = QuotationSheetLayout::dateCell($company);
+                if ($dateCell) {
+                    $columnRequests[] = $this->dateFormatRequest($sheetId, $dateCell);
+                }
+
+                // Description: hanya baris pertama (judul produk) yang Bold,
+                // baris spesifikasi di bawahnya Normal via textFormatRuns.
+                foreach ($descriptionCells as $cell => $description) {
+                    $request = $this->descriptionBoldRequest($sheetId, $cell, $description);
+                    if ($request) {
+                        $columnRequests[] = $request;
+                    }
+                }
             }
 
             if ($data !== []) {
@@ -422,20 +690,90 @@ class GoogleSheetsService
     }
 
     /**
+     * @return array{header_row:?int, start_row:?int}
+     */
+    private function detectTemplateRows(
+        Sheets $sheets,
+        string $spreadsheetId,
+        string $tab,
+        string $company,
+    ): array {
+        try {
+            $response = $sheets->spreadsheets_values->get(
+                $spreadsheetId,
+                $this->a1Range($tab, 'A1:Z45'),
+                ['valueRenderOption' => 'FORMATTED_VALUE'],
+            );
+
+            return QuotationSheetLayout::detectTemplateRows($response->getValues() ?? [], $company);
+        } catch (Throwable) {
+            return ['header_row' => null, 'start_row' => null, 'project_columns' => []];
+        }
+    }
+
+    private function insertRows(Sheets $sheets, string $spreadsheetId, int $sheetId, int $startIndex, int $count): void
+    {
+        if ($count <= 0) {
+            return;
+        }
+
+        $request = new SheetsRequest([
+            'insertDimension' => new InsertDimensionRequest([
+                'range' => new DimensionRange([
+                    'sheetId' => $sheetId,
+                    'dimension' => 'ROWS',
+                    'startIndex' => $startIndex,
+                    'endIndex' => $startIndex + $count,
+                ]),
+                'inheritFromBefore' => true,
+            ]),
+        ]);
+
+        $sheets->spreadsheets->batchUpdate(
+            $spreadsheetId,
+            new BatchUpdateSpreadsheetRequest(['requests' => [$request]])
+        );
+    }
+
+    /**
      * Tulis sel item ke daftar ValueRange.
      *
      * @param  array<int, ValueRange>  $data
      * @param  array<int, array<int, mixed>>  $rows
      */
-    private function writeItemCells(array &$data, string $tab, array $rows, string $company, int $startRow, bool $write): void
-    {
+    private function writeItemCells(
+        array &$data,
+        string $tab,
+        array $rows,
+        string $company,
+        int $startRow,
+        bool $write,
+        array &$descriptionCells = [],
+        array $items = [],
+        ?array $projectColumns = null,
+        ?string $projectProfitBasis = null,
+    ): void {
         if (! $write || $rows === []) {
             return;
         }
 
-        foreach (QuotationSheetLayout::itemRowCells($rows, $company, $startRow) as $cells) {
+        $descriptionColumn = QuotationSheetLayout::itemColumns($company)['description'] ?? null;
+
+        foreach (QuotationSheetLayout::itemRowCells($rows, $company, $startRow) as $index => $cells) {
             foreach ($cells as $cell => $value) {
                 $data[] = $this->singleValue($tab, $cell, $value);
+            }
+
+            $rowNumber = $startRow + $index;
+            $item = $items[$index] ?? null;
+            if ($item instanceof ProposalItem) {
+                foreach (QuotationSheetLayout::projectCalcRowCells($item, $rowNumber, $company, $projectColumns, $projectProfitBasis) as $cell => $value) {
+                    $data[] = $this->singleValue($tab, $cell, $value);
+                }
+            }
+
+            if ($descriptionColumn !== null && array_key_exists(2, $rows[$index] ?? [])) {
+                $descriptionCells[$descriptionColumn.$rowNumber] = (string) ($rows[$index][2] ?? '');
             }
         }
     }
@@ -536,6 +874,110 @@ class GoogleSheetsService
         }
 
         return $index - 1;
+    }
+
+    private function gridRangeForCell(int $sheetId, string $cell): GridRange
+    {
+        if (! preg_match('/^([A-Z]+)(\d+)$/i', trim($cell), $matches)) {
+            throw new RuntimeException(__('Invalid spreadsheet cell coordinate: :cell', ['cell' => $cell]));
+        }
+
+        $column = $this->columnIndex(strtoupper($matches[1]));
+        $row = max(1, (int) $matches[2]) - 1;
+
+        return new GridRange([
+            'sheetId' => $sheetId,
+            'startRowIndex' => $row,
+            'endRowIndex' => $row + 1,
+            'startColumnIndex' => $column,
+            'endColumnIndex' => $column + 1,
+        ]);
+    }
+
+    private function boldCellRequest(int $sheetId, string $cell): SheetsRequest
+    {
+        return new SheetsRequest([
+            'repeatCell' => new RepeatCellRequest([
+                'range' => $this->gridRangeForCell($sheetId, $cell),
+                'cell' => new CellData([
+                    'userEnteredFormat' => new CellFormat([
+                        'textFormat' => new TextFormat(['bold' => true]),
+                    ]),
+                ]),
+                'fields' => 'userEnteredFormat.textFormat.bold',
+            ]),
+        ]);
+    }
+
+    private function dateFormatRequest(int $sheetId, string $cell): SheetsRequest
+    {
+        return new SheetsRequest([
+            'repeatCell' => new RepeatCellRequest([
+                'range' => $this->gridRangeForCell($sheetId, $cell),
+                'cell' => new CellData([
+                    'userEnteredFormat' => new CellFormat([
+                        'numberFormat' => new NumberFormat([
+                            'type' => 'DATE',
+                            'pattern' => 'dd mmmm yyyy',
+                        ]),
+                    ]),
+                ]),
+                'fields' => 'userEnteredFormat.numberFormat',
+            ]),
+        ]);
+    }
+
+    /**
+     * Format parsial Description: baris pertama Bold, sisa baris Normal.
+     * Hanya field textFormatRuns yang diubah agar font sel tetap utuh.
+     */
+    private function descriptionBoldRequest(int $sheetId, string $cell, string $description): ?SheetsRequest
+    {
+        if (trim($description) === '') {
+            return null;
+        }
+
+        $parts = preg_split('/(\r\n|\r|\n)/', $description, 2, PREG_SPLIT_DELIM_CAPTURE) ?: [$description];
+        $firstLine = (string) ($parts[0] ?? '');
+        $separator = (string) ($parts[1] ?? '');
+        $rest = (string) ($parts[2] ?? '');
+        $runs = [
+            new TextFormatRun([
+                'startIndex' => 0,
+                'format' => new TextFormat(['bold' => true]),
+            ]),
+        ];
+
+        if ($rest !== '') {
+            $runs[] = new TextFormatRun([
+                'startIndex' => $this->utf16Length($firstLine.$separator),
+                'format' => new TextFormat(['bold' => false]),
+            ]);
+        }
+
+        return new SheetsRequest([
+            'updateCells' => new UpdateCellsRequest([
+                'range' => $this->gridRangeForCell($sheetId, $cell),
+                'rows' => [
+                    new RowData([
+                        'values' => [
+                            new CellData([
+                                'userEnteredValue' => new ExtendedValue(['stringValue' => $description]),
+                                'textFormatRuns' => $runs,
+                            ]),
+                        ],
+                    ]),
+                ],
+                'fields' => 'userEnteredValue,textFormatRuns',
+            ]),
+        ]);
+    }
+
+    private function utf16Length(string $value): int
+    {
+        $encoded = mb_convert_encoding($value, 'UTF-16LE', 'UTF-8');
+
+        return intdiv(strlen($encoded), 2);
     }
 
     private function dimensionRequest(int $sheetId, string $dimension, int $startIndex, int $endIndex, bool $hidden): SheetsRequest
@@ -680,17 +1122,21 @@ class GoogleSheetsService
     private function spreadsheetTabs(Sheets $sheets, string $spreadsheetId): array
     {
         $spreadsheet = $sheets->spreadsheets->get($spreadsheetId, [
-            'fields' => 'sheets.properties(sheetId,title,index)',
+            'fields' => 'sheets.properties(sheetId,title,index,hidden,gridProperties(columnCount,rowCount))',
         ]);
 
         return collect($spreadsheet->getSheets() ?? [])
             ->map(function ($sheet) {
                 $properties = $sheet->getProperties();
+                $grid = $properties->getGridProperties();
 
                 return [
                     'id' => (int) $properties->getSheetId(),
                     'title' => (string) $properties->getTitle(),
                     'index' => $properties->getIndex(),
+                    'hidden' => (bool) $properties->getHidden(),
+                    'column_count' => (int) ($grid?->getColumnCount() ?: 26),
+                    'row_count' => (int) ($grid?->getRowCount() ?: 0),
                 ];
             })
             ->values()

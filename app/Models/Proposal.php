@@ -52,6 +52,7 @@ class Proposal extends Model
         'global_discount_value',
         'is_retail',
         'google_sheet_tab_name',
+        'custom_file_name',
         'google_sheet_synced_at',
         'client_po_number',
         'stock_status',

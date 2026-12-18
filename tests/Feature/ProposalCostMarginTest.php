@@ -331,9 +331,9 @@ class ProposalCostMarginTest extends TestCase
         $this->assertStringNotContainsString('Total Cost', $html);
         $this->assertStringNotContainsString('Gross Margin', $html);
         $this->assertStringNotContainsString('987654', $html);
-        // Catatan internal tidak bocor; catatan pelanggan tetap ada.
+        // Catatan internal tidak bocor; catatan pelanggan tidak dicetak di PDF/preview.
         $this->assertStringNotContainsString('jangan dibocorkan', $html);
-        $this->assertStringContainsString('Harga sudah termasuk pemasangan.', $html);
+        $this->assertStringNotContainsString('Harga sudah termasuk pemasangan.', $html);
     }
 
     public function test_internal_notes_only_visible_in_show_not_preview(): void

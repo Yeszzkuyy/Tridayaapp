@@ -23,11 +23,11 @@
         $terms = $company['terms'] ?? [];
     @endphp
     <style>
-        @font-face { font-family: "LibSans"; font-style: normal; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Regular.ttf') }}") format("truetype"); }
-        @font-face { font-family: "LibSans"; font-style: normal; font-weight: bold; src: url("file://{{ resource_path('fonts/LiberationSans-Bold.ttf') }}") format("truetype"); }
-        @font-face { font-family: "LibSans"; font-style: italic; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Italic.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Regular.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: normal; font-weight: bold; src: url("file://{{ resource_path('fonts/LiberationSans-Bold.ttf') }}") format("truetype"); }
+        @font-face { font-family: "Liberation Sans"; font-style: italic; font-weight: normal; src: url("file://{{ resource_path('fonts/LiberationSans-Italic.ttf') }}") format("truetype"); }
         @page { size: A4; margin: 0; }
-        body { margin: 0; font-family: "LibSans", "DejaVu Sans", sans-serif; color: #000; font-size: 5.4pt; line-height: 1.35; }
+        body { margin: 0; font-family: "Liberation Sans", Arial, "DejaVu Sans", sans-serif; color: #000; font-size: 5.4pt; line-height: 1.35; }
         .sheet { padding: 54pt 50pt 38pt; background: #fff; }
         table { border-collapse: collapse; width: 100%; }
         .head { margin-top: 2pt; }
@@ -56,6 +56,7 @@
         .items .center { text-align: center; }
         .items .product { font-weight: bold; }
         .items .desc-title { font-weight: bold; }
+        .items .desc-spec { font-weight: normal; }
         .totals { width: 143pt; margin-left: auto; margin-top: 3pt; font-size: 5.4pt; }
         .totals td { padding: 1.2pt 3pt; line-height: 1.2; }
         .totals .label { text-align: right; }
@@ -66,7 +67,6 @@
         .terms-title { font-weight: bold; font-size: 5.4pt; margin-bottom: 1pt; }
         .terms-list { margin: 0 0 0 10pt; padding: 0; font-size: 5.4pt; }
         .terms-list li { margin: 0 0 1.4pt; }
-        .notes { margin-top: 6pt; font-size: 5.3pt; width: 464pt; }
         .contact-lines { margin-top: 11pt; font-size: 5.4pt; line-height: 1.35; }
         .sign-block { margin-top: 12pt; margin-left: 18pt; width: 190pt; }
         .sign-date { font-size: 5.4pt; margin-bottom: 2pt; }
@@ -196,10 +196,6 @@
                 @endif
             </ol>
         </div>
-
-        @if(filled($proposal->notes))
-            <div class="notes"><strong>Notes:</strong> {!! nl2br(e($proposal->notes)) !!}</div>
-        @endif
 
         <div class="contact-lines">
             For order confirmation, please sign the agreement or Purchase Order and send it to us by email at {{ $salesEmail ?: '-' }}<br>

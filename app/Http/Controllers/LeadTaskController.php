@@ -975,6 +975,7 @@ class LeadTaskController extends Controller
             $proposal = Proposal::create([
                 'lead_id' => $leadTask->lead_id,
                 'lead_task_id' => $leadTask->id,
+                'sales_owner_id' => $lead?->assigned_to ?? auth()->id(),
                 ...$this->generateProposalNumber($lead),
                 'created_by' => $lead?->assigned_to ?? auth()->id(),
                 'proposal_date' => now()->toDateString(),

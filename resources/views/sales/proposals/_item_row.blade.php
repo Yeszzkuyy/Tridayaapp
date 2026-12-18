@@ -4,6 +4,15 @@
     $selectedCategory = $row['item_category'] ?? 'product';
     $taxMode = $row['buying_price_tax_mode'] ?? 'exclude';
     $discountType = $row['discount_type'] ?? 'amount';
+    $unitOptions = \App\Models\ProposalItem::UNIT_OPTIONS;
+    $unitSelected = strtoupper(trim((string) ($row['unit'] ?? 'PCS')));
+    if ($unitSelected === '') {
+        $unitSelected = 'PCS';
+    }
+    if (! in_array($unitSelected, $unitOptions, true)) {
+        $unitOptions[] = $unitSelected;
+    }
+    $unitSelectOptions = collect($unitOptions)->map(fn ($unit) => ['value' => $unit, 'label' => $unit])->all();
     $imageUrl = null;
     if (!empty($row['product_image_path']) && !empty($row['item_id'])) {
         try {
@@ -100,8 +109,10 @@
         </div>
         <div class="col-span-4 md:col-span-1">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Unit') }}</label>
-            <input type="text" name="items[{{ $i }}][unit]" value="{{ $row['unit'] ?? 'pcs' }}"
-                    class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+            <x-glide-select name="items[{{ $i }}][unit]" size="field" :empty="false"
+                :label="__('Unit')"
+                :options="$unitSelectOptions"
+                :value="$unitSelected" />
         </div>
         <div class="col-span-4 md:col-span-2">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Buying Price') }}</label>
