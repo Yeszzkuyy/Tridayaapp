@@ -288,8 +288,11 @@
 
         <div class="relative mb-3">
             <input type="text" id="proposal-catalog-search" autocomplete="off" placeholder="{{ __('Search catalog...') }}"
+                    role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="proposal-catalog-results"
                     class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
-            <div id="proposal-catalog-results" class="absolute z-20 mt-1 hidden max-h-56 w-full overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800"></div>
+            <div id="proposal-catalog-results" role="listbox" aria-label="{{ __('Products') }}"
+                    style="max-height: 18rem;"
+                    class="absolute z-20 mt-1 hidden max-h-72 w-full overflow-y-auto overscroll-contain rounded-xl border border-[var(--card-border)] bg-[var(--card-bg)] shadow-lg"></div>
         </div>
 
         @php
@@ -1181,33 +1184,136 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
     proposalDefaultMargin = parseFloat(this.value || 0) || 0;
 });
 
-// Picker katalog: ketik → pilih → tambah baris terisi.
+// Picker katalog: fokus/klik buka daftar per merk, cari real-time, pilih isi baris.
 (function () {
     const input = document.getElementById('proposal-catalog-search');
     const box = document.getElementById('proposal-catalog-results');
     if (!input || !box) return;
-    let timer = null;
-    input.addEventListener('input', function () {
-        clearTimeout(timer);
-        const q = input.value.trim();
-        if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-        timer = setTimeout(function () {
-            fetch('{{ route('products.picker') }}?q=' + encodeURIComponent(q), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { return r.json(); })
-                .then(function (items) {
-                    if (!items.length) {
-                        box.innerHTML = '<p class="p-3 text-sm text-slate-400">{{ __('Not in catalog, type manually.') }}</p>';
-                    } else {
-                        box.innerHTML = items.map(function (p) {
-                            return '<button type="button" data-p="' + encodeURIComponent(JSON.stringify(p)) + '" class="proposal-pick block w-full border-b border-slate-100 p-3 text-left hover:bg-slate-50 last:border-0 dark:border-slate-700 dark:hover:bg-slate-700/50">' +
-                                '<span class="block text-sm font-medium text-slate-800 dark:text-slate-100">' + p.name + '</span>' +
-                                '<span class="block text-xs text-slate-500">' + (p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(p.default_price)) + ' /' + p.unit + '</span></button>';
-                        }).join('');
-                    }
-                    box.classList.remove('hidden');
-                });
-        }, 250);
+
+    const pickerUrl = '{{ route('products.picker') }}';
+    const unbrandedLabel = @json(__('Lainnya / Unbranded'));
+    const emptyLabel = @json(__('Produk tidak ditemukan'));
+    const loadingLabel = @json(__('Loading...'));
+    let products = [];
+    let loaded = false;
+    let loading = false;
+    let suppressFocusOpen = false;
+
+    function escapeCatalogHtml(value) {
+        return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+    }
+
+    function openCatalog() {
+        renderCatalog();
+        box.classList.remove('hidden');
+        input.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeCatalog() {
+        box.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+    }
+
+    function filteredCatalog() {
+        const query = input.value.trim().toLowerCase();
+        if (!query) return products.slice();
+        return products.filter(function (p) {
+            return [p.name, p.sku, p.model, p.brand].some(function (value) {
+                return String(value || '').toLowerCase().indexOf(query) !== -1;
+            });
+        });
+    }
+
+    function groupedCatalog(items) {
+        const groups = {};
+        items.forEach(function (p) {
+            const rawBrand = String(p.brand || '').trim();
+            const key = rawBrand === '' ? '__unbranded__' : rawBrand.toLowerCase();
+            if (!groups[key]) {
+                groups[key] = {
+                    label: rawBrand === '' ? unbrandedLabel : rawBrand,
+                    isUnbranded: rawBrand === '',
+                    items: [],
+                };
+            }
+            groups[key].items.push(p);
+        });
+        return Object.keys(groups).map(function (key) { return groups[key]; }).sort(function (a, b) {
+            if (a.isUnbranded !== b.isUnbranded) return a.isUnbranded ? 1 : -1;
+            return a.label.localeCompare(b.label, 'id', { sensitivity: 'base' });
+        }).map(function (group) {
+            group.items.sort(function (a, b) {
+                return String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+            });
+            return group;
+        });
+    }
+
+    function renderCatalog() {
+        if (!loaded) {
+            box.innerHTML = '<p class="px-4 py-3 text-sm text-[var(--text-tertiary)]">' + escapeCatalogHtml(loadingLabel) + '</p>';
+            loadCatalog();
+            return;
+        }
+        const rows = filteredCatalog();
+        if (!rows.length) {
+            box.innerHTML = '<p class="px-4 py-3 text-sm text-[var(--text-tertiary)]" role="status">' + escapeCatalogHtml(emptyLabel) + '</p>';
+            return;
+        }
+        let html = '';
+        groupedCatalog(rows).forEach(function (group) {
+            html += '<div class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[var(--card-border)] bg-[var(--menu-hover-bg)] px-3 py-2" role="presentation">' +
+                '<span class="text-xs font-semibold tracking-wide text-[var(--text-secondary)]">' + escapeCatalogHtml(group.label) + '</span>' +
+                '<span class="inline-flex min-w-6 items-center justify-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">' + group.items.length + '</span>' +
+                '</div>';
+            group.items.forEach(function (p) {
+                html += '<button type="button" role="option" data-p="' + encodeURIComponent(JSON.stringify(p)) + '" class="proposal-pick block w-full border-b border-[var(--card-border)] p-3 text-left transition-colors last:border-0 hover:bg-[var(--menu-hover-bg)] focus-visible:bg-[var(--menu-hover-bg)] focus-visible:outline-none">' +
+                    '<span class="block text-sm font-medium text-[var(--text-primary)]">' + escapeCatalogHtml(p.name) + '</span>' +
+                    '<span class="block text-xs text-[var(--text-tertiary)]">' + escapeCatalogHtml(p.sku || '-') + ' • Rp ' + proposalFmt.format(Math.round(Number(p.default_price) || 0)) + ' /' + escapeCatalogHtml(p.unit || '-') + '</span>' +
+                    '</button>';
+            });
+        });
+        box.innerHTML = html;
+    }
+
+    function loadCatalog() {
+        if (loading || loaded) return;
+        loading = true;
+        fetch(pickerUrl, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            credentials: 'same-origin',
+        })
+            .then(function (r) {
+                if (!r.ok) throw new Error('catalog');
+                return r.json();
+            })
+            .then(function (items) {
+                products = Array.isArray(items) ? items : [];
+                loaded = true;
+                loading = false;
+                if (!box.classList.contains('hidden')) renderCatalog();
+            })
+            .catch(function () {
+                loading = false;
+                loaded = false;
+                if (!box.classList.contains('hidden')) {
+                    box.innerHTML = '<p class="px-4 py-3 text-sm text-[var(--text-tertiary)]" role="status">' + escapeCatalogHtml(emptyLabel) + '</p>';
+                }
+            });
+    }
+
+    input.addEventListener('focus', function () {
+        if (suppressFocusOpen) return;
+        openCatalog();
     });
+    input.addEventListener('click', openCatalog);
+    input.addEventListener('input', openCatalog);
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeCatalog();
+    });
+
     box.addEventListener('click', function (e) {
         const btn = e.target.closest('.proposal-pick');
         if (!btn) return;
@@ -1223,7 +1329,7 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
             product_price_log_id: latest ? latest.id : '',
             margin_percent: proposalDefaultMargin,
         });
-        if (p.price_history) {
+        if (row && p.price_history) {
             const picker = row.querySelector('.proposal-price-pick');
             if (picker) {
                 picker.innerHTML = '<option value="">{{ __('Price history: pick an older price (optional)') }}</option>' + p.price_history.map(function (h) {
@@ -1232,12 +1338,14 @@ document.getElementById('proposal-default-margin')?.addEventListener('input', fu
             }
         }
         input.value = '';
-        box.classList.add('hidden');
-        box.innerHTML = '';
+        suppressFocusOpen = true;
         input.focus();
+        suppressFocusOpen = false;
+        closeCatalog();
     });
+
     document.addEventListener('click', function (e) {
-        if (!e.target.closest('#proposal-catalog-search') && !e.target.closest('#proposal-catalog-results')) box.classList.add('hidden');
+        if (!e.target.closest('#proposal-catalog-search') && !e.target.closest('#proposal-catalog-results')) closeCatalog();
     });
 })();
 
