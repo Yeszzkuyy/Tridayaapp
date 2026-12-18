@@ -6,8 +6,6 @@ use App\Models\User;
 use App\Models\WorkType;
 use App\Services\Technician\EngineerWorkBoard;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 
 /**
  * Pekerjaan Engineer: satu papan kerja untuk permintaan Sales, survey,
@@ -39,7 +37,8 @@ class EngineerWorkController extends Controller
         $type = $request->query('type');
         $type = is_string($type) && in_array($type, EngineerWorkBoard::SOURCES, true) ? $type : null;
 
-        $search = trim((string) $request->query('q', ''));
+        $search = $request->query('q');
+        $search = is_string($search) ? trim($search) : '';
 
         $technicianFilter = $request->query('technician_id');
         $technicianFilter = is_string($technicianFilter) ? $technicianFilter : null;
@@ -51,59 +50,18 @@ class EngineerWorkController extends Controller
                 ? $workTypeFilter
                 : null;
 
-        $rows = app(EngineerWorkBoard::class)->rows($user)
-            ->when($scope === 'mine', fn (Collection $rows) => $rows->where('is_mine', true))
-            ->when($type !== null, fn (Collection $rows) => $rows->where('source', $type))
-            ->when($projectScope !== 'all', fn (Collection $rows) => $rows->filter(
-                fn (array $row) => $projectScope === 'project'
-                    ? ! empty($row['project_id'])
-                    : empty($row['project_id'])
-            ))
-            ->when($workTypeFilter !== null, function (Collection $rows) use ($workTypeFilter) {
-                if ($workTypeFilter === 'none') {
-                    return $rows->filter(fn (array $row) => empty($row['work_type_id']));
-                }
-
-                return $rows->filter(
-                    fn (array $row) => (int) ($row['work_type_id'] ?? 0) === (int) $workTypeFilter
-                );
-            })
-            ->when($search !== '', fn (Collection $rows) => $rows->filter(
-                fn (array $row) => $this->matchesSearch($row, $search)
-            ))
-            ->when($technicianFilter !== null && $technicianFilter !== '', function (Collection $rows) use ($technicianFilter) {
-                if ($technicianFilter === 'unassigned') {
-                    return $rows->filter(fn (array $row) => empty($row['technician_ids']));
-                }
-
-                if (ctype_digit($technicianFilter)) {
-                    $id = (int) $technicianFilter;
-
-                    return $rows->filter(fn (array $row) => in_array($id, $row['technician_ids'] ?? [], true));
-                }
-
-                return $rows;
-            });
-
-        $counts = [
-            'all' => $rows->count(),
-            'incoming' => $rows->where('stage', 'incoming')->count(),
-            'active' => $rows->where('stage', 'active')->count(),
-            'done' => $rows->where('stage', 'done')->count(),
-        ];
-
-        $items = $tab === 'all'
-            ? $this->sortAll($rows)->values()
-            : $this->sortForTab($rows->where('stage', $tab), $tab)->values();
-
-        $page = LengthAwarePaginator::resolveCurrentPage();
-        $work = new LengthAwarePaginator(
-            $items->forPage($page, self::PER_PAGE)->values(),
-            $items->count(),
+        [$work, $counts, $usedWorkTypeIds] = app(EngineerWorkBoard::class)->page(
+            $user,
+            $tab,
+            $scope,
+            $projectScope,
+            $type,
+            $workTypeFilter,
+            $technicianFilter,
+            $search,
             self::PER_PAGE,
-            $page,
-            ['path' => $request->url(), 'query' => $request->query()],
         );
+        $work->appends($request->query());
 
         $canCoordinate = $user->hasAnyRole(['lead-technician', 'super-admin'])
             || $user->can('manage-sales-leads');
@@ -116,8 +74,6 @@ class EngineerWorkController extends Controller
 
         // Pilihan filter: bidang aktif + bidang nonaktif yang masih menempel
         // di pekerjaan lama, supaya data lama tetap bisa disaring.
-        $usedWorkTypeIds = $rows->pluck('work_type_id')->filter()->unique()->values();
-
         $workTypes = WorkType::query()
             ->fields()
             ->where(fn ($query) => $query->where('is_active', true)->orWhereIn('id', $usedWorkTypeIds))
@@ -128,7 +84,7 @@ class EngineerWorkController extends Controller
             'work' => $work,
             'tab' => $tab,
             'counts' => $counts,
-            'total' => $rows->count(),
+            'total' => $counts['all'],
             'scope' => $scope,
             'projectScope' => $projectScope,
             'type' => $type,
@@ -141,52 +97,4 @@ class EngineerWorkController extends Controller
         ]);
     }
 
-    /** @param Collection<int, array<string, mixed>> $rows */
-    private function sortAll(Collection $rows): Collection
-    {
-        $order = ['incoming' => 0, 'active' => 1, 'done' => 2];
-
-        return $rows->sortBy([
-            fn (array $a, array $b) => ($order[$a['stage']] ?? 9) <=> ($order[$b['stage']] ?? 9),
-            fn (array $a, array $b) => $this->dateValue($a) <=> $this->dateValue($b),
-            fn (array $a, array $b) => ($b['sort_at']?->timestamp ?? 0) <=> ($a['sort_at']?->timestamp ?? 0),
-        ]);
-    }
-
-    /** @param Collection<int, array<string, mixed>> $rows */
-    private function sortForTab(Collection $rows, string $tab): Collection
-    {
-        if ($tab === 'active') {
-            return $rows->sortBy([
-                fn (array $a, array $b) => $this->dateValue($a) <=> $this->dateValue($b),
-                fn (array $a, array $b) => ($b['sort_at']?->timestamp ?? 0) <=> ($a['sort_at']?->timestamp ?? 0),
-            ]);
-        }
-
-        return $rows->sortByDesc(fn (array $row) => $row['sort_at']?->timestamp ?? 0);
-    }
-
-    private function dateValue(array $row): int
-    {
-        if ($row['date'] instanceof \DateTimeInterface) {
-            return $row['date']->getTimestamp();
-        }
-
-        return PHP_INT_MAX;
-    }
-
-    private function matchesSearch(array $row, string $search): bool
-    {
-        $needle = mb_strtolower($search);
-
-        foreach (['title', 'customer', 'project', 'work_type_name', 'location', 'technician_names', 'type_label'] as $field) {
-            $value = $row[$field] ?? null;
-
-            if (is_string($value) && $value !== '' && str_contains(mb_strtolower($value), $needle)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
 }

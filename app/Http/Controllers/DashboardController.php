@@ -488,7 +488,7 @@ class DashboardController extends Controller
             foreach ($projectTasks as $pt) {
                 $dt = $pt->due_date ?? ($pt->created_at ?? $now);
                 $items->push([
-                    'title' => $pt->task_name ?: __('Project Task'),
+                    'title' => $pt->title ?: __('Project Task'),
                     'subtitle' => $pt->project?->project_name ?: ($pt->project?->customer?->name ?? '-'),
                     'type_label' => __('Task'),
                     'badge_color' => 'blue',

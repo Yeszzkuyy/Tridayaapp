@@ -155,6 +155,45 @@ class EngineerWorkBoardTest extends TestCase
         $this->assertStringContainsString(__('Completed'), $html);
     }
 
+    public function test_work_board_paginates_across_sources_with_global_stage_counts(): void
+    {
+        $engineer = $this->userWithRole('lead-technician');
+
+        for ($i = 1; $i <= 15; $i++) {
+            Survey::create([
+                'title' => 'Survey Board '.$i,
+                'status' => 'scheduled',
+                'technician_user_id' => $engineer->id,
+                'survey_date' => '2026-12-20',
+            ]);
+        }
+        $installation = Instalasi::create([
+            'location' => 'Instalasi Board',
+            'status' => 'scheduled',
+            'technician_user_id' => $engineer->id,
+            'schedule_date' => '2026-12-19',
+        ]);
+        Survey::create(['title' => 'Unassigned Board', 'status' => Survey::STATUS_COMPLETED]);
+
+        $filters = ['scope' => 'mine', 'technician_id' => $engineer->id, 'project_scope' => 'non_project'];
+        $this->actingAs($engineer)->get(route('teknisi.work.index', $filters))
+            ->assertOk()
+            ->assertViewHas('counts', ['all' => 16, 'incoming' => 0, 'active' => 16, 'done' => 0])
+            ->assertViewHas('work', fn ($work) => $work->count() === 15 && $work[0]['key'] === 'installation-'.$installation->id);
+
+        $this->get(route('teknisi.work.index', $filters + ['tab' => 'active', 'q' => 'board', 'page' => 2]))
+            ->assertOk()
+            ->assertViewHas('work', fn ($work) => $work->total() === 16 && $work->count() === 1 && $work[0]['title'] === 'Survey Board 1');
+
+        $this->get(route('teknisi.work.index', $filters + ['tab' => 'active', 'page' => 2]))
+            ->assertOk()
+            ->assertViewHas('work', fn ($work) => $work->total() === 16 && $work->count() === 1 && $work[0]['title'] === 'Survey Board 1');
+
+        $this->get(route('teknisi.work.index', ['type' => 'survey', 'technician_id' => 'unassigned', 'tab' => 'done']))
+            ->assertOk()
+            ->assertViewHas('work', fn ($work) => $work->total() === 1 && $work[0]['title'] === 'Unassigned Board');
+    }
+
     public function test_lead_technician_can_update_work_but_other_engineer_cannot(): void
     {
         $sales = $this->userWithRole('sales');
