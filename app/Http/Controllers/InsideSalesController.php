@@ -21,7 +21,6 @@ class InsideSalesController extends Controller
             ->with(['lead.customer', 'lead.assignee', 'assignedTo', 'creator', 'proposal'])
             ->withCount('items')
             ->latest()
-            ->limit(10)
             ->get();
 
         $proposalBase = Proposal::query()

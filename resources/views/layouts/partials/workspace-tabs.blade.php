@@ -217,3 +217,47 @@
         </x-dropdown>
     </div>
 </div>
+
+<template id="workspace-loading-skeleton">
+    @include('inside-sales.partials.page-skeleton')
+</template>
+<script>
+    (function () {
+        var stage = document.getElementById('workspace-stage');
+        var template = document.getElementById('workspace-loading-skeleton');
+        if (!stage || !template) return;
+
+        var attach = function (pane) {
+            if (pane.getAttribute('data-loading-skeleton-bound') === '1') return;
+            pane.setAttribute('data-loading-skeleton-bound', '1');
+
+            var frame = pane.querySelector('iframe[data-workspace-frame]');
+            if (!frame) return;
+            var src = frame.getAttribute('src') || '';
+            if (src.indexOf('/inside-sales/dashboard') === -1 && src.indexOf('/inside-sales/requests') === -1) return;
+
+            var overlay = template.content.firstElementChild.cloneNode(true);
+            pane.appendChild(overlay);
+
+            var hide = function () {
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+            };
+            frame.addEventListener('load', hide, { once: true });
+
+            try {
+                var doc = frame.contentDocument;
+                var path = frame.contentWindow && frame.contentWindow.location ? frame.contentWindow.location.pathname : '';
+                if (doc && doc.readyState === 'complete' && path.indexOf('/inside-sales/') === 0) {
+                    hide();
+                }
+            } catch (e) {}
+        };
+
+        var scan = function () {
+            stage.querySelectorAll('[data-workspace-pane]').forEach(attach);
+        };
+
+        new MutationObserver(scan).observe(stage, { childList: true, subtree: true });
+        scan();
+    })();
+</script>
