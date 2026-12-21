@@ -22,14 +22,20 @@ class LeadPolicy
             return true;
         }
 
+        // Inside sales (termasuk akun multi-role yang juga memegang sales PT)
+        // boleh melihat lead yang punya task untuknya.
+        if ($user->can('manage-inside-sales')
+            && $lead->tasks()->where('assigned_to', $user->id)->exists()) {
+            return true;
+        }
+
         // Sales hanya boleh melihat lead yang di-assign kepadanya.
         if ($user->can('view-sales') || $user->can('manage-sales')) {
             return (int) $lead->assigned_to === (int) $user->id;
         }
 
-        // Inside sales boleh melihat lead yang punya task untuknya.
         if ($user->can('manage-inside-sales')) {
-            return $lead->tasks()->where('assigned_to', $user->id)->exists();
+            return false;
         }
 
         // Fallback teknisi/admin agar bisa convert bila sales lupa.
