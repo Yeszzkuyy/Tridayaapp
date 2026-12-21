@@ -10,9 +10,22 @@
                 ->map(fn ($category) => ['value' => $category, 'label' => \App\Models\Product::saleCategoryLabel($category)])
                 ->values()->all();
 
-            $filterParams = array_filter([
+            $filters = $filters ?? [
                 'search' => request('search'),
+                'pt' => request('pt', request('company_code', request('company'))),
+                'brand' => request('brand'),
                 'category' => request('category'),
+            ];
+            $companyOptions = $companyOptions ?? collect(\App\Models\Brand::COMPANY_CODES)
+                ->mapWithKeys(fn ($code) => [$code => $code])
+                ->all();
+            $brandOptions = $brandOptions ?? [];
+
+            $filterParams = array_filter([
+                'search' => $filters['search'] ?? null,
+                'pt' => $filters['pt'] ?? null,
+                'brand' => $filters['brand'] ?? null,
+                'category' => $filters['category'] ?? null,
             ], fn ($value) => $value !== null && $value !== '');
 
             $chipUrl = function (string $key) use ($filterParams) {
@@ -63,15 +76,20 @@
             @if($quick !== 'all')
                 <input type="hidden" name="quick" value="{{ $quick }}">
             @endif
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search brand / name / SKU...') }}"
+            <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="{{ __('Search brand / name / SKU...') }}"
                    class="h-10 min-w-[220px] flex-1 rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200">
-            <div class="w-full sm:w-44">
-                <x-glide-select name="brand" :options="$brandOptions" :value="request('brand')"
-                                :placeholder="__('All brands')" size="field" />
+            <div class="w-full sm:w-40">
+                <x-glide-select name="pt" :options="$companyOptions" :value="$filters['pt'] ?? ''"
+                                :placeholder="__('All PT')" size="field" autosubmit />
+            </div>
+            <div class="w-full sm:w-48">
+                <x-glide-select name="brand" :options="$brandOptions" :value="$filters['brand'] ?? ''"
+                                :placeholder="__('All brands')" size="field" searchable
+                                :search-placeholder="__('Search brand...')" autosubmit />
             </div>
             <div class="w-full sm:w-44">
-                <x-glide-select name="category" :options="$categoryOptions" :value="request('category')"
-                                :placeholder="__('All categories')" size="field" />
+                <x-glide-select name="category" :options="$categoryOptions" :value="$filters['category'] ?? ''"
+                                :placeholder="__('All categories')" size="field" autosubmit />
             </div>
             <x-icon-button icon="filter" type="submit" title="{{ __('Filter Products') }}" />
             <x-icon-button as="a" icon="reset" href="{{ route('products.index') }}" title="{{ __('Reset Filters & Reload') }}" />

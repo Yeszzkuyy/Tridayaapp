@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
+use App\Models\Brand;
 use App\Models\Product;
 use App\Models\ProductPriceLog;
 use App\Models\Proposal;
@@ -21,12 +22,30 @@ class ProductController extends Controller
     {
         $canManageCost = Gate::allows('manageCost', Product::class);
 
+        $pt = strtoupper(trim((string) $request->input(
+            'pt',
+            $request->input('company_code', $request->input('company', ''))
+        )));
+        if (! in_array($pt, Brand::COMPANY_CODES, true)) {
+            $pt = null;
+        }
+
+        $brandFilter = trim((string) $request->input('brand', ''));
+        $brandFilter = $brandFilter === '' ? null : $brandFilter;
+
+        $categoryFilter = (string) $request->input('category', '');
+        if (! in_array($categoryFilter, Product::SALE_CATEGORIES, true)) {
+            $categoryFilter = null;
+        }
+
         // Satu pintu untuk update harga massal: tautan lama ?bulk=1
         // diarahkan ke halaman Bulk Price yang sudah memakai PPN + review.
         if ($canManageCost && $request->boolean('bulk')) {
             return redirect()->route('products.bulk-price', array_filter([
                 'search' => $request->input('search'),
-                'category' => $request->input('category'),
+                'pt' => $pt,
+                'brand' => $brandFilter,
+                'category' => $categoryFilter,
                 'quick' => $request->input('quick'),
             ], fn ($value) => $value !== null && $value !== ''));
         }
@@ -39,6 +58,15 @@ class ProductController extends Controller
             ? $quick
             : 'all';
 
+        $companyBrandNames = collect();
+        if ($pt !== null) {
+            $companyBrandNames = Brand::query()
+                ->active()
+                ->forCompany($pt)
+                ->orderBy('name')
+                ->pluck('name');
+        }
+
         $base = Product::query()
             ->when($request->filled('search'), fn ($q) => $q->where(
                 fn ($w) => $w->whereLike('name', "%{$request->search}%")
@@ -47,8 +75,25 @@ class ProductController extends Controller
                     ->orWhereLike('sku', "%{$request->search}%")
                     ->orWhereLike('part_number', "%{$request->search}%")
             ))
-            ->when($request->filled('brand'), fn ($q) => $q->where('brand', $request->brand))
-            ->when($request->filled('category'), fn ($q) => $q->where('category', $request->category));
+            ->when($pt !== null, function ($q) use ($companyBrandNames) {
+                $names = $companyBrandNames
+                    ->map(fn ($name) => mb_strtolower((string) $name))
+                    ->all();
+                if ($names === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->whereIn(DB::raw('LOWER(brand)'), $names);
+            })
+            ->when($brandFilter === '__unbranded__', fn ($q) => $q->where(
+                fn ($w) => $w->whereNull('brand')->orWhereRaw("TRIM(brand) = ''")
+            ))
+            ->when($brandFilter !== null && $brandFilter !== '__unbranded__', fn ($q) => $q->whereRaw(
+                'LOWER(brand) = ?',
+                [mb_strtolower($brandFilter)]
+            ))
+            ->when($categoryFilter !== null, fn ($q) => $q->where('category', $categoryFilter));
 
         $counts = [
             'all' => (clone $base)->count(),
@@ -68,18 +113,29 @@ class ProductController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $brandOptions = Brand::query()
+            ->active()
+            ->when($pt !== null, fn ($q) => $q->forCompany($pt))
+            ->orderBy('name')
+            ->pluck('name', 'name')
+            ->all();
+        $brandOptions['__unbranded__'] = __('Unbranded');
+
         return view('sales.products.index', [
             'products' => $products,
             'counts' => $counts,
             'quick' => $quick,
             'canManageCost' => $canManageCost,
-            'brandOptions' => Product::query()
-                ->whereNotNull('brand')
-                ->where('brand', '<>', '')
-                ->distinct()
-                ->orderBy('brand')
-                ->pluck('brand', 'brand')
+            'filters' => [
+                'search' => trim((string) $request->input('search', '')),
+                'pt' => $pt ?? '',
+                'brand' => $brandFilter ?? '',
+                'category' => $categoryFilter ?? '',
+            ],
+            'companyOptions' => collect(Brand::COMPANY_CODES)
+                ->mapWithKeys(fn ($code) => [$code => $code])
                 ->all(),
+            'brandOptions' => $brandOptions,
         ]);
     }
 
@@ -272,13 +328,10 @@ class ProductController extends Controller
                 : [],
             'primarySupplierId' => $product?->primarySupplier()?->id,
             'latestPriceLog' => $product?->latestCostLog,
-            'brandOptions' => Product::query()
-                ->whereNotNull('brand')
-                ->where('brand', '<>', '')
-                ->distinct()
-                ->orderBy('brand')
-                ->limit(200)
-                ->pluck('brand')
+            'brandOptions' => Brand::query()
+                ->active()
+                ->orderBy('name')
+                ->pluck('name')
                 ->all(),
         ];
     }

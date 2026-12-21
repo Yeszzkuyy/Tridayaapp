@@ -15,6 +15,8 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleAndPermissionSeeder::class);
 
         // 2. Seed Data Master
+        $this->call(BrandSeeder::class);
+
         WorkType::firstOrCreate(
             ['name' => 'Survey Lapangan'],
             ['category' => WorkType::CATEGORY_STAGE]
