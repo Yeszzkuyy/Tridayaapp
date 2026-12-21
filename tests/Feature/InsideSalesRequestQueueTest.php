@@ -298,6 +298,35 @@ class InsideSalesRequestQueueTest extends TestCase
         }
     }
 
+    public function test_multi_role_inside_sales_with_sales_pt_can_open_and_store_quotation_for_assigned_task(): void
+    {
+        $sales = $this->userWithRole('sales', ['name' => 'Arya']);
+        $inside = User::factory()->create(['name' => 'Aldy'])
+            ->assignRole(['inside-sales', 'sales-nti']);
+        $lead = $this->lead($sales, 'project');
+        $task = $this->task($lead, $sales, $inside, 'Request quotation dari Sales');
+        $this->item($task);
+
+        $unrelatedLead = $this->lead($sales, 'project');
+
+        $this->assertTrue($inside->can('view', $lead));
+        $this->assertFalse($inside->can('view', $unrelatedLead));
+
+        $this->actingAs($inside)
+            ->get(route('inside-sales.quotations.create', $task))
+            ->assertOk();
+
+        $this->actingAs($inside)
+            ->post(route('sales.proposals.store'), $this->quotationPayload($task, false))
+            ->assertRedirect(route('lead-tasks.show', $task));
+
+        $this->assertDatabaseHas('proposals', [
+            'lead_id' => $lead->id,
+            'lead_task_id' => $task->id,
+            'sales_owner_id' => $sales->id,
+        ]);
+    }
+
     public function test_sales_without_inside_permission_still_cannot_open_or_store_the_quotation(): void
     {
         $sales = $this->userWithRole('sales', ['name' => 'Arya']);
