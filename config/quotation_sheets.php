@@ -31,9 +31,8 @@ return [
                 'email' => 'D6',
                 'phone' => 'D7',
                 'project' => 'D8',
-                'sales' => 'L3',
-                'sales_email' => 'L4',
-                'sales_phone' => 'L5',
+                // Account Executive/E-mail/Phone kanan (L3:L5) sudah terisi
+                // di template resmi tiap Sales; jangan ditimpa data user.
                 'payment' => 'L6',
                 'currency' => 'J7',
             ],

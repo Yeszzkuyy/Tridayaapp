@@ -116,7 +116,9 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertStringStartsWith('Quotation Date : ', $cells['E10']);
         $this->assertSame('Delivery Time : 3-5 Days', $cells['I10']);
         $this->assertSame(': PT Customer', $cells['D3']);
-        $this->assertSame(': Irfan', $cells['L3']);
+        $this->assertArrayNotHasKey('L3', $cells);
+        $this->assertArrayNotHasKey('L4', $cells);
+        $this->assertArrayNotHasKey('L5', $cells);
         $this->assertSame(': TT in Advance', $cells['L6']);
         $this->assertSame(': IDR', $cells['J7']);
     }

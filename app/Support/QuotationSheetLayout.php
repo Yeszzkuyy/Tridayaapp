@@ -374,7 +374,6 @@ final class QuotationSheetLayout
         $layout = self::for($company);
         $cells = (array) ($layout['cells'] ?? []);
         $company = strtoupper(trim($company));
-        $sales = $proposal->ownerUser();
         $date = $proposal->proposal_date?->format('d F Y') ?: now()->format('d F Y');
         $delivery = $proposal->delivery_terms
             ?: QuotationHeader::deliveryTime($proposal->items);
@@ -397,9 +396,6 @@ final class QuotationSheetLayout
                 'email' => ': '.$email,
                 'phone' => ': '.$phone,
                 'project' => ': '.$project,
-                'sales' => ': '.($sales?->name ?: '-'),
-                'sales_email' => ': '.($sales?->email ?: '-'),
-                'sales_phone' => ': '.($sales?->phone ?: '-'),
                 'payment' => ': '.$payment,
                 'currency' => ': IDR',
             ],

@@ -402,6 +402,13 @@ class GoogleSheetsService
                     (int) $existing['id'],
                     $company,
                 );
+                $this->restoreQuotationSalesContactCells(
+                    $sheets,
+                    $spreadsheetId,
+                    $templateTab,
+                    $existing['title'],
+                    $company,
+                );
 
                 return ['id' => $existing['id'], 'title' => $existing['title']];
             }
@@ -478,6 +485,49 @@ class GoogleSheetsService
             $spreadsheetId,
             new BatchUpdateSpreadsheetRequest(['requests' => [$request]])
         );
+    }
+
+    /**
+     * Tab NTI sudah membawa blok Account Executive/E-mail/Phone resmi di
+     * L3:L5. Pulihkan dari template saat tab lama di-sync ulang agar data
+     * user aplikasi tidak menimpa nomor telepon resmi Sales.
+     */
+    private function restoreQuotationSalesContactCells(
+        Sheets $sheets,
+        string $spreadsheetId,
+        string $templateTab,
+        string $targetTab,
+        ?string $company,
+    ): void {
+        if (strtoupper(trim((string) $company)) !== 'NTI') {
+            return;
+        }
+
+        try {
+            $templateValues = $sheets->spreadsheets_values->get(
+                $spreadsheetId,
+                $this->a1Range($templateTab, 'L3:L5'),
+                ['valueRenderOption' => 'FORMATTED_VALUE']
+            )->getValues() ?? [];
+
+            if ($templateValues === []) {
+                return;
+            }
+
+            $sheets->spreadsheets_values->update(
+                $spreadsheetId,
+                $this->a1Range($targetTab, 'L3:L5'),
+                new ValueRange(['values' => $templateValues]),
+                ['valueInputOption' => 'RAW']
+            );
+        } catch (Throwable $e) {
+            Log::warning('Failed to restore NTI sales contact cells from template.', [
+                'spreadsheet_id' => $spreadsheetId,
+                'template' => $templateTab,
+                'tab' => $targetTab,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     private function quotationPdfExportUrl(string $spreadsheetId, int $sheetId): string
