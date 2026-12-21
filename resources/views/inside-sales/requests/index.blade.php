@@ -39,6 +39,10 @@
         <x-back-button :href="route('inside-sales.dashboard')" :label="__('Back')" />
     </div>
 
+    <div class="relative" data-inside-requests-root>
+        @include('inside-sales.partials.page-skeleton')
+
+        <div data-inside-requests-content>
     <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
         @foreach([
             ['label' => __('Menunggu Inside Sales'), 'value' => $counts['waiting_inside_sales'], 'status' => 'waiting_inside_sales', 'style' => 'text-blue-700 dark:text-blue-300'],
@@ -184,4 +188,47 @@
             <div class="border-t border-slate-100 px-5 py-3 dark:border-slate-700/60">{{ $tasks->links() }}</div>
         @endif
     </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var root = document.querySelector('[data-inside-requests-root]');
+            if (!root) return;
+            var skeleton = root.querySelector('[data-page-skeleton]');
+            if (!skeleton) return;
+
+            var hide = function () {
+                skeleton.classList.add('hidden');
+            };
+            var show = function () {
+                skeleton.classList.remove('hidden');
+            };
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    requestAnimationFrame(hide);
+                }, { once: true });
+            } else {
+                requestAnimationFrame(hide);
+            }
+
+            window.addEventListener('pageshow', hide);
+
+            document.addEventListener('submit', function (event) {
+                var form = event.target;
+                if (form && form.tagName === 'FORM' && (form.getAttribute('method') || 'get').toLowerCase() === 'get') {
+                    show();
+                }
+            }, true);
+
+            root.addEventListener('click', function (event) {
+                var link = event.target.closest ? event.target.closest('a[href]') : null;
+                if (!link || link.target === '_blank' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                var href = link.getAttribute('href') || '';
+                if (href === '' || href.charAt(0) === '#') return;
+                show();
+            }, true);
+        })();
+    </script>
 </x-app-layout>
