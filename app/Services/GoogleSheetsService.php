@@ -11,7 +11,6 @@ use App\Models\SalesQuotationMapping;
 use App\Support\QuotationSheetLayout;
 use App\Support\QuotationSheetPayload;
 use Carbon\CarbonInterface;
-use Google\Service\Drive;
 use Google\Service\Exception;
 use Google\Service\Sheets;
 use Google\Service\Sheets\BatchUpdateSpreadsheetRequest;
@@ -24,6 +23,7 @@ use Google\Service\Sheets\DimensionProperties;
 use Google\Service\Sheets\DimensionRange;
 use Google\Service\Sheets\DuplicateSheetRequest;
 use Google\Service\Sheets\ExtendedValue;
+use Google\Service\Sheets\GridProperties;
 use Google\Service\Sheets\GridRange;
 use Google\Service\Sheets\InsertDimensionRequest;
 use Google\Service\Sheets\NumberFormat;
@@ -37,6 +37,7 @@ use Google\Service\Sheets\Request as SheetsRequest;
 use Google\Service\Sheets\UpdateDimensionPropertiesRequest;
 use Google\Service\Sheets\UpdateSheetPropertiesRequest;
 use Google\Service\Sheets\ValueRange;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -156,10 +157,11 @@ class GoogleSheetsService
     }
 
     /**
-     * Export tab quotation yang sudah di-sync ke PDF lewat Google Drive
-     * `files.export` (`application/pdf`). Area yang diekspor dibatasi ke
-     * tabel penawaran kiri (kolom sampai total/ttd/rekening) melalui range
-     * layout PT; kolom perhitungan proyek di kanan tidak ikut tercetak.
+     * Export tab quotation yang sudah di-sync ke PDF lewat endpoint export
+     * Google Sheets (`format=pdf` + `gridlines=false`). Area yang diekspor
+     * dibatasi ke tabel penawaran kiri (kolom sampai total/ttd/rekening)
+     * melalui range layout PT; kolom perhitungan proyek di kanan tidak ikut
+     * tercetak.
      */
     public function exportQuotationPdf(Proposal $proposal): string
     {
@@ -188,10 +190,10 @@ class GoogleSheetsService
     }
 
     /**
-     * Export satu tab spreadsheet ke PDF dengan Drive API. Selama proses
-     * export, tab lain disembunyikan dan kolom di kanan range disembunyikan
-     * agar PDF hanya memuat area penawaran kiri; kondisi awal dikembalikan
-     * setelah export selesai.
+     * Export satu tab spreadsheet ke PDF lewat endpoint export Google Sheets
+     * tanpa gridlines. Selama proses export, tab lain disembunyikan dan kolom
+     * di kanan range disembunyikan agar PDF hanya memuat area penawaran kiri;
+     * kondisi awal dikembalikan setelah export selesai.
      */
     public function exportQuotationTabPdf(
         string $spreadsheetId,
@@ -286,14 +288,21 @@ class GoogleSheetsService
                     $batchApplied = true;
                 }
 
-                $drive = new Drive($sheets->getClient());
-                $response = $drive->files->export($spreadsheetId, 'application/pdf', [
-                    'alt' => 'media',
-                ]);
-                $content = (string) $response->getBody();
+                $token = $sheets->getClient()->getAccessToken();
+                $accessToken = is_array($token) ? (string) ($token['access_token'] ?? '') : (string) $token;
+                if ($accessToken === '') {
+                    throw new RuntimeException(__('Google Sheets access token is missing.'));
+                }
 
-                if ($content === '' || ! str_starts_with($content, '%PDF')) {
-                    throw new RuntimeException(__('Google Drive did not return a valid PDF file.'));
+                $response = Http::withToken($accessToken)
+                    ->accept('application/pdf')
+                    ->timeout(120)
+                    ->get($this->quotationPdfExportUrl($spreadsheetId, $targetId));
+
+                $content = (string) $response->body();
+
+                if (! $response->successful() || $content === '' || ! str_starts_with($content, '%PDF')) {
+                    throw new RuntimeException(__('Google Sheets did not return a valid PDF file.'));
                 }
 
                 return $content;
@@ -374,15 +383,26 @@ class GoogleSheetsService
      *
      * @return array{id:int|null, title:string}
      */
-    public function duplicateQuotationTab(string $spreadsheetId, string $templateTab, string $newTab): array
-    {
-        return $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $templateTab, $newTab) {
+    public function duplicateQuotationTab(
+        string $spreadsheetId,
+        string $templateTab,
+        string $newTab,
+        ?string $company = null,
+    ): array {
+        return $this->withSheets(function (Sheets $sheets) use ($spreadsheetId, $templateTab, $newTab, $company) {
             $info = $this->spreadsheetTabs($sheets, $spreadsheetId);
             $existing = collect($info)->first(
                 fn (array $tab) => mb_strtolower($tab['title']) === mb_strtolower($newTab)
             );
 
             if ($existing) {
+                $this->hideQuotationTabGridlines(
+                    $sheets,
+                    $spreadsheetId,
+                    (int) $existing['id'],
+                    $company,
+                );
+
                 return ['id' => $existing['id'], 'title' => $existing['title']];
             }
 
@@ -420,8 +440,51 @@ class GoogleSheetsService
                 }
             }
 
+            if ($sheetId !== null) {
+                $this->hideQuotationTabGridlines($sheets, $spreadsheetId, $sheetId, $company);
+            }
+
             return ['id' => $sheetId, 'title' => $newTab];
         });
+    }
+
+    /**
+     * Tab NTI memakai gridlines polos: matikan garis bantu bawaan template
+     * tepat setelah tab diduplikasi.
+     */
+    private function hideQuotationTabGridlines(
+        Sheets $sheets,
+        string $spreadsheetId,
+        int $sheetId,
+        ?string $company,
+    ): void {
+        if (strtoupper(trim((string) $company)) !== 'NTI') {
+            return;
+        }
+
+        $request = new SheetsRequest([
+            'updateSheetProperties' => new UpdateSheetPropertiesRequest([
+                'properties' => new SheetProperties([
+                    'sheetId' => $sheetId,
+                    'gridProperties' => new GridProperties([
+                        'hideGridlines' => true,
+                    ]),
+                ]),
+                'fields' => 'gridProperties.hideGridlines',
+            ]),
+        ]);
+
+        $sheets->spreadsheets->batchUpdate(
+            $spreadsheetId,
+            new BatchUpdateSpreadsheetRequest(['requests' => [$request]])
+        );
+    }
+
+    private function quotationPdfExportUrl(string $spreadsheetId, int $sheetId): string
+    {
+        return 'https://docs.google.com/spreadsheets/d/'.rawurlencode($spreadsheetId)
+            .'/export?format=pdf&gid='.rawurlencode((string) $sheetId)
+            .'&gridlines=false&printtitle=false&sheetnames=false&pagenumbers=false';
     }
 
     /**

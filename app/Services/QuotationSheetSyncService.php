@@ -43,14 +43,14 @@ class QuotationSheetSyncService
         try {
             $payload = QuotationSheetPayload::build($proposal);
             $tabName = QuotationSheetPayload::tabName($proposal);
+            $company = app(QuotationPdfService::class)->companyCode($proposal);
 
             $tab = $this->sheets->duplicateQuotationTab(
                 (string) $mapping->spreadsheet_id,
                 (string) ($mapping->template_tab_name ?: 'TEMPLATE'),
                 $tabName,
+                $company,
             );
-
-            $company = app(QuotationPdfService::class)->companyCode($proposal);
 
             $this->sheets->fillQuotationTemplate(
                 (string) $mapping->spreadsheet_id,
