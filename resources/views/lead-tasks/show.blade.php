@@ -276,7 +276,7 @@
                                    href="{{ $sheetUrl ?: route('sales.proposals.show', $proposal) }}"
                                    target="{{ $sheetUrl ? '_blank' : '_self' }}" rel="noopener" title="{{ __('Buka Spreadsheet') }}" />
                     <x-icon-button as="a" icon="mail" label="{{ __('Kirim Email') }}"
-                                   href="{{ route('sales.proposals.email-draft', $proposal) }}" title="{{ __('Kirim Email') }}" />
+                                   href="{{ route('sales.proposals.show', ['proposal' => $proposal, 'email' => 1]) }}" title="{{ __('Kirim Email') }}" />
                     @if($waNumber !== '')
                         <x-icon-button as="a" icon="whatsapp" label="{{ __('Kirim WhatsApp') }}"
                                        href="https://wa.me/{{ $waNumber }}?text={{ urlencode($waMessage) }}"

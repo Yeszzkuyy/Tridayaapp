@@ -1697,7 +1697,7 @@ class ProposalController extends Controller
         $this->authorizeManage($proposal);
 
         abort_unless(
-            in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed'], true),
+            in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed', 'accepted'], true),
             422
         );
 
@@ -1731,12 +1731,15 @@ class ProposalController extends Controller
             return back()->with('error', __('Failed to send the quotation email. Please check the mail configuration.'));
         }
 
-        $proposal->update([
-            'status' => 'sent',
+        $updates = [
             'sent_at' => now(),
             'sent_by' => auth()->id(),
             'sent_channel' => 'email',
-        ]);
+        ];
+        if (in_array($proposal->status, ['ready', 'revision'], true)) {
+            $updates['status'] = 'sent';
+        }
+        $proposal->update($updates);
 
         $this->log($proposal->lead, 'proposal_sent', [
             'number' => $proposal->proposal_number,

@@ -525,8 +525,8 @@
                                         'pdf' => route('sales.proposals.pdf', $proposal),
                                     ]);
                                     $proposalEmail = $proposal->contact_email ?: $proposal->lead?->customer?->email;
-                                    $proposalMailto = $proposalEmail
-                                        ? 'mailto:'.$proposalEmail.'?subject='.rawurlencode(__('Quotation :number', ['number' => $proposal->proposal_number])).'&body='.rawurlencode(__('Halo, berikut penawaran :number sebesar Rp :total.', ['number' => $proposal->proposal_number, 'total' => number_format($amount, 0, ',', '.')]))
+                                    $proposalEmailUrl = $proposalEmail
+                                        ? $showUrl.(str_contains($showUrl, '?') ? '&' : '?').'email=1'
                                         : null;
                                 @endphp
                                 <tr data-proposal-row data-href="{{ $showUrl }}" tabindex="0" role="link"
@@ -623,8 +623,8 @@
                                                                 </button>
                                                             </form>
                                                         @endif
-                                                        @if($proposalMailto)
-                                                            <x-dropdown-link :href="$proposalMailto">
+                                                        @if($proposalEmailUrl)
+                                                            <x-dropdown-link :href="$proposalEmailUrl">
                                                                 {{ __('Kirim Email') }}
                                                             </x-dropdown-link>
                                                         @endif

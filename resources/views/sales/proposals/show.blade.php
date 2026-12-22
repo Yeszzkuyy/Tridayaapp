@@ -832,16 +832,16 @@
         </div>
     </div>
 
-    <x-modal name="quotation-email-draft" maxWidth="2xl" focusable>
+    <x-modal name="quotation-email-draft" maxWidth="2xl" focusable :show="$errors->hasAny(['email', 'subject', 'message'])">
             <div
                 x-data="{
                     url: @js(route('sales.proposals.email-draft', $proposal)),
                     loading: false,
-                    loaded: false,
+                    loaded: @js($errors->hasAny(['email', 'subject', 'message'])),
                     failed: false,
-                    to: @js($proposal->contact_email ?: $proposal->lead?->customer?->email ?: ''),
-                    subject: @js('Quotation '.$proposal->proposal_number),
-                    body: '',
+                    to: @js(old('email', $proposal->contact_email ?: $proposal->lead?->customer?->email ?: '')),
+                    subject: @js(old('subject', 'Quotation '.$proposal->proposal_number)),
+                    body: @js(old('message', '')),
                     pdfUrl: @js($proposal->pdf_path ? route('sales.proposals.pdf', $proposal) : null),
                     copied: false,
                     async load() {
@@ -917,12 +917,13 @@
                         await this.load();
                     },
                 }"
+                x-init="if (@js(request()->boolean('email'))) $dispatch('open-modal', 'quotation-email-draft')"
                 x-on:open-modal.window="if ($event.detail === 'quotation-email-draft') load()"
             >
                 <div class="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
                     <div class="min-w-0">
                         <h3 class="font-outfit text-lg font-semibold text-content-primary">{{ __('Draft Email') }}</h3>
-                        <p class="mt-1 text-xs text-content-secondary">{{ __('Review the draft, copy it, or open your email app. Download the PDF and attach it before sending.') }}</p>
+                        <p class="mt-1 text-xs text-content-secondary">{{ __('The official quotation PDF for this company is attached automatically.') }}</p>
                     </div>
                     <button type="button" x-on:click="$dispatch('close-modal', 'quotation-email-draft')"
                             class="rounded-xl p-2 text-content-tertiary transition-colors hover:bg-surface-elevated hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40"
@@ -933,60 +934,70 @@
                     </button>
                 </div>
 
-                <div class="px-6 py-5">
-                    <div x-show="loading" x-cloak class="space-y-3" aria-hidden="true">
-                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
-                        <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
-                        <div class="h-40 animate-pulse rounded-xl bg-surface-elevated"></div>
+                <form action="{{ route('sales.proposals.send-email', $proposal) }}" method="POST">
+                    @csrf
+                    <div class="px-6 py-5">
+                        <div x-show="loading" x-cloak class="space-y-3" aria-hidden="true">
+                            <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                            <div class="h-10 animate-pulse rounded-xl bg-surface-elevated"></div>
+                            <div class="h-40 animate-pulse rounded-xl bg-surface-elevated"></div>
+                        </div>
+
+                        <div x-show="!loading && failed" x-cloak class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
+                            <p>{{ __('The email draft could not be loaded.') }}</p>
+                            <button type="button" x-on:click="retry()" class="mt-2 font-semibold underline">{{ __('Try again') }}</button>
+                        </div>
+
+                        <div x-show="!loading && !failed" x-cloak class="space-y-4">
+                            <div>
+                                <label for="email-draft-to" class="block text-xs font-medium text-content-secondary">{{ __('Recipient') }}</label>
+                                <input id="email-draft-to" type="email" name="email" required x-model="to" autocomplete="off"
+                                       value="{{ old('email', $proposal->contact_email ?: $proposal->lead?->customer?->email ?: '') }}"
+                                       class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                                <x-input-error class="mt-1" :messages="$errors->get('email')" />
+                            </div>
+
+                            <div>
+                                <label for="email-draft-subject" class="block text-xs font-medium text-content-secondary">{{ __('Subject') }}</label>
+                                <input id="email-draft-subject" type="text" name="subject" maxlength="255" x-model="subject" autocomplete="off"
+                                       value="{{ old('subject', 'Quotation '.$proposal->proposal_number) }}"
+                                       class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
+                                <x-input-error class="mt-1" :messages="$errors->get('subject')" />
+                            </div>
+
+                            <div>
+                                <label for="email-draft-body" class="block text-xs font-medium text-content-secondary">{{ __('Message') }}</label>
+                                <textarea id="email-draft-body" name="message" x-model="body" rows="12"
+                                          class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">{{ old('message') }}</textarea>
+                                <x-input-error class="mt-1" :messages="$errors->get('message')" />
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-elevated px-4 py-3">
+                                <template x-if="pdfUrl">
+                                    <a :href="pdfUrl" class="inline-flex items-center gap-2 text-sm font-semibold text-accent-700 hover:underline dark:text-accent-300">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                                        </svg>
+                                        {{ __('Download PDF') }}
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
                     </div>
 
-                    <div x-show="!loading && failed" x-cloak class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
-                        <p>{{ __('The email draft could not be loaded.') }}</p>
-                        <button type="button" x-on:click="retry()" class="mt-2 font-semibold underline">{{ __('Try again') }}</button>
+                    <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
+                        <x-secondary-button type="button" x-on:click="copy()" x-bind:disabled="loading || failed">
+                            <span x-show="!copied">{{ __('Copy') }}</span>
+                            <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                        </x-secondary-button>
+                        <x-secondary-button type="button" x-on:click="openMailApp()" x-bind:disabled="loading || failed">
+                            {{ __('Open Email App') }}
+                        </x-secondary-button>
+                        <x-primary-button type="submit" x-bind:disabled="loading || failed">
+                            {{ __('Send Email') }}
+                        </x-primary-button>
                     </div>
-
-                    <div x-show="!loading && !failed" x-cloak class="space-y-4">
-                        <div>
-                            <label for="email-draft-to" class="block text-xs font-medium text-content-secondary">{{ __('Recipient') }}</label>
-                            <input id="email-draft-to" type="email" x-model="to" autocomplete="off"
-                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
-                        </div>
-
-                        <div>
-                            <label for="email-draft-subject" class="block text-xs font-medium text-content-secondary">{{ __('Subject') }}</label>
-                            <input id="email-draft-subject" type="text" x-model="subject" autocomplete="off"
-                                   class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
-                        </div>
-
-                        <div>
-                            <label for="email-draft-body" class="block text-xs font-medium text-content-secondary">{{ __('Message') }}</label>
-                            <textarea id="email-draft-body" x-model="body" rows="12"
-                                      class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800"></textarea>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-elevated px-4 py-3">
-                            <template x-if="pdfUrl">
-                                <a :href="pdfUrl" class="inline-flex items-center gap-2 text-sm font-semibold text-accent-700 hover:underline dark:text-accent-300">
-                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                                    </svg>
-                                    {{ __('Download PDF') }}
-                                </a>
-                            </template>
-                            <p class="text-xs text-content-tertiary">{{ __('Attach the downloaded PDF before sending the email.') }}</p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">
-                    <x-secondary-button type="button" x-on:click="copy()" x-bind:disabled="loading || failed">
-                        <span x-show="!copied">{{ __('Copy') }}</span>
-                        <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
-                    </x-secondary-button>
-                    <x-primary-button type="button" x-on:click="openMailApp()" x-bind:disabled="loading || failed">
-                        {{ __('Open Email App') }}
-                    </x-primary-button>
-                </div>
+                </form>
             </div>
         </x-modal>
 
