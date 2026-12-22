@@ -367,6 +367,7 @@ class ProposalController extends Controller
             'items.*.stock_status' => 'nullable|in:ready,indent',
             'items.*.stock_eta' => 'nullable|string|max:100',
             'items.*.warranty_info' => 'nullable|string|max:255',
+            'items.*.service_duration_months' => 'nullable|integer|min:0|max:999',
             'items.*.discount' => 'nullable|numeric|min:0|max:999999999999',
         ];
     }
@@ -583,6 +584,17 @@ class ProposalController extends Controller
             $warrantyInfo = filled($item['warranty_info'] ?? null)
                 ? $item['warranty_info']
                 : ($priceLog?->warranty_info ?? $previous?->warranty_info);
+            $serviceDurationMonths = null;
+            if ($this->isNtiProposal($proposal)) {
+                if (array_key_exists('service_duration_months', $item)) {
+                    $rawDuration = $item['service_duration_months'];
+                    $serviceDurationMonths = ($rawDuration !== null && $rawDuration !== '' && (int) $rawDuration > 0)
+                        ? (int) $rawDuration
+                        : null;
+                } else {
+                    $serviceDurationMonths = $previous?->service_duration_months ?: null;
+                }
+            }
 
             // Upload gambar opsional; baris lama mempertahankan gambar bila
             // user tidak mengunggah ulang.
@@ -618,6 +630,7 @@ class ProposalController extends Controller
                     $proposal->letterhead_pt ?: $proposal->lead?->customer?->pt_group,
                 ),
                 'description' => $item['description'],
+                'service_duration_months' => $serviceDurationMonths,
                 'scope_of_supply' => filled($item['scope_of_supply'] ?? null)
                     ? strtoupper(trim((string) $item['scope_of_supply']))
                     : $previous?->scope_of_supply,
@@ -660,6 +673,19 @@ class ProposalController extends Controller
             : 'd'.mb_strtolower(trim((string) $description));
 
         return mb_strtolower($optionGroup).'|'.$identity;
+    }
+
+    private function isNtiProposal(Proposal $proposal): bool
+    {
+        $company = strtoupper(trim((string) (
+            $proposal->letterhead_pt
+            ?: $proposal->company_code
+            ?: $proposal->lead?->customer?->pt_group
+            ?: $proposal->lead?->pt_group
+            ?: ''
+        )));
+
+        return $company === 'NTI';
     }
 
     /** Nilai header fleksibel dari request (ongkir, diskon global, retail). */
@@ -1092,6 +1118,7 @@ class ProposalController extends Controller
                 'product_price_log_id' => $item->product_price_log_id,
                 'item_code' => $item->scope_of_supply,
                 'description' => $item->description,
+                'service_duration_months' => null,
                 'scope_of_supply' => $item->scope_of_supply,
                 'lead_time' => $item->lead_time,
                 'section' => $item->section ?: 'MATERIAL',
@@ -1133,6 +1160,7 @@ class ProposalController extends Controller
                 'product_price_log_id' => $priceLog?->id,
                 'item_code' => $item->product?->sku,
                 'description' => $item->description,
+                'service_duration_months' => null,
                 'scope_of_supply' => $item->product?->sku,
                 'lead_time' => null,
                 'section' => 'MATERIAL',
@@ -2418,7 +2446,8 @@ class ProposalController extends Controller
 
             foreach ($proposal->items as $item) {
                 $itemData = $item->only([
-                    'product_id', 'product_price_log_id', 'item_code', 'description', 'scope_of_supply', 'lead_time',
+                    'product_id', 'product_price_log_id', 'item_code', 'description', 'service_duration_months',
+                    'scope_of_supply', 'lead_time',
                     'stock_status', 'stock_eta', 'warranty_info', 'section', 'option_group', 'option_label', 'item_category',
                     'product_image_path', 'quantity', 'unit', 'unit_price', 'unit_cost', 'buying_price',
                     'buying_price_tax_mode', 'margin_percent', 'roundup_step', 'target_margin_percent',

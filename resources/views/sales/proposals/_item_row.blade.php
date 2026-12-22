@@ -4,6 +4,7 @@
     $selectedCategory = $row['item_category'] ?? 'product';
     $taxMode = $row['buying_price_tax_mode'] ?? 'exclude';
     $discountType = $row['discount_type'] ?? 'amount';
+    $isNtiCompany = strtoupper(trim((string) ($letterheadValue ?? 'WANI'))) === 'NTI';
     $unitOptions = \App\Models\ProposalItem::UNIT_OPTIONS;
     $unitSelected = strtoupper(trim((string) ($row['unit'] ?? 'PCS')));
     if ($unitSelected === '') {
@@ -35,19 +36,19 @@
     <input type="hidden" name="items[{{ $i }}][section]" value="{{ $row['section'] ?? 'MATERIAL' }}">
     <input type="hidden" name="items[{{ $i }}][option_label]" value="{{ $row['option_label'] ?? '' }}">
 
-    <div class="grid grid-cols-12 items-end gap-2">
-        <div class="col-span-4 md:col-span-1">
+    <div class="flex flex-wrap items-end gap-2 md:flex-nowrap">
+        <div class="w-14 shrink-0">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('No.') }}</label>
             <div class="proposal-row-number flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200">{{ $displayNumber ?? (is_numeric($i) ? ((int) $i + 1) : '') }}</div>
         </div>
-        <div class="col-span-8 md:col-span-2">
+        <div class="min-w-[140px] flex-1">
             <label data-item-code-label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ $productLabel ?? __('Product Code') }}</label>
             <input type="text" name="items[{{ $i }}][item_code]" value="{{ $row['item_code'] ?? '' }}"
                     data-item-code data-code-prefix="{{ $itemCodePrefix ?? '' }}"
                     placeholder="{{ ($itemCodePrefix ?? '').'BRC-CX30' }}"
                     class="w-full rounded-xl border-slate-300 text-sm font-mono uppercase focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
         </div>
-        <div class="col-span-6 md:col-span-2">
+        <div class="w-28 shrink-0">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Option') }}</label>
             <select name="items[{{ $i }}][option_group]" class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                 @foreach($groups as $groupName)
@@ -55,14 +56,21 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-span-6 md:col-span-2">
+        <div class="w-32 shrink-0">
             <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Category') }}</label>
             <select name="items[{{ $i }}][item_category]" class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                 <option value="product" @selected($selectedCategory === 'product')>{{ __('Product') }}</option>
                 <option value="installation" @selected($selectedCategory === 'installation')>{{ __('Installation / Services') }}</option>
             </select>
         </div>
-        <div class="col-span-12 md:col-span-2">
+        <div class="w-36 shrink-0 {{ $isNtiCompany ? '' : 'hidden' }}" data-service-duration-field>
+            <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Service Duration (Months)') }}</label>
+            <input type="number" name="items[{{ $i }}][service_duration_months]" min="0" step="1"
+                    value="{{ $row['service_duration_months'] ?? '' }}"
+                    placeholder="{{ __('Months') }}" @disabled(! $isNtiCompany)
+                    class="w-full rounded-xl border-slate-300 text-sm focus:border-accent-500 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
+        </div>
+        <div class="w-40 shrink-0">
             @include('sales.proposals._lead_time_field', [
                 'name' => "items[{$i}][lead_time]",
                 'value' => $row['lead_time'] ?? '',
@@ -70,18 +78,7 @@
                 'fieldClass' => 'w-full',
             ])
         </div>
-        <div class="col-span-8 md:col-span-2">
-            <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Product Image') }}</label>
-            <input type="file" name="items[{{ $i }}][product_image]" accept="image/jpeg,image/png,image/webp"
-                   class="block w-full text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-200 file:px-2 file:py-1 file:text-xs file:font-semibold dark:file:bg-slate-700">
-            @if($imageUrl)
-                <a href="{{ $imageUrl }}" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs text-accent-600 hover:underline dark:text-accent-400">
-                    <img src="{{ $imageUrl }}" alt="" class="h-6 w-6 rounded object-cover">
-                    {{ __('Current image') }}
-                </a>
-            @endif
-        </div>
-        <div class="col-span-4 flex items-end justify-end md:col-span-1">
+        <div class="ml-auto flex shrink-0 items-end justify-end">
             <button type="button" title="{{ __('Delete') }}" data-remove-row
                     data-confirm="Apakah Anda yakin menghapus item ini?"
                     data-confirm-cancel="Batal"
@@ -90,6 +87,20 @@
                     class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-600 hover:text-white active:scale-95 dark:border-slate-700 dark:bg-slate-800">
                 <x-icon name="trash" class="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
             </button>
+        </div>
+    </div>
+
+    <div class="mt-2">
+        <label class="mb-0.5 block text-xs font-medium text-[var(--text-secondary)]">{{ __('Product Image') }}</label>
+        <div class="md:max-w-xs">
+            <input type="file" name="items[{{ $i }}][product_image]" accept="image/jpeg,image/png,image/webp"
+                   class="block w-full text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-200 file:px-2 file:py-1 file:text-xs file:font-semibold dark:file:bg-slate-700">
+            @if($imageUrl)
+                <a href="{{ $imageUrl }}" target="_blank" class="mt-1 inline-flex items-center gap-1 text-xs text-accent-600 hover:underline dark:text-accent-400">
+                    <img src="{{ $imageUrl }}" alt="" class="h-6 w-6 rounded object-cover">
+                    {{ __('Current image') }}
+                </a>
+            @endif
         </div>
     </div>
 

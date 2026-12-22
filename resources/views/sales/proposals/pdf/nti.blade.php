@@ -156,7 +156,10 @@
             </tr>
         </table>
 
-        @include('sales.proposals.pdf._flex_items')
+        @include('sales.proposals.pdf._flex_items', [
+            'showServiceDuration' => strtoupper((string) ($proposal->letterhead_pt ?: $proposal->lead?->customer?->pt_group ?: $proposal->company_code ?: 'WANI')) === 'NTI'
+                && $proposal->items->contains(fn ($item) => (int) ($item->service_duration_months ?? 0) > 0),
+        ])
 
         <table class="totals">
             <tr class="first">

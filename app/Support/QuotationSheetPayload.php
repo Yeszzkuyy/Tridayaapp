@@ -161,12 +161,18 @@ final class QuotationSheetPayload
         $proposal->loadMissing(['items.product', 'items.priceLog.supplier', 'lead.customer', 'salesOwner', 'creator']);
         $options = $proposal->optionTotals();
         $multi = $proposal->isMultiOption();
+        $isNti = strtoupper((string) (
+            $proposal->letterhead_pt
+            ?: $proposal->company_code
+            ?: $proposal->lead?->customer?->pt_group
+            ?: ''
+        )) === 'NTI';
 
         $itemHeader = [
             'No',
             $proposal->productColumnLabel(),
             'Description',
-            'Service Duration',
+            $isNti ? 'Service Duration (Months)' : 'Service Duration',
             'Lead Time',
             'Qty',
             'Unit',
@@ -258,12 +264,21 @@ final class QuotationSheetPayload
             : (float) $item->discount_value;
 
         $leadTime = $item->lead_time ?: self::stockLeadTime($item);
+        $isNti = strtoupper((string) (
+            $proposal->letterhead_pt
+            ?: $proposal->company_code
+            ?: $proposal->lead?->customer?->pt_group
+            ?: ''
+        )) === 'NTI';
+        $serviceDurationMonths = ($isNti && (int) ($item->service_duration_months ?? 0) > 0)
+            ? (int) $item->service_duration_months
+            : '';
 
         return [
             $rowNo,
             strtoupper((string) ($item->item_code ?: ($item->scope_of_supply ?: ($item->product?->sku ?: '')))),
             $item->description,
-            '',
+            $serviceDurationMonths,
             $leadTime ?: ($item->isInstallation() ? '-' : ''),
             (float) $item->quantity,
             strtoupper((string) ($item->unit ?: '')),

@@ -9,6 +9,7 @@ use App\Models\SalesQuotationMapping;
 use App\Models\User;
 use App\Services\GoogleSheetsService;
 use App\Services\QuotationSheetSyncService;
+use App\Support\QuotationSheetLayout;
 use App\Support\QuotationSheetPayload;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -72,6 +73,23 @@ class QuotationSheetPayloadTest extends TestCase
     {
         $this->assertSame('109 - Kamera - PT Sheet', QuotationSheetPayload::tabName($this->proposal()));
         $this->assertSame('109/NTI-IM/2026', QuotationSheetPayload::rootNumber('109R1/NTI-IM/2026'));
+    }
+
+    public function test_nti_service_duration_months_maps_to_f_without_shifting_other_columns(): void
+    {
+        $proposal = $this->proposal();
+        $item = $proposal->items()->where('item_category', '!=', 'installation')->firstOrFail();
+        $item->update(['service_duration_months' => 12]);
+
+        $payload = QuotationSheetPayload::build($proposal->fresh());
+        $row = $payload['blocks'][0]['product_rows'][0];
+        $this->assertSame(12, $row[3]);
+
+        $cells = QuotationSheetLayout::itemRowCells([$row], 'NTI');
+        $this->assertSame(12, $cells[0]['F13']);
+        $this->assertArrayHasKey('G13', $cells[0]);
+        $this->assertArrayHasKey('H13', $cells[0]);
+        $this->assertArrayHasKey('L13', $cells[0]);
     }
 
     public function test_custom_file_name_overrides_tab_and_pdf_file_name(): void

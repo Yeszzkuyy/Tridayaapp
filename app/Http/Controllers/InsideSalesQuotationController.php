@@ -155,6 +155,7 @@ class InsideSalesQuotationController extends Controller
             'option_labels' => 'nullable|array',
             'option_labels.*' => 'nullable|string|max:255',
             'items.*.lead_time' => 'nullable|string|max:100',
+            'items.*.service_duration_months' => 'nullable|integer|min:0|max:999',
             'items.*.discount_type' => 'nullable|in:percent,amount',
             'items.*.discount_value' => 'nullable|numeric|min:0|max:999999999999',
             'items.*.product_image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:3072',
@@ -278,6 +279,14 @@ class InsideSalesQuotationController extends Controller
                     );
                 }
 
+                $serviceDurationMonths = null;
+                if (strtoupper((string) $validated['letterhead_pt']) === 'NTI') {
+                    $rawDuration = $posted['service_duration_months'] ?? null;
+                    $serviceDurationMonths = ($rawDuration !== null && $rawDuration !== '' && (int) $rawDuration > 0)
+                        ? (int) $rawDuration
+                        : null;
+                }
+
                 $proposal->items()->create([
                     'product_id' => $item->product_id,
                     'product_price_log_id' => $item->product_price_log_id,
@@ -286,6 +295,7 @@ class InsideSalesQuotationController extends Controller
                         $validated['letterhead_pt'],
                     ),
                     'description' => $item->description,
+                    'service_duration_months' => $serviceDurationMonths,
                     'scope_of_supply' => filled($item->scope_of_supply) ? strtoupper(trim((string) $item->scope_of_supply)) : null,
                     'lead_time' => $posted['lead_time'] ?? $item->lead_time,
                     'stock_status' => $item->stock_status,
