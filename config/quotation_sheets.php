@@ -33,8 +33,8 @@ return [
                 'project' => 'D8',
                 // Account Executive/E-mail/Phone kanan (L3:L5) sudah terisi
                 // di template resmi tiap Sales; jangan ditimpa data user.
+                // Label "Currency" di J7 dan nilainya di L7 juga milik template.
                 'payment' => 'L6',
-                'currency' => 'J7',
             ],
             'bold_cells' => ['D3', 'D8'],
             'items' => [

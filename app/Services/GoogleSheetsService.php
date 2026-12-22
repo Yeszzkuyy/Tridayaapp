@@ -520,6 +520,23 @@ class GoogleSheetsService
                 new ValueRange(['values' => $templateValues]),
                 ['valueInputOption' => 'RAW']
             );
+
+            // J7 adalah label "Currency" bawaan template; jangan biarkan
+            // sisa sync lama menimpanya menjadi ": IDR".
+            $currencyLabel = $sheets->spreadsheets_values->get(
+                $spreadsheetId,
+                $this->a1Range($templateTab, 'J7'),
+                ['valueRenderOption' => 'FORMATTED_VALUE']
+            )->getValues() ?? [];
+
+            if ($currencyLabel !== []) {
+                $sheets->spreadsheets_values->update(
+                    $spreadsheetId,
+                    $this->a1Range($targetTab, 'J7'),
+                    new ValueRange(['values' => $currencyLabel]),
+                    ['valueInputOption' => 'RAW']
+                );
+            }
         } catch (Throwable $e) {
             Log::warning('Failed to restore NTI sales contact cells from template.', [
                 'spreadsheet_id' => $spreadsheetId,
