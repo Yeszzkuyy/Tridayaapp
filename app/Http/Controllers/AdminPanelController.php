@@ -19,10 +19,20 @@ class AdminPanelController extends Controller
         $this->middleware('permission:manage-monitoring');
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $users = User::with('roles')->paginate(15);
-        
+        $search = trim((string) $request->query('search', ''));
+
+        $users = User::with('roles')
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%'.mb_strtolower(str_replace(['%', '_'], '', $search)).'%';
+                $query->where(fn ($q) => $q
+                    ->whereRaw('LOWER(name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$term]));
+            })
+            ->paginate(15)
+            ->withQueryString();
+
         return view('admin-panel.index', compact('users'));
     }
 
