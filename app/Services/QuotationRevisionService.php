@@ -99,6 +99,7 @@ class QuotationRevisionService
                     'product_price_log_id' => $item->product_price_log_id,
                     'item_code' => $item->item_code,
                     'description' => $item->description,
+                    'service_duration_months' => $item->service_duration_months,
                     'scope_of_supply' => $item->scope_of_supply,
                     'lead_time' => $item->lead_time,
                     'stock_status' => $item->stock_status,

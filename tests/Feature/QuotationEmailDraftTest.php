@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\QuotationMail;
 use App\Models\Customer;
 use App\Models\Lead;
 use App\Models\Proposal;
@@ -9,6 +10,7 @@ use App\Models\User;
 use App\Services\QuotationPdfService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -83,12 +85,86 @@ class QuotationEmailDraftTest extends TestCase
 
         $body = $response->json('body');
 
+        $this->assertStringContainsString('Dear Bapak/Ibu Budi,', $body);
         $this->assertStringContainsString($proposal->proposal_number, $body);
-        $this->assertStringContainsString('Rp 1.110.000', $body);
-        $this->assertStringContainsString('50% DP, 50% before delivery', $body);
-        $this->assertStringContainsString('Adi Santosa', $body);
-        $this->assertStringContainsString('PT Wiskira Adinata Indonesia', $body);
-        $this->assertStringContainsString('7571118860', $body);
+        $this->assertStringContainsString('untuk PT Contoh WANI.', $body);
+        $this->assertStringContainsString('Ringkasan Penawaran:', $body);
+        $this->assertStringContainsString('- Tanggal: ', $body);
+        $this->assertStringContainsString('- Berlaku hingga: ', $body);
+        $this->assertStringContainsString('- Jumlah Item: 0 item', $body);
+        $this->assertStringContainsString('- Grand Total: Rp 1.110.000', $body);
+        $this->assertStringContainsString('- Payment: 50% DP, 50% before delivery', $body);
+        $this->assertStringContainsString('- Delivery: 3-5 Days', $body);
+        $this->assertStringContainsString('- Warranty: -', $body);
+        $this->assertStringContainsString('Dokumen penawaran lengkap terlampir dalam format PDF', $body);
+        $this->assertStringContainsString("Best regards,\nAdi Santosa\nPT Wiskira Adinata Indonesia", $body);
+    }
+
+    public function test_draft_quotation_can_send_email_with_local_pdf_fallback(): void
+    {
+        Mail::fake();
+        Storage::fake('private');
+
+        $sales = $this->salesUser('Adi Santosa');
+        $sales->update(['email' => 'adi@tridayaapp.com', 'phone' => '0812-1111-2222']);
+        $lead = $this->makeLead($sales, 'NTI');
+        $proposal = $this->makeProposal($lead, [
+            'status' => 'draft',
+            'letterhead_pt' => 'NTI',
+            'revision_number' => 1,
+            'proposal_number' => '002/NTI/AS/2026',
+            'delivery_terms' => '3-5 Days',
+            'warranty_terms' => '1 Year',
+        ]);
+        $proposal->items()->create([
+            'description' => 'Access Point',
+            'quantity' => 1,
+            'unit' => 'UNIT',
+            'unit_price' => 1000000,
+        ]);
+        $proposal->recalculate();
+
+        $this->actingAs($sales)
+            ->post(route('sales.proposals.send-email', $proposal), [
+                'email' => 'budi@example.test',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        Mail::assertSent(QuotationMail::class, function (QuotationMail $mail) use ($proposal) {
+            return $mail->hasTo('budi@example.test')
+                && str_contains($mail->mailSubject, '002/NTI/AS/2026 R1')
+                && str_contains($mail->mailBody, 'Dear Bapak/Ibu Budi,')
+                && str_contains($mail->mailBody, '- Warranty: 1 Year')
+                && count($mail->attachments()) === 1
+                && Storage::disk('private')->exists($mail->pdfPath)
+                && str_starts_with(Storage::disk('private')->get($mail->pdfPath), '%PDF');
+        });
+
+        $this->assertSame('sent', $proposal->fresh()->status);
+        $this->assertSame('email', $proposal->fresh()->sent_channel);
+    }
+
+    public function test_email_draft_uses_customer_pic_email_when_proposal_contact_email_empty(): void
+    {
+        $sales = $this->salesUser();
+        $lead = $this->makeLead($sales);
+        $lead->customer->contacts()->create([
+            'name' => 'Ibu Sari',
+            'email' => 'sari.pic@example.test',
+            'is_primary' => true,
+        ]);
+        $proposal = $this->makeProposal($lead, [
+            'contact_email' => null,
+            'contact_name' => null,
+        ]);
+
+        $response = $this->actingAs($sales)
+            ->getJson(route('sales.proposals.email-draft', $proposal))
+            ->assertOk()
+            ->assertJsonPath('to', 'sari.pic@example.test');
+
+        $this->assertStringContainsString('Dear Bapak/Ibu Ibu Sari,', $response->json('body'));
     }
 
     public function test_other_sales_cannot_open_the_email_draft(): void

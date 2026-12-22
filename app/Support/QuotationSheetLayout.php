@@ -397,7 +397,6 @@ final class QuotationSheetLayout
                 'phone' => ': '.$phone,
                 'project' => ': '.$project,
                 'payment' => ': '.$payment,
-                'currency' => ': IDR',
             ],
             'MGK' => [
                 'number' => 'No. '.$proposal->proposal_number,

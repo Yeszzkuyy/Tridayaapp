@@ -2,13 +2,18 @@
     $pdfOptions = $proposal->optionTotals();
     $pdfMultiOption = $pdfOptions->count() > 1;
     $privateDisk = \Illuminate\Support\Facades\Storage::disk('private');
+    $showServiceDuration = $showServiceDuration ?? false;
+    $pdfItemColCount = $showServiceDuration ? 10 : 9;
 @endphp
 <table class="items">
     <thead>
         <tr>
             <th style="width: 4%;">No</th>
             <th style="width: 14%;">{{ $proposal->productColumnLabel() }}</th>
-            <th style="width: 36%;">Description</th>
+            <th style="width: {{ $showServiceDuration ? '29%' : '36%' }};">Description</th>
+            @if($showServiceDuration)
+                <th style="width: 7%;">Service Duration (Months)</th>
+            @endif
             <th style="width: 8%;">Estimated<br>Lead Time</th>
             <th style="width: 5%;">Qty</th>
             <th style="width: 5%;">Unit</th>
@@ -22,7 +27,7 @@
             @php $optionDisplayName = $option['english_name'] ?? $option['display_name'] ?? $option['name']; @endphp
             @if($pdfMultiOption)
                 <tr>
-                    <td colspan="9" class="center" style="background: #f3f4f6; font-weight: bold; text-align: left;">
+                    <td colspan="{{ $pdfItemColCount }}" class="center" style="background: #f3f4f6; font-weight: bold; text-align: left;">
                         {{ strtoupper($optionDisplayName) }}
                     </td>
                 </tr>
@@ -62,6 +67,9 @@
                             <div style="font-weight: bold; margin-top: 2pt;">INSTALLATION / SERVICES</div>
                         @endif
                     </td>
+                    @if($showServiceDuration)
+                        <td class="center">{{ (int) ($item->service_duration_months ?? 0) > 0 ? (int) $item->service_duration_months : '-' }}</td>
+                    @endif
                     <td>{{ $leadTime }}</td>
                     <td class="center">{{ $qtyText($item->quantity) }}</td>
                     <td class="center">{{ strtoupper((string) ($item->unit ?: '-')) }}</td>
@@ -72,32 +80,32 @@
             @endforeach
             @if($pdfMultiOption)
                 <tr>
-                    <td colspan="8" style="text-align: right; font-weight: bold;">Subtotal {{ $optionDisplayName }}</td>
+                    <td colspan="{{ $pdfItemColCount - 1 }}" style="text-align: right; font-weight: bold;">Subtotal {{ $optionDisplayName }}</td>
                     <td class="num" style="font-weight: bold;">{{ $money($option['subtotal']) }}</td>
                 </tr>
                 @if($option['discount'] > 0)
                     <tr>
-                        <td colspan="8" style="text-align: right;">Discount {{ $optionDisplayName }}</td>
+                        <td colspan="{{ $pdfItemColCount - 1 }}" style="text-align: right;">Discount {{ $optionDisplayName }}</td>
                         <td class="num">{{ $money($option['discount']) }}</td>
                     </tr>
                 @endif
                 <tr>
-                    <td colspan="8" style="text-align: right;">VAT {{ $optionDisplayName }}</td>
+                    <td colspan="{{ $pdfItemColCount - 1 }}" style="text-align: right;">VAT {{ $optionDisplayName }}</td>
                     <td class="num">{{ $money($option['tax']) }}</td>
                 </tr>
                 @if($option['shipping'] > 0)
                     <tr>
-                        <td colspan="8" style="text-align: right;">Shipping {{ $optionDisplayName }}</td>
+                        <td colspan="{{ $pdfItemColCount - 1 }}" style="text-align: right;">Shipping {{ $optionDisplayName }}</td>
                         <td class="num">{{ $money($option['shipping']) }}</td>
                     </tr>
                 @endif
                 <tr>
-                    <td colspan="8" style="text-align: right; font-weight: bold;">Grand Total {{ $optionDisplayName }}</td>
+                    <td colspan="{{ $pdfItemColCount - 1 }}" style="text-align: right; font-weight: bold;">Grand Total {{ $optionDisplayName }}</td>
                     <td class="num" style="font-weight: bold;">{{ $money($option['grand_total']) }}</td>
                 </tr>
             @endif
         @empty
-            <tr><td colspan="9" class="center">-</td></tr>
+            <tr><td colspan="{{ $pdfItemColCount }}" class="center">-</td></tr>
         @endforelse
     </tbody>
 </table>

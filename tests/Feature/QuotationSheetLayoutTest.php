@@ -120,7 +120,8 @@ class QuotationSheetLayoutTest extends TestCase
         $this->assertArrayNotHasKey('L4', $cells);
         $this->assertArrayNotHasKey('L5', $cells);
         $this->assertSame(': TT in Advance', $cells['L6']);
-        $this->assertSame(': IDR', $cells['J7']);
+        $this->assertArrayNotHasKey('J7', $cells);
+        $this->assertArrayNotHasKey('L7', $cells);
     }
 
     public function test_tps_header_has_number_date_delivery_and_payment(): void

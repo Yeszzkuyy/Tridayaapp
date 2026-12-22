@@ -166,6 +166,34 @@ class QuotationPdfTemplateTest extends TestCase
         $this->assertTrue(Storage::disk('public')->exists($sales->signature_path));
     }
 
+    public function test_nti_preview_shows_service_duration_only_when_an_item_fills_it(): void
+    {
+        $sales = $this->sales();
+
+        $nti = $this->proposal($sales, 'NTI');
+        $htmlWithout = $this->actingAs($sales)
+            ->get(route('sales.proposals.preview', $nti))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString('Service Duration (Months)', $htmlWithout);
+
+        $nti->items()->firstOrFail()->update(['service_duration_months' => 12]);
+        $htmlWith = $this->actingAs($sales)
+            ->get(route('sales.proposals.preview', $nti->fresh()))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('Service Duration (Months)', $htmlWith);
+        $this->assertStringContainsString('<td class="center">12</td>', $htmlWith);
+
+        $mgk = $this->proposal($sales, 'MGK');
+        $mgk->items()->firstOrFail()->update(['service_duration_months' => 12]);
+        $htmlMgk = $this->actingAs($sales)
+            ->get(route('sales.proposals.preview', $mgk->fresh()))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString('Service Duration (Months)', $htmlMgk);
+    }
+
     public function test_send_email_attaches_official_pdf_and_uses_revision_number(): void
     {
         Mail::fake();

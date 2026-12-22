@@ -57,7 +57,7 @@
     $isRetailValue = (bool) old('is_retail', $proposal?->is_retail
         ?? (($leadTask?->opportunity_type === 'retail' || $lead?->opportunity_type === 'retail') ? true : ($retailMode ? true : false)));
     $companyOptions = array_keys(config('companies'));
-    $letterheadValue = old('letterhead_pt', $proposal->letterhead_pt ?? $lead?->pt_group ?? $lead?->customer?->pt_group ?? 'WANI');
+    $letterheadValue = old('letterhead_pt', $proposal?->letterhead_pt ?? $proposal?->company_code ?? $lead?->pt_group ?? $lead?->customer?->pt_group ?? 'WANI');
     $salesOwnerValue = old('sales_owner_id',
         $proposal->sales_owner_id
         ?? ($isRetailValue
@@ -302,6 +302,7 @@
                 'product_price_log_id' => $i->product_price_log_id,
                 'item_code' => $i->item_code,
                 'description' => $i->description,
+                'service_duration_months' => $i->service_duration_months,
                 'scope_of_supply' => $i->scope_of_supply,
                 'lead_time' => $i->lead_time,
                 'section' => $i->section,
@@ -325,7 +326,7 @@
             ]])->all() : [])));
             if ($optionGroups->isEmpty()) {
                 $optionGroups = [[
-                    'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
+                    'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'service_duration_months' => null, 'scope_of_supply' => null,
                     'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'option_label' => '', 'item_category' => 'product',
                     'product_image_path' => null, 'quantity' => 1, 'unit' => 'PCS', 'unit_price' => 0, 'unit_cost' => null,
                     'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
@@ -512,7 +513,7 @@
     @include('sales.proposals._item_row', [
         'i' => '__INDEX__',
         'row' => [
-            'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'scope_of_supply' => null,
+            'product_id' => null, 'product_price_log_id' => null, 'item_code' => null, 'description' => '', 'service_duration_months' => null, 'scope_of_supply' => null,
             'lead_time' => null, 'section' => 'MATERIAL', 'option_group' => $optionDefault, 'item_category' => 'product',
             'product_image_path' => null, 'quantity' => 1, 'unit' => 'PCS', 'unit_price' => 0, 'unit_cost' => null,
             'buying_price' => 0, 'buying_price_tax_mode' => 'exclude', 'margin_percent' => $defaultMargin,
@@ -709,6 +710,15 @@ function proposalAutoGrowDescription(field) {
 function proposalCurrentPrefix() {
     const pt = (document.querySelector('[name="letterhead_pt"]')?.value || 'WANI').toUpperCase();
     return proposalCodePrefixes[pt] || proposalCodePrefixes.WANI;
+}
+
+function proposalToggleServiceDuration() {
+    const isNti = String(document.querySelector('[name="letterhead_pt"]')?.value || '').toUpperCase() === 'NTI';
+    document.querySelectorAll('[data-service-duration-field]').forEach(function (field) {
+        field.classList.toggle('hidden', !isNti);
+        const input = field.querySelector('input[name$="[service_duration_months]"]');
+        if (input) input.disabled = !isNti;
+    });
 }
 
 function proposalApplyItemCodePrefix(prefix) {
@@ -1067,6 +1077,7 @@ function proposalAddRow(prefill, container, codePrefix) {
     proposalMountGlideSelects(row);
     row.querySelectorAll('[data-proposal-description]').forEach(proposalAutoGrowDescription);
     proposalRenumberRows();
+    proposalToggleServiceDuration();
     proposalRecalc();
     return row;
 }
@@ -1152,6 +1163,7 @@ document.querySelectorAll('.proposal-option-block').forEach(proposalBindOptionBl
 proposalRenumberOptions();
 document.querySelectorAll('.proposal-row').forEach(proposalBindRow);
 proposalRenumberRows();
+proposalToggleServiceDuration();
 proposalItemContainers().forEach(function (container) {
     container.addEventListener('input', function (event) {
         if (event.target.name && (event.target.name.endsWith('[margin_percent]') || event.target.name.endsWith('[buying_price]') || event.target.name.endsWith('[roundup_step]') || event.target.name.endsWith('[buying_price_tax_mode]'))) {
@@ -1168,6 +1180,7 @@ proposalItemContainers().forEach(function (container) {
 
 document.querySelector('[name="letterhead_pt"]')?.addEventListener('change', function () {
     proposalApplyItemCodePrefix(proposalCurrentPrefix());
+    proposalToggleServiceDuration();
 });
 document.getElementById('proposal-include-installation')?.addEventListener('change', function () {
     if (!this.checked) return;
