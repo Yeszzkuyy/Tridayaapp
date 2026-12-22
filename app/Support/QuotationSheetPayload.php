@@ -22,7 +22,34 @@ final class QuotationSheetPayload
      */
     public static function tabName(Proposal $proposal): string
     {
-        return self::fileName($proposal, 100);
+        return self::revisionTabName(
+            self::fileName($proposal, 100),
+            (int) ($proposal->revision_number ?? 0),
+        );
+    }
+
+    /**
+     * Tab revisi selalu punya nama sendiri dengan penanda R1/R2 setelah
+     * nomor urut agar tidak menimpa tab versi sebelumnya.
+     */
+    public static function revisionTabName(string $name, int $revision): string
+    {
+        $name = trim($name);
+        if ($revision <= 0) {
+            return $name;
+        }
+
+        $marker = 'R'.$revision;
+
+        if (preg_match('/^(\d{1,6})(?:R\d+)?(\s*-\s*.*)$/iu', $name, $matches)) {
+            return $matches[1].$marker.$matches[2];
+        }
+
+        if (preg_match('/^(\d{1,6})(?:R\d+)?$/iu', $name, $matches)) {
+            return $matches[1].$marker;
+        }
+
+        return mb_substr($name.' '.$marker, 0, 150);
     }
 
     public static function fileName(Proposal $proposal, int $limit = 150): string

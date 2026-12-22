@@ -92,6 +92,106 @@ class QuotationSheetPayloadTest extends TestCase
         $this->assertArrayHasKey('L13', $cells[0]);
     }
 
+    public function test_revision_tab_name_gets_r_suffix_without_changing_original_name(): void
+    {
+        $proposal = $this->proposal();
+        $proposal->update([
+            'custom_file_name' => '001 - APC - PT Elang Sukses',
+            'revision_number' => 0,
+        ]);
+        $this->assertSame('001 - APC - PT Elang Sukses', QuotationSheetPayload::tabName($proposal->fresh()));
+
+        $proposal->update(['revision_number' => 1]);
+        $this->assertSame('001R1 - APC - PT Elang Sukses', QuotationSheetPayload::tabName($proposal->fresh()));
+
+        $proposal->update([
+            'custom_file_name' => '001R1 - APC - PT Elang Sukses',
+            'revision_number' => 2,
+        ]);
+        $this->assertSame('001R2 - APC - PT Elang Sukses', QuotationSheetPayload::tabName($proposal->fresh()));
+    }
+
+    public function test_sync_revision_creates_new_tab_and_keeps_parent_tab_record(): void
+    {
+        $sales = User::factory()->create(['name' => 'Irfan']);
+        $original = Proposal::create([
+            'lead_id' => null,
+            'sales_owner_id' => $sales->id,
+            'created_by' => $sales->id,
+            'proposal_number' => '001/NTI-IM/2026',
+            'sequence_number' => 1,
+            'revision_number' => 0,
+            'company_code' => 'NTI',
+            'quotation_year' => 2026,
+            'proposal_date' => now()->toDateString(),
+            'customer' => 'PT Elang Sukses',
+            'letterhead_pt' => 'NTI',
+            'custom_file_name' => '001 - APC - PT Elang Sukses',
+            'google_sheet_tab_name' => '001 - APC - PT Elang Sukses',
+            'status' => 'sent',
+            'is_latest' => false,
+        ]);
+        $revision = Proposal::create([
+            'lead_id' => null,
+            'sales_owner_id' => $sales->id,
+            'created_by' => $sales->id,
+            'parent_quotation_id' => $original->id,
+            'proposal_number' => '001R1/NTI-IM/2026',
+            'sequence_number' => 1,
+            'revision_number' => 1,
+            'company_code' => 'NTI',
+            'quotation_year' => 2026,
+            'proposal_date' => now()->toDateString(),
+            'customer' => 'PT Elang Sukses',
+            'letterhead_pt' => 'NTI',
+            'custom_file_name' => '001 - APC - PT Elang Sukses',
+            'status' => 'draft',
+            'is_latest' => true,
+        ]);
+        $revision->items()->create([
+            'description' => 'APC',
+            'quantity' => 1,
+            'unit' => 'UNIT',
+            'unit_price' => 1000000,
+            'subtotal' => 1000000,
+        ]);
+
+        SalesQuotationMapping::create([
+            'sales_name' => 'Irfan',
+            'company_code' => 'NTI',
+            'sales_code' => 'IM',
+            'spreadsheet_title' => 'Q-IM-2026-NTI',
+            'spreadsheet_id' => '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+            'template_tab_name' => 'TEMPLATE',
+            'is_active' => true,
+        ]);
+        GoogleSheetsSetting::create([
+            'access_token' => 'fake-access-token',
+            'refresh_token' => 'fake-refresh-token',
+            'expires_at' => now()->addHour(),
+        ]);
+
+        $this->mock(GoogleSheetsService::class, function ($mock) {
+            $mock->shouldReceive('duplicateQuotationTab')
+                ->once()
+                ->with(
+                    '1AbCdEfGhIjKlMnOpQrStUvWxYz012345',
+                    'TEMPLATE',
+                    '001R1 - APC - PT Elang Sukses',
+                    'NTI',
+                )
+                ->andReturn(['id' => 777, 'title' => '001R1 - APC - PT Elang Sukses']);
+            $mock->shouldReceive('fillQuotationTemplate')->once();
+        });
+
+        $result = app(QuotationSheetSyncService::class)->sync($revision);
+
+        $this->assertSame('synced', $result['status']);
+        $this->assertSame('001R1 - APC - PT Elang Sukses', $result['tab']);
+        $this->assertSame('001 - APC - PT Elang Sukses', $original->fresh()->google_sheet_tab_name);
+        $this->assertSame('001R1 - APC - PT Elang Sukses', $revision->fresh()->google_sheet_tab_name);
+    }
+
     public function test_custom_file_name_overrides_tab_and_pdf_file_name(): void
     {
         $proposal = $this->proposal();
