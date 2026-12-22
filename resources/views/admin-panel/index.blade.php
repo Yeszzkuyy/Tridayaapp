@@ -21,7 +21,7 @@
             <form method="GET" action="{{ route('admin-panel.index') }}" class="flex flex-wrap items-end gap-3 border-b border-slate-200 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-700">
                 <div class="w-full sm:w-72">
                     <label for="admin-panel-search" class="mb-1 block text-xs font-medium text-content-secondary">{{ __('Search') }}</label>
-                    <input id="admin-panel-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search name or email...') }}"
+                    <input id="admin-panel-search" type="search" name="search" value="{{ request('search') }}" placeholder="{{ __('Search name, company, or email...') }}"
                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-content-primary focus:border-transparent focus:outline-none focus:ring-2 focus:ring-accent-500 dark:border-slate-600 dark:bg-slate-800">
                 </div>
                 <div class="flex gap-2">
