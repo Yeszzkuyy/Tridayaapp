@@ -531,7 +531,7 @@
                         </svg>
                     </x-icon-button>
                 @endif
-                @if($isOwner && in_array($proposal->status, ['ready', 'sent', 'viewed', 'accepted'], true))
+                @if($isOwner && in_array($proposal->status, ['draft', 'pending_technical', 'ready', 'revision', 'sent', 'viewed', 'accepted'], true))
                     <x-icon-button icon="mail" label="{{ __('Draft Email') }}" title="{{ __('Draft Email') }}"
                                    x-on:click="$dispatch('open-modal', 'quotation-email-draft')" />
                 @endif
@@ -839,9 +839,9 @@
                     loading: false,
                     loaded: @js($errors->hasAny(['email', 'subject', 'message'])),
                     failed: false,
-                    to: @js(old('email', $proposal->contact_email ?: $proposal->lead?->customer?->email ?: '')),
-                    subject: @js(old('subject', 'Quotation '.$proposal->proposal_number)),
-                    body: @js(old('message', '')),
+                    to: @js(old('email', $emailDraft['to'] ?? ($proposal->contact_email ?: $proposal->lead?->customer?->picEmail() ?: ''))),
+                    subject: @js(old('subject', $emailDraft['subject'] ?? ('Quotation '.$proposal->proposal_number))),
+                    body: @js(old('message', $emailDraft['body'] ?? '')),
                     pdfUrl: @js($proposal->pdf_path ? route('sales.proposals.pdf', $proposal) : null),
                     copied: false,
                     async load() {
@@ -952,7 +952,7 @@
                             <div>
                                 <label for="email-draft-to" class="block text-xs font-medium text-content-secondary">{{ __('Recipient') }}</label>
                                 <input id="email-draft-to" type="email" name="email" required x-model="to" autocomplete="off"
-                                       value="{{ old('email', $proposal->contact_email ?: $proposal->lead?->customer?->email ?: '') }}"
+                                       value="{{ old('email', $emailDraft['to'] ?? ($proposal->contact_email ?: $proposal->lead?->customer?->picEmail() ?: '')) }}"
                                        class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
                                 <x-input-error class="mt-1" :messages="$errors->get('email')" />
                             </div>
@@ -960,7 +960,7 @@
                             <div>
                                 <label for="email-draft-subject" class="block text-xs font-medium text-content-secondary">{{ __('Subject') }}</label>
                                 <input id="email-draft-subject" type="text" name="subject" maxlength="255" x-model="subject" autocomplete="off"
-                                       value="{{ old('subject', 'Quotation '.$proposal->proposal_number) }}"
+                                       value="{{ old('subject', $emailDraft['subject'] ?? ('Quotation '.$proposal->proposal_number)) }}"
                                        class="mt-1 h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">
                                 <x-input-error class="mt-1" :messages="$errors->get('subject')" />
                             </div>
@@ -968,7 +968,7 @@
                             <div>
                                 <label for="email-draft-body" class="block text-xs font-medium text-content-secondary">{{ __('Message') }}</label>
                                 <textarea id="email-draft-body" name="message" x-model="body" rows="12"
-                                          class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">{{ old('message') }}</textarea>
+                                          class="mt-1 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm leading-relaxed text-content-primary focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:bg-slate-800">{{ old('message', $emailDraft['body'] ?? '') }}</textarea>
                                 <x-input-error class="mt-1" :messages="$errors->get('message')" />
                             </div>
 

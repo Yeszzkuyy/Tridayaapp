@@ -1696,11 +1696,6 @@ class ProposalController extends Controller
     {
         $this->authorizeManage($proposal);
 
-        abort_unless(
-            in_array($proposal->status, ['ready', 'revision', 'sent', 'viewed', 'accepted'], true),
-            422
-        );
-
         $this->assertQuotationHasBillableContent($proposal);
 
         $validated = $request->validate([
@@ -1736,7 +1731,7 @@ class ProposalController extends Controller
             'sent_by' => auth()->id(),
             'sent_channel' => 'email',
         ];
-        if (in_array($proposal->status, ['ready', 'revision'], true)) {
+        if (in_array($proposal->status, ['draft', 'ready', 'revision'], true)) {
             $updates['status'] = 'sent';
         }
         $proposal->update($updates);

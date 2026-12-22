@@ -139,46 +139,19 @@ class QuotationPdfService
 
     /**
      * Isi awal email quotation: tujuan, subjek, dan body otomatis.
+     * Memakai satu sumber template dengan endpoint GET email-draft.
      *
      * @return array{to:string, subject:string, body:string}
      */
     public function emailDraft(Proposal $proposal): array
     {
-        $proposal->loadMissing(['lead.customer', 'lead.assignee', 'creator']);
-        $company = $this->company($proposal);
-        $sales = $this->salesOwner($proposal);
-        $number = $this->numberWithRevision($proposal);
+        $draft = app(QuotationEmailDraftService::class)->build($proposal);
 
-        $to = (string) ($proposal->contact_email
-            ?: $proposal->lead?->customer?->email
-            ?: '');
-
-        $subject = __('Quotation :number - :company', [
-            'number' => $number,
-            'company' => $company['name'] ?? 'PT Wiskira Adinata Indonesia',
-        ]);
-
-        $body = implode("\n", array_filter([
-            __('Dear :name,', ['name' => $proposal->contact_name ?: __('Sir/Madam')]),
-            '',
-            __('Please find attached our official quotation :number from :company for :project.', [
-                'number' => $number,
-                'company' => $company['name'] ?? '',
-                'project' => $proposal->project_description ?: ($proposal->customer ?: '-'),
-            ]),
-            '',
-            __('Total: Rp :total', ['total' => number_format((float) $proposal->grand_total, 0, ',', '.')]),
-            __('Valid until: :date', ['date' => $proposal->valid_until?->format('d F Y') ?: '-']),
-            '',
-            __('The quotation PDF is attached to this email. Please let us know if you need any clarification.'),
-            '',
-            __('Best regards,'),
-            $sales?->name ?: ($company['signatory']['name'] ?? ''),
-            $sales?->phone ?: ($company['contact_phone'] ?? ''),
-            $sales?->email ?: ($company['email'] ?? ''),
-        ], fn ($line) => $line !== null));
-
-        return ['to' => $to, 'subject' => $subject, 'body' => $body];
+        return [
+            'to' => (string) ($draft['to'] ?? ''),
+            'subject' => (string) ($draft['subject'] ?? ''),
+            'body' => (string) ($draft['body'] ?? ''),
+        ];
     }
 
     /**

@@ -3,13 +3,13 @@
 namespace App\Services;
 
 use App\Models\Proposal;
+use App\Support\QuotationHeader;
 
 /**
  * Menyusun draf email quotation siap kirim.
  *
  * Isi memakai data quotation + kop PT di config/companies.php supaya
- * penerima, kontak, dan rekening sama dengan yang tercetak di PDF.
- * Teks email mengikuti bahasa dokumen quotation (Inggris).
+ * penerima, kontak, dan rekaman penawaran sama dengan yang tercetak di PDF.
  */
 class QuotationEmailDraftService
 {
@@ -18,85 +18,100 @@ class QuotationEmailDraftService
      */
     public function build(Proposal $proposal): array
     {
-        $proposal->loadMissing(['lead.customer', 'lead.assignee', 'creator', 'items']);
+        $proposal->loadMissing([
+            'items',
+            'lead.customer.contacts',
+            'lead.assignee',
+            'salesOwner',
+            'creator',
+        ]);
 
         $pt = strtoupper((string) ($proposal->letterhead_pt
             ?: $proposal->lead?->customer?->pt_group
             ?: 'WANI'));
 
         $company = config('companies.'.$pt) ?? config('companies.WANI');
+        $customer = $proposal->lead?->customer;
+        $sales = $proposal->salesOwner
+            ?: $proposal->lead?->assignee
+            ?: $proposal->creator;
 
-        $to = (string) ($proposal->contact_email
-            ?: $proposal->lead?->customer?->email
+        $customerPicEmail = (string) ($proposal->contact_email
+            ?: $customer?->picEmail()
+            ?: $customer?->email
             ?: '');
 
-        $contactName = $proposal->contact_name
-            ?: $proposal->customer
-            ?: 'Sir/Madam';
+        $picName = (string) ($proposal->contact_name
+            ?: $customer?->picName()
+            ?: $customer?->name
+            ?: '-');
 
-        $salesName = $proposal->lead?->assignee?->name
-            ?: $proposal->creator?->name;
+        $number = $this->numberWithRevision($proposal);
+        $companyName = (string) ($company['name'] ?? '-');
+        $customerName = (string) ($proposal->customer ?: $customer?->name ?: '-');
+        $proposalDate = $proposal->proposal_date?->translatedFormat('d F Y') ?: '-';
+        $validUntil = $proposal->valid_until?->translatedFormat('d F Y') ?: '-';
+        $itemCount = $proposal->items->count();
+        $grandTotal = 'Rp '.number_format((float) $proposal->grand_total, 0, ',', '.');
+        $payment = $proposal->payment_terms_text
+            ?: $proposal->payment_terms
+            ?: $proposal->paymentTermsSummary();
+        if (blank($payment) || $payment === '-') {
+            $payment = $proposal->paymentLabel();
+        }
+        $delivery = $proposal->delivery_terms
+            ?: QuotationHeader::deliveryTime($proposal->items);
+        $warranty = $proposal->warranty_terms ?: '-';
 
-        $date = $proposal->proposal_date?->translatedFormat('d F Y') ?? '-';
-        $validUntil = $proposal->valid_until?->translatedFormat('d F Y') ?? '-';
-        $total = number_format((float) $proposal->grand_total, 0, ',', '.');
+        $salesName = $sales?->name ?: '-';
+        $salesEmail = $sales?->email ?: ($company['email'] ?? '-');
+        $salesPhone = $sales?->phone
+            ?: (($company['sales_phone'] ?? '') ?: (($company['contact_phone'] ?? '') ?: ($company['phone'] ?? '-')));
 
-        $lines = [
-            'Dear '.$contactName.',',
+        $body = implode("\n", [
+            'Dear Bapak/Ibu '.$picName.',',
             '',
-            'Thank you for your interest. Please find our quotation '.$proposal->proposal_number
-                .' for '.($proposal->customer ?: '-').' below.',
+            'Terima kasih atas kepercayaan Anda. Bersama email ini kami sampaikan penawaran harga (Quotation) nomor '.$number.' untuk '.$customerName.'.',
             '',
-            'Quotation details:',
-            '- Date: '.$date,
-            '- Valid until: '.$validUntil,
-            '- Items: '.$proposal->items->count().' line(s)',
-            '- Grand total: Rp '.$total,
-        ];
-
-        $payment = $proposal->payment_terms_text ?: $proposal->payment_terms;
-        if ($payment) {
-            $lines[] = '- Payment: '.$payment;
-        }
-        if ($proposal->delivery_terms) {
-            $lines[] = '- Delivery: '.$proposal->delivery_terms;
-        }
-        if ($proposal->warranty_terms) {
-            $lines[] = '- Warranty: '.$proposal->warranty_terms;
-        }
-
-        $bank = $company['bank'] ?? [];
-        if (! empty($bank['account'])) {
-            $lines[] = '';
-            $lines[] = 'Payment by bank transfer to '.($bank['name'] ?? '')
-                .' account No. '.$bank['account'].', '.($bank['holder'] ?? '').'.';
-        }
-
-        $lines[] = '';
-        $lines[] = 'Kindly review the quotation and let us know if you have any questions.';
-        $lines[] = '';
-        $lines[] = 'Best regards,';
-
-        if ($salesName) {
-            $lines[] = $salesName;
-        }
-        if (! empty($company['name'])) {
-            $lines[] = $company['name'];
-        }
-        $phone = $company['sales_phone'] ?? $company['phone'] ?? null;
-        if ($phone) {
-            $lines[] = $phone;
-        }
-        if (! empty($company['email'])) {
-            $lines[] = $company['email'];
-        }
+            'Ringkasan Penawaran:',
+            '- Tanggal: '.$proposalDate,
+            '- Berlaku hingga: '.$validUntil,
+            '- Jumlah Item: '.$itemCount.' item',
+            '- Grand Total: '.$grandTotal,
+            '- Payment: '.$payment,
+            '- Delivery: '.$delivery,
+            '- Warranty: '.$warranty,
+            '',
+            'Dokumen penawaran lengkap terlampir dalam format PDF pada email ini. Silakan ditinjau, dan mohon hubungi kami apabila ada pertanyaan atau kebutuhan penyesuaian.',
+            '',
+            'Best regards,',
+            $salesName,
+            $companyName,
+            $salesEmail,
+            $salesPhone,
+        ]);
 
         return [
-            'to' => $to,
-            'subject' => 'Quotation '.$proposal->proposal_number.' - '.($company['name'] ?? ''),
-            'body' => implode("\n", $lines),
+            'to' => $customerPicEmail,
+            'subject' => 'Quotation '.$number.' - '.$companyName,
+            'body' => $body,
             'pdf_url' => $proposal->pdf_path ? route('sales.proposals.pdf', $proposal) : null,
             'has_pdf' => (bool) $proposal->pdf_path,
         ];
+    }
+
+    /**
+     * Nomor quotation + penanda revisi (R1, R2, ...) bila nomor belum memuatnya.
+     */
+    public function numberWithRevision(Proposal $proposal): string
+    {
+        $number = (string) $proposal->proposal_number;
+        $revision = (int) ($proposal->revision_number ?? 0);
+
+        if ($revision > 0 && ! preg_match('/R\d+/i', $number)) {
+            return $number.' R'.$revision;
+        }
+
+        return $number;
     }
 }
