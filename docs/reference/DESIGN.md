@@ -1,6 +1,6 @@
 # Panduan Desain UI — 3DY App
 
-Dokumen ini adalah acuan tunggal untuk gaya visual, komponen, dan konvensi UI di seluruh aplikasi. Baca sebelum menambah/mengubah tampilan apa pun.
+Dokumen ini merangkum design token, layout, dan daftar komponen Blade. Aturan resmi desain UI/UX ada di `DESIGN_SYSTEM.md`; bila ada yang berbeda, `DESIGN_SYSTEM.md` yang dipakai.
 
 ## 1. Ringkasan & Stack
 
@@ -19,7 +19,7 @@ Dokumen ini adalah acuan tunggal untuk gaya visual, komponen, dan konvensi UI di
 
 ### Warna aksen
 - Sistem tampilan = **2 sumbu: Mode (light/dark/system) + Accent (ocean/terracotta/purple/emerald)**.
-  Detail lengkap: `docs/DARK_MODE_SYSTEM.md`.
+  Detail lengkap: `docs/reference/DARK-MODE-SYSTEM.md`.
 - Aksen dipilih pengguna di Settings; token `--accent-50..950` di
   `resources/css/themes/accent/*.css`. Default: **Ocean** (`#3b82f6`).
 - Komponen interaksi baru pakai kelas `accent-*` (`bg-accent-600`, `text-accent-600`, `ring-accent-500`).
@@ -67,7 +67,7 @@ Dark mode memakai varian hitam lebih pekat.
 
 ## 4. Dark Mode & Aksen
 
-Berjalan **satu sistem tampilan** (mode × accent). Detail lengkap: `docs/DARK_MODE_SYSTEM.md`.
+Berjalan **satu sistem tampilan** (mode × accent). Detail lengkap: `docs/reference/DARK-MODE-SYSTEM.md`.
 
 ### Kelas yang di-override `!important` (dark)
 | Kelas | Menjadi |

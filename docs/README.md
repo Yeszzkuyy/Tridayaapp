@@ -114,23 +114,24 @@ Paket kerja aktif: [INTERVIEW-USERSALES](plans/00-INTERVIEW-USERSALES-INDEX.md)
 
 ## Referensi
 
+- `reference/BUSINESS-DISCOVERY-3DY-V1.md`
 - `reference/DESIGN.md`
 - `reference/DARK-MODE-SYSTEM.md`
-- `reference/DARK-THEME-PALETTE.md`
 - `reference/LOGIN-PAGE-SPEC.md`
 - `reference/SISTEM-WEB.md`
 - `reference/GOOGLE-CALENDAR.md`
-- `reference/DATABASE-V1.md`
-- `reference/ERD-V1.md`
-- `reference/SYSTEM-DESIGN-V1.md`
 - `reference/PRD-PROJECT-WORKFLOW.md`
 - `reference/TENTANG-WEBSITE.md`
+- `reference/TYPOGRAPHY-COLOR-STANDARD.md`
 
 ## Panduan
 
 - `panduan/CHECKLIST-VPS.md`
+- `panduan/CLOUDFLARE-TUNNEL.md`
 - `panduan/DATABASE-RESTORE-RUNBOOK.md`
+- `panduan/PANDUAN-TESTING-SALES-INSIDE-SALES-ESTIMATOR.md`
 - `panduan/PANDUAN-UAT-END-TO-END.md`
+- `panduan/TUTORIAL-INSIDE-SALES-PPN-MARGIN.md`
 
 ## Arsip
 

@@ -450,7 +450,7 @@ php artisan route:list --path=<awalan>
 |---|---|
 | Gambaran produk | `docs/reference/TENTANG-WEBSITE.md` |
 | Dokumen arsitektur mendalam | `docs/architecture-audit/application-architecture.md`, `frontend-architecture.md`, `authorization-architecture.md`, `integration-architecture.md`, `business-workflow-map.md`, `module-inventory.md`, `module-dependency-map.md` |
-| Database & ERD | `docs/reference/DATABASE-V1.md`, `docs/reference/ERD-V1.md`, `docs/architecture-audit/phase-2-database-inventory.md`, `phase-2-entity-relationship-map.md` |
+| Database & ERD | `docs/architecture-audit/phase-2-database-inventory.md`, `phase-2-entity-relationship-map.md` |
 | Desain & tema | `docs/reference/DESIGN.md`, `docs/reference/DARK-MODE-SYSTEM.md`, `docs/reference/TYPOGRAPHY-COLOR-STANDARD.md`, `DESIGN_SYSTEM.md` |
 | Google Calendar | `docs/reference/GOOGLE-CALENDAR.md` |
 | Panduan operasional | `docs/panduan/`, `docs/ops/WORKTREE-GUIDE.md` |
