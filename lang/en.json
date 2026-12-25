@@ -6681,5 +6681,18 @@
     "Lanjut pengujian alur modul terkait dan monitoring kestabilan sistem": "Continue testing related module flows and monitor system stability",
     "Sinkronisasi feedback serta persiapan integrasi fitur berikutnya": "Synchronize feedback and prepare integration for upcoming features",
     "Service Duration (Months)": "Service Duration (Months)",
-    "Months": "Months"
+    "Months": "Months",
+    "Nama File / Tab Spreadsheet": "File Name / Spreadsheet Tab",
+    "Terisi otomatis dari nomor urut, produk utama, dan nama customer. Bisa diedit manual sebelum disimpan.": "Auto-filled from the sequence number, main product, and customer name. Can be edited manually before saving.",
+    "Lainnya / Unbranded": "Other / Unbranded",
+    "Produk tidak ditemukan": "Product not found",
+    "All PT": "All PT",
+    "Search brand...": "Search brand...",
+    "Quotation tab is not synced to Google Sheets yet.": "Quotation tab is not synced to Google Sheets yet.",
+    "Tab \":tab\" was not found in the spreadsheet.": "Tab \":tab\" was not found in the spreadsheet.",
+    "Google Sheets access token is missing.": "Google Sheets access token is missing.",
+    "Google Sheets did not return a valid PDF file.": "Google Sheets did not return a valid PDF file.",
+    "Invalid spreadsheet cell coordinate: :cell": "Invalid spreadsheet cell coordinate: :cell",
+    "Marketing: :name": "Marketing: :name",
+    "Unbranded": "Unbranded"
 }
